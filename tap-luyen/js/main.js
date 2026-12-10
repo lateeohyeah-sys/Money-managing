@@ -1,18 +1,18 @@
 // Sổ Tập: tải dữ liệu, điều hướng tab, service worker, tự tính lại khi qua ngày mới.
 
-import { load, subscribe } from './store.js';
+import { load, subscribe, takeUpgradeNotice } from './store.js';
 import { requestPersist } from './db.js';
 import { initViewportHandling, toast, closeAllSheets } from './ui.js';
 import { todayKey, esc } from './util.js';
 import { applyTheme } from './theme.js';
 import { renderWeek } from './views/week.js';
 import { renderJournal } from './views/journal.js';
-import { renderVideos } from './views/videos.js';
+import { renderTips } from './views/tips.js';
 import { renderSettings } from './views/settings.js';
 import { nav } from './views/common.js';
 import { openQuickAdd } from './logsheet.js';
 
-const VIEWS = { week: renderWeek, journal: renderJournal, videos: renderVideos, settings: renderSettings };
+const VIEWS = { week: renderWeek, journal: renderJournal, tips: renderTips, settings: renderSettings };
 const dirty = new Set(Object.keys(VIEWS));
 const scrollPos = {};
 let current = null;
@@ -148,6 +148,8 @@ async function start() {
 
   show(location.hash.slice(1) || 'week');
   document.body.classList.add('ready');
+  const notice = takeUpgradeNotice();
+  if (notice) toast(notice, { duration: 8000 });
   registerSW();
   requestPersist();
 }

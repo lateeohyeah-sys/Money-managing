@@ -27,10 +27,11 @@ export const TIPS = {
         'Khởi động cổ tay kỹ.',
         'Bài phụ: nhún vai trong tư thế trồng chuối bụng quay vào tường, 2–3 hiệp × 10.',
         'Hop tại chỗ: mỗi hiệp 3 cái, nghỉ 60–90 giây giữa các hiệp.',
+        'Buổi nhiều hop thì chia làm 2 lượt trong ngày (sáng / chiều) cũng được — app cộng theo ngày.',
         'Tập hop TRƯỚC HSPU, lúc vai còn khoẻ.',
       ]],
       ['Khi nào lên cấp', [
-        'Làm được 5 hop đẹp liên tục trong 2 buổi → vào "Kiểm tra mức" để app tăng số hop mỗi hiệp.',
+        'Làm được 5 hop đẹp liên tục trong 2 buổi → vào "Kiểm tra mức" ghi lại, rồi tăng số hop mỗi hiệp (Cài đặt › Handstand hop).',
         'Sau đó chuyển sang hop tiến về trước một chút.',
         'Đau cổ tay → giảm một nửa khối lượng tuần đó.',
       ]],
@@ -41,9 +42,10 @@ export const TIPS = {
     intro: 'Đang làm được 1–2 cái: tập nhiều hiệp ít cái, không bao giờ tập tới kiệt sức.',
     sections: [
       ['Cách tập', [
-        'Mỗi hiệp ≈ một nửa số tối đa: tối đa 2 cái → mỗi hiệp 1 cái.',
+        'Kế hoạch: 3 buổi/tuần × 5 hiệp × 5 cái = 75 cái/tuần.',
+        'Chưa làm liền được 5 cái thì chia nhỏ: mỗi hiệp khoảng một nửa số tối đa (tối đa 2 cái → mỗi hiệp 1 cái) và làm nhiều hiệp hơn. App tính theo tổng số cái.',
         'Nghỉ 2–3 phút giữa các hiệp để mỗi cái đều chuẩn.',
-        'Dừng buổi tập khi cái tiếp theo bắt đầu xấu dáng.',
+        'Dừng buổi tập khi cái tiếp theo bắt đầu xấu dáng. Phần còn thiếu, app tự chia vào các buổi sau.',
       ]],
       ['Kỹ thuật', [
         'Hai tay rộng hơn vai một chút, khuỷu tay chếch về trước, không bè hẳn ra hai bên.',
@@ -53,7 +55,7 @@ export const TIPS = {
       ]],
       ['Lịch & phục hồi', [
         'Nghỉ ít nhất 1 ngày giữa các buổi HSPU (mặc định Thứ 2 – Thứ 4 – Thứ 6).',
-        'Kiểm tra lại mức tối đa mỗi 2 tuần để app tăng mục tiêu.',
+        'Kiểm tra lại mức tối đa mỗi 2 tuần để thấy tiến bộ.',
         'Đau vai/cổ → giảm hoặc nghỉ, đừng cố.',
       ]],
     ],
@@ -83,6 +85,7 @@ export const TIPS = {
         '② Nghe có phụ đề: đối chiếu, đánh dấu chỗ nghe sai hoặc không nghe ra.',
         '③ Phân tích: tra từ, cụm từ, ngữ pháp; ghi lại vì sao không nghe ra (nối âm, nói nhanh, từ mới…).',
         '④ Nghe lại không phụ đề: kiểm tra những chỗ đã đánh dấu giờ đã nghe ra chưa.',
+        'Xong đủ 4 bước thì bấm +1 ở Video nghe — app chỉ đếm số video.',
       ]],
       ['Chọn video', [
         'Dài 3–8 phút, có phụ đề chuẩn (không phải phụ đề tự động).',
@@ -90,15 +93,8 @@ export const TIPS = {
       ]],
       ['Ngoài 4 bước', [
         'Cuối tuần nghe thả lỏng: không dừng, không tra từ, chọn thứ mình thích.',
-        'Ghi chú phân tích ngay trong app để ôn lại.',
+        'Ghi chú phân tích vào sổ riêng để ôn lại.',
       ]],
     ],
   },
 };
-
-export const STEPS = [
-  { key: 'nosub', short: 'Không sub', label: 'Nghe không phụ đề' },
-  { key: 'sub', short: 'Có sub', label: 'Nghe có phụ đề' },
-  { key: 'analyze', short: 'Phân tích', label: 'Phân tích' },
-  { key: 'relisten', short: 'Nghe lại', label: 'Nghe lại không phụ đề' },
-];

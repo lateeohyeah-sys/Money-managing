@@ -1,7 +1,7 @@
 # Sổ Tập — Mục tiêu tập luyện tuần
 
 Ứng dụng nhỏ chạy trên iPhone như một app thật (Progressive Web App). Dùng để đặt mục tiêu **mỗi tuần** cho
-handstand hop, handstand push-up (HSPU) và luyện nghe, rồi ghi lại từng hiệp.
+handstand hop, handstand push-up (HSPU) và số video luyện nghe, rồi ghi lại từng hiệp.
 Tiếng Việt, giao diện đỏ – trắng. **Không cần đăng nhập, không quảng cáo, không gửi dữ liệu đi đâu.**
 
 Địa chỉ (sau khi đưa lên GitHub Pages): `https://lateeohyeah-sys.github.io/Money-managing/tap-luyen/`
@@ -9,16 +9,21 @@ Sổ Tập nằm chung địa chỉ với Ví Yên, nhưng dữ liệu, bộ nh�
 
 ---
 
-## 1. Mục tiêu mỗi tuần (chương trình khởi đầu)
+## 1. Mục tiêu mỗi tuần
 
 Mức xuất phát: đi 2 tay thoải mái, **tối đa 2 HSPU**, **4 hop** nảy mạnh nhưng hông còn đá ra sau.
+Từ bản 1.1, mục tiêu hop và HSPU là con số bạn tự chọn; các bài khác theo chương trình khởi đầu. Đổi được trong Cài đặt.
 
-| Bài | Mỗi tuần | Ngày tập | Mỗi hiệp | Vì sao |
+| Bài | Mỗi tuần | Ngày tập | Mỗi hiệp | Ghi chú |
 |---|---|---|---|---|
-| Handstand hop 2 tay | **60 cái** | T2 · T4 · T6 · T7 | 3 | 4 buổi × 5 hiệp × 3. Mỗi hiệp dừng trước khi hỏng dáng: tập nhiều cái đẹp quan trọng hơn cố thêm cái xấu. |
-| HSPU | **20 cái** | T2 · T4 · T6 | 1 | ~7 hiệp × 1 mỗi buổi, nghỉ 2–3 phút. Mỗi hiệp ≈ một nửa số tối đa, không tập tới kiệt sức ("grease the groove"). Nghỉ 1 ngày giữa các buổi. |
+| Handstand hop 2 tay | **500 cái** | T2 · T4 · T6 · T7 | 3 | Bạn chọn. 4 buổi → khoảng 125 cái mỗi buổi (41 hiệp × 3 + 1 hiệp × 2). Chỉ đếm hop đẹp: hông bắt đầu đá ra sau thì dừng hiệp. |
+| HSPU | **75 cái** | T2 · T4 · T6 | 5 | Bạn chọn: 3 buổi × 5 hiệp × 5 cái. Nghỉ 2–3 phút giữa các hiệp, nghỉ 1 ngày giữa các buổi. Chưa làm liền được 5 cái thì chia thành hiệp nhỏ hơn; app tính theo tổng số cái. |
 | HSPU hạ chậm | **10 cái** | T2 · T4 · T6 | 2 | Hạ người 3–5 giây. Phần hạ giúp lên sức nhanh khi mới làm được 1–2 cái. |
-| Video nghe | **5 video** | T2 – T6 | — | Mỗi ngày 1 video ngắn (3–8 phút), đi đủ 4 bước. Học dàn trải nhiều ngày nhớ lâu hơn học dồn. |
+| Video nghe | **5 video** | T2 – T6 | — | Chỉ đếm số video, như đếm hiệp: nghe xong đủ 4 bước thì bấm **+1**. Mỗi ngày 1 video ngắn (3–8 phút); học dàn trải nhiều ngày nhớ lâu hơn học dồn. |
+
+Mức khởi đầu theo các nguồn bên dưới (khi tối đa khoảng 2 HSPU) thấp hơn nhiều: hop khoảng 60 cái/tuần (4 buổi × 5 hiệp × 3),
+HSPU khoảng 20 cái/tuần (mỗi buổi ~7 hiệp × 1), mỗi hiệp bằng khoảng một nửa số tối đa, không tập tới kiệt sức ("grease the groove").
+App vẫn hiện các con số này làm gợi ý khi kiểm tra mức tối đa.
 
 **Hông đá ra sau khi hop:** người đã mất thẳng hàng. Thường do lấy đà bằng chân hoặc hông, nhả bụng lúc tay rời sàn, hoặc gập khuỷu tay.
 - Cách sửa: nảy nhỏ lại (1–3 cm), siết bụng và mông **trước** khi nảy, nghĩ "đẩy vai lên tai", khuỷu tay luôn thẳng.
@@ -30,11 +35,13 @@ Mức xuất phát: đi 2 tay thoải mái, **tối đa 2 HSPU**, **4 hop** nả
 
 - Phần còn thiếu của tuần được chia đều cho các buổi tập còn lại, giống hạn mức mỗi ngày của Ví Yên.
 - Lỡ một buổi thì các buổi sau tăng lên, nhưng **không quá 1,5 lần một buổi bình thường** để tránh quá tải. Nếu vẫn không kịp, app báo trước phần thiếu và không ép dồn.
-- **Tuần đầu tiên** (bắt đầu giữa tuần): mục tiêu tính theo tỉ lệ số buổi còn lại. Ví dụ, bắt đầu Thứ năm thì hop còn 2/4 buổi → 30 cái. Các buổi trước ngày bắt đầu không bị coi là lỡ.
+- **Tuần đầu tiên** (bắt đầu giữa tuần): mục tiêu tính theo tỉ lệ số buổi còn lại. Ví dụ, bắt đầu Thứ năm thì hop còn 2/4 buổi → 250 cái, HSPU còn 1/3 buổi → 25 cái. Các buổi trước ngày bắt đầu không bị coi là lỡ.
 
 ### Kiểm tra mức tối đa mỗi 2 tuần
 
-Vào **Cài đặt → Kiểm tra mức tối đa**, nhập số HSPU và số hop đẹp liên tục, rồi bấm "Lưu & áp dụng":
+Vào **Mẹo → Kiểm tra mức tối đa** (hoặc Cài đặt), nhập số HSPU và số hop đẹp liên tục.
+**Lưu kết quả** chỉ ghi lại để theo dõi tiến bộ, mục tiêu của bạn giữ nguyên.
+**Dùng gợi ý** thì thay mục tiêu bằng mức gợi ý theo nghiên cứu:
 
 - **HSPU:** mỗi tuần = 10 × số tối đa (trong khoảng 10–60), mỗi hiệp ≈ một nửa số tối đa.
   Nếu chưa làm được cái nào: bỏ HSPU, chỉ tập hạ chậm 15 cái/tuần (3/hiệp).
@@ -50,11 +57,16 @@ các nguồn bên dưới. Đau cổ tay hoặc vai thì giảm một nửa kh�
 
 1. **Nghe không phụ đề:** nghe trọn một lượt, ghi ra ý chính và những gì nghe được.
 2. **Nghe có phụ đề:** đối chiếu, đánh dấu chỗ nghe sai hoặc không nghe ra.
-3. **Phân tích:** tra từ, cụm từ, ngữ pháp; ghi lại vì sao không nghe ra (nối âm, nói nhanh, từ mới…). Có ô ghi chú trong app.
+3. **Phân tích:** tra từ, cụm từ, ngữ pháp; ghi lại vì sao không nghe ra (nối âm, nói nhanh, từ mới…).
 4. **Nghe lại không phụ đề:** kiểm tra những chỗ đã đánh dấu giờ đã nghe ra chưa.
 
-Một video chỉ tính là xong khi đủ 4 bước. Ngày xong là ngày làm bước cuối cùng.
+App chỉ đếm **số video**: xong đủ 4 bước thì bấm **+1** ở "Video nghe" (hoặc mở ra để ghi nhiều video một lần).
+Không cần nhập tên hay link video; ô ghi chú vẫn có nếu bạn muốn.
 Chọn video 3–8 phút có phụ đề chuẩn (không phải phụ đề tự động). Cuối tuần có thể nghe thả lỏng, không dừng, không tra từ.
+
+**Từ bản 1.0 lên 1.1:** lần mở đầu tiên, app tự chuyển dữ liệu một lần: mỗi video đã nghe đủ 4 bước thành bản ghi
+"1 video" vào ngày xong (tên video giữ trong ghi chú); video chưa xong không được tính nên bỏ; mục tiêu hop và HSPU
+đổi sang 500 và 75. Bản sao lưu cũ (dạng 1) vẫn khôi phục được và cũng được chuyển như vậy.
 
 ## 3. Nguồn tham khảo
 
@@ -79,7 +91,7 @@ Chọn video 3–8 phút có phụ đề chuẩn (không phải phụ đề tự
 ## 4. Quyền riêng tư
 
 - Toàn bộ dữ liệu nằm trong IndexedDB trên máy (cơ sở dữ liệu `so-tap`). Không có tài khoản, máy chủ, analytics hay quảng cáo.
-- Content-Security-Policy chặn mọi kết nối ra ngoài và mọi script lạ. Link video và link nguồn tham khảo chỉ mở khi bạn tự bấm, và chỉ nhận link `http`/`https`.
+- Content-Security-Policy chặn mọi kết nối ra ngoài và mọi script lạ. Link nguồn tham khảo chỉ mở khi bạn tự bấm.
 - Không xin quyền truy cập danh bạ, vị trí, camera hay thư viện ảnh.
 - Sao lưu JSON, xuất CSV; trước khi khôi phục, file được kiểm tra kỹ. Xoá toàn bộ phải xác nhận 2 lần (lần 2 gõ `XOA`).
 - Xoá app khỏi màn hình chính hoặc xoá dữ liệu Safari là **mất dữ liệu**: hãy sao lưu định kỳ vào Tệp hoặc iCloud Drive.
@@ -116,13 +128,14 @@ tap-luyen/
 │   ├── app.js        Khởi động; tự gỡ khi Ví Yên bản cũ trả về giao diện của nó
 │   ├── main.js       Điều hướng, qua ngày mới, cập nhật service worker
 │   ├── plan.js       Logic thuần: tuần, mục tiêu hôm nay, tuần đầu, đề xuất, chuỗi tuần, nhắc kiểm tra
-│   ├── model.js      Làm sạch dữ liệu (dùng khi lưu và khi khôi phục)
+│   ├── model.js      Làm sạch dữ liệu (dùng khi lưu và khi khôi phục), chuyển dữ liệu bản 1.0
 │   ├── store.js, db.js, backup.js, data.js
-│   ├── logsheet.js, videosheet.js, activity.js, numpad.js, docs.js, tips.js, ui.js
-│   └── views/        Tuần này, Nhật ký, Luyện nghe, Cài đặt
+│   ├── logsheet.js, activity.js, numpad.js, docs.js, tips.js, ui.js
+│   └── views/        Tuần này, Nhật ký, Mẹo, Cài đặt
 └── tests/            plan, backup, static (service worker giả lập) + e2e.cjs (Playwright)
 ```
 
 - Kiểm thử đơn vị (cả Ví Yên và Sổ Tập): `npm test` ở thư mục gốc.
 - Kiểm thử đầu-cuối: `node tap-luyen/tests/e2e.cjs`. Script tự mở máy chủ tĩnh (cần `python3`, Playwright + Chromium),
-  và thử cả trường hợp máy còn Ví Yên 1.0.1 (lấy bằng `git archive f537568`).
+  và thử cả trường hợp máy còn Ví Yên 1.0.1 (lấy bằng `git archive f537568`) và cập nhật từ Sổ Tập 1.0.0
+  (`git archive 83066d3`) trên cùng địa chỉ: service worker báo bản mới, dữ liệu cũ được chuyển sang dạng mới.

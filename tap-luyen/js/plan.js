@@ -15,10 +15,10 @@ export function weekRange(k, weekStart = 1) {
 
 export const weekDays = (range) => Array.from({ length: 7 }, (_, i) => addDays(range.start, i));
 
-/** 4 bước nghe một video, theo thứ tự. */
+/** 4 bước nghe một video của bản 1.0 (chỉ còn dùng khi chuyển dữ liệu cũ). */
 export const STEP_KEYS = ['nosub', 'sub', 'analyze', 'relisten'];
 
-/** Ngày hoàn thành video = ngày của bước xong sau cùng, chỉ khi đã xong cả 4 bước. */
+/** Ngày hoàn thành video (bản 1.0) = ngày của bước xong sau cùng, chỉ khi đã xong cả 4 bước. */
 export function videoDoneDate(steps) {
   if (!steps) return null;
   let last = null;
@@ -33,19 +33,12 @@ export function videoDoneDate(steps) {
 /** Số lần của một bản ghi: số hiệp × số cái mỗi hiệp. */
 export const logTotal = (l) => (l.reps || 0) * (l.sets || 1);
 
-/** Tổng theo từng ngày trong tuần của một hoạt động. Video tính theo ngày hoàn thành đủ 4 bước. */
-export function dayTotals(activity, logs, videos, range) {
+/** Tổng theo từng ngày trong tuần của một hoạt động. */
+export function dayTotals(activity, logs, range) {
   const out = {};
   for (const k of weekDays(range)) out[k] = 0;
-  if (activity.kind === 'video') {
-    for (const v of videos) {
-      if ((v.activityId || 'video') !== activity.id) continue;
-      if (v.doneDate && v.doneDate >= range.start && v.doneDate <= range.end) out[v.doneDate] += 1;
-    }
-  } else {
-    for (const l of logs) {
-      if (l.activityId === activity.id && l.date >= range.start && l.date <= range.end) out[l.date] += logTotal(l);
-    }
+  for (const l of logs) {
+    if (l.activityId === activity.id && l.date >= range.start && l.date <= range.end) out[l.date] += logTotal(l);
   }
   return out;
 }
@@ -177,13 +170,13 @@ export function bestSet(logs, activityId) {
 }
 
 /** Tổng của từng tuần, n tuần gần nhất (cũ → mới), tuần cuối là tuần hiện tại. */
-export function weekHistory(activity, logs, videos, today, weekStart = 1, n = 8) {
+export function weekHistory(activity, logs, today, weekStart = 1, n = 8) {
   const cur = weekRange(today, weekStart);
   const out = [];
   for (let i = n - 1; i >= 0; i--) {
     const start = addDays(cur.start, -7 * i);
     const range = { start, end: addDays(start, 6) };
-    const totals = dayTotals(activity, logs, videos, range);
+    const totals = dayTotals(activity, logs, range);
     const done = Object.values(totals).reduce((s, v) => s + v, 0);
     out.push({ range, done, current: i === 0 });
   }
@@ -194,9 +187,9 @@ export function weekHistory(activity, logs, videos, today, weekStart = 1, n = 8)
  * Số tuần liên tiếp đạt mục tiêu (tính lùi từ tuần trước; cộng tuần này nếu đã đạt).
  * Mỗi tuần so với mục tiêu của chính tuần đó (tuần đầu tiên theo tỉ lệ, xem weekTarget).
  */
-export function streakWeeks(activity, logs, videos, today, weekStart = 1, startKey = null) {
+export function streakWeeks(activity, logs, today, weekStart = 1, startKey = null) {
   if (!(activity.weeklyTarget > 0)) return 0;
-  const hist = weekHistory(activity, logs, videos, today, weekStart, 52);
+  const hist = weekHistory(activity, logs, today, weekStart, 52);
   const met = (h) => {
     const t = weekTarget(activity, h.range, startKey);
     return t > 0 && h.done >= t;
@@ -215,7 +208,7 @@ export function streakWeeks(activity, logs, videos, today, weekStart = 1, startK
  * - Đã ≥ 14 ngày kể từ lần kiểm tra trước (hoặc từ buổi tập đầu tiên nếu chưa kiểm tra), hoặc
  * - đạt mục tiêu cả tuần trước lẫn tuần này, cả hai tuần đều sau lần kiểm tra đó (có thể đã khoẻ hơn).
  */
-export function testDue(activity, logs, videos, today, weekStart = 1) {
+export function testDue(activity, logs, today, weekStart = 1) {
   if (activity.kind !== 'reps' || !activity.testable) return null;
   const t = lastTest(logs, activity.id);
   let since = t?.date || null;
@@ -225,7 +218,7 @@ export function testDue(activity, logs, videos, today, weekStart = 1) {
   if (!since) return null;
   const days = diffDays(since, today);
   if (days >= 14) return { reason: t ? 'time' : 'first', days };
-  const [prev, cur] = weekHistory(activity, logs, videos, today, weekStart, 2);
+  const [prev, cur] = weekHistory(activity, logs, today, weekStart, 2);
   const target = activity.weeklyTarget || 0;
   if (target && since <= prev.range.start && prev.done >= target && cur.done >= target) return { reason: 'streak', days };
   return null;

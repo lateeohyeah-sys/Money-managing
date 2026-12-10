@@ -9,7 +9,7 @@ import { APP_VERSION } from '../version.js';
 import { applyTheme } from '../theme.js';
 import { backupNow, restore, exportCSV, wipe } from '../data.js';
 import { openEditActivity, openAddActivity, openTestSheet } from '../activity.js';
-import { openTipsIndex, openPrivacySheet, openSourcesSheet } from '../docs.js';
+import { openPrivacySheet } from '../docs.js';
 import { acStyle, count, dayOrder } from './common.js';
 
 const row = (icon, color, title, { sub = '', value = '', act = '', danger = false, chevron = true } = {}) => `
@@ -49,9 +49,7 @@ export function renderSettings(root) {
       </div>
 
       <div class="group">
-        ${row(I.gauge, '#e3171e', 'Kiểm tra mức tối đa', { sub: 'Mỗi 2 tuần — app đề xuất mục tiêu mới', act: 'test' })}
-        ${row(I.bulb, '#1c1c1e', 'Mẹo kỹ thuật', { sub: 'Hop, HSPU, hạ chậm, nghe 4 bước', act: 'tips' })}
-        ${row(I.book, '#8a0f1a', 'Cơ sở & nguồn tham khảo', { sub: 'Vì sao là những con số này', act: 'sources' })}
+        ${row(I.gauge, '#e3171e', 'Kiểm tra mức tối đa', { sub: 'Mỗi 2 tuần — xem mục tiêu gợi ý', act: 'test' })}
       </div>
 
       <h4 class="group-title">Tuần bắt đầu từ</h4>
@@ -114,8 +112,6 @@ export function renderSettings(root) {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'add') openAddActivity();
     else if (act === 'test') openTestSheet();
-    else if (act === 'tips') openTipsIndex();
-    else if (act === 'sources') openSourcesSheet();
     else if (act === 'backup') backupNow();
     else if (act === 'restore') restore();
     else if (act === 'csv') exportCSV();

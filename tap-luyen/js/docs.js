@@ -20,22 +20,6 @@ export function openTipsSheet(key) {
   });
 }
 
-export function openTipsIndex() {
-  const s = openSheet({
-    title: 'Mẹo kỹ thuật',
-    className: 'sheet-list',
-    body: `<div class="group">${Object.entries(TIPS)
-      .map(([k, t]) => `<button type="button" class="row" data-tip="${k}"><span class="row-icon sym">${k === 'listen' ? I.headphones : I.bulb}</span>
-        <span class="row-main"><span class="row-title">${esc(t.title)}</span><span class="row-sub">${esc(t.intro)}</span></span><span class="row-chev">${I.chevron}</span></button>`)
-      .join('')}</div>`,
-  });
-  s.body.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-tip]');
-    if (b) openTipsSheet(b.dataset.tip);
-  });
-  return s;
-}
-
 export function openPrivacySheet() {
   return openSheet({
     title: 'Dữ liệu & quyền riêng tư',
@@ -44,9 +28,9 @@ export function openPrivacySheet() {
       <div class="doc-badge">${I.shield}<span>Không tài khoản · Không quảng cáo · Không theo dõi</span></div>
       <h4>Dữ liệu nằm ở đâu?</h4>
       <ul>
-        <li>Mọi bản ghi tập, video và ghi chú chỉ lưu trong bộ nhớ của trình duyệt trên máy này (IndexedDB).</li>
+        <li>Mọi bản ghi tập và ghi chú chỉ lưu trong bộ nhớ của trình duyệt trên máy này (IndexedDB).</li>
         <li>App không gửi dữ liệu đi đâu, không dùng máy chủ, không có thống kê truy cập hay thư viện bên ngoài.</li>
-        <li>Link video chỉ được mở khi bạn bấm "Mở video" — lúc đó trang video (vd. YouTube) mở ra ngoài app như khi bạn tự mở.</li>
+        <li>Chỉ khi bạn bấm vào một nguồn tham khảo (Mẹo › Cơ sở & nguồn), trang đó mới mở ra ngoài app — như khi bạn tự mở.</li>
       </ul>
       <h4>Khi nào có thể mất dữ liệu?</h4>
       <ul>
@@ -108,15 +92,15 @@ export function openSourcesSheet() {
     title: 'Cơ sở & nguồn tham khảo',
     className: 'sheet-doc',
     body: `<div class="doc">
-      <h4>Vì sao là những con số này?</h4>
+      <h4>Mục tiêu mặc định</h4>
       <ul>
-        <li><b>Handstand hop 60 cái/tuần</b> = 4 buổi × 5 hiệp × 3. Mỗi hiệp dừng trước khi hỏng dáng (hông đá ra sau): tập cái đẹp nhiều lần quan trọng hơn cố thêm cái xấu.</li>
-        <li><b>HSPU 20 cái/tuần</b> khi tối đa khoảng 2 cái: 3 buổi cách ngày, mỗi buổi ~7 hiệp × 1, nghỉ 2–3 phút. Mỗi hiệp ≈ một nửa số tối đa, không tới kiệt sức.</li>
+        <li><b>Handstand hop 500 cái/tuần</b> — mục tiêu bạn chọn. Tập 4 buổi (T2 T4 T6 T7) thì mỗi buổi khoảng 125 cái, tức khoảng 42 hiệp × 3. Chỉ tính hop đẹp: hông bắt đầu đá ra sau thì dừng hiệp.</li>
+        <li><b>HSPU 75 cái/tuần</b> = 3 buổi × 5 hiệp × 5 cái — mục tiêu bạn chọn, tập cách ngày (T2 T4 T6), nghỉ 2–3 phút giữa các hiệp. Chưa làm liền được 5 cái thì chia thành hiệp nhỏ hơn; app tính theo tổng số cái trong tuần.</li>
         <li><b>Hạ chậm 10 cái/tuần</b>: phần hạ người (3–5 giây) giúp lên sức khi mới làm được 1–2 cái.</li>
-        <li><b>5 video/tuần</b>, mỗi ngày một video 3–8 phút đi đủ 4 bước: chia đều nhiều ngày nhớ lâu hơn dồn vào một ngày.</li>
-        <li><b>Kiểm tra lại mỗi 2 tuần</b> (hoặc sớm hơn khi đạt mục tiêu 2 tuần liền) rồi để app đề xuất mục tiêu mới.</li>
+        <li><b>5 video/tuần</b>: mỗi ngày một video 3–8 phút, đi đủ 4 bước rồi bấm +1. Chia đều nhiều ngày nhớ lâu hơn dồn vào một ngày.</li>
+        <li><b>Kiểm tra lại mỗi 2 tuần</b> để thấy tiến bộ. App đưa ra mục tiêu gợi ý theo nghiên cứu, nhưng chỉ đổi mục tiêu của bạn khi bạn bấm "Dùng gợi ý".</li>
       </ul>
-      <p class="doc-note">Không có nghiên cứu nào cho sẵn con số chính xác cho riêng bạn. Đây là chương trình khởi đầu tổng hợp từ các hướng dẫn huấn luyện và nghiên cứu dưới đây — hãy điều chỉnh theo cảm giác: đau cổ tay, vai thì giảm.</p>
+      <p class="doc-note">Mức khởi đầu theo các hướng dẫn dưới đây (khi tối đa khoảng 2 HSPU): hop khoảng 60 cái/tuần, HSPU khoảng 20 cái/tuần, mỗi hiệp bằng khoảng một nửa số tối đa và không tập tới kiệt sức. Không có nghiên cứu nào cho sẵn con số chính xác cho riêng bạn — hãy điều chỉnh theo cảm giác: đau cổ tay hoặc vai thì giảm.</p>
       ${SOURCES.map(
         ([h, list]) => `<h4>${esc(h)}</h4><ul class="sources">${list
           .map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a></li>`)

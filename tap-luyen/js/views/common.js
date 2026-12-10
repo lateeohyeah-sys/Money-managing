@@ -20,15 +20,17 @@ export function onColor(hex) {
   return y > 150 ? '#141416' : '#fff';
 }
 export const acStyle = (a) => `--ac:${esc(colorOf(a))};--on:${onColor(colorOf(a))}`;
-export const unitOf = (a) => (a.kind === 'video' ? 'video' : a.unit || 'cái');
+export const unitOf = (a) => a.unit || (a.kind === 'count' ? 'lần' : 'cái');
 export const count = (a, n) => `${num(n)} ${esc(unitOf(a))}`;
+
+/** Phần còn phải làm, nói theo cách tập: "5 hiệp × 5" cho bài theo hiệp, "Còn 1 video" cho bài đếm số lượng. */
+export const leftText = (a, n) => (a.kind === 'reps' ? setsText(n, a.perSet) : `Còn ${count(a, n)}`);
 
 /** Ngày bắt đầu: ngày mở app lần đầu, hoặc sớm hơn nếu có bản ghi từ trước đó. */
 export function startKey() {
   const c = state.settings.createdAt;
   let k = c && !Number.isNaN(Date.parse(c)) ? todayKey(new Date(c)) : null;
   for (const l of state.logs) if (!k || l.date < k) k = l.date;
-  for (const v of state.videos) if (v.doneDate && (!k || v.doneDate < k)) k = v.doneDate;
   return k;
 }
 
@@ -38,7 +40,7 @@ export function weekCtx(today = todayKey()) {
   const range = weekRange(today, ws);
   const start = startKey();
   const items = activeActivities().map((a) => {
-    const totals = dayTotals(a, state.logs, state.videos, range);
+    const totals = dayTotals(a, state.logs, range);
     return { a, totals, plan: planWeek(a, totals, range, today, start) };
   });
   return { today, range, ws, start, items };

@@ -4,7 +4,10 @@
 //  1. thư mục dự án hiện tại (Ví Yên + Sổ Tập);
 //  2. Ví Yên bản cũ (mặc định git f537568 = 1.0.1) + Sổ Tập hiện tại: trường hợp máy còn service
 //     worker cũ của Ví Yên, vốn trả lời thay cho cả thư mục tap-luyen/.
-// Biến môi trường: SHOTS (thư mục lưu ảnh chụp, tuỳ chọn), OLD_VI_YEN (mã git của Ví Yên bản cũ).
+//  3. Sổ Tập bản cũ (mặc định git 83066d3 = 1.0.0) rồi thay bằng bản hiện tại trên cùng địa chỉ:
+//     cập nhật như trên máy thật (service worker báo bản mới) và chuyển dữ liệu cũ sang dạng mới.
+// Biến môi trường: SHOTS (thư mục lưu ảnh chụp, tuỳ chọn), OLD_VI_YEN (mã git của Ví Yên bản cũ),
+// OLD_SO_TAP (mã git của Sổ Tập bản cũ).
 
 const { chromium, devices } = require('playwright');
 const { spawn, execSync } = require('child_process');
@@ -16,6 +19,7 @@ const net = require('net');
 const ROOT = path.resolve(__dirname, '..', '..');
 const SHOTS = process.env.SHOTS || '';
 const OLD_VI_YEN = process.env.OLD_VI_YEN || 'f537568';
+const OLD_SO_TAP = process.env.OLD_SO_TAP || '83066d3';
 const THU = new Date('2026-12-10T09:00:00+09:00');
 const FRI = new Date('2026-12-11T10:00:00+09:00');
 
@@ -108,10 +112,13 @@ async function newPhone(browser) {
   ok((await txt('#view-week .title')) === 'Thứ năm', 'Tiêu đề là hôm nay: Thứ năm');
   ok((await txt('#view-week .eyebrow')) === 'Tuần 7/12 – 13/12', 'Tuần 7/12 – 13/12');
   const c0 = await counts();
-  ok(same(c0, ['0/30 cái', '0/7 cái', '0/3 cái', '0/2 video']), `Tuần đầu: mục tiêu chia theo số buổi còn lại (${c0.join(' · ')})`);
-  ok((await txt('.card.welcome')).includes('bắt đầu giữa tuần'), 'Thẻ chào giải thích tuần đầu');
+  ok(same(c0, ['0/250 cái', '0/25 cái', '0/3 cái', '0/2 video']), `Tuần đầu: hop 500 → 250, HSPU 75 → 25 theo số buổi còn lại (${c0.join(' · ')})`);
+  const welcome = await txt('.card.welcome');
+  ok(welcome.includes('bắt đầu giữa tuần'), 'Thẻ chào giải thích tuần đầu');
+  ok(welcome.includes('500 Handstand hop · 75 HSPU') && welcome.includes('5 Video nghe'), 'Thẻ chào liệt kê mục tiêu tuần: 500 hop, 75 HSPU, 5 video');
   ok(await page.locator('.card.install').isVisible(), 'Safari iPhone: hướng dẫn thêm vào màn hình chính');
   ok((await page.locator('.today-item').count()) === 1 && (await page.locator('.today-item [data-log="video"]').count()) === 1, 'Thứ năm chỉ có nghe video');
+  ok((await txt('.today-item [data-log="video"]')).includes('Còn 1 video'), 'Video: "Còn 1 video" (2 video chia cho Thứ năm, Thứ sáu)');
   await shot('e01-week-thu');
   await page.locator('[data-act="welcome-ok"]').click();
   await page.locator('[data-act="install-x"]').click();
@@ -126,38 +133,31 @@ async function newPhone(browser) {
   await settle();
   ok((await page.locator('.sheet-wrap.open').count()) === 0, 'Ghi xong thì bảng tự đóng');
   ok((await toastText()).startsWith('Đã ghi 1 hiệp × 3 cái'), 'Ghi 1 hiệp 3 hop');
-  ok((await counts())[0] === '3/30 cái', 'Hop: 3/30');
+  ok((await counts())[0] === '3/250 cái', 'Hop: 3/250');
   await page.locator('#toast .toast-action').click();
   await settle();
   ok((await toastText()) === 'Đã bỏ bản ghi vừa rồi', 'Hoàn tác được');
-  ok((await counts())[0] === '0/30 cái', 'Không còn bản ghi vừa bỏ');
+  ok((await counts())[0] === '0/250 cái', 'Không còn bản ghi vừa bỏ');
 
-  console.log('3. Video nghe: chặn link lạ, đủ 4 bước mới tính');
+  console.log('3. Video nghe: chỉ đếm số lượng');
+  const vq = page.locator('.today-item [data-quick="video"]');
+  ok((await vq.textContent()).trim() === '+1', 'Nút ghi nhanh video là +1');
+  await vq.click();
+  await settle();
+  ok((await toastText()).startsWith('Đã ghi 1 video'), 'Bấm +1: ghi 1 video');
+  ok((await counts())[3] === '1/2 video', 'Video: 1/2');
   await page.locator('.today-item [data-log="video"]').click();
   await settle();
-  await top().locator('[name="title"]').fill('TED-Ed: How does memory work?');
-  await top().locator('[name="link"]').fill('javascript:alert(1)');
-  ok((await top().locator('[data-bind="open"]').textContent()).includes('Link chưa hợp lệ'), 'Báo link không hợp lệ');
+  ok((await top().locator('.sheet-head h2').textContent()) === 'Ghi số lượng', 'Bảng ghi video: "Ghi số lượng"');
+  ok((await top().locator('[name="title"], [name="link"], [data-step]').count()) === 0, 'Không còn tên video, link hay 4 bước');
+  ok(!(await top().locator('[data-bind="setsRow"]').isVisible()), 'Không có số hiệp');
+  ok((await txt('.sheet-wrap.open [data-bind="cap"]')) === 'Số video', 'Chỉ nhập số video');
+  await shot('e02-video-count');
+  await top().locator('.key[data-key="1"]').click();
   await top().locator('[data-act="save"]').click();
   await settle();
-  ok((await toastText()).startsWith('Link không hợp lệ'), 'Không lưu link javascript:');
-  await top().locator('[name="link"]').fill('youtu.be/abc123');
-  const a = top().locator('[data-bind="open"] a');
-  ok((await a.getAttribute('href')) === 'https://youtu.be/abc123' && (await a.getAttribute('rel')).includes('noopener'), 'Nút "Mở video" an toàn');
-  await top().locator('[data-step="nosub"]').click();
-  await top().locator('[data-step="sub"]').click();
-  await top().locator('[data-act="save"]').click();
-  await settle();
-  ok((await toastText()) === 'Đã thêm video', 'Đã thêm video');
-  await tab('videos');
-  ok((await txt('#view-videos .big-stat')) === '0/ 2 video', 'Chưa đủ 4 bước: chưa tính');
-  await page.locator('#view-videos [data-toggle][data-step="analyze"]').click();
-  await settle();
-  await page.locator('#view-videos [data-toggle][data-step="relisten"]').click();
-  await settle();
-  ok((await toastText()).startsWith('Xong video'), 'Đủ 4 bước: xong video');
-  ok((await txt('#view-videos .big-stat')) === '1/ 2 video', 'Tính 1/2 video tuần này');
-  await shot('e02-videos');
+  ok((await toastText()).startsWith('Đã ghi 1 video · Video nghe'), 'Đã ghi 1 video');
+  ok((await counts())[3] === '2/2 video', 'Video: 2/2 — đủ mục tiêu tuần đầu');
 
   console.log('4. Sang Thứ sáu: app tự chuyển ngày');
   await page.clock.setSystemTime(FRI);
@@ -169,7 +169,7 @@ async function newPhone(browser) {
   await settle();
   await page.locator('.today-item [data-quick="hop"]').click();
   await settle();
-  ok((await counts())[0] === '6/30 cái', 'Ghi nhanh 2 hiệp: 6/30');
+  ok((await counts())[0] === '6/250 cái', 'Ghi nhanh 2 hiệp: 6/250');
   await page.locator('.today-item [data-log="hop"]').click();
   await settle();
   await top().locator('.key[data-key="4"]').click();
@@ -179,13 +179,15 @@ async function newPhone(browser) {
   await shot('e03-log');
   await top().locator('[data-act="save"]').click();
   await settle();
-  ok((await counts())[0] === '14/30 cái', 'Hop: 14/30');
+  ok((await counts())[0] === '14/250 cái', 'Hop: 14/250');
+  ok((await txt('.today-item [data-log="hspu"]')).includes('5 hiệp × 5'), 'HSPU hôm nay: 5 hiệp × 5');
   await page.locator('.today-item [data-log="hspu"]').click();
   await settle();
+  ok((await txt('.sheet-wrap.open [data-bind="value"]')) === '5', 'HSPU: mặc định 5 cái mỗi hiệp');
   await top().locator('.key[data-key="2"]').click();
   await top().locator('[data-act="save"]').click();
   await settle();
-  ok((await counts())[1] === '2/7 cái', 'HSPU: 2/7');
+  ok((await counts())[1] === '2/25 cái', 'Chưa làm liền được 5: ghi hiệp 2 cái, HSPU 2/25');
 
   console.log('5. Chi tiết bài: cách tính phần hôm nay');
   await page.locator('#view-week .act-card[data-open="hop"]').click();
@@ -193,26 +195,29 @@ async function newPhone(browser) {
   const calc = await top()
     .locator('.calc-line')
     .evaluateAll((els) => Object.fromEntries(els.map((l) => [l.querySelector('span').textContent.trim(), l.querySelector('b').childNodes[0].textContent.trim()])));
-  ok(calc['Mục tiêu tuần'] === '30 cái', 'Mục tiêu tuần đầu: 30 hop');
-  ok(calc['Hôm nay nên làm'] === '15 cái', 'Hôm nay nên làm 15 hop (30 chia 2 buổi)');
-  ok(calc['Tối đa một buổi'] === '23 cái', 'Tối đa 23/buổi (1,5 × buổi thường)');
+  ok(calc['Mục tiêu tuần'] === '250 cái', 'Mục tiêu tuần đầu: 250 hop');
+  ok(calc['Hôm nay nên làm'] === '125 cái', 'Hôm nay nên làm 125 hop (250 chia 2 buổi)');
+  ok(calc['Tối đa một buổi'] === '188 cái', 'Tối đa 188/buổi (1,5 × 125)');
   await shot('e04-activity');
   await closeSheet();
 
-  console.log('6. Kiểm tra mức tối đa → mục tiêu mới');
+  console.log('6. Kiểm tra mức tối đa: lưu kết quả, mục tiêu của bạn giữ nguyên');
   await tab('settings');
   await page.locator('#view-settings [data-act="test"]').click();
   await settle();
   for (let i = 0; i < 2; i++) await top().locator('[data-step="hspu"][data-dir="1"]').click();
   for (let i = 0; i < 5; i++) await top().locator('[data-step="hop"][data-dir="1"]').click();
   const reco = (await top().locator('[data-bind="reco"]').textContent()).replace(/\s+/g, ' ');
-  ok(reco.includes('20/tuần · 1/hiệp') && reco.includes('80/tuần · 4/hiệp'), 'Đề xuất: HSPU 20/tuần, hop 80/tuần (4/hiệp)');
-  await top().locator('[data-act="apply"]').click();
+  ok(reco.includes('20/tuần · 1/hiệp') && reco.includes('80/tuần · 4/hiệp'), 'Gợi ý theo nghiên cứu: HSPU 20/tuần, hop 80/tuần (4/hiệp)');
+  ok(reco.includes('đang 75/tuần · 5/hiệp') && reco.includes('đang 500/tuần · 3/hiệp'), 'Hiện mục tiêu đang dùng để so sánh');
+  ok(await top().locator('[data-act="saveOnly"].primary').isVisible(), 'Nút chính là "Lưu kết quả"');
+  await shot('e05-test');
+  await top().locator('[data-act="saveOnly"]').click();
   await settle();
-  ok((await toastText()).includes('cập nhật mục tiêu'), 'Đã áp dụng mục tiêu mới');
+  ok((await toastText()) === 'Đã lưu kết quả kiểm tra', 'Đã lưu kết quả kiểm tra');
   await tab('week');
   const c1 = await counts();
-  ok(same(c1, ['19/40 cái', '4/7 cái', '0/3 cái', '1/2 video']), `Hop 80/tuần → tuần đầu 40; lần kiểm tra được tính vào tổng (${c1.join(' · ')})`);
+  ok(same(c1, ['19/250 cái', '4/25 cái', '0/3 cái', '2/2 video']), `Mục tiêu giữ nguyên; lần kiểm tra được tính vào tổng (${c1.join(' · ')})`);
 
   console.log('7. Giao diện tối không chặn các mục khác trong Cài đặt');
   await tab('settings');
@@ -247,8 +252,10 @@ async function newPhone(browser) {
   console.log('9. Nhật ký');
   await tab('journal');
   ok((await page.locator('#view-journal .hist-card').count()) === 3, 'Biểu đồ 8 tuần cho hop, HSPU, video (hạ chậm chưa có dữ liệu)');
-  ok((await page.locator('#view-journal').textContent()).includes('TED-Ed: How does memory work?'), 'Lịch sử có video đã nghe');
-  await shot('e05-journal');
+  const journal = (await page.locator('#view-journal').textContent()).replace(/\s+/g, ' ');
+  ok(journal.includes('8 bản ghi'), 'Nhật ký: 8 bản ghi');
+  ok((journal.match(/1 video/g) || []).length >= 2, 'Lịch sử ghi "1 video" cho mỗi lần nghe');
+  await shot('e06-journal');
 
   console.log('10. Sao lưu → xoá toàn bộ → khôi phục');
   await tab('settings');
@@ -257,7 +264,7 @@ async function newPhone(browser) {
   await dl.saveAs(backupPath);
   const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
   ok(/^so-tap-sao-luu-2026-12-11\.json$/.test(dl.suggestedFilename()), `Tên file: ${dl.suggestedFilename()}`);
-  ok(backup.app === 'so-tap' && backup.data.logs.length === 6 && backup.data.videos.length === 1, 'Bản sao lưu đủ 6 bản ghi, 1 video');
+  ok(backup.app === 'so-tap' && backup.version === 2 && backup.data.logs.length === 8 && !('videos' in backup.data), 'Bản sao lưu (dạng 2): đủ 8 bản ghi, không còn danh sách video');
   await settle();
   ok((await txt('[data-act="backup"] .row-sub')) === 'Lần gần nhất: hôm nay', 'Ghi nhận lần sao lưu');
   await page.locator('[data-act="wipe"]').click();
@@ -273,10 +280,10 @@ async function newPhone(browser) {
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-act="restore"]').click()]);
   await fc.setFiles(backupPath);
   await page.waitForSelector('.alert');
-  ok((await txt('.alert')).includes('6 bản ghi tập'), 'Xác nhận khôi phục có tóm tắt');
+  ok((await txt('.alert')).includes('8 bản ghi'), 'Xác nhận khôi phục có tóm tắt');
   await page.locator('.alert [data-v="1"]').click();
   await settle();
-  ok((await toastText()) === 'Đã khôi phục 6 bản ghi và 1 video', 'Khôi phục xong');
+  ok((await toastText()) === 'Đã khôi phục 8 bản ghi', 'Khôi phục xong');
   await tab('week');
   ok(same(await counts(), c1), 'Dữ liệu trở lại như trước khi xoá');
   // File sai: không đụng dữ liệu
@@ -306,12 +313,41 @@ async function newPhone(browser) {
   ok(same(await counts(), c1), 'Mất mạng vẫn mở được, dữ liệu còn nguyên');
   await ctx.setOffline(false);
 
-  console.log('12. Lỗi & kết nối ra ngoài');
+  console.log('12. Tab Mẹo');
+  await tab('tips');
+  ok((await txt('#view-tips .title')) === 'Mẹo tập', 'Tab Mẹo');
+  ok((await txt('#view-tips .tip-focus h3')) === 'Hông đá ra sau là sao?', 'Mẹo sửa hông đá ra sau ở đầu trang');
+  ok((await page.locator('#view-tips .row[data-tip]').count()) === 4, 'Mẹo cho 4 bài');
+  await shot('e07-tips');
+  await page.locator('#view-tips .row[data-tip="hspu"]').click();
+  await settle();
+  ok((await top().textContent()).includes('5 hiệp × 5 cái'), 'Mẹo HSPU theo kế hoạch 5 hiệp × 5');
+  await closeSheet();
+  await page.locator('#view-tips .row[data-tip="listen"]').click();
+  await settle();
+  ok((await top().textContent()).includes('bấm +1'), 'Nghe 4 bước: xong thì bấm +1');
+  await closeSheet();
+  await page.locator('#view-tips [data-act="sources"]').click();
+  await settle();
+  ok((await top().textContent()).includes('Handstand hop 500 cái/tuần'), 'Cơ sở: giải thích mục tiêu 500 hop');
+  await closeSheet();
+
+  console.log('13. "Dùng gợi ý" mới đổi mục tiêu');
+  await page.locator('#view-tips [data-act="test"]').click();
+  await settle();
+  for (let i = 0; i < 5; i++) await top().locator('[data-step="hop"][data-dir="1"]').click();
+  await top().locator('[data-act="apply"]').click();
+  await settle();
+  ok((await toastText()) === 'Đã lưu kết quả và dùng mục tiêu gợi ý', 'Đã dùng mục tiêu gợi ý');
+  await tab('week');
+  ok((await counts())[0] === '24/40 cái', 'Hop 80/tuần → tuần đầu 40');
+
+  console.log('14. Lỗi & kết nối ra ngoài');
   ok(errors.length === 0, `Không có lỗi JavaScript${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   ok(external.length === 0, `Không có yêu cầu mạng ra ngoài${external.length ? `: ${external.join(', ')}` : ''}`);
   await ctx.close();
 
-  console.log(`13. Máy còn Ví Yên bản cũ (${OLD_VI_YEN})`);
+  console.log(`15. Máy còn Ví Yên bản cũ (${OLD_VI_YEN})`);
   let old = null;
   try {
     old = path.join(tmp, 'old');
@@ -356,6 +392,112 @@ async function newPhone(browser) {
     await p.ctx.setOffline(false);
     const pageErrors = p.errors.filter((e) => !/Failed to load resource/.test(e));
     ok(pageErrors.length === 0, `Không có lỗi JavaScript${pageErrors.length ? `: ${pageErrors.join(' | ')}` : ''}`);
+    await p.ctx.close();
+  }
+
+  console.log(`16. Cập nhật từ Sổ Tập bản cũ (${OLD_SO_TAP}) trên cùng địa chỉ`);
+  let up = null;
+  try {
+    up = path.join(tmp, 'up');
+    fs.mkdirSync(up);
+    execSync(`git -C "${ROOT}" archive ${OLD_SO_TAP} tap-luyen | tar -x -C "${up}"`, { stdio: ['ignore', 'ignore', 'pipe'] });
+  } catch (e) {
+    up = null;
+    console.log(`  – bỏ qua: không lấy được Sổ Tập bản ${OLD_SO_TAP} (${String(e.message).split('\n')[0]})`);
+  }
+  if (up) {
+    const upBase = `${await serve(up)}tap-luyen/`;
+    const p = await newPhone(browser);
+    const ext = [];
+    p.ctx.on('request', (r) => {
+      if (!r.url().startsWith(upBase.replace(/tap-luyen\/$/, ''))) ext.push(r.url());
+    });
+    const ptop = () => p.page.locator('.sheet-wrap.open').last();
+    const pset = () => p.page.waitForTimeout(450);
+    const pcounts = () => p.page.$$eval('#view-week .act-count', (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+    await p.page.clock.install({ time: THU });
+    await p.page.goto(upBase);
+    await p.page.waitForSelector('#view-week .act-card');
+    await pset();
+    ok((await p.page.locator('.tab[data-tab="videos"]').count()) === 1, 'Đang chạy bản cũ (có tab Luyện nghe)');
+    // Bản cũ: 1 video xong đủ 4 bước, 1 video mới xong 2 bước, 1 hiệp hop
+    for (const [title, steps] of [['TED-Ed: memory', ['nosub', 'sub', 'analyze', 'relisten']], ['Tin tức', ['nosub', 'sub']]]) {
+      await p.page.locator('.today-item [data-log="video"]').click();
+      await pset();
+      await ptop().locator('[name="title"]').fill(title);
+      for (const st of steps) await ptop().locator(`[data-step="${st}"]`).click();
+      await ptop().locator('[data-act="save"]').click();
+      await pset();
+    }
+    await p.page.locator('#fab').click();
+    await pset();
+    await ptop().locator('[data-quick="hop"]').click();
+    await pset();
+    ok(same(await pcounts(), ['3/30 cái', '0/7 cái', '0/3 cái', '1/2 video']), 'Bản cũ: 3 hop, 1 video xong');
+    await p.page.evaluate(() => navigator.serviceWorker.ready);
+    // Phát hành bản mới lên cùng địa chỉ
+    fs.rmSync(path.join(up, 'tap-luyen'), { recursive: true, force: true });
+    fs.cpSync(path.join(ROOT, 'tap-luyen'), path.join(up, 'tap-luyen'), { recursive: true });
+    const offered = () =>
+      p.page
+        .waitForFunction(() => document.querySelector('#toast .toast-msg')?.textContent.includes('phiên bản mới'), null, { timeout: 15000 })
+        .then(() => true)
+        .catch(() => false);
+    await p.page.reload();
+    await p.page.waitForSelector('#view-week .act-card');
+    await p.page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r && r.update()));
+    let shown = await offered();
+    if (!shown) {
+      await p.page.reload();
+      shown = await offered();
+    }
+    ok(shown, 'Bản cũ báo "Đã có phiên bản mới"');
+    await Promise.all([p.page.waitForEvent('load'), p.page.locator('#toast .toast-action').click()]);
+    await p.page.waitForSelector('.tab[data-tab="tips"]');
+    await p.page.waitForSelector('#view-week .act-card');
+    await pset();
+    ok((await p.page.locator('.tab[data-tab="videos"]').count()) === 0, 'Đã chạy bản mới (tab Mẹo thay tab Luyện nghe)');
+    const notice = ((await p.page.locator('#toast .toast-msg').textContent().catch(() => '')) || '').trim();
+    ok(notice === 'Đã cập nhật: video nghe chỉ đếm số lượng · hop 500 cái/tuần · HSPU 3 buổi × 5 hiệp × 5 cái', `Báo một lần những gì đã đổi (${notice})`);
+    ok(same(await pcounts(), ['3/250 cái', '0/25 cái', '0/3 cái', '1/2 video']), 'Dữ liệu cũ còn đủ; video xong đủ 4 bước thành 1 video, video dở bỏ qua');
+    const db = await p.page.evaluate(
+      () =>
+        new Promise((resolve, reject) => {
+          const req = indexedDB.open('so-tap');
+          req.onerror = () => reject(req.error);
+          req.onsuccess = () => {
+            const tx = req.result.transaction(['activities', 'logs', 'videos', 'settings']);
+            const out = {};
+            const get = (store, key, name) => {
+              const r = key == null ? tx.objectStore(store).getAll() : tx.objectStore(store).get(key);
+              r.onsuccess = () => (out[name] = r.result);
+            };
+            get('activities', null, 'activities');
+            get('logs', null, 'logs');
+            get('videos', null, 'videos');
+            get('settings', 'dataVersion', 'dataVersion');
+            tx.oncomplete = () => {
+              req.result.close();
+              resolve(out);
+            };
+          };
+        }),
+    );
+    const act = Object.fromEntries(db.activities.map((a) => [a.id, a]));
+    ok(db.videos.length === 0 && db.dataVersion.value === 2, 'CSDL: đã dọn danh sách video cũ, dạng dữ liệu 2');
+    ok(act.video.kind === 'count' && act.video.perSet === 1 && act.video.unit === 'video', 'Video nghe thành bài đếm số lượng');
+    ok(act.hop.weeklyTarget === 500 && act.hspu.weeklyTarget === 75 && act.hspu.perSet === 5 && same(act.hspu.days, [1, 3, 5]), 'Mục tiêu mới: hop 500, HSPU 75 (5/hiệp, T2 T4 T6)');
+    const vlog = db.logs.find((l) => l.activityId === 'video');
+    ok(db.logs.length === 2 && vlog && vlog.date === '2026-12-10' && vlog.reps === 1 && vlog.note === 'TED-Ed: memory', 'Bản ghi "1 video" vào ngày xong, tên video giữ trong ghi chú');
+    await p.page.reload();
+    await p.page.waitForSelector('#view-week .act-card');
+    await pset();
+    const again = (await p.page.locator('#toast .toast-msg').count()) ? await p.page.locator('#toast .toast-msg').textContent() : '';
+    ok(!again.includes('Đã cập nhật'), 'Mở lại: không báo lại');
+    ok(same(await pcounts(), ['3/250 cái', '0/25 cái', '0/3 cái', '1/2 video']), 'Mở lại: không chuyển dữ liệu lần nữa');
+    const pageErrors = p.errors.filter((e) => !/Failed to load resource/.test(e));
+    ok(pageErrors.length === 0, `Không có lỗi JavaScript${pageErrors.length ? `: ${pageErrors.join(' | ')}` : ''}`);
+    ok(ext.length === 0, `Không có yêu cầu mạng ra ngoài${ext.length ? `: ${ext.join(', ')}` : ''}`);
     await p.ctx.close();
   }
 

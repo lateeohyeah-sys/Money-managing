@@ -20,7 +20,7 @@ export async function backupNow() {
 }
 
 export async function exportCSV() {
-  if (!state.logs.length && !state.videos.length) return toast('Chưa có dữ liệu để xuất');
+  if (!state.logs.length) return toast('Chưa có dữ liệu để xuất');
   const r = await saveFile(`so-tap-nhat-ky-${todayKey()}.csv`, toCSV(snapshot()), 'text/csv');
   if (r !== 'cancelled') toast('Đã xuất CSV (mở được bằng Numbers / Excel)');
 }
@@ -76,9 +76,9 @@ export async function restore() {
     title: 'Khôi phục bản sao lưu?',
     message:
       `${s.exportedAt ? `Tạo lúc: ${new Date(s.exportedAt).toLocaleString('vi-VN')}\n` : ''}` +
-      `${s.logs} bản ghi tập${s.from ? ` (${fullDate(s.from)} – ${fullDate(s.to)})` : ''}\n` +
-      `${s.videos} video (${s.videosDone} đã nghe xong) · ${s.activities} bài tập\n\n` +
-      `TOÀN BỘ dữ liệu hiện tại (${state.logs.length} bản ghi, ${state.videos.length} video) sẽ bị thay thế.`,
+      `${s.logs} bản ghi${s.from ? ` (${fullDate(s.from)} – ${fullDate(s.to)})` : ''} · ${s.activities} bài tập\n` +
+      `${s.upgraded ? 'Bản sao lưu từ bản cũ: video đã nghe xong được đổi thành số video, mục tiêu hop/HSPU theo mức mới.\n' : ''}\n` +
+      `TOÀN BỘ dữ liệu hiện tại (${state.logs.length} bản ghi) sẽ bị thay thế.`,
     confirmText: 'Khôi phục',
     destructive: true,
   });
@@ -86,7 +86,7 @@ export async function restore() {
   try {
     await replaceAll(r.data);
     applyTheme();
-    toast(`Đã khôi phục ${s.logs} bản ghi và ${s.videos} video`);
+    toast(`Đã khôi phục ${s.logs} bản ghi`);
   } catch (e) {
     console.error(e);
     alertDialog('Khôi phục thất bại', 'Dữ liệu cũ vẫn được giữ nguyên. ' + (e?.message || ''));
@@ -96,7 +96,7 @@ export async function restore() {
 export async function wipe() {
   const ok1 = await confirmDialog({
     title: 'Xoá toàn bộ dữ liệu?',
-    message: `Sẽ xoá vĩnh viễn ${state.logs.length} bản ghi tập, ${state.videos.length} video và mục tiêu đã chỉnh trên máy này. Không thể hoàn tác.\n\nNên sao lưu trước khi xoá.`,
+    message: `Sẽ xoá vĩnh viễn ${state.logs.length} bản ghi và mục tiêu đã chỉnh trên máy này. Không thể hoàn tác.\n\nNên sao lưu trước khi xoá.`,
     confirmText: 'Tiếp tục',
     destructive: true,
   });

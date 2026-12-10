@@ -3,10 +3,9 @@
 import { state, setSettings } from '../store.js';
 import { esc, num, weekday, WD_FULL, shortDate, diffDays } from '../util.js';
 import { I } from '../icons.js';
-import { setsText, testDue } from '../plan.js';
-import { weekCtx, topHTML, ring, dayStrip, statusLine, progress, colorOf, acStyle, count, nextSession, isStandalone } from './common.js';
+import { testDue } from '../plan.js';
+import { weekCtx, topHTML, ring, dayStrip, statusLine, progress, colorOf, acStyle, count, leftText, nextSession, isStandalone, nav } from './common.js';
 import { quickLog, openLogSheet } from '../logsheet.js';
-import { openVideoForToday } from '../videosheet.js';
 import { openActivitySheet, openTestSheet } from '../activity.js';
 import { backupNow } from '../data.js';
 
@@ -18,16 +17,14 @@ function todayRow({ a, plan }) {
       ? 'Đủ mục tiêu tuần ✓'
       : plan.status === 'today-done'
         ? 'Xong phần hôm nay ✓'
-        : a.kind === 'reps'
-          ? `${setsText(plan.todayLeft, plan.perSet)}`
-          : `Còn ${plan.todayLeft} video · đủ 4 bước`;
+        : leftText(a, plan.todayLeft);
   return `<div class="today-item ${done ? 'done' : ''}" style="${acStyle(a)}">
     <button type="button" class="ti-open" data-log="${esc(a.id)}">
       <span class="ti-emoji">${esc(a.icon)}</span>
       <span class="ti-main"><span class="ti-name">${esc(a.name)}</span><span class="ti-sub">${sub}</span></span>
       <span class="ti-count">${goal ? `<b>${num(plan.doneToday)}</b><small>/${num(goal)}</small>` : I.check}</span>
     </button>
-    <button type="button" class="ti-add" data-quick="${esc(a.id)}" aria-label="${a.kind === 'video' ? 'Mở video đang nghe' : `Ghi nhanh 1 hiệp ${count(a, a.perSet)}`}">${a.kind === 'video' ? I.play : `+${num(a.perSet)}`}</button>
+    <button type="button" class="ti-add" data-quick="${esc(a.id)}" aria-label="${a.kind === 'reps' ? `Ghi nhanh 1 hiệp ${count(a, a.perSet)}` : `Ghi nhanh ${count(a, 1)}`}">+${num(a.perSet)}</button>
   </div>`;
 }
 
@@ -65,23 +62,23 @@ function weekCard(item, ctx) {
 function banners(ctx) {
   const out = [];
   const st = state.settings;
-  if (!st.welcomeDismissed && !state.logs.length && !state.videos.length) {
+  if (!st.welcomeDismissed && !state.logs.length) {
     const goals = ctx.items.filter((i) => i.a.weeklyTarget).map((i) => `${num(i.a.weeklyTarget)} ${esc(i.a.name)}`);
     const first = ctx.items.some((i) => i.plan.firstWeek);
     out.push(`<div class="card welcome">
-      <h3>Chương trình khởi đầu</h3>
-      <p>Mỗi tuần: <b>${goals.join(' · ')}</b>.</p>
-      <p class="muted small">Mức này hợp với người làm được khoảng 2 HSPU và 3–4 hop. Kiểm tra mức tối đa của bạn để app chỉnh lại cho vừa sức — làm lại mỗi 2 tuần.${first ? ' Tuần này bắt đầu giữa tuần nên mục tiêu chỉ tính theo số buổi còn lại.' : ''}</p>
-      <div class="row-buttons"><button type="button" class="btn primary" data-act="test">Kiểm tra mức</button><button type="button" class="btn" data-act="welcome-ok">Dùng mặc định</button></div>
+      <h3>Mục tiêu mỗi tuần</h3>
+      <p><b>${goals.join(' · ')}</b>.</p>
+      <p class="muted small">App chia đều cho các buổi tập và tính lại mỗi ngày. Đổi mục tiêu hoặc ngày tập trong Cài đặt.${first ? ' Tuần này bắt đầu giữa tuần nên mục tiêu chỉ tính theo số buổi còn lại.' : ''}</p>
+      <div class="row-buttons"><button type="button" class="btn primary" data-act="welcome-ok">Bắt đầu</button><button type="button" class="btn" data-act="edit-goals">Sửa mục tiêu</button></div>
     </div>`);
   }
-  const due = ctx.items.filter((i) => i.a.testable).map((i) => ({ a: i.a, d: testDue(i.a, state.logs, state.videos, ctx.today, ctx.ws) })).filter((x) => x.d);
+  const due = ctx.items.filter((i) => i.a.testable).map((i) => ({ a: i.a, d: testDue(i.a, state.logs, ctx.today, ctx.ws) })).filter((x) => x.d);
   if (due.length && (st.welcomeDismissed || state.logs.length)) {
     const why = due[0].d.reason === 'streak' ? 'Đạt mục tiêu 2 tuần liền — có thể bạn đã khoẻ hơn' : due[0].d.reason === 'first' ? 'Chưa kiểm tra lần nào' : `${due[0].d.days} ngày từ lần kiểm tra trước`;
     out.push(`<button type="button" class="banner" data-act="test">${I.gauge}
       <span class="banner-text">Kiểm tra lại mức tối đa<span>${esc(due.map((x) => x.a.name).join(', '))} · ${esc(why)}</span></span><span class="row-chev">${I.chevron}</span></button>`);
   }
-  const n = state.logs.length + state.videos.length;
+  const n = state.logs.length;
   const last = st.lastBackupAt;
   if (n >= 10 && (!last || diffDays(last.slice(0, 10), ctx.today) >= 14)) {
     out.push(`<button type="button" class="banner" data-act="backup">${I.download}
@@ -130,17 +127,13 @@ export function renderWeek(root) {
     const q = e.target.closest('[data-quick]');
     if (q) return quickLog(q.dataset.quick);
     const lg = e.target.closest('[data-log]');
-    if (lg) {
-      const it = items.find((i) => i.a.id === lg.dataset.log);
-      if (it?.a.kind === 'video') openVideoForToday();
-      else if (it) openLogSheet({ activityId: it.a.id });
-      return;
-    }
+    if (lg) return openLogSheet({ activityId: lg.dataset.log });
     const op = e.target.closest('[data-open]');
     if (op) return openActivitySheet(op.dataset.open);
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'test') openTestSheet();
     else if (act === 'welcome-ok') setSettings({ welcomeDismissed: true });
+    else if (act === 'edit-goals') setSettings({ welcomeDismissed: true }).then(() => nav.go('settings'));
     else if (act === 'backup') backupNow();
     else if (act === 'install-x') setSettings({ installHintDismissed: true });
   };

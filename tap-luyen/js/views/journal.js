@@ -2,11 +2,10 @@
 
 import { state, actById } from '../store.js';
 import { esc, num, shortDate, dayLabel, addDays } from '../util.js';
-import { weekHistory, weekTarget, bestSet, lastTest, streakWeeks } from '../plan.js';
+import { weekHistory, weekTarget, bestSet, lastTest, streakWeeks, logTotal } from '../plan.js';
 import { weekCtx, topHTML, acStyle, count, emptyState } from './common.js';
-import { logRow, videoRow } from '../activity.js';
+import { logRow } from '../activity.js';
 import { openLogSheet } from '../logsheet.js';
-import { openVideoSheet } from '../videosheet.js';
 
 let filter = 'all';
 let days = 30;
@@ -14,13 +13,13 @@ let days = 30;
 const kv = (label, value) => `<div class="kv"><span>${label}</span><b>${value}</b></div>`;
 
 function historyCard(a, ctx) {
-  const hist = weekHistory(a, state.logs, state.videos, ctx.today, ctx.ws, 8);
+  const hist = weekHistory(a, state.logs, ctx.today, ctx.ws, 8);
   if (hist.every((h) => !h.done) && !(a.testable && lastTest(state.logs, a.id))) return '';
   const target = a.weeklyTarget || 0;
   const top = Math.max(target, ...hist.map((h) => h.done), 1) * 1.2;
   const best = a.kind === 'reps' ? bestSet(state.logs, a.id) : null;
   const test = a.testable ? lastTest(state.logs, a.id) : null;
-  const streak = target ? streakWeeks(a, state.logs, state.videos, ctx.today, ctx.ws, ctx.start) : 0;
+  const streak = target ? streakWeeks(a, state.logs, ctx.today, ctx.ws, ctx.start) : 0;
   const pct = (v) => `${Math.round((v / top) * 1000) / 10}%`;
   return `<div class="card hist-card" style="${acStyle(a)}">
     <div class="card-head"><h3><span>${esc(a.icon)}</span>${esc(a.name)}</h3><span class="muted small">${target ? `mục tiêu ${count(a, target)}/tuần` : 'không đặt mục tiêu'}</span></div>
@@ -36,7 +35,7 @@ function historyCard(a, ctx) {
       ${best ? kv('Hiệp tốt nhất', count(a, best.reps)) : ''}
       ${a.testable ? kv('Kiểm tra gần nhất', test ? `${count(a, test.reps)} · ${shortDate(test.date)}` : 'chưa có') : ''}
       ${target ? kv('Chuỗi tuần đạt', `${streak} tuần`) : ''}
-      ${a.kind === 'video' ? kv('Tổng đã nghe', `${state.videos.filter((v) => v.activityId === a.id && v.doneDate).length} video`) : ''}
+      ${a.kind === 'count' ? kv('Tổng cộng', count(a, state.logs.reduce((n, l) => (l.activityId === a.id ? n + logTotal(l) : n), 0))) : ''}
     </div>
   </div>`;
 }
@@ -44,11 +43,11 @@ function historyCard(a, ctx) {
 export function renderJournal(root) {
   const ctx = weekCtx();
   const today = ctx.today;
-  const used = new Set([...state.logs.map((l) => l.activityId), ...state.videos.map((v) => v.activityId)]);
+  const used = new Set(state.logs.map((l) => l.activityId));
   const acts = state.activities.filter((a) => a.active || used.has(a.id));
   if (filter !== 'all' && !actById(filter)) filter = 'all';
 
-  // Lịch sử: bản ghi tập + video đã xong, nhóm theo ngày
+  // Lịch sử: mọi bản ghi, nhóm theo ngày
   const from = addDays(today, -(days - 1));
   const entries = [];
   let older = 0;
@@ -62,14 +61,6 @@ export function renderJournal(root) {
     }
     entries.push({ date: l.date, at: l.createdAt || '', html: logRow(l, a, today, 'day') });
   }
-  for (const v of state.videos) {
-    if (!v.doneDate || (filter !== 'all' && v.activityId !== filter)) continue;
-    if (v.doneDate < from) {
-      older++;
-      continue;
-    }
-    entries.push({ date: v.doneDate, at: v.createdAt || '', html: videoRow(v, today) });
-  }
   entries.sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : y.at.localeCompare(x.at)));
   const groups = [];
   for (const e of entries) {
@@ -78,13 +69,12 @@ export function renderJournal(root) {
     else groups.push({ date: e.date, items: [e.html] });
   }
 
-  const totalDone = state.videos.filter((v) => v.doneDate).length;
   const cards = acts.map((a) => historyCard(a, ctx)).join('');
   root.innerHTML = `
     ${topHTML({
       eyebrow: 'Nhật ký',
       title: 'Tiến bộ',
-      sub: `${num(state.logs.length)} bản ghi tập · ${num(totalDone)} video đã nghe`,
+      sub: `${num(state.logs.length)} bản ghi`,
       body: ctx.items.length
         ? `<div class="top-chips">${ctx.items
             .filter((i) => i.plan.target)
@@ -124,12 +114,6 @@ export function renderJournal(root) {
     if (lg) {
       const log = state.logs.find((l) => l.id === lg.dataset.log);
       if (log) openLogSheet({ log });
-      return;
-    }
-    const vd = e.target.closest('[data-video]');
-    if (vd) {
-      const v = state.videos.find((x) => x.id === vd.dataset.video);
-      if (v) openVideoSheet(v);
       return;
     }
     if (e.target.closest('[data-act="more"]')) {

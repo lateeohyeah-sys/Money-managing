@@ -1,9 +1,8 @@
 // Trạng thái ứng dụng trong bộ nhớ + đồng bộ xuống IndexedDB. Dữ liệu chỉ nằm trên máy này.
 
 import { STORES, getAll, write } from './db.js';
-import { uid, todayKey } from './util.js';
-import { cleanActivity, cleanLog, cleanVideo, cleanSettings } from './model.js';
-import { STEP_KEYS } from './plan.js';
+import { uid } from './util.js';
+import { cleanActivity, cleanLog, cleanVideo, cleanSettings, legacyVideoLogs, upgradeTargets, DATA_VERSION } from './model.js';
 
 // Màu cho từng bài: đỏ – đen – hồng – đỏ sẫm là chính, thêm vài màu dễ phân biệt cho bài tự thêm.
 export const ACT_COLORS = ['#e3171e', '#1c1c1e', '#ff8c8c', '#8a0f1a', '#f08a00', '#2f6fdf', '#0f9d76', '#8e8e93'];
@@ -18,19 +17,24 @@ export const DEFAULT_SETTINGS = {
   installHintDismissed: false,
   seeded: false,
   createdAt: null,
+  dataVersion: 1,
 };
 
-/** Chương trình khởi đầu (xem README: vì sao chọn các con số này). Sửa được trong Cài đặt. */
+/**
+ * Mục tiêu mặc định (sửa được trong Cài đặt):
+ *  - hop 500/tuần, HSPU 3 buổi × 5 hiệp × 5 cái = 75/tuần — mục tiêu bạn tự đặt;
+ *  - hạ chậm 10/tuần, 5 video nghe/tuần — theo chương trình khởi đầu (xem README).
+ */
 export function defaultActivities(now = new Date().toISOString()) {
-  const a = (id, name, icon, color, kind, weeklyTarget, perSet, days, extra, order) => ({
-    id, name, icon, color, kind, unit: kind === 'video' ? 'video' : 'cái', weeklyTarget, perSet, days,
+  const a = (id, name, icon, color, kind, unit, weeklyTarget, perSet, days, extra, order) => ({
+    id, name, icon, color, kind, unit, weeklyTarget, perSet, days,
     testable: false, tips: null, active: true, order, createdAt: now, ...extra,
   });
   return [
-    a('hop', 'Handstand hop', '🤸', '#e3171e', 'reps', 60, 3, [1, 3, 5, 6], { testable: true, tips: 'hop' }, 1),
-    a('hspu', 'HSPU', '🙃', '#1c1c1e', 'reps', 20, 1, [1, 3, 5], { testable: true, tips: 'hspu' }, 2),
-    a('neg', 'HSPU hạ chậm', '🐢', '#ff8c8c', 'reps', 10, 2, [1, 3, 5], { tips: 'neg' }, 3),
-    a('video', 'Video nghe', '🎧', '#8a0f1a', 'video', 5, 1, [1, 2, 3, 4, 5], { tips: 'listen' }, 4),
+    a('hop', 'Handstand hop', '🤸', '#e3171e', 'reps', 'cái', 500, 3, [1, 3, 5, 6], { testable: true, tips: 'hop' }, 1),
+    a('hspu', 'HSPU', '🙃', '#1c1c1e', 'reps', 'cái', 75, 5, [1, 3, 5], { testable: true, tips: 'hspu' }, 2),
+    a('neg', 'HSPU hạ chậm', '🐢', '#ff8c8c', 'reps', 'cái', 10, 2, [1, 3, 5], { tips: 'neg' }, 3),
+    a('video', 'Video nghe', '🎧', '#8a0f1a', 'count', 'video', 5, 1, [1, 2, 3, 4, 5], { tips: 'listen' }, 4),
   ];
 }
 
@@ -43,16 +47,15 @@ export const PRESETS = [
   { key: 'custom', name: '', icon: '💪', unit: 'cái', weeklyTarget: 30, perSet: 5, days: [1, 3, 5], color: '#e3171e' },
 ];
 
-/** Mục luyện nghe 4 bước — chỉ hiện để thêm lại khi đã xoá. */
+/** Mục luyện nghe (đếm số video) — chỉ hiện để thêm lại khi đã xoá. */
 export const VIDEO_PRESET = {
-  key: 'video', id: 'video', kind: 'video', name: 'Video nghe', icon: '🎧', unit: 'video',
+  key: 'video', kind: 'count', name: 'Video nghe', icon: '🎧', unit: 'video',
   weeklyTarget: 5, perSet: 1, days: [1, 2, 3, 4, 5], color: '#8a0f1a', tips: 'listen',
 };
 
 export const state = {
   activities: [],
   logs: [],
-  videos: [],
   settings: { ...DEFAULT_SETTINGS },
 };
 
@@ -76,12 +79,10 @@ function emit(reason) {
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name, 'vi');
 export const byDateDesc = (a, b) =>
   a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt || '').localeCompare(a.createdAt || '');
-const byCreatedDesc = (a, b) => (b.createdAt || '').localeCompare(a.createdAt || '');
 
 function sortAll() {
   state.activities.sort(byOrder);
   state.logs.sort(byDateDesc);
-  state.videos.sort(byCreatedDesc);
 }
 
 export function maps() {
@@ -104,11 +105,12 @@ function must(r) {
 
 export async function load() {
   const [activities, logs, videos, settingsRows] = await Promise.all(STORES.map((s) => getAll(s)));
-  Object.assign(state, { activities, logs, videos });
+  Object.assign(state, { activities, logs });
   const settings = { ...DEFAULT_SETTINGS };
   for (const row of settingsRows) settings[row.key] = row.value;
   state.settings = settings;
   if (!settings.seeded) await seed();
+  else if (settings.dataVersion < DATA_VERSION) await upgrade(videos);
   sortAll();
   emit('load');
 }
@@ -121,9 +123,49 @@ async function seed() {
   }
   state.settings.seeded = true;
   state.settings.createdAt = state.settings.createdAt || new Date().toISOString();
-  ops.push({ store: 'settings', op: 'put', value: { key: 'seeded', value: true } });
-  ops.push({ store: 'settings', op: 'put', value: { key: 'createdAt', value: state.settings.createdAt } });
+  state.settings.dataVersion = DATA_VERSION;
+  for (const key of ['seeded', 'createdAt', 'dataVersion']) ops.push({ store: 'settings', op: 'put', value: { key, value: state.settings[key] } });
   await write(ops);
+}
+
+/**
+ * Dữ liệu của bản 1.0 trên máy → bản 1.1 (chạy một lần, một giao dịch CSDL):
+ * "Video nghe" chỉ còn đếm số lượng — video đã nghe đủ 4 bước thành bản ghi "1 video";
+ * mục tiêu mới: hop 500/tuần, HSPU 3 buổi × 5 hiệp × 5 cái.
+ */
+async function upgrade(videos) {
+  const activities = upgradeTargets(state.activities.map((a) => cleanActivity(a).value || a));
+  const changed = (id) => {
+    const a = state.activities.find((x) => x.id === id);
+    const b = activities.find((x) => x.id === id);
+    return a && b && (a.weeklyTarget !== b.weeklyTarget || a.perSet !== b.perSet);
+  };
+  const parts = [];
+  if (state.activities.some((a) => a.kind === 'video')) parts.push('video nghe chỉ đếm số lượng');
+  if (changed('hop')) parts.push('hop 500 cái/tuần');
+  if (changed('hspu')) parts.push('HSPU 3 buổi × 5 hiệp × 5 cái');
+  const acts = new Map(activities.map((a) => [a.id, a]));
+  const have = new Set(state.logs.map((l) => l.id));
+  const extra = legacyVideoLogs(videos.map((v) => cleanVideo(v, acts).value).filter(Boolean)).filter((l) => !have.has(l.id));
+  const ops = [
+    ...activities.map((value) => ({ store: 'activities', op: 'put', value })),
+    ...extra.map((value) => ({ store: 'logs', op: 'put', value })),
+    { store: 'videos', op: 'clear' },
+    { store: 'settings', op: 'put', value: { key: 'dataVersion', value: DATA_VERSION } },
+  ];
+  await write(ops);
+  state.activities = activities;
+  state.logs = [...state.logs, ...extra];
+  state.settings.dataVersion = DATA_VERSION;
+  upgradeNotice = parts.length ? `Đã cập nhật: ${parts.join(' · ')}` : null;
+}
+
+let upgradeNotice = null;
+/** Lời báo một lần sau khi vừa chuyển dữ liệu của bản 1.0 (null nếu không có). */
+export function takeUpgradeNotice() {
+  const m = upgradeNotice;
+  upgradeNotice = null;
+  return m;
 }
 
 // ---------- Bản ghi tập ----------
@@ -147,33 +189,6 @@ export async function deleteLog(id) {
   return log;
 }
 
-// ---------- Video nghe ----------
-
-export async function saveVideo(input) {
-  const video = must(cleanVideo({ ...input, id: input.id || uid(), createdAt: input.createdAt || new Date().toISOString() }, maps().act));
-  await write([{ store: 'videos', op: 'put', value: video }]);
-  upsert(state.videos, video);
-  sortAll();
-  emit('video');
-  return video;
-}
-
-export async function deleteVideo(id) {
-  const video = state.videos.find((v) => v.id === id);
-  if (!video) return null;
-  await write([{ store: 'videos', op: 'delete', key: id }]);
-  state.videos = state.videos.filter((v) => v.id !== id);
-  emit('video');
-  return video;
-}
-
-/** Bật/tắt một bước nghe. Trả về video đã lưu. */
-export async function toggleStep(id, key, date = todayKey()) {
-  const v = state.videos.find((x) => x.id === id);
-  if (!v || !STEP_KEYS.includes(key)) return null;
-  return saveVideo({ ...v, steps: { ...v.steps, [key]: v.steps[key] ? null : date } });
-}
-
 // ---------- Bài tập ----------
 
 export async function saveActivity(input) {
@@ -187,24 +202,18 @@ export async function saveActivity(input) {
   return act;
 }
 
-/** Xoá bài tập cùng mọi bản ghi / video của nó (một giao dịch CSDL). */
+/** Xoá bài tập cùng mọi bản ghi của nó (một giao dịch CSDL). */
 export async function deleteActivity(id) {
   const logs = state.logs.filter((l) => l.activityId === id);
-  const videos = state.videos.filter((v) => v.activityId === id);
   const ops = [{ store: 'activities', op: 'delete', key: id }];
   logs.forEach((l) => ops.push({ store: 'logs', op: 'delete', key: l.id }));
-  videos.forEach((v) => ops.push({ store: 'videos', op: 'delete', key: v.id }));
   await write(ops);
   state.activities = state.activities.filter((a) => a.id !== id);
   state.logs = state.logs.filter((l) => l.activityId !== id);
-  state.videos = state.videos.filter((v) => v.activityId !== id);
   emit('activity');
 }
 
-export const usage = (id) => ({
-  logs: state.logs.filter((l) => l.activityId === id).length,
-  videos: state.videos.filter((v) => v.activityId === id).length,
-});
+export const usage = (id) => ({ logs: state.logs.filter((l) => l.activityId === id).length });
 
 // ---------- Cài đặt ----------
 
@@ -219,20 +228,21 @@ export async function setSettings(patch) {
 /** Thay toàn bộ dữ liệu (khôi phục từ bản sao lưu đã kiểm tra). Một giao dịch CSDL duy nhất. */
 export async function replaceAll(data) {
   const ops = STORES.map((s) => ({ store: s, op: 'clear' }));
-  for (const s of ['activities', 'logs', 'videos']) {
+  for (const s of ['activities', 'logs']) {
     for (const v of data[s]) ops.push({ store: s, op: 'put', value: v });
   }
-  // Giữ cờ riêng của máy này (không nằm trong bản sao lưu)
+  // Giữ cờ riêng của máy này (không nằm trong bản sao lưu). Dữ liệu đã được chuyển sang dạng mới khi kiểm tra.
   const settings = {
     ...DEFAULT_SETTINGS,
     ...cleanSettings(data.settings),
     seeded: true,
+    dataVersion: DATA_VERSION,
     installHintDismissed: state.settings.installHintDismissed,
   };
   settings.createdAt = settings.createdAt || new Date().toISOString();
   for (const [key, value] of Object.entries(settings)) ops.push({ store: 'settings', op: 'put', value: { key, value } });
   await write(ops);
-  Object.assign(state, { activities: data.activities, logs: data.logs, videos: data.videos, settings });
+  Object.assign(state, { activities: data.activities, logs: data.logs, settings });
   sortAll();
   emit('load');
 }
@@ -241,7 +251,7 @@ export async function replaceAll(data) {
 export async function clearAll() {
   const keep = { installHintDismissed: state.settings.installHintDismissed };
   await write(STORES.map((s) => ({ store: s, op: 'clear' })));
-  Object.assign(state, { activities: [], logs: [], videos: [], settings: { ...DEFAULT_SETTINGS, ...keep } });
+  Object.assign(state, { activities: [], logs: [], settings: { ...DEFAULT_SETTINGS, ...keep } });
   await seed();
   await write([{ store: 'settings', op: 'put', value: { key: 'installHintDismissed', value: keep.installHintDismissed } }]);
   sortAll();
@@ -249,5 +259,5 @@ export async function clearAll() {
 }
 
 export function snapshot() {
-  return { activities: state.activities, logs: state.logs, videos: state.videos, settings: state.settings };
+  return { activities: state.activities, logs: state.logs, settings: state.settings };
 }

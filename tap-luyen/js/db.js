@@ -2,6 +2,7 @@
 
 const DB_NAME = 'so-tap'; // khác tên với Ví Yên vì hai app dùng chung địa chỉ web
 const DB_VERSION = 1;
+// 'videos': chỉ còn dùng để chuyển dữ liệu của bản 1.0 (mỗi video một mục) sang bản ghi đếm số lượng.
 export const STORES = ['activities', 'logs', 'videos', 'settings'];
 
 let dbPromise = null;

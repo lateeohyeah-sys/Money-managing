@@ -30,7 +30,10 @@ const RANGE = { start: MON, end: SUN };
 const hop = { id: 'hop', kind: 'reps', weeklyTarget: 60, perSet: 3, days: [1, 3, 5, 6], testable: true };
 const hspu = { id: 'hspu', kind: 'reps', weeklyTarget: 20, perSet: 1, days: [1, 3, 5], testable: true };
 const neg = { id: 'neg', kind: 'reps', weeklyTarget: 10, perSet: 2, days: [1, 3, 5] };
-const video = { id: 'video', kind: 'video', weeklyTarget: 5, perSet: 1, days: [1, 2, 3, 4, 5] };
+const video = { id: 'video', kind: 'count', weeklyTarget: 5, perSet: 1, days: [1, 2, 3, 4, 5] };
+// Mục tiêu bạn chọn từ bản 1.1
+const hop500 = { ...hop, weeklyTarget: 500 };
+const hspu75 = { ...hspu, weeklyTarget: 75, perSet: 5 };
 
 const totals = (o = {}) => Object.fromEntries(weekDays(RANGE).map((k) => [k, o[k] || 0]));
 let n = 0;
@@ -127,23 +130,39 @@ test('weekTarget khớp với planWeek', () => {
   assert.equal(weekTarget(hop, RANGE, '2026-12-20'), 0);
 });
 
-test('tổng theo ngày: số hiệp × số cái, video tính theo ngày xong đủ 4 bước', () => {
+test('tổng theo ngày: số hiệp × số cái; video chỉ đếm số lượng', () => {
   const logs = [log('hop', MON, 3, 4), log('hop', MON, 2), log('hop', '2026-12-06', 9), log('hspu', MON, 1, 5)];
-  const t = dayTotals(hop, logs, [], RANGE);
+  const t = dayTotals(hop, logs, RANGE);
   assert.equal(t[MON], 14);
   assert.equal(Object.values(t).reduce((s, v) => s + v, 0), 14);
-  const videos = [
-    { id: 'v1', activityId: 'video', doneDate: TUE },
-    { id: 'v2', doneDate: TUE }, // bản cũ thiếu activityId
-    { id: 'v3', activityId: 'video', doneDate: null },
-    { id: 'v4', activityId: 'video', doneDate: '2026-12-14' },
-  ];
-  const tv = dayTotals(video, [], videos, RANGE);
-  assert.equal(tv[TUE], 2);
-  assert.equal(Object.values(tv).reduce((s, v) => s + v, 0), 2);
+  const vlogs = [log('video', TUE, 1), log('video', TUE, 2), log('video', WED, 1), log('video', '2026-12-14', 1), log('hop', TUE, 3)];
+  const tv = dayTotals(video, vlogs, RANGE);
+  assert.equal(tv[TUE], 3);
+  assert.equal(tv[WED], 1);
+  assert.equal(Object.values(tv).reduce((s, v) => s + v, 0), 4);
 });
 
-test('ngày xong video = ngày của bước xong sau cùng, chỉ khi đủ 4 bước', () => {
+test('mục tiêu mới: hop 500/tuần, HSPU 3 buổi × 5 hiệp × 5 cái', () => {
+  // Hop: 4 buổi → 125 cái mỗi buổi
+  const h = planWeek(hop500, totals(), RANGE, MON);
+  assert.equal(h.perSession, 125);
+  assert.equal(h.todayGoal, 125);
+  assert.equal(setsText(h.todayGoal, hop500.perSet), '41 hiệp × 3 + 1 hiệp × 2');
+  // HSPU: đúng 5 hiệp × 5 mỗi buổi
+  const p = planWeek(hspu75, totals(), RANGE, MON);
+  assert.deepEqual(p.planned, [MON, WED, FRI]);
+  assert.equal(p.perSession, 25);
+  assert.equal(setsText(p.todayGoal, hspu75.perSet), '5 hiệp × 5');
+  // Buổi Thứ hai chỉ làm được 10 cái (chia hiệp nhỏ): 65 cái còn lại chia cho 2 buổi, tối đa 1,5 lần một buổi
+  const later = planWeek(hspu75, totals({ [MON]: 10 }), RANGE, WED);
+  assert.equal(later.todayGoal, 33);
+  assert.equal(later.cap, 38);
+  // Tuần đầu bắt đầu Thứ năm: hop còn 2/4 buổi = 250, HSPU còn 1/3 buổi = 25
+  assert.equal(planWeek(hop500, totals(), RANGE, THU, THU).target, 250);
+  assert.equal(planWeek(hspu75, totals(), RANGE, THU, THU).target, 25);
+});
+
+test('ngày xong video (bản 1.0) = ngày của bước xong sau cùng, chỉ khi đủ 4 bước', () => {
   assert.equal(videoDoneDate(null), null);
   assert.equal(videoDoneDate({ nosub: MON, sub: MON, analyze: TUE, relisten: null }), null);
   assert.equal(videoDoneDate({ nosub: MON, sub: MON, analyze: WED, relisten: TUE }), WED);
@@ -196,42 +215,42 @@ test('lịch sử 8 tuần và chuỗi tuần đạt mục tiêu', () => {
   // 3 tuần trước tuần này đều đủ 60 hop
   for (let w = 1; w <= 3; w++) logs.push(log('hop', addDays(MON, -7 * w), 60));
   logs.push(log('hop', MON, 30));
-  const hist = weekHistory(hop, logs, [], THU, 1, 8);
+  const hist = weekHistory(hop, logs, THU, 1, 8);
   assert.equal(hist.length, 8);
   assert.equal(hist[7].current, true);
   assert.deepEqual(hist.map((h) => h.done), [0, 0, 0, 0, 60, 60, 60, 30]);
-  assert.equal(streakWeeks(hop, logs, [], THU), 3);
+  assert.equal(streakWeeks(hop, logs, THU), 3);
   logs.push(log('hop', WED, 30));
-  assert.equal(streakWeeks(hop, logs, [], THU), 4);
+  assert.equal(streakWeeks(hop, logs, THU), 4);
   // tuần trước thiếu: chuỗi đứt
   const gap = logs.filter((l) => l.date !== addDays(MON, -7));
-  assert.equal(streakWeeks(hop, gap, [], THU), 1);
-  assert.equal(streakWeeks({ ...hop, weeklyTarget: 0 }, logs, [], THU), 0);
+  assert.equal(streakWeeks(hop, gap, THU), 1);
+  assert.equal(streakWeeks({ ...hop, weeklyTarget: 0 }, logs, THU), 0);
 });
 
 test('chuỗi tuần: tuần đầu tiên so với mục tiêu đã chia theo tỉ lệ', () => {
   // Bắt đầu Thứ năm tuần trước, làm đủ 30 hop của 2 buổi còn lại; tuần này đủ 60
   const start = addDays(THU, -7);
   const logs = [log('hop', addDays(FRI, -7), 15), log('hop', addDays(SAT, -7), 15), log('hop', MON, 60)];
-  assert.equal(streakWeeks(hop, logs, [], THU, 1, start), 2);
-  assert.equal(streakWeeks(hop, logs, [], THU, 1, null), 1);
+  assert.equal(streakWeeks(hop, logs, THU, 1, start), 2);
+  assert.equal(streakWeeks(hop, logs, THU, 1, null), 1);
   // tuần trước ngày bắt đầu (mục tiêu 0) không được tính là đạt
-  assert.equal(streakWeeks(hop, [log('hop', MON, 60)], [], THU, 1, MON), 1);
+  assert.equal(streakWeeks(hop, [log('hop', MON, 60)], THU, 1, MON), 1);
 });
 
 test('nhắc kiểm tra lại mức tối đa', () => {
-  assert.equal(testDue(neg, [log('neg', '2026-11-01', 2)], [], THU), null); // không phải bài kiểm tra
-  assert.equal(testDue(hspu, [], [], THU), null); // chưa tập gì
+  assert.equal(testDue(neg, [log('neg', '2026-11-01', 2)], THU), null); // không phải bài kiểm tra
+  assert.equal(testDue(hspu, [], THU), null); // chưa tập gì
   // chưa kiểm tra lần nào, tập từ 2 tuần trước
-  assert.deepEqual(testDue(hspu, [log('hspu', '2026-11-26', 1)], [], THU), { reason: 'first', days: 14 });
-  assert.equal(testDue(hspu, [log('hspu', '2026-11-27', 1)], [], THU), null);
+  assert.deepEqual(testDue(hspu, [log('hspu', '2026-11-26', 1)], THU), { reason: 'first', days: 14 });
+  assert.equal(testDue(hspu, [log('hspu', '2026-11-27', 1)], THU), null);
   // kiểm tra 14 ngày trước
-  assert.deepEqual(testDue(hspu, [log('hspu', '2026-11-26', 2, 1, { test: true })], [], THU), { reason: 'time', days: 14 });
-  assert.equal(testDue(hspu, [log('hspu', '2026-11-27', 2, 1, { test: true })], [], THU), null);
+  assert.deepEqual(testDue(hspu, [log('hspu', '2026-11-26', 2, 1, { test: true })], THU), { reason: 'time', days: 14 });
+  assert.equal(testDue(hspu, [log('hspu', '2026-11-27', 2, 1, { test: true })], THU), null);
   // kiểm tra đầu tuần trước rồi đạt mục tiêu cả tuần trước lẫn tuần này: nhắc sớm
   const strong = [log('hspu', '2026-11-30', 2, 1, { test: true }), log('hspu', '2026-12-02', 20), log('hspu', MON, 20)];
-  assert.deepEqual(testDue(hspu, strong, [], THU), { reason: 'streak', days: 10 });
+  assert.deepEqual(testDue(hspu, strong, THU), { reason: 'streak', days: 10 });
   // kiểm tra giữa tuần trước thì chưa tính
   const mid = [log('hspu', '2026-12-02', 2, 1, { test: true }), log('hspu', '2026-12-03', 20), log('hspu', MON, 20)];
-  assert.equal(testDue(hspu, mid, [], THU), null);
+  assert.equal(testDue(hspu, mid, THU), null);
 });

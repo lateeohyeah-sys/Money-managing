@@ -4,7 +4,9 @@
 import { cleanText, cleanMultiline, isValidKey, safeLink } from './util.js';
 import { STEP_KEYS, videoDoneDate } from './plan.js';
 
-export const KINDS = ['reps', 'video'];
+// reps: ghi theo hiệp (số cái × số hiệp). count: chỉ đếm số lượng (vd. số video đã nghe).
+// Bản 1.0 có loại 'video' (mỗi video một mục, 4 bước) — nay được đọc thành 'count'.
+export const KINDS = ['reps', 'count'];
 export const TIP_KEYS = ['hop', 'hspu', 'neg', 'listen'];
 export const THEMES = ['light', 'dark', 'auto'];
 export const LIMIT = {
@@ -34,10 +36,11 @@ export function cleanActivity(a, index = 0) {
   if (typeof a.name !== 'string') return { error: 'thiếu tên' };
   const name = cleanText(a.name, LIMIT.name);
   if (!name) return { error: 'thiếu tên' };
-  if (!KINDS.includes(a.kind)) return { error: 'loại không hợp lệ' };
+  const kind = a.kind === 'video' ? 'count' : a.kind;
+  if (!KINDS.includes(kind)) return { error: 'loại không hợp lệ' };
   const weeklyTarget = a.weeklyTarget ?? 0;
   if (!isInt(weeklyTarget, 0, LIMIT.target)) return { error: 'mục tiêu tuần không hợp lệ' };
-  const perSet = a.kind === 'video' ? 1 : (a.perSet ?? 1);
+  const perSet = kind === 'count' ? 1 : (a.perSet ?? 1);
   if (!isInt(perSet, 1, LIMIT.perSet)) return { error: 'số mỗi hiệp không hợp lệ' };
   const days = a.days ?? [];
   if (!Array.isArray(days) || days.length > 7 || !days.every((d) => isInt(d, 0, 6))) return { error: 'ngày tập không hợp lệ' };
@@ -48,12 +51,12 @@ export function cleanActivity(a, index = 0) {
       name,
       icon: icon(a.icon, a.kind === 'video' ? '🎧' : '💪'),
       color: isColor(a.color) ? a.color.toLowerCase() : '#e3171e',
-      kind: a.kind,
-      unit: a.kind === 'video' ? 'video' : cleanText(a.unit, LIMIT.unit) || 'cái',
+      kind,
+      unit: a.kind === 'video' ? 'video' : cleanText(a.unit, LIMIT.unit) || (kind === 'count' ? 'lần' : 'cái'),
       weeklyTarget,
       perSet,
       days: [...new Set(days)].sort((x, y) => x - y),
-      testable: a.kind === 'reps' && a.testable === true,
+      testable: kind === 'reps' && a.testable === true,
       tips: TIP_KEYS.includes(a.tips) ? a.tips : null,
       active: a.active !== false,
       order: Number.isFinite(a.order) ? a.order : index,
@@ -62,14 +65,16 @@ export function cleanActivity(a, index = 0) {
   };
 }
 
-/** acts: Map mã → bài tập (đã làm sạch). Lần kiểm tra mức được phép ghi 0 (chưa làm được cái nào). */
+/**
+ * acts: Map mã → bài tập (đã làm sạch). Lần kiểm tra mức được phép ghi 0 (chưa làm được cái nào).
+ * Bài đếm số lượng: luôn 1 "hiệp", reps là số lượng.
+ */
 export function cleanLog(l, acts) {
   if (!isObj(l) || !isId(l.id)) return { error: 'mã không hợp lệ' };
   const a = acts.get(l.activityId);
   if (!a) return { error: 'bài tập không tồn tại' };
-  if (a.kind !== 'reps') return { error: 'bài này không ghi theo số lần' };
   if (!isValidKey(l.date)) return { error: 'ngày không hợp lệ' };
-  const test = l.test === true;
+  const test = a.kind === 'reps' && l.test === true;
   if (!isInt(l.reps, test ? 0 : 1, LIMIT.reps)) return { error: 'số lần không hợp lệ' };
   const sets = l.sets ?? 1;
   if (!isInt(sets, 1, LIMIT.sets)) return { error: 'số hiệp không hợp lệ' };
@@ -80,7 +85,7 @@ export function cleanLog(l, acts) {
       activityId: a.id,
       date: l.date,
       reps: l.reps,
-      sets: test ? 1 : sets,
+      sets: test || a.kind === 'count' ? 1 : sets,
       note: cleanText(l.note, LIMIT.note),
       test,
       createdAt: isIso(l.createdAt) ? l.createdAt : nowIso(),
@@ -88,11 +93,12 @@ export function cleanLog(l, acts) {
   };
 }
 
+/** Video của bản 1.0 (chỉ dùng khi chuyển dữ liệu cũ, xem upgradeV1). */
 export function cleanVideo(v, acts) {
   if (!isObj(v) || !isId(v.id)) return { error: 'mã không hợp lệ' };
   const activityId = v.activityId ?? 'video';
   const a = acts.get(activityId);
-  if (!a || a.kind !== 'video') return { error: 'mục luyện nghe không tồn tại' };
+  if (!a || a.kind !== 'count') return { error: 'mục luyện nghe không tồn tại' };
   if (typeof v.title !== 'string') return { error: 'thiếu tên video' };
   const title = cleanText(v.title, LIMIT.title);
   if (!title) return { error: 'thiếu tên video' };
@@ -133,4 +139,44 @@ export function cleanSettings(s) {
     welcomeDismissed: o.welcomeDismissed === true,
     createdAt: isIso(o.createdAt) ? o.createdAt : null,
   };
+}
+
+// ---------- Chuyển dữ liệu của Sổ Tập 1.0 ----------
+
+/** Phiên bản dạng dữ liệu hiện tại (lưu trong cài đặt 'dataVersion'). */
+export const DATA_VERSION = 2;
+
+/** Mỗi video đã nghe đủ 4 bước → một bản ghi "1 video" vào ngày xong (tên video giữ trong ghi chú). */
+export function legacyVideoLogs(videos) {
+  return videos
+    .filter((v) => v.doneDate)
+    .map((v) => ({
+      id: `v-${v.id}`.slice(0, 64),
+      activityId: v.activityId,
+      date: v.doneDate,
+      reps: 1,
+      sets: 1,
+      note: cleanText(v.title, LIMIT.note),
+      test: false,
+      createdAt: v.createdAt,
+    }));
+}
+
+/** Mục tiêu bạn chọn từ bản 1.1: hop 500/tuần; HSPU 3 buổi × 5 hiệp × 5 cái = 75/tuần. */
+export function upgradeTargets(activities) {
+  return activities.map((a) => {
+    if (a.id === 'hop' && a.kind === 'reps') return { ...a, weeklyTarget: 500 };
+    if (a.id === 'hspu' && a.kind === 'reps') return { ...a, weeklyTarget: 75, perSet: 5, days: a.days.length === 3 ? a.days : [1, 3, 5] };
+    return a;
+  });
+}
+
+/**
+ * Dữ liệu bản 1.0 (đã làm sạch) → bản 1.1: video thành bản ghi đếm số lượng, áp mục tiêu mới.
+ * Video chưa nghe xong không được tính nên bỏ.
+ */
+export function upgradeV1(activities, logs, videos) {
+  const ids = new Set(logs.map((l) => l.id));
+  const extra = legacyVideoLogs(videos).filter((l) => !ids.has(l.id));
+  return { activities: upgradeTargets(activities), logs: [...logs, ...extra] };
 }

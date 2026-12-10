@@ -1,10 +1,12 @@
 // Sao lưu / khôi phục JSON và xuất CSV. Kiểm tra kỹ dữ liệu trước khi khôi phục.
 
-import { cleanActivity, cleanLog, cleanVideo, cleanSettings } from './model.js';
+import { cleanActivity, cleanLog, cleanVideo, cleanSettings, upgradeV1 } from './model.js';
 import { logTotal } from './plan.js';
 
 export const BACKUP_APP = 'so-tap';
-export const BACKUP_VERSION = 1;
+// 2: từ Sổ Tập 1.1 — không còn danh sách video riêng (video nghe là bản ghi đếm số lượng).
+// Bản sao lưu 1 (Sổ Tập 1.0) vẫn khôi phục được: được chuyển sang dạng mới khi kiểm tra.
+export const BACKUP_VERSION = 2;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const LIMITS = { activities: 100, logs: 200000, videos: 20000 };
 const NAMES = { activities: 'bài tập', logs: 'bản ghi', videos: 'video' };
@@ -18,7 +20,6 @@ export function buildBackup(snap) {
     data: {
       activities: snap.activities,
       logs: snap.logs,
-      videos: snap.videos,
       settings: cleanSettings(snap.settings),
     },
   };
@@ -39,7 +40,9 @@ export function validateBackup(obj) {
   if (obj.version > BACKUP_VERSION) return { ok: false, errors: ['Bản sao lưu đến từ phiên bản mới hơn. Hãy cập nhật ứng dụng.'] };
   const d = obj.data;
   if (!isObj(d)) return { ok: false, errors: ['Thiếu phần dữ liệu.'] };
+  const legacy = obj.version < 2;
   for (const k of Object.keys(LIMITS)) {
+    if (k === 'videos' && !legacy) continue;
     if (!Array.isArray(d[k])) return { ok: false, errors: [`Thiếu danh sách ${NAMES[k]}.`] };
     if (d[k].length > LIMITS[k]) return { ok: false, errors: [`Quá nhiều ${NAMES[k]} (${d[k].length}).`] };
   }
@@ -59,25 +62,25 @@ export function validateBackup(obj) {
     return out;
   };
 
-  const activities = clean(d.activities, 'Bài tập', cleanActivity);
+  let activities = clean(d.activities, 'Bài tập', cleanActivity);
   const acts = new Map(activities.map((a) => [a.id, a]));
-  const logs = clean(d.logs, 'Bản ghi', (x) => cleanLog(x, acts));
-  const videos = clean(d.videos, 'Video', (x) => cleanVideo(x, acts));
+  let logs = clean(d.logs, 'Bản ghi', (x) => cleanLog(x, acts));
+  const videos = legacy ? clean(d.videos, 'Video', (x) => cleanVideo(x, acts)) : [];
   const settings = cleanSettings(d.settings);
   if (errors.length) return { ok: false, errors };
+  if (legacy) ({ activities, logs } = upgradeV1(activities, logs, videos));
 
   const dates = logs.map((l) => l.date).sort();
   return {
     ok: true,
-    data: { activities, logs, videos, settings },
+    data: { activities, logs, settings },
     summary: {
       exportedAt: typeof obj.exportedAt === 'string' && !Number.isNaN(Date.parse(obj.exportedAt)) ? obj.exportedAt : null,
       activities: activities.length,
       logs: logs.length,
-      videos: videos.length,
-      videosDone: videos.filter((v) => v.doneDate).length,
       from: dates[0] || null,
       to: dates[dates.length - 1] || null,
+      upgraded: legacy,
     },
   };
 }
@@ -103,26 +106,12 @@ function csvCell(v, isText) {
 
 export function toCSV(snap) {
   const acts = new Map(snap.activities.map((a) => [a.id, a]));
-  const header = ['Ngày', 'Bài', 'Mỗi hiệp', 'Số hiệp', 'Tổng', 'Đơn vị', 'Kiểm tra mức', 'Ghi chú / tên video', 'Link'];
+  const header = ['Ngày', 'Bài', 'Mỗi hiệp', 'Số hiệp', 'Tổng', 'Đơn vị', 'Kiểm tra mức', 'Ghi chú'];
   const rows = [];
   for (const l of snap.logs) {
     const a = acts.get(l.activityId);
-    rows.push([l.date, csvCell(a?.name || '', true), l.reps, l.sets, logTotal(l), csvCell(a?.unit || '', true), l.test ? 'Có' : '', csvCell(l.note, true), '']);
-  }
-  for (const v of snap.videos) {
-    const a = acts.get(v.activityId);
-    const steps = Object.values(v.steps).filter(Boolean).length;
-    rows.push([
-      v.doneDate || v.createdAt.slice(0, 10),
-      csvCell(a?.name || 'Video nghe', true),
-      '',
-      '',
-      v.doneDate ? 1 : 0,
-      v.doneDate ? 'video' : `${steps}/4 bước`,
-      '',
-      csvCell(v.title, true),
-      csvCell(v.link, true),
-    ]);
+    const sets = a?.kind === 'reps';
+    rows.push([l.date, csvCell(a?.name || '', true), sets ? l.reps : '', sets ? l.sets : '', logTotal(l), csvCell(a?.unit || '', true), l.test ? 'Có' : '', csvCell(l.note, true)]);
   }
   rows.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   return '﻿' + [header.join(','), ...rows.map((r) => r.join(','))].join('\r\n');

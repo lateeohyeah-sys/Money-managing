@@ -8,7 +8,6 @@ import { dayTotals, planWeek, setsText, logTotal, lastTest, recommend } from './
 import { weekCtx, colorOf, count, unitOf, dayStrip, statusLine, progress, dayOrder } from './views/common.js';
 import { pickNumber } from './numpad.js';
 import { openLogSheet } from './logsheet.js';
-import { openVideoSheet, openVideoForToday } from './videosheet.js';
 import { openTipsSheet } from './docs.js';
 
 const calcLine = ([label, value, cls = '']) =>
@@ -19,7 +18,9 @@ export function logRow(l, a, today = todayKey(), mode = 'act') {
   const total = logTotal(l);
   const what = l.test
     ? `Kiểm tra mức: ${count(a, l.reps)}`
-    : l.sets > 1 ? `${l.sets} hiệp × ${num(l.reps)} = ${count(a, total)}` : `1 hiệp × ${count(a, l.reps)}`;
+    : a.kind === 'count'
+      ? count(a, total)
+      : l.sets > 1 ? `${l.sets} hiệp × ${num(l.reps)} = ${count(a, total)}` : `1 hiệp × ${count(a, l.reps)}`;
   const badge = l.test ? '<span class="badge">MAX</span> ' : '';
   const title = mode === 'day' ? `${badge}${esc(a.name)}` : `${badge}${what}`;
   const sub = (mode === 'day' ? [what, esc(l.note)] : [esc(dayLabel(l.date, today)), esc(l.note)]).filter(Boolean).join(' · ');
@@ -30,21 +31,12 @@ export function logRow(l, a, today = todayKey(), mode = 'act') {
   </button>`;
 }
 
-export function videoRow(v, today = todayKey()) {
-  const n = Object.values(v.steps).filter(Boolean).length;
-  return `<button type="button" class="row log-row" data-video="${esc(v.id)}" style="--ac:var(--video)">
-    <span class="row-icon tint">${v.doneDate ? '🎧' : '⏳'}</span>
-    <span class="row-main"><span class="row-title">${esc(v.title)}</span>
-      <span class="row-sub">${v.doneDate ? `Xong ${esc(dayLabel(v.doneDate, today).toLowerCase())}` : `Đang nghe · ${n}/4 bước`}${v.minutes ? ` · ${v.minutes} phút` : ''}</span></span>
-  </button>`;
-}
-
 export function openActivitySheet(id) {
   const a = actById(id);
   if (!a) return null;
   const ctx = weekCtx();
   const item = ctx.items.find((i) => i.a.id === id) || (() => {
-    const totals = dayTotals(a, state.logs, state.videos, ctx.range);
+    const totals = dayTotals(a, state.logs, ctx.range);
     return { a, totals, plan: planWeek(a, totals, ctx.range, ctx.today, ctx.start) };
   })();
   const { plan } = item;
@@ -68,10 +60,9 @@ export function openActivitySheet(id) {
     }
     lines.push(['Tối đa một buổi', `${count(a, plan.cap)}<small class="was">≈ 1,5 × buổi thường</small>`]);
   }
-  const entries =
-    a.kind === 'video'
-      ? state.videos.filter((v) => v.activityId === a.id && (!v.doneDate || (v.doneDate >= ctx.range.start && v.doneDate <= ctx.range.end))).map((v) => videoRow(v, ctx.today))
-      : state.logs.filter((l) => l.activityId === a.id && l.date >= ctx.range.start && l.date <= ctx.range.end).map((l) => logRow(l, a, ctx.today, 'act'));
+  const entries = state.logs
+    .filter((l) => l.activityId === a.id && l.date >= ctx.range.start && l.date <= ctx.range.end)
+    .map((l) => logRow(l, a, ctx.today, 'act'));
 
   const s = openSheet({
     title: a.name,
@@ -89,7 +80,7 @@ export function openActivitySheet(id) {
       <p class="status-text">${statusLine(item, ctx)}</p>
       ${plan.shortfall ? `<div class="note">${I.warn}<span>Dù mỗi buổi còn lại làm tối đa vẫn thiếu ${count(a, plan.shortfall)}. Không sao — đừng dồn quá sức, tuần sau làm tiếp.</span></div>` : ''}
       <div class="row-buttons">
-        <button type="button" class="btn primary" data-act="log">${I.plusSm}<span>${a.kind === 'video' ? 'Video' : 'Ghi hiệp'}</span></button>
+        <button type="button" class="btn primary" data-act="log">${I.plusSm}<span>${a.kind === 'reps' ? 'Ghi hiệp' : 'Ghi số lượng'}</span></button>
         ${a.tips ? `<button type="button" class="btn soft" data-act="tips">${I.bulb}<span>Mẹo kỹ thuật</span></button>` : ''}
       </div>
       ${lines.length ? `<h4 class="group-title">Cách tính hôm nay</h4><div class="group calc">${lines.map(calcLine).join('')}</div>
@@ -108,20 +99,10 @@ export function openActivitySheet(id) {
       }
       return;
     }
-    const vd = e.target.closest('[data-video]');
-    if (vd) {
-      const v = state.videos.find((x) => x.id === vd.dataset.video);
-      if (v) {
-        s.close();
-        openVideoSheet(v);
-      }
-      return;
-    }
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'log') {
       s.close();
-      if (a.kind === 'video') openVideoForToday();
-      else openLogSheet({ activityId: a.id });
+      openLogSheet({ activityId: a.id });
     } else if (act === 'tips') openTipsSheet(a.tips);
     else if (act === 'edit') {
       s.close();
@@ -143,7 +124,7 @@ export function openEditActivity(id = null, preset = null) {
     color: src.color || ACT_COLORS[0],
     active: prev ? prev.active : true,
   };
-  const isVideo = d.kind === 'video';
+  const isCount = d.kind === 'count'; // chỉ đếm số lượng: không có "mỗi hiệp"
   const ws = state.settings.weekStart ?? 1;
   const s = openSheet({
     title: prev ? 'Sửa bài' : 'Thêm bài',
@@ -152,12 +133,12 @@ export function openEditActivity(id = null, preset = null) {
       <div class="group">
         <label class="form-row"><span>Tên</span><input class="field" name="name" maxlength="40" autocomplete="off" placeholder="vd. Chống đẩy" value="${esc(src.name || '')}"></label>
         <label class="form-row"><span>Biểu tượng</span><input class="field emoji-field" name="icon" maxlength="8" autocomplete="off" value="${esc(src.icon || '💪')}"></label>
-        ${isVideo ? '' : `<label class="form-row"><span>Đơn vị</span><input class="field" name="unit" maxlength="12" autocomplete="off" placeholder="cái, giây, mét…" value="${esc(src.unit || 'cái')}"></label>`}
+        <label class="form-row"><span>Đơn vị</span><input class="field" name="unit" maxlength="12" autocomplete="off" placeholder="${isCount ? 'video, bài, lần…' : 'cái, giây, mét…'}" value="${esc(src.unit || (isCount ? 'lần' : 'cái'))}"></label>
       </div>
       <h4 class="group-title">Mục tiêu</h4>
       <div class="group">
         <div class="form-row"><span>Mỗi tuần</span>${stepper('weeklyTarget')}</div>
-        ${isVideo ? '' : `<div class="form-row"><span>Mỗi hiệp</span>${stepper('perSet')}</div>`}
+        ${isCount ? '' : `<div class="form-row"><span>Mỗi hiệp</span>${stepper('perSet')}</div>`}
       </div>
       <h4 class="group-title">Ngày tập</h4>
       <div class="day-chips" role="group" aria-label="Ngày tập">
@@ -184,12 +165,12 @@ export function openEditActivity(id = null, preset = null) {
       <button type="button" class="step-btn" data-step="${key}" data-dir="1" aria-label="Tăng">${I.plusSm}</button>
     </span>`;
   }
-  const unit = () => (isVideo ? 'video' : cleanText($('[name="unit"]').value, 12) || 'cái');
-  const stepOf = (key) => (key === 'perSet' || isVideo || d.weeklyTarget < 10 ? 1 : 5);
+  const unit = () => cleanText($('[name="unit"]').value, 12) || (isCount ? 'lần' : 'cái');
+  const stepOf = (key) => (key === 'perSet' || isCount || d.weeklyTarget < 10 ? 1 : d.weeklyTarget < 100 ? 5 : 10);
 
   function render() {
     $('[data-bind="weeklyTarget"]').textContent = `${num(d.weeklyTarget)} ${unit()}`;
-    if (!isVideo) $('[data-bind="perSet"]').textContent = `${num(d.perSet)} ${unit()}`;
+    if (!isCount) $('[data-bind="perSet"]').textContent = `${num(d.perSet)} ${unit()}`;
     s.body.querySelectorAll('[data-day]').forEach((b) => {
       const on = d.days.includes(Number(b.dataset.day));
       b.classList.toggle('on', on);
@@ -200,7 +181,7 @@ export function openEditActivity(id = null, preset = null) {
     $('[data-bind="perSession"]').textContent = !d.weeklyTarget
       ? 'Mục tiêu 0: chỉ ghi lại, không chia theo ngày.'
       : n
-        ? `≈ ${num(Math.ceil(d.weeklyTarget / n))} ${unit()} mỗi buổi · ${n} buổi/tuần${!isVideo && d.perSet ? ` · khoảng ${Math.max(1, Math.round(d.weeklyTarget / n / d.perSet))} hiệp mỗi buổi` : ''}`
+        ? `≈ ${num(Math.ceil(d.weeklyTarget / n))} ${unit()} mỗi buổi · ${n} buổi/tuần${!isCount && d.perSet ? ` · khoảng ${Math.max(1, Math.round(d.weeklyTarget / n / d.perSet))} hiệp mỗi buổi` : ''}`
         : 'Chọn ít nhất 1 ngày tập.';
   }
   render();
@@ -251,7 +232,7 @@ export function openEditActivity(id = null, preset = null) {
       const u = usage(prev.id);
       const ok = await confirmDialog({
         title: `Xoá "${prev.name}"?`,
-        message: u.logs || u.videos ? `Sẽ xoá luôn ${u.logs ? `${u.logs} bản ghi` : ''}${u.logs && u.videos ? ' và ' : ''}${u.videos ? `${u.videos} video` : ''} của bài này. Không thể hoàn tác.\n\nNếu chỉ muốn tạm ẩn, hãy tắt "Đang theo dõi".` : 'Bài này chưa có bản ghi nào.',
+        message: u.logs ? `Sẽ xoá luôn ${u.logs} bản ghi của bài này. Không thể hoàn tác.\n\nNếu chỉ muốn tạm ẩn, hãy tắt "Đang theo dõi".` : 'Bài này chưa có bản ghi nào.',
         confirmText: 'Xoá',
         destructive: true,
       });
@@ -279,7 +260,7 @@ export function openEditActivity(id = null, preset = null) {
           icon: $('[name="icon"]').value,
           unit: unit(),
           weeklyTarget: d.weeklyTarget,
-          perSet: isVideo ? 1 : d.perSet,
+          perSet: isCount ? 1 : d.perSet,
           days: d.days,
           color: d.color,
           active: $('[name="active"]').checked,
@@ -302,8 +283,8 @@ export async function openAddActivity() {
     icon: p.icon,
     sub: p.name ? `${num(p.weeklyTarget)} ${p.unit}/tuần · mỗi hiệp ${num(p.perSet)} ${p.unit}` : 'Tự đặt tên và đơn vị',
   }));
-  if (!state.activities.some((a) => a.kind === 'video')) {
-    items.unshift({ value: 'video', label: VIDEO_PRESET.name, icon: VIDEO_PRESET.icon, sub: 'Luyện nghe 4 bước' });
+  if (!state.activities.some((a) => a.tips === 'listen')) {
+    items.unshift({ value: 'video', label: VIDEO_PRESET.name, icon: VIDEO_PRESET.icon, sub: `Đếm số video · ${num(VIDEO_PRESET.weeklyTarget)} video/tuần` });
   }
   const key = await pickFrom({ title: 'Thêm bài', items });
   if (!key) return;
@@ -342,12 +323,12 @@ export function openTestSheet() {
           </div>`;
         })
         .join('')}
-      <h4 class="group-title">Đề xuất mục tiêu tuần</h4>
+      <h4 class="group-title">Gợi ý theo nghiên cứu (không bắt buộc)</h4>
       <div class="group calc" data-bind="reco"></div>
-      <p class="hint pad">HSPU: mỗi hiệp ≈ một nửa số tối đa, nhiều hiệp, không tới kiệt sức. Hop: mỗi hiệp ít hơn số hop đẹp tối đa 1 cái.</p>
+      <p class="hint pad">HSPU: mỗi hiệp ≈ một nửa số tối đa, nhiều hiệp, không tới kiệt sức. Hop: mỗi hiệp ít hơn số hop đẹp tối đa 1 cái. Mục tiêu bạn tự đặt chỉ đổi khi bấm "Dùng gợi ý".</p>
       <div class="sheet-actions">
-        <button type="button" class="btn" data-act="saveOnly">Chỉ lưu kết quả</button>
-        <button type="button" class="btn primary" data-act="apply">Lưu & áp dụng</button>
+        <button type="button" class="btn" data-act="apply">Dùng gợi ý</button>
+        <button type="button" class="btn primary" data-act="saveOnly">Lưu kết quả</button>
       </div>`,
   });
   const $ = (sel) => s.body.querySelector(sel);
@@ -372,7 +353,7 @@ export function openTestSheet() {
         ]);
       })
       .join('');
-    $('[data-bind="reco"]').innerHTML = rows || '<div class="calc-line"><span class="muted">Nhập kết quả để xem đề xuất.</span></div>';
+    $('[data-bind="reco"]').innerHTML = rows || '<div class="calc-line"><span class="muted">Nhập kết quả để xem gợi ý.</span></div>';
     s.body.querySelectorAll('[data-act="saveOnly"], [data-act="apply"]').forEach((b) => (b.disabled = Object.values(vals).every((v) => v == null)));
   }
   render();
@@ -411,7 +392,7 @@ export function openTestSheet() {
         }
       }
       s.close();
-      toast(act === 'apply' ? 'Đã lưu kết quả và cập nhật mục tiêu tuần' : 'Đã lưu kết quả kiểm tra');
+      toast(act === 'apply' ? 'Đã lưu kết quả và dùng mục tiêu gợi ý' : 'Đã lưu kết quả kiểm tra');
     } catch (err) {
       toast(err?.message || 'Không lưu được', { type: 'error' });
     }

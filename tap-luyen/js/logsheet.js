@@ -7,22 +7,21 @@ import { esc, num, todayKey, dayLabel, isValidKey } from './util.js';
 import { I } from './icons.js';
 import { setsText } from './plan.js';
 import { weekCtx, colorOf, unitOf, count } from './views/common.js';
-import { openVideoForToday } from './videosheet.js';
 
 const HINTS = {
   hop: 'Chỉ tính hop đẹp: hông vẫn nằm trên vai. Hông bắt đầu đá ra sau → dừng hiệp, nghỉ rồi làm lại.',
-  hspu: 'Mỗi hiệp khoảng một nửa số tối đa, nghỉ 2–3 phút. Không tập tới kiệt sức.',
+  hspu: 'Nghỉ 2–3 phút giữa các hiệp. Chưa làm liền được đủ số cái thì chia thành hiệp nhỏ hơn — tổng tuần vẫn tính đủ.',
   neg: 'Hạ thật chậm 3–5 giây cho tới khi đầu chạm nhẹ thảm.',
+  listen: 'Đủ 4 bước mới tính 1 video: không sub → có sub → phân tích → nghe lại.',
 };
 
-/** Ghi ngay một hiệp đúng bằng "mỗi hiệp" của bài, có nút Hoàn tác. */
+/** Ghi ngay một hiệp đúng bằng "mỗi hiệp" của bài (bài đếm số lượng: thêm 1), có nút Hoàn tác. */
 export async function quickLog(id) {
   const a = actById(id);
   if (!a) return;
-  if (a.kind === 'video') return openVideoForToday();
   try {
     const log = await saveLog({ activityId: a.id, date: todayKey(), reps: a.perSet, sets: 1 });
-    toast(`Đã ghi 1 hiệp × ${count(a, a.perSet)} · ${a.name}`, {
+    toast(`Đã ghi ${a.kind === 'reps' ? `1 hiệp × ${count(a, a.perSet)}` : count(a, a.perSet)} · ${a.name}`, {
       action: 'Hoàn tác',
       onAction: () => deleteLog(log.id).then(() => toast('Đã bỏ bản ghi vừa rồi')),
     });
@@ -35,7 +34,7 @@ export async function quickLog(id) {
 export function openLogSheet({ activityId = null, log = null, date = null, test = false } = {}) {
   const a = actById(log?.activityId || activityId);
   if (!a) return null;
-  if (a.kind === 'video') return openVideoForToday();
+  const counted = a.kind === 'count'; // chỉ đếm số lượng, không chia hiệp
   const today = todayKey();
   const unit = unitOf(a);
   let d = log?.date || date || today;
@@ -49,7 +48,7 @@ export function openLogSheet({ activityId = null, log = null, date = null, test 
     : '';
 
   const s = openSheet({
-    title: log ? 'Sửa bản ghi' : 'Ghi hiệp tập',
+    title: log ? 'Sửa bản ghi' : counted ? 'Ghi số lượng' : 'Ghi hiệp tập',
     className: 'sheet-log',
     body: `
       <div class="log-head" style="--ac:${esc(colorOf(a))}">
@@ -94,11 +93,11 @@ export function openLogSheet({ activityId = null, log = null, date = null, test 
     $('[data-bind="date"]').textContent = dayLabel(d, today);
     $('[data-bind="cap"]').textContent = isTest
       ? 'Số tối đa liên tục, dáng chuẩn'
-      : unit === 'cái' ? 'Số cái mỗi hiệp' : `Mỗi hiệp (${unit})`;
+      : counted ? `Số ${unit}` : unit === 'cái' ? 'Số cái mỗi hiệp' : `Mỗi hiệp (${unit})`;
     const valEl = $('[data-bind="value"]');
     valEl.textContent = v == null ? '0' : num(v);
     valEl.classList.toggle('muted', v == null);
-    $('[data-bind="setsRow"]').hidden = isTest;
+    $('[data-bind="setsRow"]').hidden = isTest || counted;
     $('[data-bind="sets"]').textContent = String(sets);
     $('[data-bind="total"]').textContent = v ? `= ${num(v * sets)} ${unit}` : '';
     $('[data-act="minus"]').disabled = sets <= 1;
@@ -152,7 +151,7 @@ export function openLogSheet({ activityId = null, log = null, date = null, test 
         if (log) toast('Đã lưu thay đổi');
         else if (isTest) toast(`Đã lưu kiểm tra mức: ${count(a, reps)}`);
         else {
-          toast(`Đã ghi ${setsText(reps * sets, reps)} · ${a.name}`, {
+          toast(`Đã ghi ${counted ? count(a, reps) : setsText(reps * sets, reps)} · ${a.name}`, {
             action: 'Hoàn tác',
             onAction: () => deleteLog(saved.id).then(() => toast('Đã bỏ bản ghi vừa rồi')),
           });
@@ -193,7 +192,7 @@ export function openQuickAdd() {
         <span class="row-icon tint">${esc(a.icon)}</span>
         <span class="row-main"><span class="row-title">${esc(a.name)}</span><span class="row-sub">${shortStatus(item)}</span></span>
       </button>
-      <button type="button" class="quick-add" data-quick="${esc(a.id)}" aria-label="${a.kind === 'video' ? 'Mở video đang nghe' : `Ghi nhanh 1 hiệp ${count(a, a.perSet)}`}">${a.kind === 'video' ? I.play : `+${num(a.perSet)}`}</button>
+      <button type="button" class="quick-add" data-quick="${esc(a.id)}" aria-label="${a.kind === 'reps' ? `Ghi nhanh 1 hiệp ${count(a, a.perSet)}` : `Ghi nhanh ${count(a, a.perSet)}`}">+${num(a.perSet)}</button>
     </div>`;
   });
   const s = openSheet({
