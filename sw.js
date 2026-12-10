@@ -2,7 +2,7 @@
 // KHÔNG lưu hay gửi dữ liệu tài chính — dữ liệu nằm trong IndexedDB, không đi qua đây.
 // Khi phát hành bản mới: đổi CACHE (và APP_VERSION trong js/version.js).
 
-const CACHE = 'vi-yen-v1.0.0';
+const CACHE = 'vi-yen-v1.0.1';
 const ASSETS = [
   './',
   './index.html',

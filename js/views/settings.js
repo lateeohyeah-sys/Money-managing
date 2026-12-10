@@ -37,12 +37,34 @@ async function exportCSV() {
   if (r !== 'cancelled') toast('Đã xuất CSV (mở được bằng Numbers / Excel)');
 }
 
+// Trên iPhone (nhất là khi mở từ màn hình chính), ô chọn file không gắn vào trang có thể bị
+// trình duyệt dọn mất trong lúc bảng chọn file đang mở → chọn xong mà app không nhận được file.
+// Vì vậy gắn ô vào trang, giữ tham chiếu đến khi có kết quả rồi mới gỡ ra.
+let fileInput = null;
+
 function pickFile() {
   return new Promise((resolve) => {
+    fileInput?.remove();
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,application/json,text/plain';
-    input.addEventListener('change', () => resolve(input.files?.[0] || null), { once: true });
+    input.tabIndex = -1;
+    input.setAttribute('aria-hidden', 'true');
+    input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    let done = false;
+    const finish = (file) => {
+      if (done) return;
+      done = true;
+      input.remove();
+      if (fileInput === input) fileInput = null;
+      resolve(file);
+    };
+    const picked = () => finish(input.files?.[0] || null);
+    input.addEventListener('change', picked);
+    input.addEventListener('input', picked);
+    input.addEventListener('cancel', () => finish(null));
+    document.body.appendChild(input);
+    fileInput = input;
     input.click();
   });
 }
