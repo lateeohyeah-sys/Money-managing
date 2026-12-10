@@ -1,0 +1,388 @@
+// Kiểm thử đầu-cuối trên Chromium giả lập iPhone (390×844).
+// Chạy: python3 -m http.server 8765 (trong thư mục dự án), rồi: node tests/e2e.cjs
+// Biến môi trường: BASE_URL (mặc định http://127.0.0.1:8765/), SHOTS (thư mục lưu ảnh chụp, tuỳ chọn)
+
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const BASE = process.env.BASE_URL || 'http://127.0.0.1:8765/';
+const SHOTS = process.env.SHOTS || '';
+const W = Number(process.env.W || 390);
+const H = Number(process.env.H || 844);
+let failures = 0;
+const ok = (cond, msg) => {
+  if (cond) console.log('  ✓', msg);
+  else {
+    failures++;
+    console.log('  ✗', msg);
+  }
+};
+const yen = (n) => '¥' + Math.round(n).toLocaleString('ja-JP');
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({
+    viewport: { width: W, height: H }, deviceScaleFactor: Number(process.env.DSF || 1), isMobile: true, hasTouch: true,
+    locale: 'vi-VN', timezoneId: 'Asia/Tokyo', acceptDownloads: true, serviceWorkers: 'allow',
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+  });
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(new Date('2026-12-09T10:00:00+09:00'));
+  const errors = [];
+  const external = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  ctx.on('request', (r) => {
+    if (!r.url().startsWith(BASE)) external.push(r.url());
+  });
+  const shot = async (name) => SHOTS && page.screenshot({ path: path.join(SHOTS, name + '.png') });
+  const top = () => page.locator('.sheet-wrap.open').last();
+  const settle = () => page.waitForTimeout(450);
+  const typeAmount = async (expr) => {
+    for (const ch of expr) await top().locator(`.key[data-key="${ch}"]`).click();
+  };
+  const heroValue = async () => Number(await page.locator('#view-overview [data-hero]').getAttribute('data-value'));
+  const text = async (sel) => (await page.locator(sel).first().innerText()).replace(/\s+/g, ' ');
+
+  console.log('1. Mở ứng dụng');
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await settle();
+  ok(await page.locator('.hero-empty').isVisible(), 'Hiện thẻ hướng dẫn đặt kế hoạch');
+  ok(await page.locator('.install').isVisible(), 'Safari iPhone: hiện hướng dẫn thêm vào màn hình chính');
+  await page.locator('[data-act="dismiss-install"]').click();
+  await settle();
+  ok((await page.locator('.install').count()) === 0, 'Ẩn được hướng dẫn cài đặt');
+  await shot('01-overview-empty');
+
+  console.log('2. Đặt kế hoạch: thu nhập 250.000, tiết kiệm 50.000');
+  await page.locator('.hero').click();
+  await settle();
+  await top().locator('[data-act="income"]').click();
+  await settle();
+  await typeAmount('250000');
+  await top().locator('[data-done]').click();
+  await settle();
+  await top().locator('[data-act="savings"]').click();
+  await settle();
+  await typeAmount('50000');
+  await top().locator('[data-done]').click();
+  await settle();
+  ok((await text('.sheet-wrap.open .plan-big')) === yen(200000), 'Ngân sách = ¥200,000');
+  await shot('02-plan');
+  await top().locator('.sheet-close').click();
+  await settle();
+  ok((await heroValue()) === Math.floor(200000 / 23), `Hạn mức hôm nay = ${yen(200000 / 23)} (23 ngày còn lại)`);
+
+  console.log('3. Thêm khoản định kỳ tiền nhà ¥70,000 ngày 27');
+  await page.locator('#fab').click();
+  await settle();
+  await typeAmount('70000');
+  await top().locator('[data-cat="c-rent"]').click();
+  await top().locator('.date-input').fill('2026-12-27');
+  await top().locator('[data-act="repeat"]').click();
+  await settle();
+  await top().locator('.pick-row[data-value="monthly"]').click();
+  await settle();
+  await top().locator('[data-act="save"]').click();
+  await settle();
+  const allow1 = Math.floor(130000 / 23);
+  ok((await heroValue()) === allow1, `Trừ trước tiền nhà sắp tới → hạn mức ${yen(allow1)}`);
+
+  console.log('4. Thêm chi tiêu bằng phép tính 1200+350×2');
+  await page.locator('#fab').click();
+  await settle();
+  await typeAmount('1200+350*2');
+  ok((await text('.sheet-wrap.open .amount-value')) === '¥1,900', 'Hiển thị kết quả ¥1,900');
+  ok((await text('.sheet-wrap.open .amount-expr')).includes('1,200 + 350 × 2'), 'Hiển thị biểu thức');
+  await shot('03-add-expression');
+  await top().locator('[data-act="save"]').click();
+  await settle();
+  ok(await page.locator('.toast.show').isVisible(), 'Có thông báo đã lưu + Hoàn tác');
+  const left1 = allow1 - 1900;
+  ok((await heroValue()) === left1, `Hôm nay còn được tiêu ${yen(left1)}`);
+  const after1 = Math.floor((130000 - 1900) / 22);
+  ok((await text('.hero-foot')).includes(yen(after1)), `Từ mai mỗi ngày ${yen(after1)}`);
+
+  console.log('5. Chuyển tiền Ngân hàng → Suica ¥5,000 (không tính vào chi)');
+  await page.locator('#fab').click();
+  await settle();
+  await top().locator('[data-txtype="transfer"]').click();
+  await top().locator('[data-act="from"]').click();
+  await settle();
+  await top().locator('.pick-row[data-value="a-bank"]').click();
+  await settle();
+  await top().locator('[data-act="to"]').click();
+  await settle();
+  await top().locator('.pick-row[data-value="a-ic"]').click();
+  await settle();
+  await typeAmount('5000');
+  await shot('04-transfer');
+  await top().locator('[data-act="save"]').click();
+  await settle();
+  ok((await heroValue()) === left1, 'Hạn mức không đổi sau khi chuyển tiền');
+
+  console.log('6. Ghi thu nhập lương ¥250,000');
+  await page.locator('#fab').click();
+  await settle();
+  await top().locator('[data-txtype="income"]').click();
+  await typeAmount('250000');
+  await top().locator('[data-act="save"]').click();
+  await settle();
+  const month = await text('#view-overview .card .kv-grid');
+  ok(month.includes('¥250,000'), 'Thu nhập tháng ¥250,000');
+  ok(month.includes(yen(250000 - 1900)), 'Tiết kiệm được = thu − chi (không tính chuyển khoản)');
+  const wallet = await text('#view-overview .wallet-scroll');
+  ok(wallet.includes(yen(250000 - 5000)) && wallet.includes('¥5,000') && wallet.includes('−¥1,900'), 'Số dư tài khoản đúng (ngân hàng, Suica, tiền mặt)');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot('05-overview');
+  await page.evaluate(() => window.scrollTo(0, 700));
+  await shot('06-overview-bottom');
+  await page.evaluate(() => window.scrollTo(0, 0));
+
+  console.log('6b. Số dư tài khoản, mục tiêu, danh mục mới');
+  await page.locator('[data-act="accounts"]').first().click();
+  await settle();
+  await top().locator('.row[data-id="a-cash"]').click();
+  await settle();
+  await top().locator('[data-act="balance"]').click();
+  await settle();
+  await typeAmount('30000');
+  await top().locator('[data-done]').click();
+  await settle();
+  await top().locator('[data-act="save"]').click();
+  await settle();
+  await top().locator('.sheet-close').click();
+  await settle();
+  ok((await text('#view-overview .wallet-scroll')).includes('¥30,000'), 'Chỉnh số dư tiền mặt hiện tại = ¥30,000');
+  ok((await heroValue()) === left1, 'Chỉnh số dư không ảnh hưởng hạn mức chi tiêu');
+  await page.locator('[data-act="addgoal"]').click();
+  await settle();
+  await top().locator('[name="name"]').fill('Vé về Việt Nam');
+  await top().locator('[data-act="target"]').click();
+  await settle();
+  await typeAmount('120000');
+  await top().locator('[data-done]').click();
+  await settle();
+  await top().locator('[name="deadline"]').fill('2027-06-09');
+  await top().locator('[data-act="addmoney"]').click();
+  await settle();
+  await typeAmount('30000');
+  await top().locator('[data-done]').click();
+  await settle();
+  ok((await text('.sheet-wrap.open [data-bind="calc"]')).includes('¥15,000'), 'Mục tiêu: còn thiếu ¥90,000 → ¥15,000/tháng trong 6 tháng');
+  await top().locator('[data-act="save"]').click();
+  await settle();
+  ok((await text('#view-overview .goal-grid')).includes('¥30,000'), 'Mục tiêu hiện ở Tổng quan');
+  await page.locator('#fab').click();
+  await settle();
+  await top().locator('[data-act="newcat"]').click();
+  await settle();
+  await top().locator('[name="name"]').fill('Gửi về nhà');
+  await top().locator('[data-act="save"]').click();
+  await settle();
+  ok((await top().locator('.cat-chip.on').innerText()).includes('Gửi về nhà'), 'Tạo danh mục mới ngay khi nhập và tự chọn');
+  await top().locator('.sheet-close').click();
+  await settle();
+
+  console.log('7. Danh sách, tìm kiếm, lọc');
+  await page.locator('.tab[data-tab="transactions"]').click();
+  await settle();
+  ok((await page.locator('#view-transactions .tx-row').count()) === 3, 'Có 3 giao dịch');
+  await page.locator('.tx-search').fill('an uong');
+  await page.waitForTimeout(300);
+  ok((await page.locator('#view-transactions .tx-row').count()) === 1, 'Tìm "an uong" (không dấu) → 1 kết quả');
+  await page.locator('.tx-search').fill('');
+  await page.waitForTimeout(300);
+  await page.locator('[data-ftype="transfer"]').click();
+  ok((await page.locator('#view-transactions .tx-row').count()) === 1, 'Lọc Chuyển tiền → 1');
+  await page.locator('[data-ftype="all"]').click();
+  await shot('07-transactions');
+
+  console.log('8. Sửa giao dịch: 1.900 → 2.000');
+  await page.locator('#view-transactions .tx-row', { hasText: 'Ăn uống' }).click();
+  await settle();
+  for (let i = 0; i < 6; i++) await top().locator('.key[data-key="back"]').click();
+  await typeAmount('2000');
+  await top().locator('[data-act="save"]').click();
+  await settle();
+  await page.locator('.tab[data-tab="overview"]').click();
+  await settle();
+  ok((await heroValue()) === allow1 - 2000, `Hạn mức cập nhật: ${yen(allow1 - 2000)}`);
+
+  console.log('9. Xoá có xác nhận + hoàn tác');
+  await page.locator('.tab[data-tab="transactions"]').click();
+  await settle();
+  await page.locator('#view-transactions .tx-row', { hasText: 'Chuyển tiền' }).click();
+  await settle();
+  await top().locator('[data-act="delete"]').click();
+  await page.waitForTimeout(250);
+  ok(await page.locator('.alert-wrap').isVisible(), 'Hiện hộp thoại xác nhận xoá');
+  await page.locator('.alert-btn[data-v="1"]').click();
+  await settle();
+  ok((await page.locator('#view-transactions .tx-row').count()) === 2, 'Đã xoá → còn 2');
+  await page.locator('.toast-action').click();
+  await settle();
+  ok((await page.locator('#view-transactions .tx-row').count()) === 3, 'Hoàn tác → lại 3');
+
+  console.log('10. Ngân sách danh mục và cảnh báo');
+  await page.locator('.tab[data-tab="settings"]').click();
+  await settle();
+  await page.locator('[data-act="categories"]').click();
+  await settle();
+  await top().locator('.row[data-id="c-food"]').click();
+  await settle();
+  await top().locator('[data-act="budget"]').click();
+  await settle();
+  await typeAmount('2400');
+  await top().locator('[data-done]').click();
+  await settle();
+  await top().locator('[data-act="save"]').click();
+  await settle();
+  await top().locator('.sheet-close').click();
+  await settle();
+  await page.locator('#fab').click();
+  await settle();
+  await typeAmount('300');
+  await top().locator('[data-cat="c-food"]').click();
+  await top().locator('[data-act="save"]').click();
+  await page.waitForTimeout(300);
+  ok((await text('.toast')).includes('Ăn uống') && (await page.locator('.toast.warn').count()) === 1, 'Cảnh báo khi Ăn uống dùng ≥80% ngân sách');
+  await page.locator('.tab[data-tab="overview"]').click();
+  await settle();
+  ok(await page.locator('#view-overview .alerts').isVisible(), 'Thẻ cảnh báo ngân sách hiện ở Tổng quan');
+
+  console.log('11. Thống kê');
+  await page.locator('.tab[data-tab="stats"]').click();
+  await settle();
+  const tiles = await text('#view-stats .tiles');
+  ok(tiles.includes(yen(2300)) && tiles.includes('¥250,000'), 'Ô thống kê thu/chi đúng');
+  ok(tiles.includes('99%'), 'Tỷ lệ tiết kiệm 99%');
+  await shot('08-stats');
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await shot('09-stats-bottom');
+
+  console.log('12. Giải thích cách tính');
+  await page.locator('.tab[data-tab="overview"]').click();
+  await settle();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator('.hero').click();
+  await settle();
+  ok((await text('.sheet-wrap.open .calc')).includes(yen(200000)), 'Bảng giải thích hiển thị ngân sách');
+  await shot('10-explain');
+  await top().locator('.sheet-close').click();
+  await settle();
+
+  console.log('13. Sao lưu JSON, xuất CSV');
+  await page.locator('.tab[data-tab="settings"]').click();
+  await settle();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viyen-'));
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('[data-act="backup"]').click()]);
+  const backupPath = path.join(tmp, dl.suggestedFilename());
+  await dl.saveAs(backupPath);
+  const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
+  ok(backup.app === 'vi-yen' && backup.data.transactions.length === 4, 'File sao lưu có 4 giao dịch');
+  const [dl2] = await Promise.all([page.waitForEvent('download'), page.locator('[data-act="csv"]').click()]);
+  const csvPath = path.join(tmp, dl2.suggestedFilename());
+  await dl2.saveAs(csvPath);
+  const csv = fs.readFileSync(csvPath, 'utf8');
+  ok(csv.startsWith('﻿Ngày,Loại,Số tiền (JPY)') && csv.split('\r\n').length === 5, 'CSV có tiêu đề + 4 dòng');
+
+  console.log('14. Xoá toàn bộ (xác nhận 2 lần) rồi khôi phục');
+  await page.locator('[data-act="wipe"]').click();
+  await page.waitForTimeout(250);
+  await page.locator('.alert-btn[data-v="1"]').click();
+  await page.waitForTimeout(300);
+  ok(await page.locator('.alert-btn[data-v="1"]').isDisabled(), 'Nút xoá bị khoá đến khi gõ XOA');
+  await page.locator('.alert-input').fill('XOA');
+  await page.locator('.alert-btn[data-v="1"]').click();
+  await settle();
+  await page.locator('.tab[data-tab="overview"]').click();
+  await settle();
+  ok(await page.locator('.hero-empty').isVisible(), 'Dữ liệu đã bị xoá');
+  await page.locator('.tab[data-tab="settings"]').click();
+  await settle();
+  // File hỏng phải bị từ chối
+  const badPath = path.join(tmp, 'bad.json');
+  fs.writeFileSync(badPath, JSON.stringify({ ...backup, data: { ...backup.data, transactions: [{ ...backup.data.transactions[0], amount: -1 }] } }));
+  let [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-act="restore"]').click()]);
+  await fc.setFiles(badPath);
+  await page.waitForTimeout(400);
+  ok((await text('.alert-wrap')).includes('không hợp lệ'), 'File bị sửa/hỏng bị từ chối');
+  await page.locator('.alert-btn[data-v="1"]').click();
+  await page.waitForTimeout(250);
+  [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-act="restore"]').click()]);
+  await fc.setFiles(backupPath);
+  await page.waitForTimeout(400);
+  ok((await text('.alert-wrap')).includes('4 giao dịch'), 'Xem trước nội dung trước khi khôi phục');
+  await page.locator('.alert-btn[data-v="1"]').click();
+  await settle();
+  await page.locator('.tab[data-tab="overview"]').click();
+  await settle();
+  ok((await heroValue()) === allow1 - 2300, 'Khôi phục xong, số liệu trở lại như cũ');
+  ok((await page.locator('.install').count()) === 0, 'Gợi ý cài đặt đã ẩn vẫn ẩn sau khi khôi phục');
+
+  console.log('15. Giao diện tối');
+  await page.locator('.tab[data-tab="settings"]').click();
+  await settle();
+  await page.locator('[data-theme="dark"]').click();
+  await settle();
+  ok((await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(0, 0, 0)', 'Nền tối');
+  await page.locator('.tab[data-tab="overview"]').click();
+  await settle();
+  await shot('11-overview-dark');
+  await page.locator('#fab').click();
+  await settle();
+  await typeAmount('980');
+  await shot('12-add-dark');
+  await top().locator('.sheet-close').click();
+  await settle();
+  await page.locator('.tab[data-tab="stats"]').click();
+  await settle();
+  await shot('13-stats-dark');
+  await page.locator('.tab[data-tab="settings"]').click();
+  await settle();
+  await shot('14-settings-dark');
+  await page.locator('[data-theme="light"]').click();
+  await settle();
+  await shot('15-settings-light');
+
+  console.log('16. Ngoại tuyến & lưu trữ bền vững');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload({ waitUntil: 'networkidle' });
+  ok(await page.evaluate(() => !!navigator.serviceWorker.controller), 'Service worker đang kiểm soát trang');
+  await ctx.setOffline(true);
+  await page.goto(BASE, { waitUntil: 'load' }); // như khi mở từ màn hình chính
+  await settle();
+  ok(await page.locator('#view-overview .hero').isVisible(), 'Mở được khi mất mạng');
+  ok((await heroValue()) === allow1 - 2300, 'Dữ liệu còn nguyên sau khi tải lại (IndexedDB)');
+  await ctx.setOffline(false);
+
+  console.log('16b. Đến ngày 27: tự ghi tiền nhà');
+  await page.clock.setFixedTime(new Date('2026-12-27T09:00:00+09:00'));
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await settle();
+  ok((await text('.toast')).includes('Đã tự ghi 1 khoản định kỳ'), 'Thông báo đã tự ghi khoản định kỳ');
+  await page.locator('.tab[data-tab="transactions"]').click();
+  await settle();
+  ok((await page.locator('#view-transactions .tx-row', { hasText: 'Tiền nhà' }).count()) === 1, 'Giao dịch tiền nhà ¥70,000 đã được ghi');
+  await page.reload({ waitUntil: 'networkidle' });
+  await settle();
+  ok((await page.locator('#view-transactions .tx-row', { hasText: 'Tiền nhà' }).count()) === 1, 'Mở lại không ghi trùng');
+  await page.locator('.tab[data-tab="overview"]').click();
+  await settle();
+  const allow27 = Math.floor((200000 - 2300 - 70000) / 5);
+  ok((await heroValue()) === allow27, `Ngày 27: hạn mức ${yen(allow27)}/ngày cho 5 ngày cuối`);
+
+  console.log('17. Kiểm tra lỗi & kết nối ngoài');
+  ok(errors.length === 0, `Không có lỗi JavaScript${errors.length ? ': ' + errors.join(' | ') : ''}`);
+  ok(external.length === 0, `Không có yêu cầu mạng ra ngoài${external.length ? ': ' + external.join(', ') : ''}`);
+
+  await browser.close();
+  console.log(failures ? `\n${failures} kiểm tra THẤT BẠI` : '\nTất cả kiểm tra đều đạt');
+  process.exit(failures ? 1 : 0);
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

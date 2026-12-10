@@ -1,0 +1,11 @@
+{
+  "name": "vi-yen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ví Yên — ứng dụng quản lý tài chính cá nhân (PWA), dữ liệu chỉ lưu trên máy.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "python3 -m http.server 8080"
+  }
+}

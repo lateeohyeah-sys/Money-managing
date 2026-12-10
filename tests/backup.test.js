@@ -1,0 +1,87 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildBackup, validateBackup, parseBackupText, toCSV } from '../js/backup.js';
+
+function sample() {
+  return {
+    accounts: [
+      { id: 'a-cash', name: 'Tiền mặt', type: 'cash', icon: '💴', color: '#2f9e44', initialBalance: 5000, archived: false, order: 1 },
+      { id: 'a-bank', name: 'Ngân hàng', type: 'bank', icon: '🏦', color: '#1d4ed8', initialBalance: 100000, archived: false, order: 2 },
+    ],
+    categories: [
+      { id: 'c-food', name: 'Ăn uống', kind: 'expense', icon: '🍜', color: '#f47230', essential: true, fixed: false, budget: 30000 },
+      { id: 'i-salary', name: 'Lương', kind: 'income', icon: '💴', color: '#257de0', essential: false, fixed: false, budget: 0 },
+    ],
+    transactions: [
+      { id: 't1', type: 'expense', amount: 1200, accountId: 'a-cash', categoryId: 'c-food', date: '2026-12-01', note: '=HYPERLINK("x")', recurringId: null },
+      { id: 't2', type: 'income', amount: 250000, accountId: 'a-bank', categoryId: 'i-salary', date: '2026-12-02', note: '' },
+      { id: 't3', type: 'transfer', amount: 20000, accountId: 'a-bank', toAccountId: 'a-cash', categoryId: null, date: '2026-12-03', note: 'Rút "ATM", phí' },
+    ],
+    recurring: [
+      { id: 'r1', type: 'expense', amount: 70000, accountId: 'a-bank', categoryId: 'c-food', freq: 'monthly', startDate: '2026-12-27', active: true, lastPosted: null, note: '' },
+    ],
+    goals: [{ id: 'g1', name: 'Về Việt Nam', icon: '✈️', color: '#257de0', target: 150000, saved: 20000, deadline: '2027-06-01', accountId: null }],
+    settings: { expectedIncome: 250000, savingsTarget: 50000, monthStartDay: 25, theme: 'dark', warnThreshold: 80, lastAccount: { expense: 'a-cash', bogus: 'x' }, lastCategory: { expense: 'nope' } },
+  };
+}
+
+test('sao lưu rồi khôi phục giữ nguyên dữ liệu', () => {
+  const backup = JSON.parse(JSON.stringify(buildBackup(sample())));
+  const r = validateBackup(backup);
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+  assert.equal(r.summary.transactions, 3);
+  assert.equal(r.summary.from, '2026-12-01');
+  assert.equal(r.data.settings.monthStartDay, 25);
+  assert.deepEqual(r.data.settings.lastAccount, { expense: 'a-cash' }); // khoá lạ bị bỏ
+  assert.deepEqual(r.data.settings.lastCategory, {}); // tham chiếu sai bị bỏ
+  assert.equal(r.data.transactions[2].categoryId, null);
+});
+
+test('từ chối file sai hoặc bị sửa', () => {
+  assert.equal(parseBackupText('không phải json').ok, false);
+  assert.equal(validateBackup({ app: 'khac', version: 1, data: {} }).ok, false);
+  assert.equal(validateBackup({ ...buildBackup(sample()), version: 99 }).ok, false);
+
+  const mutate = (fn) => {
+    const b = JSON.parse(JSON.stringify(buildBackup(sample())));
+    fn(b.data);
+    return validateBackup(b);
+  };
+  assert.equal(mutate((d) => (d.transactions[0].amount = -5)).ok, false);
+  assert.equal(mutate((d) => (d.transactions[0].amount = 1.5)).ok, false);
+  assert.equal(mutate((d) => (d.transactions[0].amount = '1200')).ok, false);
+  assert.equal(mutate((d) => (d.transactions[0].date = '2026-02-30')).ok, false);
+  assert.equal(mutate((d) => (d.transactions[0].accountId = 'ghost')).ok, false);
+  assert.equal(mutate((d) => (d.transactions[0].categoryId = 'i-salary')).ok, false); // sai loại
+  assert.equal(mutate((d) => (d.transactions[2].toAccountId = 'a-bank')).ok, false); // tự chuyển cho mình
+  assert.equal(mutate((d) => (d.transactions[1].id = 't1')).ok, false); // trùng mã
+  assert.equal(mutate((d) => (d.accounts[0].id = '<img src=x>')).ok, false);
+  assert.equal(mutate((d) => (d.recurring[0].freq = 'daily')).ok, false);
+  assert.equal(mutate((d) => (d.goals[0].target = 0)).ok, false);
+  assert.equal(mutate((d) => delete d.transactions).ok, false);
+  const bad = mutate((d) => {
+    for (const t of d.transactions) t.amount = 'x';
+  });
+  assert.ok(bad.errors.length >= 3);
+});
+
+test('làm sạch chuỗi và bỏ trường lạ', () => {
+  const b = JSON.parse(JSON.stringify(buildBackup(sample())));
+  b.data.transactions[0].evil = '<script>';
+  b.data.transactions[0].note = 'a\u0000b'.padEnd(500, 'x');
+  const r = validateBackup(b);
+  assert.equal(r.ok, true);
+  assert.equal('evil' in r.data.transactions[0], false);
+  assert.equal(r.data.transactions[0].note.length, 200);
+  assert.equal(r.data.transactions[0].note.includes('\u0000'), false);
+});
+
+test('CSV có BOM, thoát dấu ngoặc và chống công thức', () => {
+  const csv = toCSV(sample());
+  assert.ok(csv.startsWith('﻿'));
+  const lines = csv.slice(1).split('\r\n');
+  assert.equal(lines.length, 4);
+  assert.ok(lines[1].includes(`"'=HYPERLINK(""x"")"`));
+  assert.ok(lines[3].includes('"Rút ""ATM"", phí"'));
+  assert.ok(lines[3].startsWith('2026-12-03,Chuyển tiền,20000,,Ngân hàng,Tiền mặt'));
+});
