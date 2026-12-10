@@ -162,7 +162,7 @@ export function renderSettings(root) {
     <h4 class="group-title">Giao diện</h4>
     <div class="group pad-box">
       <div class="seg wide" role="radiogroup" aria-label="Giao diện">
-        ${[['auto', 'Tự động'], ['light', 'Sáng'], ['dark', 'Tối']].map(([v, l]) => `<button type="button" data-theme="${v}" class="${st.theme === v ? 'on' : ''}" role="radio" aria-checked="${st.theme === v}">${l}</button>`).join('')}
+        ${[['auto', 'Tự động'], ['light', 'Sáng'], ['dark', 'Tối']].map(([v, l]) => `<button type="button" data-theme-opt="${v}" class="${st.theme === v ? 'on' : ''}" role="radio" aria-checked="${st.theme === v}">${l}</button>`).join('')}
       </div>
     </div>
 
@@ -196,9 +196,9 @@ export function renderSettings(root) {
   });
 
   root.onclick = async (e) => {
-    const th = e.target.closest('[data-theme]');
+    const th = e.target.closest('[data-theme-opt]');
     if (th) {
-      await setSettings({ theme: th.dataset.theme });
+      await setSettings({ theme: th.dataset.themeOpt });
       applyTheme();
       return;
     }

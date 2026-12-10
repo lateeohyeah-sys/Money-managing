@@ -1,0 +1,166 @@
+// Sao lưu / khôi phục JSON và xuất CSV. Kiểm tra kỹ dữ liệu trước khi khôi phục.
+
+import { cleanActivity, cleanLog, cleanVideo, cleanSettings } from './model.js';
+import { logTotal } from './plan.js';
+
+export const BACKUP_APP = 'so-tap';
+export const BACKUP_VERSION = 1;
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const LIMITS = { activities: 100, logs: 200000, videos: 20000 };
+const NAMES = { activities: 'bài tập', logs: 'bản ghi', videos: 'video' };
+
+export function buildBackup(snap) {
+  return {
+    app: BACKUP_APP,
+    version: BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    note: 'Bản sao lưu Sổ Tập (nhật ký tập luyện & luyện nghe).',
+    data: {
+      activities: snap.activities,
+      logs: snap.logs,
+      videos: snap.videos,
+      settings: cleanSettings(snap.settings),
+    },
+  };
+}
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * Kiểm tra và làm sạch bản sao lưu.
+ * @returns {{ok:true, data, summary} | {ok:false, errors:string[]}}
+ */
+export function validateBackup(obj) {
+  if (!isObj(obj)) return { ok: false, errors: ['File không phải bản sao lưu Sổ Tập.'] };
+  if (obj.app !== BACKUP_APP) {
+    return { ok: false, errors: [obj.app === 'vi-yen' ? 'Đây là bản sao lưu của Ví Yên, không phải Sổ Tập.' : 'File này không được tạo bởi Sổ Tập.'] };
+  }
+  if (!Number.isInteger(obj.version) || obj.version < 1) return { ok: false, errors: ['Thiếu thông tin phiên bản.'] };
+  if (obj.version > BACKUP_VERSION) return { ok: false, errors: ['Bản sao lưu đến từ phiên bản mới hơn. Hãy cập nhật ứng dụng.'] };
+  const d = obj.data;
+  if (!isObj(d)) return { ok: false, errors: ['Thiếu phần dữ liệu.'] };
+  for (const k of Object.keys(LIMITS)) {
+    if (!Array.isArray(d[k])) return { ok: false, errors: [`Thiếu danh sách ${NAMES[k]}.`] };
+    if (d[k].length > LIMITS[k]) return { ok: false, errors: [`Quá nhiều ${NAMES[k]} (${d[k].length}).`] };
+  }
+
+  const errors = [];
+  const add = (m) => errors.length < 15 && errors.push(m);
+  const clean = (list, label, fn) => {
+    const seen = new Set();
+    const out = [];
+    list.forEach((x, i) => {
+      const r = fn(x, i);
+      if (r.error) return add(`${label} #${i + 1}: ${r.error}`);
+      if (seen.has(r.value.id)) return add(`${label} #${i + 1}: trùng mã`);
+      seen.add(r.value.id);
+      out.push(r.value);
+    });
+    return out;
+  };
+
+  const activities = clean(d.activities, 'Bài tập', cleanActivity);
+  const acts = new Map(activities.map((a) => [a.id, a]));
+  const logs = clean(d.logs, 'Bản ghi', (x) => cleanLog(x, acts));
+  const videos = clean(d.videos, 'Video', (x) => cleanVideo(x, acts));
+  const settings = cleanSettings(d.settings);
+  if (errors.length) return { ok: false, errors };
+
+  const dates = logs.map((l) => l.date).sort();
+  return {
+    ok: true,
+    data: { activities, logs, videos, settings },
+    summary: {
+      exportedAt: typeof obj.exportedAt === 'string' && !Number.isNaN(Date.parse(obj.exportedAt)) ? obj.exportedAt : null,
+      activities: activities.length,
+      logs: logs.length,
+      videos: videos.length,
+      videosDone: videos.filter((v) => v.doneDate).length,
+      from: dates[0] || null,
+      to: dates[dates.length - 1] || null,
+    },
+  };
+}
+
+export function parseBackupText(textContent) {
+  let obj;
+  try {
+    obj = JSON.parse(textContent);
+  } catch {
+    return { ok: false, errors: ['File không đúng định dạng JSON.'] };
+  }
+  return validateBackup(obj);
+}
+
+// ---------- CSV ----------
+
+function csvCell(v, isText) {
+  let s = String(v ?? '');
+  // Chống "CSV injection" khi mở bằng Excel/Numbers
+  if (isText && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+export function toCSV(snap) {
+  const acts = new Map(snap.activities.map((a) => [a.id, a]));
+  const header = ['Ngày', 'Bài', 'Mỗi hiệp', 'Số hiệp', 'Tổng', 'Đơn vị', 'Kiểm tra mức', 'Ghi chú / tên video', 'Link'];
+  const rows = [];
+  for (const l of snap.logs) {
+    const a = acts.get(l.activityId);
+    rows.push([l.date, csvCell(a?.name || '', true), l.reps, l.sets, logTotal(l), csvCell(a?.unit || '', true), l.test ? 'Có' : '', csvCell(l.note, true), '']);
+  }
+  for (const v of snap.videos) {
+    const a = acts.get(v.activityId);
+    const steps = Object.values(v.steps).filter(Boolean).length;
+    rows.push([
+      v.doneDate || v.createdAt.slice(0, 10),
+      csvCell(a?.name || 'Video nghe', true),
+      '',
+      '',
+      v.doneDate ? 1 : 0,
+      v.doneDate ? 'video' : `${steps}/4 bước`,
+      '',
+      csvCell(v.title, true),
+      csvCell(v.link, true),
+    ]);
+  }
+  rows.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return '﻿' + [header.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+}
+
+// ---------- Lưu file (chỉ trên thiết bị — chia sẻ / lưu vào Tệp) ----------
+
+export async function saveFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  // iPhone: bảng chia sẻ hệ thống cho phép "Lưu vào Tệp" (hoạt động cả khi mở từ màn hình chính).
+  // Một số phiên bản iOS chỉ nhận chia sẻ file văn bản, nên thử thêm text/plain.
+  if (typeof File === 'function' && navigator.canShare) {
+    for (const type of [mime, 'text/plain']) {
+      const file = new File([content], filename, { type });
+      let can = false;
+      try {
+        can = navigator.canShare({ files: [file] });
+      } catch {
+        can = false;
+      }
+      if (!can) continue;
+      try {
+        await navigator.share({ files: [file], title: filename });
+        return 'shared';
+      } catch (e) {
+        if (e?.name === 'AbortError') return 'cancelled';
+        break; // lỗi khác: chuyển sang tải xuống
+      }
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return 'downloaded';
+}

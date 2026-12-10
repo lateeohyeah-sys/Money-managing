@@ -199,6 +199,18 @@ vi-yen/
 ```
 
 - Không có bước build, không phụ thuộc thư viện khi chạy (HTML/CSS/JS thuần, ES modules).
-- Kiểm thử đơn vị: `npm test` (Node 18+).
+- Kiểm thử đơn vị: `npm test` (Node 18+; chạy cả test của Sổ Tập).
 - Kiểm thử đầu-cuối: chạy `python3 -m http.server 8765` trong thư mục dự án, rồi `node tests/e2e.cjs`
   (cần Playwright + Chromium; tuỳ chọn `W=375 H=667` để thử màn hình iPhone SE).
+
+---
+
+## 10. App con: Sổ Tập (`tap-luyen/`)
+
+Thư mục `tap-luyen/` là **Sổ Tập**, app đặt mục tiêu tập luyện tuần (handstand hop, HSPU, luyện nghe),
+cùng địa chỉ web: `…/Money-managing/tap-luyen/`. Xem [tap-luyen/README.md](tap-luyen/README.md).
+
+- Hai app dùng chung địa chỉ nhưng tách biệt hoàn toàn: cơ sở dữ liệu riêng (`vi-yen` / `so-tap`),
+  bộ nhớ đệm riêng (tiền tố `vi-yen-` / `so-tap-`), service worker riêng, bản sao lưu riêng.
+- Từ 1.0.2, service worker của Ví Yên không trả lời thay cho thư mục `tap-luyen/` (danh sách `SUB_APPS` trong `sw.js`).
+  Máy còn Ví Yên bản cũ vẫn mở được Sổ Tập: trang Sổ Tập tự cài service worker riêng rồi tải lại.

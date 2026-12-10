@@ -1,0 +1,155 @@
+// Sổ Tập: tải dữ liệu, điều hướng tab, service worker, tự tính lại khi qua ngày mới.
+
+import { load, subscribe } from './store.js';
+import { requestPersist } from './db.js';
+import { initViewportHandling, toast, closeAllSheets } from './ui.js';
+import { todayKey, esc } from './util.js';
+import { applyTheme } from './theme.js';
+import { renderWeek } from './views/week.js';
+import { renderJournal } from './views/journal.js';
+import { renderVideos } from './views/videos.js';
+import { renderSettings } from './views/settings.js';
+import { nav } from './views/common.js';
+import { openQuickAdd } from './logsheet.js';
+
+const VIEWS = { week: renderWeek, journal: renderJournal, videos: renderVideos, settings: renderSettings };
+const dirty = new Set(Object.keys(VIEWS));
+const scrollPos = {};
+let current = null;
+let lastDay = todayKey();
+
+const viewEl = (tab) => document.getElementById(`view-${tab}`);
+
+function renderView(tab) {
+  try {
+    VIEWS[tab](viewEl(tab));
+  } catch (e) {
+    console.error(e);
+    viewEl(tab).innerHTML = `<div class="body"><div class="empty"><div class="empty-emoji">⚠️</div><h3>Có lỗi hiển thị</h3><p>${esc(e?.message || e)}</p></div></div>`;
+  }
+  dirty.delete(tab);
+}
+
+function show(tab) {
+  if (!VIEWS[tab]) tab = 'week';
+  if (current && current !== tab) scrollPos[current] = window.scrollY;
+  const changed = current !== tab;
+  current = tab;
+  for (const k of Object.keys(VIEWS)) viewEl(k).hidden = k !== tab;
+  document.querySelectorAll('.tab[data-tab]').forEach((b) => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  if (dirty.has(tab)) renderView(tab);
+  if (changed) {
+    window.scrollTo(0, scrollPos[tab] || 0);
+    const el = viewEl(tab);
+    el.classList.remove('enter');
+    // eslint-disable-next-line no-unused-expressions
+    el.offsetWidth;
+    el.classList.add('enter');
+    history.replaceState(null, '', `#${tab}`);
+  }
+}
+
+nav.go = (tab) => {
+  dirty.add(tab);
+  closeAllSheets();
+  if (current === tab) renderView(tab);
+  show(tab);
+};
+
+function markAllDirty() {
+  for (const k of Object.keys(VIEWS)) dirty.add(k);
+  if (current) renderView(current);
+}
+
+function checkNewDay() {
+  const today = todayKey();
+  if (today !== lastDay) {
+    lastDay = today;
+    markAllDirty();
+  }
+}
+
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  const secure = location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (!secure) return;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker
+    .register(new URL('../sw.js', import.meta.url).href)
+    .then((reg) => {
+      const offer = (w) =>
+        toast('Đã có phiên bản mới', { action: 'Cập nhật', onAction: () => w.postMessage('skipWaiting'), duration: 12000 });
+      // Bản mới đã tải xong từ lần trước nhưng chưa được bật: hỏi lại.
+      if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing;
+        if (!w) return;
+        w.addEventListener('statechange', () => {
+          if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w);
+        });
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) reg.update().catch(() => {});
+      });
+    })
+    .catch((e) => console.warn('SW', e));
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+}
+
+async function start() {
+  initViewportHandling();
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
+    applyTheme();
+    markAllDirty();
+  });
+
+  try {
+    await load();
+  } catch (e) {
+    console.error(e);
+    document.getElementById('app').innerHTML = `<div class="fatal">
+      <div class="empty-emoji">⚠️</div><h2>Không mở được kho dữ liệu</h2>
+      <p>${esc(e?.message || e)}</p>
+      <p>Nếu đang dùng chế độ Duyệt web riêng tư, hãy mở bằng tab thường hoặc từ màn hình chính.</p></div>`;
+    return;
+  }
+  applyTheme();
+  subscribe(() => markAllDirty());
+
+  document.querySelectorAll('.tab[data-tab]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (current === b.dataset.tab) window.scrollTo({ top: 0, behavior: 'smooth' });
+      else show(b.dataset.tab);
+    }),
+  );
+  document.getElementById('fab').addEventListener('click', () => openQuickAdd());
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const sheets = document.querySelectorAll('.sheet-wrap.open');
+      sheets[sheets.length - 1]?.querySelector('.sheet-close')?.click();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkNewDay();
+  });
+  setInterval(() => {
+    if (!document.hidden) checkNewDay();
+  }, 60000);
+
+  show(location.hash.slice(1) || 'week');
+  document.body.classList.add('ready');
+  registerSW();
+  requestPersist();
+}
+
+start();
