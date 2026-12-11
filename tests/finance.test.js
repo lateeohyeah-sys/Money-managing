@@ -227,3 +227,121 @@ test('ngày khoản cố định được ghi: hạn mức liên tục, không b
   assert.equal(d27b.spentToday, 0);
   assert.equal(d27b.todayAllowance, Math.floor(117700 / 5));
 });
+
+// ---------- Thẻ tín dụng: kỳ sao kê ----------
+
+test('ngày trừ tiền thẻ: ngày 27, gặp cuối tuần / ngày lễ thì sang ngày làm việc kế tiếp', () => {
+  assert.equal(F.billDueDate('2026-11', 27), '2026-11-27'); // thứ Sáu
+  assert.equal(F.billDueDate('2026-12', 27), '2026-12-28'); // 27/12 là Chủ nhật → thứ Hai
+  assert.equal(F.billDueDate('2027-01', 27), '2027-01-27');
+  assert.equal(F.billDueDate('2027-02', 27), '2027-03-01'); // thứ Bảy → thứ Hai đầu tháng 3
+  assert.equal(F.billDueDate('2024-04', 27), '2024-04-30'); // thứ Bảy, thứ Hai 29/4 là lễ → 30/4
+  assert.equal(F.billDueDate('2026-12', 10), '2026-12-10');
+  // Ngày lễ: nghỉ bù và ngày kẹp giữa
+  assert.equal(F.isJpHoliday('2026-05-06'), true); // 3/5 rơi vào Chủ nhật
+  assert.equal(F.isJpHoliday('2026-09-22'), true); // giữa 21/9 và 23/9
+  assert.equal(F.isJpHoliday('2026-11-24'), false);
+  assert.equal(F.isBankDay('2026-12-31'), false);
+  assert.equal(F.isBankDay('2027-01-04'), true);
+});
+
+test('trả góp: chia đều, phần lẻ vào kỳ đầu, mỗi kỳ ghi vào ngày trừ tiền', () => {
+  assert.deepEqual(F.installmentPlan(100800, 2, '2026-11-01'), [
+    { index: 1, amount: 50400, date: '2026-12-28' },
+    { index: 2, amount: 50400, date: '2027-01-27' },
+  ]);
+  const p = F.installmentPlan(10000, 3, '2026-12-05');
+  assert.deepEqual(p.map((x) => x.amount), [3334, 3333, 3333]);
+  assert.equal(F.stmtMonthOf({ date: '2026-11-30' }), '2026-12');
+  assert.equal(F.stmtMonthOf({ date: '2027-01-27', installment: { index: 2, count: 2, total: 100800, purchaseDate: '2026-11-01' } }), '2027-01');
+});
+
+function cardData() {
+  const card = { id: 'card', type: 'credit', initialBalance: 0, billing: { payDay: 27, fixDay: 12, payFrom: 'bank', autoPay: true, paidThrough: '2026-11' } };
+  const inst = (index) => ({ index, count: 2, total: 20000, purchaseDate: '2026-11-03' });
+  const txs = [
+    tx({ type: 'expense', amount: 1000, accountId: 'card', categoryId: 'food', date: '2026-11-02' }),
+    tx({ type: 'expense', amount: 2500, accountId: 'card', categoryId: 'food', date: '2026-11-30' }),
+    tx({ type: 'income', amount: 300, accountId: 'card', categoryId: 'refund', date: '2026-11-20' }), // tiền hoàn
+    tx({ type: 'expense', amount: 10000, accountId: 'card', categoryId: 'shop', date: '2026-12-28', installment: inst(1) }),
+    tx({ type: 'expense', amount: 10000, accountId: 'card', categoryId: 'shop', date: '2027-01-27', installment: inst(2) }),
+    tx({ type: 'expense', amount: 700, accountId: 'card', categoryId: 'food', date: '2026-12-01' }),
+    tx({ type: 'expense', amount: 400, accountId: 'cash', categoryId: 'food', date: '2026-11-05' }), // không phải thẻ
+  ];
+  return { card, txs };
+}
+const cardBalance = (card, txs) => F.accountBalances([card, { id: 'bank', initialBalance: 0 }, { id: 'cash', initialBalance: 0 }], txs).get('card');
+
+test('sao kê thẻ: gom theo tháng dùng, trả góp vào từng kỳ, trạng thái theo ngày chốt / ngày trừ', () => {
+  const { card, txs } = cardData();
+  const st = (today, list = txs) => F.cardStatements(card, list, cardBalance(card, list), today);
+  const r = st('2026-12-11');
+  assert.deepEqual(r.list.map((s) => s.month), ['2026-12', '2027-01']);
+  const [dec, jan] = r.list;
+  assert.equal(dec.total, 1000 + 2500 - 300 + 10000);
+  assert.equal(dec.due, '2026-12-28');
+  assert.equal(dec.usageStart, '2026-11-01');
+  assert.equal(dec.usageEnd, '2026-11-30');
+  assert.equal(dec.items.length, 4);
+  assert.equal(dec.status, 'open'); // trước ngày chốt 12/12
+  assert.equal(jan.total, 700 + 10000);
+  assert.equal(jan.status, 'current');
+  assert.equal(jan.due, '2027-01-27');
+  assert.equal(r.debt, dec.total + jan.total);
+  assert.equal(F.focusStatement(r.list).month, '2026-12');
+  assert.equal(F.nextCardPayment(r.list).month, '2026-12');
+  assert.equal(st('2026-12-12').list[0].status, 'fixed');
+  // Đến ngày trừ tiền mà chưa ghi khoản trả
+  const due = st('2026-12-28').list[0];
+  assert.equal(due.status, 'due');
+  assert.equal(due.unpaid, dec.total);
+  // Đã ghi khoản trả (gắn kỳ)
+  const pay = tx({ type: 'transfer', amount: dec.total, accountId: 'bank', toAccountId: 'card', date: '2026-12-28', stmt: '2026-12' });
+  const paid = st('2026-12-28', [...txs, pay]);
+  assert.equal(paid.list[0].status, 'paid');
+  assert.equal(paid.list[0].payments.length, 1);
+  assert.equal(paid.list[1].unpaid, jan.total);
+  assert.equal(F.focusStatement(paid.list).month, '2027-01');
+  // Kỳ cũ hơn paidThrough luôn coi là đã xong
+  assert.equal(F.cardStatements({ ...card, billing: { ...card.billing, paidThrough: '2026-12' } }, txs, cardBalance(card, txs), '2026-12-28').list[0].status, 'paid');
+});
+
+test('sao kê thẻ: khoản trả ghi tay (không gắn kỳ) và dư nợ lệch vẫn được tính đúng', () => {
+  const { card, txs } = cardData();
+  const dec = 13200;
+  // Trả tay một phần trước hạn: kỳ cũ nhất còn nợ phần còn lại
+  const manual = tx({ type: 'transfer', amount: 5000, accountId: 'bank', toAccountId: 'card', date: '2026-12-15' });
+  const list = [...txs, manual];
+  const r = F.cardStatements(card, list, cardBalance(card, list), '2026-12-20');
+  assert.equal(r.list[0].unpaid, dec - 5000);
+  assert.equal(r.list[0].paid, 5000);
+  assert.equal(r.list[0].status, 'fixed');
+  // Dư nợ trong ứng dụng lớn hơn tổng các kỳ (khoản trả cũ chưa ghi) → phần dư báo riêng
+  const r2 = F.cardStatements(card, txs, cardBalance(card, txs) - 4000, '2026-12-11');
+  assert.equal(r2.leftover, 4000);
+  assert.equal(r2.list[0].unpaid, dec);
+  // Thẻ chưa có giao dịch: vẫn có kỳ của tháng đang dùng
+  const empty = F.cardStatements({ id: 'x', type: 'credit' }, [], 0, '2026-12-11');
+  assert.deepEqual(empty.list.map((s) => [s.month, s.status, s.total]), [['2027-01', 'current', 0]]);
+  assert.equal(F.nextCardPayment(empty.list), null);
+});
+
+test('kỳ trả góp là khoản cố định; dự báo số dư tài khoản trả thẻ', () => {
+  const period = { start: '2026-12-25', end: '2027-01-24' };
+  const txs = [
+    tx({ type: 'expense', amount: 50400, accountId: 'card', categoryId: 'shop', date: '2026-12-28', installment: { index: 1, count: 2, total: 100800, purchaseDate: '2026-11-01' } }),
+    tx({ type: 'expense', amount: 1000, accountId: 'card', categoryId: 'food', date: '2026-12-26' }),
+  ];
+  const dp = F.dailyPlan({ budget: 100000, period, today: '2026-12-29', txs, rules: [] });
+  assert.equal(dp.fixedPosted, 50400);
+  assert.equal(dp.spentBefore, 1000);
+  assert.equal(F.isFixedTx(txs[0]), true);
+  assert.equal(F.isFixedTx(txs[1]), false);
+  const rules = [
+    { id: 'sal', type: 'income', amount: 200000, accountId: 'bank', freq: 'monthly', startDate: '2026-11-25', active: true, lastPosted: '2026-12-11' },
+    { id: 'rent', type: 'expense', amount: 80000, accountId: 'bank', freq: 'monthly', startDate: '2026-11-25', active: true, lastPosted: '2026-12-11' },
+    { id: 'other', type: 'expense', amount: 999, accountId: 'cash', freq: 'monthly', startDate: '2026-11-25', active: true, lastPosted: '2026-12-11' },
+  ];
+  assert.equal(F.projectBalance('bank', 110000, rules, '2026-12-11', '2026-12-28', [{ date: '2026-12-28', amount: 137670 }]), 92330);
+  assert.equal(F.projectBalance('bank', 110000, rules, '2026-12-11', '2026-12-24', [{ date: '2026-12-28', amount: 137670 }]), 110000);
+});

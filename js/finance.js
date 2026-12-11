@@ -5,7 +5,7 @@
 //   transfer : chuyển giữa 2 tài khoản của mình — KHÔNG tính vào thu hay chi.
 //              (vd. nạp Suica, rút ATM, trả nợ thẻ tín dụng, chuyển sang tài khoản tiết kiệm)
 
-import { parseKey, keyOf, daysInMonth, addDays, diffDays, maxKey, clamp } from './util.js';
+import { parseKey, keyOf, daysInMonth, addDays, diffDays, maxKey, clamp, weekday } from './util.js';
 
 // ---------- Kỳ (tháng) ----------
 
@@ -229,6 +229,9 @@ export function nextOccurrence(rule, today) {
 
 // ---------- Kế hoạch, hạn mức mỗi ngày, dự báo ----------
 
+/** Khoản chi cố định: ghi từ khoản định kỳ, kỳ trả góp, hoặc thuộc danh mục đánh dấu "cố định". */
+export const isFixedTx = (t, catMap = new Map()) => Boolean(t.recurringId || t.installment || catMap.get(t.categoryId)?.fixed);
+
 /**
  * Ngân sách chi tiêu của kỳ = thu nhập − mục tiêu tiết kiệm.
  * Thu nhập: dùng "thu nhập dự kiến" nếu đã đặt; nếu chưa, dùng thu nhập thực tế + thu nhập định kỳ sắp tới.
@@ -247,7 +250,7 @@ export function planBudget(settings, actualIncome, upcomingIncome) {
  *  - todayAllowance : hạn mức của hôm nay
  *  - todayLeft      : hôm nay còn được tiêu = todayAllowance − chi tiêu hằng ngày của hôm nay
  *  - perDayAfter    : từ ngày mai, mỗi ngày nên tiêu (đã tính cả chi tiêu hôm nay)
- * Khoản CỐ ĐỊNH (giao dịch định kỳ, danh mục đánh dấu "cố định") và khoản định kỳ sắp tới
+ * Khoản CỐ ĐỊNH (giao dịch định kỳ, kỳ trả góp, danh mục "cố định") và khoản định kỳ sắp tới
  * được trừ thẳng vào ngân sách, KHÔNG tính vào "đã tiêu hôm nay" — để ngày trả tiền nhà
  * không bị báo là tiêu quá hạn mức.
  */
@@ -261,7 +264,7 @@ export function dailyPlan({ budget, period, today, txs, rules, catMap = new Map(
   for (const t of txs) {
     if (t.type !== 'expense' || !inPeriod(t, period)) continue;
     spent += t.amount;
-    if (t.recurringId || catMap.get(t.categoryId)?.fixed) fixedPosted += t.amount;
+    if (isFixedTx(t, catMap)) fixedPosted += t.amount;
     else if (t.date < today) spentBefore += t.amount;
     else if (t.date === today) spentToday += t.amount;
     else committedFuture += t.amount;
@@ -294,7 +297,7 @@ export function dailyPlan({ budget, period, today, txs, rules, catMap = new Map(
 
 /**
  * Dự báo cuối kỳ theo tốc độ chi tiêu hiện tại.
- * Tốc độ chỉ tính chi tiêu biến đổi (bỏ khoản định kỳ và danh mục "cố định")
+ * Tốc độ chỉ tính chi tiêu biến đổi (bỏ khoản định kỳ, trả góp và danh mục "cố định")
  * để tiền nhà không bị nhân lên theo số ngày.
  */
 export function forecast({ settings, period, today, txs, rules, catMap }) {
@@ -309,7 +312,7 @@ export function forecast({ settings, period, today, txs, rules, catMap }) {
     if (t.type === 'income') actualIncome += t.amount;
     else if (t.type === 'expense') {
       if (t.date > today) future += t.amount;
-      else if (t.recurringId || catMap.get(t.categoryId)?.fixed) fixed += t.amount;
+      else if (isFixedTx(t, catMap)) fixed += t.amount;
       else variable += t.amount;
     }
   }
@@ -390,4 +393,210 @@ export function usageRank(txs, type, key, today, days = 90) {
     count.set(t[key], (count.get(t[key]) || 0) + 1);
   }
   return count;
+}
+
+// ---------- Thẻ tín dụng: kỳ sao kê, ngày trừ tiền ----------
+// Thẻ chốt sổ cuối tháng: tiền dùng trong tháng M được trừ vào ngày `payDay` của tháng M+1
+// (gặp thứ Bảy, Chủ nhật, ngày lễ hoặc nghỉ Tết của ngân hàng thì dời sang ngày làm việc kế tiếp).
+// Một kỳ được gọi theo THÁNG TRỪ TIỀN: kỳ '2026-12' = chi tiêu tháng 11/2026, trừ ngày 28/12/2026.
+
+export const monthOf = (k) => k.slice(0, 7);
+
+/** Cộng n tháng vào khoá tháng 'YYYY-MM'. */
+export function addMonthKey(mk, n) {
+  const [y, m] = mk.split('-').map(Number);
+  return keyOf(y, m + n, 1).slice(0, 7);
+}
+
+export const isMonthKey = (v) => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+
+/** Ngày thứ n (1, 2, 3…) là thứ Hai của tháng. */
+function nthMonday(y, m, n) {
+  return 1 + ((8 - weekday(keyOf(y, m, 1))) % 7) + 7 * (n - 1);
+}
+const equinox = (y, base) => Math.floor(base + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+
+/** Ngày lễ quốc gia Nhật (theo luật hiện hành), chưa tính ngày nghỉ bù. */
+function baseHoliday(k) {
+  const { y, m, d } = parseKey(k);
+  switch (m) {
+    case 1: return d === 1 || d === nthMonday(y, 1, 2);
+    case 2: return d === 11 || d === 23;
+    case 3: return d === equinox(y, 20.8431);
+    case 4: return d === 29;
+    case 5: return d >= 3 && d <= 5;
+    case 7: return d === nthMonday(y, 7, 3);
+    case 8: return d === 11;
+    case 9: return d === nthMonday(y, 9, 3) || d === equinox(y, 23.2488);
+    case 10: return d === nthMonday(y, 10, 2);
+    case 11: return d === 3 || d === 23;
+    default: return false;
+  }
+}
+
+/** Ngày lễ Nhật, gồm ngày nghỉ bù (lễ rơi vào Chủ nhật) và ngày kẹp giữa hai ngày lễ. */
+export function isJpHoliday(k) {
+  if (baseHoliday(k)) return true;
+  for (let p = addDays(k, -1); baseHoliday(p); p = addDays(p, -1)) if (weekday(p) === 0) return true;
+  return baseHoliday(addDays(k, -1)) && baseHoliday(addDays(k, 1));
+}
+
+/** Ngân hàng làm việc: không phải thứ Bảy, Chủ nhật, ngày lễ, 31/12 – 3/1. */
+export function isBankDay(k) {
+  const w = weekday(k);
+  if (w === 0 || w === 6) return false;
+  const md = k.slice(5);
+  if (md === '12-31' || md === '01-02' || md === '01-03') return false;
+  return !isJpHoliday(k);
+}
+
+export function nextBankDay(k) {
+  let d = k;
+  for (let i = 0; i < 15 && !isBankDay(d); i++) d = addDays(d, 1);
+  return d;
+}
+
+/** Ngày trừ tiền của kỳ `month` ('YYYY-MM'). */
+export function billDueDate(month, payDay = 27) {
+  const [y, m] = month.split('-').map(Number);
+  const pd = clamp(Math.floor(payDay) || 27, 1, 28);
+  return nextBankDay(keyOf(y, m, pd));
+}
+
+export const BILLING_DEFAULT = Object.freeze({ payDay: 27, fixDay: 12, payFrom: null, autoPay: false, paidThrough: null });
+export const billingOf = (a) => ({ ...BILLING_DEFAULT, ...(a?.billing || {}) });
+
+/** Kỳ sao kê chứa giao dịch thẻ. Kỳ trả góp thứ i của món mua tháng M nằm ở kỳ M+i. */
+export function stmtMonthOf(t) {
+  if (t.installment) return addMonthKey(monthOf(t.installment.purchaseDate), t.installment.index);
+  return addMonthKey(monthOf(t.date), 1);
+}
+
+/** Lịch các kỳ của món trả góp mua ngày `purchaseDate`: mỗi kỳ ghi vào ngày trừ tiền của kỳ đó. */
+export function installmentPlan(total, count, purchaseDate, payDay = 27) {
+  const base = Math.floor(total / count);
+  const first = total - base * (count - 1); // phần lẻ dồn vào kỳ đầu
+  const pm = monthOf(purchaseDate);
+  return Array.from({ length: count }, (_, i) => ({
+    index: i + 1,
+    amount: i === 0 ? first : base,
+    date: billDueDate(addMonthKey(pm, i + 1), payDay),
+  }));
+}
+
+/**
+ * Các kỳ sao kê của thẻ tín dụng, sắp theo tháng tăng dần.
+ * - Chi tiêu và chuyển tiền ra từ thẻ cộng vào kỳ; tiền hoàn (thu nhập vào thẻ) trừ khỏi kỳ.
+ * - Chuyển tiền VÀO thẻ là khoản trả thẻ (không phải một dòng của kỳ); có `stmt` thì gắn với kỳ đó.
+ * - Số CHƯA TRẢ của từng kỳ suy ra từ dư nợ thực tế của thẻ: dư nợ được dồn cho kỳ mới nhất trước,
+ *   nên khoản trả ghi tay (không gắn kỳ) hay sửa "dư nợ hiện tại" vẫn khớp. Kỳ ≤ paidThrough coi như đã xong.
+ * status: paid (đã trả) · due (đến hạn, chưa ghi khoản trả) · fixed (đã chốt số tiền) ·
+ *         open (hết tháng dùng, chưa chốt) · current (tháng đang dùng) · future (kỳ sau, vd. trả góp)
+ * @returns {{list, leftover:number, debt:number, billing}}
+ */
+export function cardStatements(account, txs, balance, today) {
+  const b = billingOf(account);
+  const by = new Map();
+  const get = (month) => {
+    let s = by.get(month);
+    if (!s) {
+      const [y, m] = month.split('-').map(Number);
+      s = {
+        month,
+        usageStart: keyOf(y, m - 1, 1),
+        usageEnd: keyOf(y, m, 0),
+        due: billDueDate(month, b.payDay),
+        fixDate: b.fixDay ? keyOf(y, m, clamp(b.fixDay, 1, 28)) : null,
+        items: [],
+        payments: [],
+        total: 0,
+        unpaid: 0,
+        status: 'current',
+      };
+      by.set(month, s);
+    }
+    return s;
+  };
+  for (const t of txs) {
+    if (t.accountId === account.id) {
+      const s = get(stmtMonthOf(t));
+      s.items.push(t);
+      s.total += t.type === 'income' ? -t.amount : t.amount;
+    } else if (t.type === 'transfer' && t.toAccountId === account.id && isMonthKey(t.stmt)) {
+      get(t.stmt).payments.push(t);
+    }
+  }
+  const usageNow = monthOf(today);
+  get(addMonthKey(usageNow, 1)); // kỳ của tháng đang dùng luôn có mặt
+  const list = [...by.values()].sort((x, y) => (x.month < y.month ? -1 : 1));
+
+  const settled = b.paidThrough || '';
+  const debt = Math.max(0, -Math.round(balance || 0));
+  let need = debt;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const s = list[i];
+    if (s.month <= settled) continue;
+    if (s.total <= 0) {
+      need -= s.total; // kỳ chỉ có tiền hoàn: các kỳ cũ hơn gánh phần đó
+      continue;
+    }
+    s.unpaid = Math.min(Math.max(need, 0), s.total);
+    need -= s.unpaid;
+  }
+  for (const s of list) {
+    const usage = addMonthKey(s.month, -1);
+    s.paid = Math.max(0, s.total - s.unpaid);
+    if (s.month <= settled || (s.total > 0 && s.unpaid <= 0)) s.status = 'paid';
+    else if (s.due <= today) s.status = s.total > 0 ? 'due' : 'paid';
+    else if (usage > usageNow) s.status = 'future';
+    else if (usage === usageNow) s.status = 'current';
+    else if (s.fixDate && today >= s.fixDate) s.status = 'fixed';
+    else s.status = 'open';
+    s.items.sort((x, y) => {
+      const a = stmtItemDate(x);
+      const c = stmtItemDate(y);
+      return a < c ? 1 : a > c ? -1 : (y.createdAt || '').localeCompare(x.createdAt || '');
+    });
+  }
+  return { list, leftover: Math.max(0, need), debt, billing: b };
+}
+
+/** Ngày hiển thị của một dòng sao kê: kỳ trả góp hiện theo ngày mua. */
+export const stmtItemDate = (t) => t.installment?.purchaseDate || t.date;
+
+/** Kỳ gần nhất đã qua ngày trừ tiền (trước hôm nay) — mốc mặc định khi bắt đầu tự ghi khoản trả thẻ. */
+export function lastSettledMonth(today, payDay = 27) {
+  const m = monthOf(today);
+  return billDueDate(m, payDay) < today ? m : addMonthKey(m, -1);
+}
+
+/** Kỳ nên xem trước: kỳ quá hạn, rồi kỳ sắp trừ tiền gần nhất, rồi tháng đang dùng. */
+export function focusStatement(list) {
+  return (
+    list.find((s) => s.status === 'due') ||
+    list.find((s) => (s.status === 'fixed' || s.status === 'open') && s.unpaid > 0) ||
+    list.find((s) => s.status === 'current') ||
+    list[list.length - 1] ||
+    null
+  );
+}
+
+/** Kỳ sắp bị trừ tiền (còn nợ) — cho thẻ ở Tổng quan. */
+export function nextCardPayment(list) {
+  return list.find((s) => s.status !== 'paid' && s.unpaid > 0) || null;
+}
+
+/**
+ * Số dư dự kiến của tài khoản vào cuối ngày `until`:
+ * số dư hiện tại + khoản định kỳ sắp ghi (sau hôm nay) − các khoản trừ khác (vd. tiền trả thẻ chưa ghi).
+ */
+export function projectBalance(accountId, balance, rules, today, until, outflows = []) {
+  let bal = balance;
+  for (const o of upcomingRecurring(rules, today, until)) {
+    const r = o.rule;
+    if (r.accountId === accountId) bal += r.type === 'income' ? o.amount : -o.amount;
+    if (r.type === 'transfer' && r.toAccountId === accountId) bal += o.amount;
+  }
+  for (const o of outflows) if (o.date <= until) bal -= o.amount;
+  return bal;
 }

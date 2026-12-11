@@ -2,7 +2,7 @@
 
 import { STORES, getAll, write } from './db.js';
 import { uid, todayKey, cleanText } from './util.js';
-import { duePostings, accountBalances } from './finance.js';
+import { duePostings, accountBalances, cardStatements, billingOf, installmentPlan, isMonthKey } from './finance.js';
 
 // Bảng màu danh mục (đã kiểm tra phân biệt được với người mù màu, theo thứ tự cố định).
 export const PALETTE = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647', '#8e8e93'];
@@ -166,6 +166,12 @@ export function normalizeTx(input) {
     createdAt: input.createdAt || now,
     updatedAt: now,
   };
+  // Kỳ trả góp (chi tiêu bằng thẻ) và kỳ sao kê mà khoản trả thẻ thanh toán (chuyển tiền vào thẻ)
+  const i = input.installment;
+  if (t.type === 'expense' && i) {
+    t.installment = { index: i.index, count: i.count, total: Math.round(i.total), purchaseDate: i.purchaseDate };
+  }
+  if (t.type === 'transfer' && isMonthKey(input.stmt)) t.stmt = input.stmt;
   return t;
 }
 
@@ -192,9 +198,42 @@ export async function saveTx(input) {
 }
 
 export async function deleteTx(id) {
-  await write([{ store: 'transactions', op: 'delete', key: id }]);
-  state.transactions = state.transactions.filter((t) => t.id !== id);
+  await deleteTxs([id]);
+}
+
+export async function deleteTxs(ids) {
+  const set = new Set(ids);
+  await write(ids.map((id) => ({ store: 'transactions', op: 'delete', key: id })));
+  state.transactions = state.transactions.filter((t) => !set.has(t.id));
   emit('tx');
+}
+
+/**
+ * Mua trả góp bằng thẻ: tạo các kỳ (mỗi kỳ là một khoản chi ghi vào ngày trừ tiền của kỳ đó).
+ * input: { amount (tổng), accountId, categoryId, date (ngày mua), note }
+ */
+export async function saveInstallmentPurchase(input, count) {
+  const acc = state.accounts.find((a) => a.id === input.accountId);
+  const plan = installmentPlan(Math.round(input.amount), count, input.date, billingOf(acc).payDay);
+  const created = new Date().toISOString();
+  const list = plan.map((p) =>
+    normalizeTx({
+      type: 'expense', amount: p.amount, accountId: input.accountId, categoryId: input.categoryId, date: p.date, note: input.note,
+      installment: { index: p.index, count, total: Math.round(input.amount), purchaseDate: input.date }, createdAt: created,
+    }),
+  );
+  const s = state.settings;
+  s.lastAccount = { ...s.lastAccount, expense: input.accountId };
+  s.lastCategory = { ...s.lastCategory, expense: input.categoryId };
+  await write([
+    ...list.map((t) => ({ store: 'transactions', op: 'put', value: t })),
+    { store: 'settings', op: 'put', value: { key: 'lastAccount', value: s.lastAccount } },
+    { store: 'settings', op: 'put', value: { key: 'lastCategory', value: s.lastCategory } },
+  ]);
+  state.transactions.push(...list);
+  state.transactions.sort(byDateDesc);
+  emit('tx');
+  return list;
 }
 
 // ---------- Tài khoản, danh mục, mục tiêu ----------
@@ -235,9 +274,12 @@ export async function deleteAccount(id) {
   for (const g of state.goals.filter((x) => x.accountId === id)) {
     ops.push({ store: 'goals', op: 'put', value: { ...g, accountId: null } });
   }
+  // Thẻ đang trừ tiền từ tài khoản này: bỏ liên kết
+  const unlink = (a) => (a.billing?.payFrom === id ? { ...a, billing: { ...a.billing, payFrom: null, autoPay: false } } : a);
+  for (const a of state.accounts) if (a.id !== id && unlink(a) !== a) ops.push({ store: 'accounts', op: 'put', value: unlink(a) });
   await write(ops);
   state.goals = state.goals.map((g) => (g.accountId === id ? { ...g, accountId: null } : g));
-  state.accounts = state.accounts.filter((x) => x.id !== id);
+  state.accounts = state.accounts.filter((x) => x.id !== id).map(unlink);
   emit('accounts');
 }
 
@@ -326,6 +368,56 @@ export async function postDueRecurring(today = todayKey()) {
   return newTx.length;
 }
 
+// ---------- Trả tiền thẻ tín dụng ----------
+
+export function paymentNote(a, month) {
+  const [y, m] = month.split('-');
+  return `Trả tiền ${a.name} · kỳ ${Number(m)}/${y}`;
+}
+
+/**
+ * Đến ngày trừ tiền: tự ghi khoản trả thẻ (chuyển tiền từ tài khoản trả → thẻ) cho các kỳ còn nợ,
+ * với thẻ đã bật "Tự ghi khoản trả thẻ". Mỗi kỳ chỉ xử lý một lần (billing.paidThrough),
+ * nên xoá khoản đã ghi cũng không bị ghi lại. Trả về danh sách giao dịch đã ghi.
+ */
+export async function postDueCardPayments(today = todayKey()) {
+  const { acc, balances } = maps();
+  const ops = [];
+  const newTx = [];
+  const updated = [];
+  for (const a of state.accounts) {
+    if (a.type !== 'credit' || !a.billing?.autoPay) continue;
+    const from = acc.get(a.billing.payFrom);
+    if (!from || from.type === 'credit') continue;
+    const { list, billing } = cardStatements(a, state.transactions, balances.get(a.id) || 0, today);
+    let through = billing.paidThrough;
+    for (const s of list) {
+      if ((through && s.month <= through) || s.due > today) continue;
+      if (s.status === 'due' && s.unpaid > 0) {
+        const t = normalizeTx({
+          type: 'transfer', amount: s.unpaid, accountId: from.id, toAccountId: a.id, date: s.due,
+          note: paymentNote(a, s.month), stmt: s.month,
+        });
+        newTx.push(t);
+        ops.push({ store: 'transactions', op: 'put', value: t });
+      }
+      through = s.month;
+    }
+    if (through !== billing.paidThrough) {
+      const na = { ...a, billing: { ...billing, paidThrough: through } };
+      updated.push(na);
+      ops.push({ store: 'accounts', op: 'put', value: na });
+    }
+  }
+  if (!ops.length) return [];
+  await write(ops);
+  for (const na of updated) state.accounts[state.accounts.findIndex((x) => x.id === na.id)] = na;
+  state.transactions.push(...newTx);
+  state.transactions.sort(byDateDesc);
+  emit('tx');
+  return newTx;
+}
+
 // ---------- Cài đặt ----------
 
 export async function setSettings(patch) {
@@ -354,14 +446,33 @@ export async function replaceAll(data) {
   emit('load');
 }
 
-/** Gộp các mục đã kiểm tra vào dữ liệu hiện có (thêm mới hoặc thay theo mã). Không xoá gì, không đổi cài đặt. */
-export async function mergeItems(items) {
+/**
+ * Gộp các mục đã kiểm tra vào dữ liệu hiện có (thêm mới hoặc thay theo mã). Không đổi cài đặt.
+ * Chỉ xoá đúng các giao dịch / khoản định kỳ mà file ghi rõ trong `remove` (đã hiện cho người dùng xác nhận).
+ */
+export async function mergeItems(items, remove = {}) {
   const ops = [];
+  const rmTx = new Set(remove.transactions || []);
+  const rmRule = new Set(remove.recurring || []);
+  for (const id of rmTx) ops.push({ store: 'transactions', op: 'delete', key: id });
+  for (const id of rmRule) ops.push({ store: 'recurring', op: 'delete', key: id });
+  // Giao dịch đã ghi từ khoản định kỳ bị xoá: giữ lại, chỉ bỏ liên kết (như khi xoá trong ứng dụng)
+  const incomingTx = new Set((items.transactions || []).map((t) => t.id));
+  const detached = state.transactions
+    .filter((t) => rmRule.has(t.recurringId) && !rmTx.has(t.id) && !incomingTx.has(t.id))
+    .map((t) => ({ ...t, recurringId: null }));
+  for (const t of detached) ops.push({ store: 'transactions', op: 'put', value: t });
   for (const s of ['accounts', 'categories', 'transactions', 'recurring', 'goals']) {
     for (const v of items[s] || []) ops.push({ store: s, op: 'put', value: v });
   }
   if (!ops.length) return;
   await write(ops);
+  if (rmTx.size) state.transactions = state.transactions.filter((t) => !rmTx.has(t.id));
+  if (rmRule.size) state.recurring = state.recurring.filter((r) => !rmRule.has(r.id));
+  if (detached.length) {
+    const at = new Map(state.transactions.map((t, i) => [t.id, i]));
+    for (const t of detached) state.transactions[at.get(t.id)] = t;
+  }
   for (const s of ['accounts', 'categories', 'transactions', 'recurring', 'goals']) {
     const list = items[s] || [];
     if (!list.length) continue;

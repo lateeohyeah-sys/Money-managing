@@ -2,10 +2,13 @@
 
 import {
   state, maps, subscribe, setSettings, saveAccount, deleteAccount, isAccountUsed, saveCategory, deleteCategory,
-  isCategoryUsed, saveGoal, deleteGoal, PALETTE, CARD_COLORS, ACCOUNT_TYPES, catColor,
+  isCategoryUsed, saveGoal, deleteGoal, PALETTE, CARD_COLORS, ACCOUNT_TYPES, catColor, postDueCardPayments,
 } from './store.js';
 import { esc, yen, todayKey, fullDate, shortDate, pct } from './util.js';
-import { periodFor, periodDays, nextOccurrence, goalProgress, totals, upcomingRecurring, planBudget } from './finance.js';
+import {
+  periodFor, periodDays, nextOccurrence, goalProgress, totals, upcomingRecurring, planBudget, billingOf, lastSettledMonth,
+} from './finance.js';
+import { openStatementSheet, upcomingCardPayment, dueShort } from './statement.js';
 import { openSheet, toast, confirmDialog, pickFrom } from './ui.js';
 import { pickAmount } from './keypad.js';
 import { I } from './icons.js';
@@ -149,9 +152,10 @@ export function openAccountsSheet() {
       arr
         .map((a) => {
           const b = balances.get(a.id) || 0;
+          const next = upcomingCardPayment(a);
           return row({
             icon: esc(a.icon), iconBg: a.color, id: a.id, act: 'edit', title: esc(a.name),
-            sub: esc(ACCOUNT_TYPES[a.type]?.label || ''),
+            sub: esc(next ? `Thẻ tín dụng · trừ ${yen(next.unpaid)} ${dueShort(next.due)}` : ACCOUNT_TYPES[a.type]?.label || ''),
             value: `<span class="${b < 0 ? 'neg' : ''}">${a.type === 'credit' && b < 0 ? 'Nợ ' + yen(-b) : yen(b)}</span>`,
           });
         })
@@ -161,7 +165,7 @@ export function openAccountsSheet() {
     return `
       <div class="group">${list(active)}${row({ icon: I.plus, title: 'Thêm tài khoản', act: 'add', chevron: false, cls: 'accent' })}</div>
       ${hidden.length ? `<h4 class="group-title">Đã ẩn</h4><div class="group">${list(hidden)}</div>` : ''}
-      <p class="hint pad">Thẻ tín dụng: ghi mỗi lần quẹt thẻ là <b>Chi tiêu</b> từ tài khoản thẻ. Khi ngân hàng trừ tiền trả thẻ, ghi là <b>Chuyển tiền</b> Ngân hàng → Thẻ để không bị tính chi hai lần. Tương tự khi nạp Suica/PASMO hoặc rút tiền ATM.</p>`;
+      <p class="hint pad">Thẻ tín dụng: ghi mỗi lần quẹt thẻ là <b>Chi tiêu</b> từ tài khoản thẻ. Tiền trả thẻ là <b>Chuyển tiền</b> Ngân hàng → Thẻ (không tính chi hai lần) — đặt ngày trừ tiền trong thẻ để ứng dụng tự ghi. Tương tự khi nạp Suica/PASMO hoặc rút tiền ATM.</p>`;
   });
   s.body.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
@@ -171,7 +175,11 @@ export function openAccountsSheet() {
   });
 }
 
+const payFromChoices = (selfId) => state.accounts.filter((a) => a.type !== 'credit' && a.id !== selfId && !a.archived);
+
 export function openAccountEditor(acc) {
+  const bill = billingOf(acc);
+  const defaultFrom = payFromChoices(acc?.id).find((a) => a.type === 'bank')?.id || null;
   const st = {
     name: acc?.name || '',
     type: acc?.type || 'bank',
@@ -179,6 +187,10 @@ export function openAccountEditor(acc) {
     color: acc?.color || CARD_COLORS[0],
     archived: acc?.archived || false,
     balance: acc ? maps().balances.get(acc.id) || 0 : 0,
+    payDay: bill.payDay,
+    fixDay: bill.fixDay,
+    payFrom: acc?.billing ? bill.payFrom : defaultFrom,
+    autoPay: acc?.billing ? bill.autoPay : true,
   };
   const s = openSheet({
     title: acc ? 'Sửa tài khoản' : 'Tài khoản mới',
@@ -189,6 +201,17 @@ export function openAccountEditor(acc) {
         <label class="form-row"><span>Tên</span><input class="field" name="name" maxlength="40" placeholder="vd. Yucho, Rakuten…" value="${esc(st.name)}" autocomplete="off"></label>
         ${row({ title: 'Loại', value: '<span data-bind="type"></span>', act: 'type' })}
         ${row({ title: '<span data-bind="balcap"></span>', value: '<span data-bind="balance"></span>', act: 'balance' })}
+      </div>
+      <div data-bind="billing">
+        <h4 class="group-title">Thanh toán thẻ</h4>
+        <div class="group">
+          ${row({ title: 'Ngày trừ tiền', value: '<span data-bind="payday"></span>', act: 'payday' })}
+          ${row({ title: 'Trừ từ tài khoản', value: '<span data-bind="payfrom"></span>', act: 'payfrom' })}
+          ${toggleRow('Tự ghi khoản trả thẻ', 'autopay', st.autoPay, 'Đến ngày trừ tiền, tự ghi chuyển tiền sang thẻ')}
+          ${row({ title: 'Chốt số tiền', value: '<span data-bind="fixday"></span>', act: 'fixday' })}
+          ${acc?.type === 'credit' ? row({ title: 'Xem sao kê', act: 'stmt', cls: 'accent' }) : ''}
+        </div>
+        <p class="hint pad">Thẻ chốt sổ cuối tháng: tiền dùng trong tháng được trừ vào ngày trên của tháng sau; gặp thứ Bảy, Chủ nhật, ngày lễ thì sang ngày làm việc kế tiếp.</p>
       </div>
       <h4 class="group-title">Biểu tượng</h4>
       <div class="group pad-box">${emojiPicker(st.icon, ACC_EMOJI)}</div>
@@ -205,6 +228,10 @@ export function openAccountEditor(acc) {
     const credit = st.type === 'credit';
     $('[data-bind="balcap"]').textContent = credit ? 'Dư nợ hiện tại' : 'Số dư hiện tại';
     $('[data-bind="balance"]').textContent = credit ? yen(Math.max(0, -st.balance)) : yen(st.balance);
+    $('[data-bind="billing"]').hidden = !credit;
+    $('[data-bind="payday"]').textContent = `Ngày ${st.payDay} tháng sau`;
+    $('[data-bind="payfrom"]').textContent = maps().acc.get(st.payFrom)?.name || 'Chưa chọn';
+    $('[data-bind="fixday"]').textContent = st.fixDay ? `Ngày ${st.fixDay} tháng trừ tiền` : 'Không rõ';
   };
   paint();
   s.el.addEventListener('click', async (e) => {
@@ -234,18 +261,62 @@ export function openAccountEditor(acc) {
         st.balance = credit ? -v : v;
         paint();
       }
+    } else if (act === 'payday' || act === 'fixday') {
+      const key = act === 'payday' ? 'payDay' : 'fixDay';
+      const days = Array.from({ length: 28 }, (_, i) => i + 1);
+      const v = await pickFrom({
+        title: act === 'payday' ? 'Ngày trừ tiền' : 'Ngày chốt số tiền',
+        selected: st[key] ?? 0,
+        items: [
+          ...(act === 'fixday' ? [{ value: 0, label: 'Không rõ', sub: 'Không hiện trạng thái "đã chốt"' }] : []),
+          ...days.map((d) => ({ value: d, label: `Ngày ${d}`, sub: d === 27 && act === 'payday' ? 'Phổ biến (vd. thẻ Rakuten, PayPay)' : '' })),
+        ],
+      });
+      if (v !== null) {
+        st[key] = v || null;
+        paint();
+      }
+    } else if (act === 'payfrom') {
+      const v = await pickFrom({
+        title: 'Trừ từ tài khoản',
+        selected: st.payFrom,
+        items: payFromChoices(acc?.id).map((a) => ({ value: a.id, label: a.name, icon: a.icon, sub: yen(maps().balances.get(a.id) || 0) })),
+      });
+      if (v) {
+        st.payFrom = v;
+        paint();
+      }
+    } else if (act === 'stmt') {
+      openStatementSheet(acc.id);
     } else if (act === 'save') {
       const name = $('[name="name"]').value.trim();
       if (!name) return toast('Hãy nhập tên tài khoản', { type: 'warn' });
       const current = acc ? maps().balances.get(acc.id) || 0 : 0;
       const initialBalance = acc ? (acc.initialBalance || 0) + (st.balance - current) : st.balance;
-      await saveAccount({
+      const next = {
         ...(acc || { order: state.accounts.length + 1 }),
         name, type: st.type, icon: st.icon || ACCOUNT_TYPES[st.type].icon, color: st.color,
         initialBalance, archived: acc ? $('[name="archived"]').checked : false,
-      });
+      };
+      delete next.billing;
+      if (st.type === 'credit') {
+        const prev = acc?.billing;
+        const autoPay = $('[name="autopay"]').checked && Boolean(st.payFrom);
+        let paidThrough = prev?.paidThrough ?? null;
+        // Mới bật tự ghi: chỉ ghi các kỳ từ nay, không ghi bù các kỳ đã qua ngày trừ
+        if (autoPay && !prev?.autoPay) {
+          const m = lastSettledMonth(todayKey(), st.payDay);
+          if (!paidThrough || paidThrough < m) paidThrough = m;
+        }
+        next.billing = { payDay: st.payDay, fixDay: st.fixDay, payFrom: st.payFrom, autoPay, paidThrough };
+      }
+      await saveAccount(next);
       s.close();
       toast(acc ? 'Đã lưu tài khoản' : 'Đã thêm tài khoản');
+      if (next.billing?.autoPay) {
+        const paid = await postDueCardPayments();
+        if (paid.length) toast(`Đã ghi khoản trả thẻ ${yen(paid.reduce((x, t) => x + t.amount, 0))}`);
+      }
     } else if (act === 'delete') {
       if (isAccountUsed(acc.id)) {
         return confirmDialog({ title: 'Không thể xoá', message: 'Tài khoản này đã có giao dịch. Bạn có thể bật "Ẩn tài khoản" để không hiển thị nữa mà vẫn giữ lịch sử.', single: true, confirmText: 'OK' });

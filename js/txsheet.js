@@ -1,14 +1,27 @@
 // Bảng thêm / sửa giao dịch và khoản định kỳ. Tối ưu: bấm + → gõ số → Lưu.
 
-import { state, maps, saveTx, deleteTx, saveRule, deleteRule, ACCOUNT_TYPES } from './store.js';
-import { esc, yen, todayKey, dayLabel, pct, weekday } from './util.js';
-import { usageRank, periodFor, budgetStatuses, planBudget, totals, upcomingRecurring } from './finance.js';
+import { state, maps, saveTx, deleteTx, deleteTxs, saveRule, deleteRule, saveInstallmentPurchase, ACCOUNT_TYPES } from './store.js';
+import { esc, yen, todayKey, dayLabel, pct, weekday, fullDate } from './util.js';
+import { usageRank, periodFor, budgetStatuses, planBudget, totals, upcomingRecurring, installmentPlan, billingOf } from './finance.js';
 import { openSheet, toast, confirmDialog, pickFrom, topSheet } from './ui.js';
 import { AmountInput, keypadHTML, displayHTML } from './keypad.js';
 import { I } from './icons.js';
 import { openCategoryEditor } from './manage.js';
 
 const TYPE_LABEL = { expense: 'Chi tiêu', income: 'Thu nhập', transfer: 'Chuyển tiền' };
+const INST_COUNTS = [1, 2, 3, 5, 6, 10, 12, 15, 18, 20, 24, 30, 36];
+
+/** Các kỳ cùng một món trả góp (cùng thẻ, ngày mua, tổng tiền, số kỳ). */
+export function installmentSiblings(t) {
+  const i = t?.installment;
+  if (!i) return [];
+  return state.transactions
+    .filter((x) => x.accountId === t.accountId && x.installment && x.installment.purchaseDate === i.purchaseDate &&
+      x.installment.total === i.total && x.installment.count === i.count)
+    .sort((a, b) => a.installment.index - b.installment.index);
+}
+
+const stmtText = (m) => `${Number(m.slice(5, 7))}/${m.slice(0, 4)}`;
 const FREQ_LABEL = { none: 'Không lặp', weekly: 'Hàng tuần', monthly: 'Hàng tháng', yearly: 'Hàng năm' };
 
 const activeAccounts = (keepId) => state.accounts.filter((a) => !a.archived || a.id === keepId);
@@ -51,6 +64,7 @@ export function openTxSheet({ mode = 'new', tx = null, rule = null, type = null 
     note: src?.note || '',
     repeat: mode === 'rule' ? src?.freq || 'monthly' : 'none',
     active: src ? src.active !== false : true,
+    inst: 1, // số kỳ trả góp (chỉ khi thêm mới khoản chi bằng thẻ tín dụng)
   };
   if (!st.accountId) st.accountId = defaultAccount(st.type);
   if (st.type === 'transfer' && !st.toAccountId) pickDefaultTo();
@@ -79,6 +93,9 @@ export function openTxSheet({ mode = 'new', tx = null, rule = null, type = null 
       <label class="chip date-chip"><span class="chip-ic">${I.calendar}</span><span class="date-label"></span>
         <input type="date" class="date-input" aria-label="${mode === 'rule' ? 'Ngày bắt đầu' : 'Ngày'}" required></label>
       ${mode === 'edit' ? (tx.recurringId ? `<span class="chip static"><span class="chip-ic">${I.repeat}</span>Định kỳ</span>` : '') : `<button type="button" class="chip" data-act="repeat"><span class="chip-ic">${I.repeat}</span><span class="repeat-label"></span></button>`}
+      ${mode === 'new' ? `<button type="button" class="chip" data-act="inst" hidden><span class="chip-ic">${I.card}</span><span class="inst-label"></span></button>` : ''}
+      ${mode === 'edit' && tx.installment ? `<span class="chip static"><span class="chip-ic">${I.card}</span>Trả góp ${tx.installment.index}/${tx.installment.count} · tổng ${yen(tx.installment.total)}</span>` : ''}
+      ${mode === 'edit' && tx.stmt ? `<span class="chip static"><span class="chip-ic">${I.card}</span>Trả thẻ kỳ ${stmtText(tx.stmt)}</span>` : ''}
       ${mode === 'rule' && rule ? `<button type="button" class="chip" data-act="active"></button>` : ''}
     </div>
     <input type="text" class="tx-note field" placeholder="Ghi chú (không bắt buộc)" maxlength="200" enterkeyhint="done" autocomplete="off">
@@ -147,16 +164,29 @@ export function openTxSheet({ mode = 'new', tx = null, rule = null, type = null 
     accBtn.hidden = st.type === 'transfer';
     accBtn.innerHTML = accLabel(st.accountId);
     $('.date-label').textContent = (mode === 'rule' ? 'Từ ' : '') + dayLabel(st.date);
+    const inst = $('[data-act="inst"]');
+    if (inst) {
+      const can = canInstallment();
+      if (!can) st.inst = 1;
+      inst.hidden = !can || st.repeat !== 'none';
+      $('.inst-label').textContent = st.inst > 1 ? `Trả góp ${st.inst} kỳ` : 'Trả 1 lần';
+      inst.classList.toggle('on', st.inst > 1);
+    }
     const rep = $('.repeat-label');
     if (rep) {
       rep.textContent = FREQ_LABEL[st.repeat];
       $('[data-act="repeat"]').classList.toggle('on', st.repeat !== 'none');
+      $('[data-act="repeat"]').hidden = st.inst > 1;
     }
     const act = $('[data-act="active"]');
     if (act) {
       act.textContent = st.active ? '● Đang bật' : '○ Tạm dừng';
       act.classList.toggle('on', st.active);
     }
+  }
+
+  function canInstallment() {
+    return mode === 'new' && st.type === 'expense' && maps().acc.get(st.accountId)?.type === 'credit';
   }
 
   // ----- Sự kiện -----
@@ -219,6 +249,29 @@ export function openTxSheet({ mode = 'new', tx = null, rule = null, type = null 
       });
       if (v) {
         st.repeat = v;
+        renderMeta();
+      }
+    } else if (act === 'inst') {
+      const r = input.result();
+      const total = r.ok ? r.value : 0;
+      const payDay = billingOf(maps().acc.get(st.accountId)).payDay;
+      const v = await pickFrom({
+        title: 'Cách trả',
+        selected: st.inst,
+        items: INST_COUNTS.map((n) => {
+          if (n === 1) return { value: 1, label: 'Trả 1 lần', sub: 'Trừ hết vào kỳ tháng sau' };
+          const plan = total > 0 ? installmentPlan(total, n, st.date, payDay) : null;
+          return {
+            value: n,
+            label: `Trả góp ${n} kỳ`,
+            sub: plan ? `${n} × ${yen(plan[n - 1].amount)} · từ ${fullDate(plan[0].date)}${n > 2 ? ' · chưa gồm phí' : ''}` : 'Nhập số tiền trước để xem mỗi kỳ',
+          };
+        }),
+        footer: '<p class="hint pad">Mỗi kỳ được ghi là một khoản chi vào đúng ngày thẻ trừ tiền và được tính là chi cố định của tháng đó. Trả góp từ 3 kỳ thường có phí — muốn tính cả phí thì nhập tổng số tiền phải trả.</p>',
+      });
+      if (v) {
+        st.inst = v;
+        if (v > 1) st.repeat = 'none';
         renderMeta();
       }
     } else if (act === 'active') {
@@ -284,7 +337,18 @@ export function openTxSheet({ mode = 'new', tx = null, rule = null, type = null 
         toast(rule ? 'Đã cập nhật khoản định kỳ' : posted ? `Đã tạo khoản định kỳ và ghi ${posted} giao dịch` : 'Đã tạo khoản định kỳ');
         return;
       }
-      const saved = await saveTx({ ...data, id: tx?.id, date: st.date, recurringId: tx?.recurringId, createdAt: tx?.createdAt });
+      if (mode === 'new' && st.inst > 1 && canInstallment()) {
+        const parts = await saveInstallmentPurchase({ ...data, date: st.date }, st.inst);
+        s.close();
+        toast(`Đã lưu trả góp ${parts.length} kỳ · ${yen(parts[0].amount)}/kỳ`, {
+          action: 'Hoàn tác', onAction: () => deleteTxs(parts.map((t) => t.id)), duration: 4000,
+        });
+        return;
+      }
+      const saved = await saveTx({
+        ...data, id: tx?.id, date: st.date, recurringId: tx?.recurringId, createdAt: tx?.createdAt,
+        installment: tx?.installment, stmt: tx?.stmt,
+      });
       s.close();
       const warn = budgetWarning(saved);
       const msg = `${mode === 'edit' ? 'Đã cập nhật' : 'Đã lưu'} ${yen(saved.amount)}${warn ? ' · ' + warn : ''}`;
@@ -307,6 +371,26 @@ export function openTxSheet({ mode = 'new', tx = null, rule = null, type = null 
       await deleteRule(rule.id);
       s.close();
       toast('Đã xoá khoản định kỳ');
+      return;
+    }
+    const parts = installmentSiblings(tx);
+    if (parts.length > 1) {
+      const v = await confirmDialog({
+        title: 'Xoá món trả góp?',
+        message: `${tx.note || 'Món trả góp'} · tổng ${yen(tx.installment.total)} · ${tx.installment.count} kỳ, mua ngày ${fullDate(tx.installment.purchaseDate)}`,
+        confirmText: `Xoá cả ${parts.length} kỳ`, altText: `Chỉ xoá kỳ ${tx.installment.index}`, destructive: true,
+      });
+      if (!v) return;
+      const gone = v === 'alt' ? [tx] : parts;
+      const backups = gone.map((t) => ({ ...t }));
+      await deleteTxs(gone.map((t) => t.id));
+      s.close();
+      toast(gone.length > 1 ? `Đã xoá ${gone.length} kỳ trả góp` : 'Đã xoá kỳ trả góp', {
+        action: 'Hoàn tác',
+        onAction: async () => {
+          for (const b of backups) await saveTx(b);
+        },
+      });
       return;
     }
     const ok = await confirmDialog({

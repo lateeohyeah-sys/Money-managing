@@ -2,9 +2,11 @@
 
 import { isValidKey, cleanText } from './util.js';
 import { MAX_AMOUNT } from './expr.js';
+import { isMonthKey } from './finance.js';
 
 export const BACKUP_APP = 'vi-yen';
-export const BACKUP_VERSION = 1;
+// 2: thêm lịch trả thẻ (account.billing), trả góp (tx.installment), kỳ của khoản trả thẻ (tx.stmt), xoá khi nhập thêm
+export const BACKUP_VERSION = 2;
 export const MAX_FILE_BYTES = 30 * 1024 * 1024;
 
 const LIMITS = { accounts: 200, categories: 500, transactions: 500000, recurring: 1000, goals: 200 };
@@ -66,6 +68,19 @@ function icon(v) {
   return typeof v === 'string' && v.trim().length >= 1 && v.length <= 16 ? v.trim() : null;
 }
 
+/** Lịch trả thẻ tín dụng. Trả về undefined nếu không có, null nếu sai. */
+function billing(v) {
+  if (v === undefined || v === null) return undefined;
+  if (!isObj(v)) return null;
+  const payDay = v.payDay ?? 27;
+  const fixDay = v.fixDay ?? null;
+  const payFrom = v.payFrom ?? null;
+  const paidThrough = v.paidThrough ?? null;
+  if (!isInt(payDay, 1, 28) || (fixDay !== null && !isInt(fixDay, 1, 28))) return null;
+  if ((payFrom !== null && !isId(payFrom)) || (paidThrough !== null && !isMonthKey(paidThrough))) return null;
+  return { payDay, fixDay, payFrom, autoPay: v.autoPay === true, paidThrough };
+}
+
 /**
  * Kiểm tra và làm sạch bản sao lưu.
  * @returns {{ok:true, data, summary} | {ok:false, errors:string[]}}
@@ -107,14 +122,24 @@ export function validateBackup(obj) {
     if (name === null) return c.add(`${w}: thiếu tên`);
     if (!ACC_TYPES.includes(a.type)) return c.add(`${w}: loại không hợp lệ`);
     if (!isInt(a.initialBalance ?? 0, -MAX_AMOUNT * 10, MAX_AMOUNT * 10)) return c.add(`${w}: số dư không hợp lệ`);
-    accounts.push({
+    const bill = a.type === 'credit' ? billing(a.billing) : undefined;
+    if (bill === null) return c.add(`${w}: lịch trả thẻ không hợp lệ`);
+    const acc = {
       id: a.id, name, type: a.type, icon: icon(a.icon) || '👛', color: isColor(a.color) ? a.color : '#3a3a3c',
       initialBalance: a.initialBalance ?? 0, archived: a.archived === true,
       order: Number.isFinite(a.order) ? a.order : i, createdAt: isIso(a.createdAt) ? a.createdAt : new Date().toISOString(),
-    });
+    };
+    if (bill) acc.billing = bill;
+    accounts.push(acc);
   });
   if (!accounts.length && !c.errors.length) c.add('Cần ít nhất một tài khoản.');
   const accIds = new Set(accounts.map((a) => a.id));
+  // Tài khoản trả thẻ phải tồn tại và không phải thẻ tín dụng; nếu không thì bỏ liên kết
+  const accType = new Map(accounts.map((a) => [a.id, a.type]));
+  for (const a of accounts) {
+    const p = a.billing?.payFrom;
+    if (p && (!accIds.has(p) || accType.get(p) === 'credit')) a.billing = { ...a.billing, payFrom: null, autoPay: false };
+  }
 
   // Danh mục
   const categories = [];
@@ -192,13 +217,29 @@ export function validateBackup(obj) {
       c.add(`${w}: ghi chú không hợp lệ`);
       continue;
     }
-    transactions.push({
+    const inst = t.installment ?? null;
+    if (inst !== null) {
+      const ok = t.type === 'expense' && isObj(inst) && isInt(inst.count, 2, 60) && isInt(inst.index, 1, inst.count) &&
+        isInt(inst.total, 1, MAX_AMOUNT) && isValidKey(inst.purchaseDate);
+      if (!ok) {
+        c.add(`${w}: thông tin trả góp không hợp lệ`);
+        continue;
+      }
+    }
+    if (t.stmt != null && (t.type !== 'transfer' || !isMonthKey(t.stmt))) {
+      c.add(`${w}: kỳ sao kê không hợp lệ`);
+      continue;
+    }
+    const tx = {
       id: t.id, type: t.type, amount: t.amount, accountId: t.accountId,
       toAccountId: t.type === 'transfer' ? t.toAccountId : null, categoryId: t.type === 'transfer' ? null : t.categoryId,
       date: t.date, note, recurringId: ruleIds.has(t.recurringId) ? t.recurringId : null,
       createdAt: isIso(t.createdAt) ? t.createdAt : `${t.date}T00:00:00.000Z`,
       updatedAt: isIso(t.updatedAt) ? t.updatedAt : new Date().toISOString(),
-    });
+    };
+    if (inst) tx.installment = { index: inst.index, count: inst.count, total: inst.total, purchaseDate: inst.purchaseDate };
+    if (t.stmt != null) tx.stmt = t.stmt;
+    transactions.push(tx);
   }
 
   // Mục tiêu
@@ -260,12 +301,14 @@ export function validateBackup(obj) {
 // ---------- Nhập thêm (gộp, không xoá gì) ----------
 
 const MERGE_KEYS = ['accounts', 'categories', 'transactions', 'recurring', 'goals'];
+const REMOVE_KEYS = ['transactions', 'recurring'];
 
 /**
  * Gộp file vào dữ liệu hiện có: mục trùng mã thì thay bằng bản trong file, mục mới thì thêm vào,
  * mục chỉ có trên máy thì giữ nguyên. Cài đặt trên máy không bị đổi.
  * File có thể chỉ chứa một vài danh sách (ví dụ chỉ giao dịch và khoản định kỳ).
- * @returns {{ok:true, items, summary} | {ok:false, errors:string[]}}
+ * `data.remove` = { transactions: [mã], recurring: [mã] }: các mục file yêu cầu xoá (hiện rõ khi xác nhận).
+ * @returns {{ok:true, items, remove, summary} | {ok:false, errors:string[]}}
  */
 export function validateMerge(current, obj) {
   if (!isObj(obj) || obj.app !== BACKUP_APP) return { ok: false, errors: ['File này không được tạo cho Ví Yên.'] };
@@ -283,13 +326,27 @@ export function validateMerge(current, obj) {
     if (dup !== undefined) return { ok: false, errors: [`Danh sách "${k}" có mã bị trùng: ${String(dup).slice(0, 64)}`] };
     incoming[k] = list;
   }
-  if (!MERGE_KEYS.some((k) => incoming[k].length)) return { ok: false, errors: ['File không có mục nào để nhập.'] };
+  const rm = d.remove ?? {};
+  if (!isObj(rm)) return { ok: false, errors: ['Phần "remove" không hợp lệ.'] };
+  const remove = {};
+  for (const k of REMOVE_KEYS) {
+    const list = rm[k] ?? [];
+    if (!Array.isArray(list) || list.length > LIMITS[k] || !list.every(isId)) return { ok: false, errors: [`Danh sách xoá "${k}" không hợp lệ.`] };
+    const inc = new Set(incoming[k].map((x) => (isObj(x) ? x.id : undefined)));
+    const both = list.find((id) => inc.has(id));
+    if (both) return { ok: false, errors: [`Mã ${both} vừa được thêm vừa bị xoá.`] };
+    const have = new Set(current[k].map((x) => x.id));
+    remove[k] = [...new Set(list)].filter((id) => have.has(id)); // mục không có trên máy thì bỏ qua
+  }
+  const removing = REMOVE_KEYS.some((k) => remove[k].length);
+  if (!MERGE_KEYS.some((k) => incoming[k].length) && !removing) return { ok: false, errors: ['File không có mục nào để nhập.'] };
 
   // Ghép thử rồi kiểm tra cả khối như một bản sao lưu đầy đủ (tham chiếu tài khoản/danh mục được kiểm tra trên dữ liệu đã gộp)
   const combined = {};
   const counts = {};
   for (const k of MERGE_KEYS) {
-    const list = [...current[k]];
+    const gone = new Set(remove[k] || []);
+    const list = current[k].filter((x) => !gone.has(x.id));
     const at = new Map(list.map((x, i) => [x.id, i]));
     let added = 0;
     let updated = 0;
@@ -321,14 +378,25 @@ export function validateMerge(current, obj) {
     const prev = oldRule.get(x.id)?.lastPosted;
     return prev && (!x.lastPosted || prev > x.lastPosted) ? { ...x, lastPosted: prev } : x;
   });
+  // Thẻ đã có trên máy: giữ mốc "đã xử lý kỳ trả tiền đến" mới hơn, để không ghi lại khoản trả thẻ
+  const oldAcc = new Map(current.accounts.map((x) => [x.id, x]));
+  items.accounts = items.accounts.map((x) => {
+    const prev = oldAcc.get(x.id)?.billing?.paidThrough;
+    return x.billing && prev && (!x.billing.paidThrough || prev > x.billing.paidThrough)
+      ? { ...x, billing: { ...x.billing, paidThrough: prev } }
+      : x;
+  });
   const oldRules = new Set(oldRule.keys());
+  const pick = (k) => current[k].filter((x) => remove[k].includes(x.id));
   return {
     ok: true,
     items,
+    remove,
     summary: {
       exportedAt: isIso(obj.exportedAt) ? obj.exportedAt : null,
       counts,
       newRules: items.recurring.filter((x) => !oldRules.has(x.id)),
+      removed: { transactions: pick('transactions'), recurring: pick('recurring') },
     },
   };
 }

@@ -17,6 +17,7 @@ Tiếng Việt, tiền yên Nhật, **không cần đăng nhập, không quảng
 | Hạn mức mỗi ngày | Thẻ lớn ở Tổng quan: *Hôm nay còn được tiêu*, *Từ mai: ¥…/ngày*. Chạm vào thẻ để xem **cách tính từng bước**. |
 | Thu – chi – chuyển tiền | 3 loại giao dịch. **Chuyển tiền** (rút ATM, nạp Suica, trả nợ thẻ tín dụng, chuyển sang tài khoản tiết kiệm) **không** tính vào thu hay chi → không bị tính trùng. |
 | Nguồn tiền | Tiền mặt, ngân hàng, thẻ tín dụng, Suica/PASMO, tiết kiệm… hiển thị dạng thẻ kiểu Apple Wallet, có tổng tài sản ròng. |
+| Thẻ tín dụng | **Sao kê theo kỳ**: tiền dùng trong tháng được trừ vào ngày trả tiền của tháng sau (mặc định ngày 27; gặp thứ Bảy, Chủ nhật, ngày lễ Nhật thì sang ngày làm việc kế tiếp). Mỗi kỳ có số tiền, ngày trừ, trạng thái (chưa chốt / đã chốt / đã trả), danh sách giao dịch và **số dư ngân hàng dự kiến sau khi trừ**. **Trả góp** (mỗi kỳ ghi vào đúng tháng bị trừ). **Tự ghi khoản trả thẻ** vào ngày trừ tiền. |
 | Danh mục | Ăn uống, đi lại, tiền nhà, điện nước, mua sắm, học tập, giải trí, thuê bao, khác + danh mục thu nhập. Tạo / sửa / ẩn danh mục riêng, chọn emoji và màu. |
 | Khoản cố định & định kỳ | Hàng tuần / tháng / năm (tiền nhà, lương, Netflix…). Tự ghi vào ngày đến hạn và **được trừ trước** khi tính hạn mức mỗi ngày. |
 | Ngân sách | Ngân sách tháng (= thu nhập − tiết kiệm) và ngân sách theo danh mục. Cảnh báo khi đạt 80% (tuỳ chỉnh) và khi vượt. |
@@ -114,8 +115,12 @@ Khuyến nghị iOS 16 trở lên (tối thiểu iOS 15.4).
 
 ### Cách dùng nhanh
 - **Ghi chi tiêu:** bấm **＋** → gõ số (có thể gõ phép tính) → chọn danh mục nếu khác → **Lưu**.
-- **Thẻ tín dụng:** mỗi lần quẹt thẻ ghi **Chi tiêu** từ tài khoản *Thẻ tín dụng*. Khi ngân hàng trừ tiền trả thẻ, ghi
-  **Chuyển** *Ngân hàng → Thẻ tín dụng*. Như vậy khoản mua chỉ được tính một lần.
+- **Thẻ tín dụng:** mỗi lần quẹt thẻ ghi **Chi tiêu** từ tài khoản *Thẻ tín dụng*. Tiền ngân hàng trừ để trả thẻ là
+  **Chuyển** *Ngân hàng → Thẻ tín dụng* — khoản mua chỉ được tính một lần. Trong **Tài khoản → thẻ → Thanh toán thẻ**, đặt
+  *Ngày trừ tiền* (vd. 27) và *Trừ từ tài khoản*; bật **Tự ghi khoản trả thẻ** thì đến ngày trừ tiền ứng dụng tự ghi
+  khoản chuyển đó. Chạm vào thẻ ở Tổng quan để xem **sao kê** từng kỳ.
+- **Mua trả góp bằng thẻ:** khi thêm khoản chi bằng thẻ tín dụng, bấm **Trả 1 lần** → chọn số kỳ. Mỗi kỳ được ghi vào
+  ngày trừ tiền của tháng đó và tính là chi cố định của tháng đó.
 - **Suica/PASMO:** nạp tiền = **Chuyển** *Tiền mặt/Ngân hàng → Suica*; đi tàu = **Chi tiêu** từ *Suica*.
 - **Tiền nhà, điện thoại, lương…:** khi thêm giao dịch, bấm **Không lặp** → chọn **Hàng tháng**. Hoặc **Cài đặt → Khoản cố định & định kỳ**.
 - **Danh mục cố định** (tiền nhà, điện nước, thuê bao): không bị nhân lên khi dự báo, và được trừ thẳng vào ngân sách tháng
@@ -130,6 +135,7 @@ Hôm nay còn được tiêu    = Hạn mức hôm nay − đã tiêu hôm nay
 Từ mai mỗi ngày          = (Còn cho chi tiêu hằng ngày − đã tiêu hôm nay) ÷ số ngày còn lại sau hôm nay
 ```
 Nếu chưa đặt thu nhập dự kiến, ứng dụng dùng thu nhập thực tế đã ghi trong tháng (cộng các khoản thu định kỳ sắp tới).
+Kỳ trả góp cũng là chi cố định. Khoản trả thẻ là chuyển tiền nên không bị tính vào chi lần thứ hai.
 Dự báo cuối tháng = thu nhập − (đã chi + tốc độ chi tiêu hằng ngày × số ngày còn lại + chi cố định sắp tới).
 
 ---
@@ -141,7 +147,8 @@ Dự báo cuối tháng = thu nhập − (đã chi + tốc độ chi tiêu hằn
 
 **Khôi phục (vd. khi đổi máy):** cài app trên máy mới → Cài đặt → **Khôi phục từ bản sao lưu** → chọn file `.json`.
 
-**Nhập thêm từ file:** Cài đặt → **Nhập thêm từ file** → chọn file `.json`. Khác với khôi phục, cách này **không xoá** dữ liệu đang có: mục mới được thêm vào, mục trùng mã được thay bằng bản trong file, cài đặt giữ nguyên. File có thể chỉ chứa vài danh sách (ví dụ chỉ `transactions` và `recurring`). Khoản định kỳ mới có ngày bắt đầu đã qua sẽ được ghi bù ngay.
+**Nhập thêm từ file:** Cài đặt → **Nhập thêm từ file** → chọn file `.json`. Khác với khôi phục, cách này **không xoá** dữ liệu đang có: mục mới được thêm vào, mục trùng mã được thay bằng bản trong file, cài đặt giữ nguyên. File có thể chỉ chứa vài danh sách (ví dụ chỉ `transactions` và `recurring`). Khoản định kỳ mới có ngày bắt đầu đã qua sẽ được ghi bù ngay. File có thể kèm phần `remove` (danh sách mã giao dịch /
+khoản định kỳ cần xoá) — các mục này được liệt kê rõ trong hộp xác nhận trước khi nhập.
 Ứng dụng kiểm tra file (đúng định dạng, số tiền, ngày, liên kết tài khoản/danh mục…) và cho xem trước số giao dịch
 **trước khi** thay thế dữ liệu hiện tại. File sai hoặc bị sửa sẽ bị từ chối, dữ liệu cũ giữ nguyên.
 
@@ -192,7 +199,8 @@ vi-yen/
 │   ├── expr.js           Bộ tính biểu thức + − × ÷ an toàn (không dùng eval)
 │   ├── db.js / store.js  IndexedDB + trạng thái
 │   ├── backup.js         Sao lưu/khôi phục JSON (kiểm tra chặt), CSV (chống CSV injection)
-│   ├── txsheet.js        Bảng thêm/sửa giao dịch & khoản định kỳ
+│   ├── txsheet.js        Bảng thêm/sửa giao dịch & khoản định kỳ (có trả góp)
+│   ├── statement.js      Sao kê thẻ tín dụng theo kỳ
 │   ├── manage.js         Kế hoạch, tài khoản, danh mục, định kỳ, mục tiêu, quyền riêng tư
 │   ├── keypad.js, ui.js, charts.js, icons.js, util.js
 │   └── views/            Tổng quan, Giao dịch, Thống kê, Cài đặt

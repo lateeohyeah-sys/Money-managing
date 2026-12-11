@@ -1,9 +1,9 @@
 // Khởi động ứng dụng: tải dữ liệu, điều hướng tab, service worker, xử lý qua ngày.
 
-import { load, subscribe, postDueRecurring } from './store.js';
+import { load, subscribe, postDueRecurring, postDueCardPayments } from './store.js';
 import { requestPersist } from './db.js';
 import { initViewportHandling, toast, closeAllSheets } from './ui.js';
-import { todayKey, esc } from './util.js';
+import { todayKey, esc, yen } from './util.js';
 import { renderOverview } from './views/overview.js';
 import { renderTransactions, setFilter } from './views/transactions.js';
 import { renderStats } from './views/stats.js';
@@ -70,11 +70,15 @@ function markAllDirty() {
 async function checkNewDay() {
   const today = todayKey();
   const n = await postDueRecurring(today);
+  const paid = await postDueCardPayments(today);
   if (today !== lastDay) {
     lastDay = today;
     markAllDirty();
   }
-  if (n > 0) toast(`Đã tự ghi ${n} khoản định kỳ đến hạn`);
+  if (paid.length) {
+    const sum = paid.reduce((s, t) => s + t.amount, 0);
+    toast(`Đã ghi khoản trả thẻ ${yen(sum)}${n > 0 ? ` · ${n} khoản định kỳ` : ''}`);
+  } else if (n > 0) toast(`Đã tự ghi ${n} khoản định kỳ đến hạn`);
 }
 
 function registerSW() {

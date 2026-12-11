@@ -142,7 +142,7 @@ export function toast(message, { action, onAction, type = '', duration = 3200 } 
  * Trả về Promise<boolean>.
  */
 export function confirmDialog(opts) {
-  const { title, message = '', confirmText = 'Đồng ý', cancelText = 'Huỷ', destructive = false, requireText = null, single = false } = opts;
+  const { title, message = '', confirmText = 'Đồng ý', cancelText = 'Huỷ', destructive = false, requireText = null, single = false, altText = null } = opts;
   return new Promise((resolve) => {
     const wrap = document.createElement('div');
     wrap.className = 'alert-wrap';
@@ -154,9 +154,12 @@ export function confirmDialog(opts) {
           ${message ? `<p>${esc(message).replace(/\n/g, '<br>')}</p>` : ''}
           ${requireText ? `<input class="alert-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Gõ ${esc(requireText)} để xác nhận" aria-label="Gõ ${esc(requireText)} để xác nhận">` : ''}
         </div>
-        <div class="alert-actions ${single ? 'single' : ''}">
+        <div class="alert-actions ${single ? 'single' : ''} ${altText ? 'stack' : ''}">
+          ${altText ? `<button type="button" class="alert-btn strong ${destructive ? 'danger' : ''}" data-v="1">${esc(confirmText)}</button>
+            <button type="button" class="alert-btn ${destructive ? 'danger' : ''}" data-v="2">${esc(altText)}</button>
+            <button type="button" class="alert-btn" data-v="0">${esc(cancelText)}</button>` : `
           ${single ? '' : `<button type="button" class="alert-btn" data-v="0">${esc(cancelText)}</button>`}
-          <button type="button" class="alert-btn strong ${destructive ? 'danger' : ''}" data-v="1" ${requireText ? 'disabled' : ''}>${esc(confirmText)}</button>
+          <button type="button" class="alert-btn strong ${destructive ? 'danger' : ''}" data-v="1" ${requireText ? 'disabled' : ''}>${esc(confirmText)}</button>`}
         </div>
       </div>`;
     document.body.append(wrap);
@@ -176,7 +179,7 @@ export function confirmDialog(opts) {
     };
     wrap.addEventListener('click', (e) => {
       const b = e.target.closest('[data-v]');
-      if (b && !b.disabled) finish(b.dataset.v === '1');
+      if (b && !b.disabled) finish(b.dataset.v === '1' ? true : b.dataset.v === '2' ? 'alt' : false);
     });
   });
 }

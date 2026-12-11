@@ -152,3 +152,82 @@ test('nhập thêm: nhập lại cùng file không làm khoản định kỳ ghi
   const r2 = validateMerge(cur, { app: 'vi-yen', version: 1, data: { recurring: [{ ...rule, lastPosted: '2026-12-25' }] } });
   assert.equal(r2.items.recurring[0].lastPosted, '2026-12-25');
 });
+
+function cardSample() {
+  const s = sample();
+  s.accounts.push({
+    id: 'a-card', name: 'Thẻ', type: 'credit', icon: '💳', color: '#c2410c', initialBalance: 0, archived: false, order: 3,
+    billing: { payDay: 27, fixDay: 12, payFrom: 'a-bank', autoPay: true, paidThrough: '2026-11' },
+  });
+  s.transactions.push(
+    { id: 'p1', type: 'expense', amount: 50400, accountId: 'a-card', categoryId: 'c-food', date: '2026-12-28', note: 'Máy tính', installment: { index: 1, count: 2, total: 100800, purchaseDate: '2026-11-01' } },
+    { id: 'pay1', type: 'transfer', amount: 50400, accountId: 'a-bank', toAccountId: 'a-card', date: '2026-12-28', note: 'Trả thẻ', stmt: '2026-12' },
+  );
+  return s;
+}
+
+test('thẻ tín dụng: lịch trả thẻ, trả góp và kỳ của khoản trả được sao lưu / khôi phục', () => {
+  const backup = JSON.parse(JSON.stringify(buildBackup(cardSample())));
+  assert.equal(backup.version, 2);
+  const r = validateBackup(backup);
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+  const card = r.data.accounts.find((a) => a.id === 'a-card');
+  assert.deepEqual(card.billing, { payDay: 27, fixDay: 12, payFrom: 'a-bank', autoPay: true, paidThrough: '2026-11' });
+  assert.deepEqual(r.data.transactions.find((t) => t.id === 'p1').installment, { index: 1, count: 2, total: 100800, purchaseDate: '2026-11-01' });
+  assert.equal(r.data.transactions.find((t) => t.id === 'pay1').stmt, '2026-12');
+  assert.equal('installment' in r.data.transactions.find((t) => t.id === 't1'), false);
+  // Bản sao lưu cũ (phiên bản 1) vẫn khôi phục được; bản từ phiên bản mới hơn thì báo cập nhật
+  assert.equal(validateBackup({ ...JSON.parse(JSON.stringify(buildBackup(sample()))), version: 1 }).ok, true);
+  assert.match(validateBackup({ ...backup, version: 3 }).errors[0], /cập nhật/);
+});
+
+test('thẻ tín dụng: từ chối thông tin trả góp / kỳ sai, bỏ liên kết tài khoản trả không hợp lệ', () => {
+  const bad = (mut) => {
+    const b = JSON.parse(JSON.stringify(buildBackup(cardSample())));
+    mut(b.data);
+    return validateBackup(b);
+  };
+  const p1 = (d) => d.transactions.find((t) => t.id === 'p1');
+  assert.equal(bad((d) => (p1(d).installment.index = 3)).ok, false);
+  assert.equal(bad((d) => (p1(d).installment.count = 1)).ok, false);
+  assert.equal(bad((d) => (p1(d).installment.purchaseDate = '2026-02-30')).ok, false);
+  assert.equal(bad((d) => (d.transactions.find((t) => t.id === 'pay1').stmt = '2026-13')).ok, false);
+  assert.equal(bad((d) => (d.transactions.find((t) => t.id === 't1').stmt = '2026-12')).ok, false); // chỉ khoản chuyển tiền mới có kỳ
+  assert.equal(bad((d) => (d.accounts[2].billing.payDay = 31)).ok, false);
+  assert.equal(bad((d) => (d.accounts[2].billing = 'x')).ok, false);
+  const r = bad((d) => (d.accounts[2].billing.payFrom = 'a-card'));
+  assert.equal(r.ok, true);
+  assert.equal(r.data.accounts[2].billing.payFrom, null);
+  assert.equal(r.data.accounts[2].billing.autoPay, false);
+  // Tài khoản không phải thẻ tín dụng thì bỏ lịch trả thẻ
+  const r2 = bad((d) => (d.accounts[1].billing = { payDay: 27 }));
+  assert.equal('billing' in r2.data.accounts[1], false);
+});
+
+test('nhập thêm: xoá đúng các mục file yêu cầu và báo rõ', () => {
+  const cur = validateBackup(JSON.parse(JSON.stringify(buildBackup(cardSample())))).data;
+  cur.transactions.push({ ...cur.transactions[0], id: 'fromRule', recurringId: 'r1' });
+  const file = {
+    app: 'vi-yen',
+    version: 2,
+    data: {
+      transactions: [{ id: 'n1', type: 'expense', amount: 300, accountId: 'a-card', categoryId: 'c-food', date: '2026-12-05', note: '' }],
+      remove: { recurring: ['r1', 'khong-co'], transactions: ['t1'] },
+    },
+  };
+  const r = validateMerge(cur, file);
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+  assert.deepEqual(r.remove, { transactions: ['t1'], recurring: ['r1'] }); // mã không có trên máy bị bỏ qua
+  assert.equal(r.summary.removed.recurring[0].amount, 70000);
+  assert.equal(r.summary.removed.transactions.length, 1);
+  // Vừa thêm vừa xoá cùng mã → từ chối
+  assert.equal(validateMerge(cur, { ...file, data: { ...file.data, remove: { transactions: ['n1'] } } }).ok, false);
+  assert.equal(validateMerge(cur, { ...file, data: { ...file.data, remove: { transactions: 'x' } } }).ok, false);
+  // File chỉ có phần xoá cũng hợp lệ
+  assert.equal(validateMerge(cur, { app: 'vi-yen', version: 2, data: { remove: { recurring: ['r1'] } } }).ok, true);
+  // Nhập lại: giữ mốc đã xử lý kỳ trả thẻ mới hơn trên máy
+  cur.accounts[2] = { ...cur.accounts[2], billing: { ...cur.accounts[2].billing, paidThrough: '2026-12' } };
+  const again = validateMerge(cur, { app: 'vi-yen', version: 2, data: { accounts: [{ ...cardSample().accounts[2] }] } });
+  assert.equal(again.ok, true, JSON.stringify(again.errors));
+  assert.equal(again.items.accounts[0].billing.paidThrough, '2026-12');
+});

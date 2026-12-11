@@ -13,6 +13,8 @@ import { txRow, walletCard, nav, isDark } from './common.js';
 import { catColor } from '../store.js';
 import { I } from '../icons.js';
 import { backupNow } from './settings.js';
+import { openStatementSheet, upcomingCardPayment, payFromProjection, STATUS, dueShort } from '../statement.js';
+import { billingOf } from '../finance.js';
 
 /** Tính toàn bộ số liệu của kỳ hiện tại. */
 export function currentSnapshot() {
@@ -138,13 +140,40 @@ function alertsHTML(s) {
   </section>`;
 }
 
-function accountsHTML() {
+/** Các thẻ tín dụng sắp bị trừ tiền: số tiền, ngày trừ, tài khoản trả và số dư dự kiến sau khi trừ. */
+function cardPaymentsHTML(s) {
+  const { acc } = maps();
+  const rows = [];
+  for (const a of state.accounts) {
+    if (a.archived) continue;
+    const x = upcomingCardPayment(a, s.today);
+    if (!x) continue;
+    const from = acc.get(billingOf(a).payFrom);
+    const after = from && x.status !== 'due' ? payFromProjection(from.id, x.due, s.today) : null;
+    const sub = x.status === 'due'
+      ? '<span class="neg">Đến hạn — chưa ghi khoản trả</span>'
+      : `Trừ ${esc(dueShort(x.due))} · ${STATUS[x.status].short}`;
+    rows.push(`<button type="button" class="row card-pay" data-stmt="${esc(a.id)}">
+      <span class="row-icon" style="background:${esc(a.color)}">${esc(a.icon)}</span>
+      <span class="row-main"><span class="row-title">${esc(a.name)}</span><span class="row-sub">${sub}</span>
+        ${after !== null && after < 0 ? `<span class="row-sub neg">${esc(from.name)} có thể thiếu ${yen(-after)}</span>` : ''}</span>
+      <span class="row-value strong-val">${yen(x.unpaid)}</span><span class="row-chev">${I.chevron}</span>
+    </button>`);
+  }
+  if (!rows.length) return '';
+  return `<section class="section">
+    <div class="section-head"><h3>Thanh toán thẻ</h3></div>
+    <div class="group">${rows.join('')}</div>
+  </section>`;
+}
+
+function accountsHTML(today) {
   const { balances } = maps();
   const list = state.accounts.filter((a) => !a.archived);
   return `<section class="section">
     <div class="section-head"><h3>Tài khoản</h3><button type="button" class="text-btn" data-act="accounts">Quản lý</button></div>
     <div class="networth"><span class="muted">Tổng tài sản ròng</span><b>${yen(netWorth(state.accounts, balances))}</b></div>
-    <div class="wallet-scroll">${list.map((a) => walletCard(a, balances.get(a.id) || 0)).join('')}</div>
+    <div class="wallet-scroll">${list.map((a) => walletCard(a, balances.get(a.id) || 0, upcomingCardPayment(a, today))).join('')}</div>
   </section>`;
 }
 
@@ -239,7 +268,8 @@ export function renderOverview(root) {
     ${backupBanner()}
     ${alertsHTML(s)}
     ${monthCardHTML(s)}
-    ${accountsHTML()}
+    ${cardPaymentsHTML(s)}
+    ${accountsHTML(s.today)}
     ${goalsHTML(s.today)}
     ${recentHTML()}`;
   const hero = root.querySelector('[data-hero]');
@@ -251,8 +281,14 @@ export function renderOverview(root) {
   root.onclick = (e) => {
     const t = e.target.closest('[data-tx]');
     if (t) return openTxSheet({ mode: 'edit', tx: state.transactions.find((x) => x.id === t.dataset.tx) });
+    const stmt = e.target.closest('[data-stmt]');
+    if (stmt) return openStatementSheet(stmt.dataset.stmt);
     const acc = e.target.closest('[data-acc]');
-    if (acc) return nav.go('transactions', { accountId: acc.dataset.acc });
+    if (acc) {
+      // Thẻ tín dụng: mở sao kê; tài khoản khác: danh sách giao dịch
+      if (maps().acc.get(acc.dataset.acc)?.type === 'credit') return openStatementSheet(acc.dataset.acc);
+      return nav.go('transactions', { accountId: acc.dataset.acc });
+    }
     const g = e.target.closest('[data-goal]');
     if (g) return openGoalEditor(state.goals.find((x) => x.id === g.dataset.goal));
     const c = e.target.closest('[data-cat]');

@@ -1,6 +1,6 @@
 // Màn hình Cài đặt: kế hoạch, quản lý, giao diện, sao lưu / khôi phục / xuất CSV, xoá dữ liệu.
 
-import { state, setSettings, snapshot, replaceAll, clearAll, mergeItems, postDueRecurring } from '../store.js';
+import { state, setSettings, snapshot, replaceAll, clearAll, mergeItems, postDueRecurring, postDueCardPayments } from '../store.js';
 import { esc, yen, todayKey, fullDate, diffDays } from '../util.js';
 import { buildBackup, parseBackupText, parseMergeText, toCSV, saveFile, MAX_FILE_BYTES } from '../backup.js';
 import { toast, confirmDialog, alertDialog } from '../ui.js';
@@ -130,7 +130,7 @@ async function mergeText(text, intro = '') {
   if (!r.ok) {
     return alertDialog('File không hợp lệ', `Dữ liệu chưa được thay đổi.\n\n${r.errors.slice(0, 6).join('\n')}${r.errors.length > 6 ? '\n…' : ''}`);
   }
-  const { counts, newRules } = r.summary;
+  const { counts, newRules, removed } = r.summary;
   const NAMES = { transactions: 'giao dịch', recurring: 'khoản định kỳ', accounts: 'tài khoản', categories: 'danh mục', goals: 'mục tiêu' };
   const lines = [];
   for (const [k, label] of Object.entries(NAMES)) {
@@ -138,24 +138,29 @@ async function mergeText(text, intro = '') {
     if (added || updated) lines.push(`• ${label}: ${[added && `${added} mới`, updated && `${updated} cập nhật`].filter(Boolean).join(', ')}`);
   }
   const cat = new Map(state.categories.map((c) => [c.id, c.name]));
-  const ruleLines = newRules.map(
-    (x) => `• ${x.note || cat.get(x.categoryId) || 'Khoản định kỳ'} ${yen(x.amount)} ${FREQ_TEXT[x.freq]}, từ ${fullDate(x.startDate)}`,
-  );
+  const ruleText = (x) => `${x.note || cat.get(x.categoryId) || 'Khoản định kỳ'} ${yen(x.amount)} ${FREQ_TEXT[x.freq]}`;
+  const ruleLines = newRules.map((x) => `• ${ruleText(x)}, từ ${fullDate(x.startDate)}`);
+  const rmLines = [
+    ...removed.recurring.map((x) => `• Khoản định kỳ: ${ruleText(x)} (các giao dịch đã ghi vẫn giữ)`),
+    ...(removed.transactions.length ? [`• ${removed.transactions.length} giao dịch`] : []),
+  ];
   const ok = await confirmDialog({
     title: 'Nhập thêm từ file?',
     message:
       `${intro ? `${intro}\n\n` : ''}` +
       `${lines.join('\n')}\n` +
       `${ruleLines.length ? `\nKhoản định kỳ mới (các kỳ đã qua sẽ được ghi bù):\n${ruleLines.join('\n')}\n` : ''}` +
-      `\nDữ liệu bạn đang có được giữ nguyên; chỉ mục trùng mã mới được thay bằng bản trong file.`,
+      `${rmLines.length ? `\nFile yêu cầu XOÁ:\n${rmLines.join('\n')}\n` : ''}` +
+      `\nNgoài ra, dữ liệu bạn đang có được giữ nguyên; chỉ mục trùng mã mới được thay bằng bản trong file.`,
     confirmText: 'Nhập',
   });
   if (!ok) return;
   try {
-    await mergeItems(r.items);
+    await mergeItems(r.items, r.remove);
     const posted = await postDueRecurring();
+    const paid = await postDueCardPayments();
     const total = Object.values(counts).reduce((s2, c) => s2 + c.added + c.updated, 0);
-    toast(`Đã nhập ${total} mục${posted ? ` · tự ghi ${posted} khoản định kỳ` : ''}`);
+    toast(`Đã nhập ${total} mục${posted ? ` · tự ghi ${posted} khoản định kỳ` : ''}${paid.length ? ` · ghi ${paid.length} khoản trả thẻ` : ''}`);
   } catch (e) {
     console.error(e);
     alertDialog('Nhập thất bại', 'Dữ liệu cũ vẫn được giữ nguyên. ' + (e?.message || ''));
