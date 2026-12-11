@@ -70,16 +70,13 @@ function pickFile() {
 }
 
 async function restore() {
-  const file = await pickFile();
-  if (!file) return;
-  if (file.size > MAX_FILE_BYTES) return alertDialog('File quá lớn', 'File sao lưu vượt quá 30 MB — có thể không phải file của Ví Yên.');
-  let text;
-  try {
-    text = await file.text();
-  } catch {
-    return alertDialog('Không đọc được file', 'Hãy thử lại hoặc chọn file khác.');
-  }
+  const text = await readPicked();
+  if (text == null) return;
   const r = parseBackupText(text);
+  // Lỡ chọn file "nhập thêm" ở mục Khôi phục: không báo lỗi mà chuyển sang gộp (không xoá gì)
+  if (!r.ok && r.partial) {
+    return mergeText(text, 'Đây là file nhập thêm (chỉ có một phần dữ liệu), không phải bản sao lưu đầy đủ, nên sẽ được gộp vào dữ liệu đang có thay vì khôi phục.');
+  }
   if (!r.ok) {
     return alertDialog('File không hợp lệ', `Dữ liệu chưa được thay đổi.\n\n${r.errors.slice(0, 6).join('\n')}${r.errors.length > 6 ? '\n…' : ''}`);
   }
@@ -125,7 +122,10 @@ async function readPicked() {
 /** Nhập thêm: gộp giao dịch/khoản định kỳ từ file vào dữ liệu đang có, không xoá gì. */
 async function mergeImport() {
   const text = await readPicked();
-  if (text == null) return;
+  if (text != null) await mergeText(text);
+}
+
+async function mergeText(text, intro = '') {
   const r = parseMergeText(snapshot(), text);
   if (!r.ok) {
     return alertDialog('File không hợp lệ', `Dữ liệu chưa được thay đổi.\n\n${r.errors.slice(0, 6).join('\n')}${r.errors.length > 6 ? '\n…' : ''}`);
@@ -144,6 +144,7 @@ async function mergeImport() {
   const ok = await confirmDialog({
     title: 'Nhập thêm từ file?',
     message:
+      `${intro ? `${intro}\n\n` : ''}` +
       `${lines.join('\n')}\n` +
       `${ruleLines.length ? `\nKhoản định kỳ mới (các kỳ đã qua sẽ được ghi bù):\n${ruleLines.join('\n')}\n` : ''}` +
       `\nDữ liệu bạn đang có được giữ nguyên; chỉ mục trùng mã mới được thay bằng bản trong file.`,

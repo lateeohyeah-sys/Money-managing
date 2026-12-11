@@ -339,6 +339,14 @@ const yen = (n) => '¥' + Math.round(n).toLocaleString('ja-JP');
   }));
   await page.locator('.tab[data-tab="settings"]').click();
   await settle();
+  // Lỡ chọn file nhập thêm ở mục Khôi phục → app chuyển sang gộp, không báo lỗi, không xoá gì
+  [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-act="restore"]').click()]);
+  await fc.setFiles(mergePath);
+  await page.waitForTimeout(400);
+  const viaRestore = await text('.alert-wrap');
+  ok(viaRestore.includes('Nhập thêm từ file?') && viaRestore.includes('không phải bản sao lưu đầy đủ') && viaRestore.includes('1 mới, 1 cập nhật'), 'Chọn file nhập thêm ở mục Khôi phục → chuyển sang nhập thêm');
+  await page.locator('.alert-btn[data-v="0"]').click();
+  await page.waitForTimeout(300);
   [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-act="merge"]').click()]);
   await fc.setFiles(mergePath);
   await page.waitForTimeout(400);

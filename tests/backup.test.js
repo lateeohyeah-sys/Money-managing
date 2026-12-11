@@ -125,3 +125,16 @@ test('nhập thêm: từ chối file sai', () => {
   assert.equal(validateMerge(cur, { app: 'vi-yen', version: 1, data: { transactions: [tx, tx] } }).ok, false); // trùng mã trong file
   assert.equal(validateMerge(cur, { app: 'vi-yen', version: 1, data: { transactions: 'x' } }).ok, false);
 });
+
+test('khôi phục: nhận ra file nhập thêm (chỉ có một phần dữ liệu)', () => {
+  const tx = { id: 'n1', type: 'expense', amount: 100, accountId: 'a-cash', categoryId: 'c-food', date: '2026-12-04', note: '' };
+  const partial = validateBackup({ app: 'vi-yen', version: 1, data: { transactions: [tx] } });
+  assert.equal(partial.ok, false);
+  assert.equal(partial.partial, true);
+  // Thiếu hết dữ liệu thì không coi là file nhập thêm
+  assert.equal(validateBackup({ app: 'vi-yen', version: 1, data: {} }).partial, false);
+  // Bản sao lưu đầy đủ nhưng sai thì vẫn là lỗi thường
+  const bad = JSON.parse(JSON.stringify(buildBackup(sample())));
+  bad.data.transactions[0].amount = -1;
+  assert.notEqual(validateBackup(bad).partial, true);
+});

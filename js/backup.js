@@ -79,7 +79,11 @@ export function validateBackup(obj) {
   const d = obj.data;
   if (!isObj(d)) return { ok: false, errors: ['Thiếu phần dữ liệu.'] };
   for (const k of Object.keys(LIMITS)) {
-    if (!Array.isArray(d[k])) return { ok: false, errors: [`Thiếu danh sách "${k}".`] };
+    if (!Array.isArray(d[k])) {
+      // Thiếu vài danh sách nhưng có dữ liệu ở danh sách khác → đây là file "nhập thêm", không phải bản sao lưu đầy đủ
+      const partial = Object.keys(LIMITS).some((x) => Array.isArray(d[x]) && d[x].length > 0);
+      return { ok: false, partial, errors: [`Thiếu danh sách "${k}".`] };
+    }
     if (d[k].length > LIMITS[k]) return { ok: false, errors: [`Quá nhiều mục trong "${k}" (${d[k].length}).`] };
   }
 
