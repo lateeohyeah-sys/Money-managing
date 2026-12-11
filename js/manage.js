@@ -269,7 +269,7 @@ export function openAccountEditor(acc) {
         selected: st[key] ?? 0,
         items: [
           ...(act === 'fixday' ? [{ value: 0, label: 'Không rõ', sub: 'Không hiện trạng thái "đã chốt"' }] : []),
-          ...days.map((d) => ({ value: d, label: `Ngày ${d}`, sub: d === 27 && act === 'payday' ? 'Phổ biến (vd. thẻ Rakuten, PayPay)' : '' })),
+          ...days.map((d) => ({ value: d, label: `Ngày ${d}`, sub: d === 27 && act === 'payday' ? 'Phổ biến với thẻ tín dụng ở Nhật' : '' })),
         ],
       });
       if (v !== null) {
