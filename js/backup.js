@@ -315,7 +315,13 @@ export function validateMerge(current, obj) {
     const ids = new Set(incoming[k].map((x) => x.id));
     items[k] = r.data[k].filter((x) => ids.has(x.id));
   }
-  const oldRules = new Set(current.recurring.map((x) => x.id));
+  // Khoản định kỳ đã có trên máy: giữ mốc "đã ghi đến ngày" mới hơn, để nhập lại cùng file không ghi bù trùng
+  const oldRule = new Map(current.recurring.map((x) => [x.id, x]));
+  items.recurring = items.recurring.map((x) => {
+    const prev = oldRule.get(x.id)?.lastPosted;
+    return prev && (!x.lastPosted || prev > x.lastPosted) ? { ...x, lastPosted: prev } : x;
+  });
+  const oldRules = new Set(oldRule.keys());
   return {
     ok: true,
     items,

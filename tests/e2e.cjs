@@ -360,6 +360,18 @@ const yen = (n) => '¥' + Math.round(n).toLocaleString('ja-JP');
     rq.onsuccess = () => { const c = rq.result.transaction('transactions').objectStore('transactions').count(); c.onsuccess = () => res(c.result); };
   }));
   ok(nTx === backup.data.transactions.length + 2, `Giữ dữ liệu cũ, thêm giao dịch mới và khoản lương tự ghi (${nTx})`);
+  // Nhập lại cùng file: không thêm gì trùng (lương không bị ghi bù lần nữa)
+  [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-act="merge"]').click()]);
+  await fc.setFiles(mergePath);
+  await page.waitForTimeout(400);
+  ok((await text('.alert-wrap')).includes('khoản định kỳ: 1 cập nhật'), 'Nhập lại: khoản lương chỉ là cập nhật');
+  await page.locator('.alert-btn[data-v="1"]').click();
+  await settle();
+  const nTx2 = await page.evaluate(() => new Promise((res) => {
+    const rq = indexedDB.open('vi-yen');
+    rq.onsuccess = () => { const c = rq.result.transaction('transactions').objectStore('transactions').count(); c.onsuccess = () => res(c.result); };
+  }));
+  ok(nTx2 === nTx, `Nhập lại cùng file không tạo giao dịch trùng (${nTx2})`);
   await page.locator('.tab[data-tab="overview"]').click();
   await settle();
   const heroAfterMerge = await heroValue();

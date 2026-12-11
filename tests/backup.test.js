@@ -138,3 +138,17 @@ test('khôi phục: nhận ra file nhập thêm (chỉ có một phần dữ li�
   bad.data.transactions[0].amount = -1;
   assert.notEqual(validateBackup(bad).partial, true);
 });
+
+test('nhập thêm: nhập lại cùng file không làm khoản định kỳ ghi bù lần nữa', () => {
+  const cur = validateBackup(JSON.parse(JSON.stringify(buildBackup(sample())))).data;
+  const rule = { id: 'r-salary', type: 'income', amount: 200000, accountId: 'a-bank', categoryId: 'i-salary', note: 'Lương', freq: 'monthly', startDate: '2026-11-25', endDate: null, active: true, lastPosted: null };
+  // Lần đầu đã nhập và đã ghi bù đến 11/12
+  cur.recurring.push({ ...rule, lastPosted: '2026-12-11', createdAt: '2026-12-11T00:00:00.000Z' });
+  const r = validateMerge(cur, { app: 'vi-yen', version: 1, data: { recurring: [rule] } });
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+  assert.equal(r.items.recurring[0].lastPosted, '2026-12-11');
+  assert.equal(r.summary.newRules.length, 0);
+  // File có mốc mới hơn thì lấy mốc trong file
+  const r2 = validateMerge(cur, { app: 'vi-yen', version: 1, data: { recurring: [{ ...rule, lastPosted: '2026-12-25' }] } });
+  assert.equal(r2.items.recurring[0].lastPosted, '2026-12-25');
+});
