@@ -78,7 +78,7 @@ export const TIPS = {
   },
   listen: {
     title: 'Luyện nghe 4 bước',
-    intro: 'Mỗi video đi đủ 4 bước mới tính là xong. Mỗi ngày một video đều đặn tốt hơn dồn nhiều video vào một ngày.',
+    intro: 'Mỗi video đi đủ 4 bước mới tính là xong. Chia đều mỗi ngày tốt hơn dồn nhiều video vào một ngày.',
     sections: [
       ['4 bước', [
         '① Nghe không phụ đề: nghe trọn một lượt, ghi ra ý chính và những gì nghe được.',

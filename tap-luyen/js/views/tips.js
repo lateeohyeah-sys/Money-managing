@@ -10,7 +10,9 @@ import { openTestSheet } from '../activity.js';
 
 export function renderTips(root) {
   const byTip = new Map(state.activities.filter((a) => a.tips).map((a) => [a.tips, a]));
+  // Mẹo hạ chậm chỉ hiện khi bạn có bài đó (từ bản 1.2 không còn trong mục tiêu mặc định).
   const rows = Object.entries(TIPS)
+    .filter(([k]) => k !== 'neg' || byTip.has(k))
     .map(([k, t]) => {
       const a = byTip.get(k);
       return `<button type="button" class="row" data-tip="${k}"${a ? ` style="${acStyle(a)}"` : ''}>

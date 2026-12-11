@@ -4,10 +4,10 @@
 //  1. thư mục dự án hiện tại (Ví Yên + Sổ Tập);
 //  2. Ví Yên bản cũ (mặc định git f537568 = 1.0.1) + Sổ Tập hiện tại: trường hợp máy còn service
 //     worker cũ của Ví Yên, vốn trả lời thay cho cả thư mục tap-luyen/.
-//  3. Sổ Tập bản cũ (mặc định git 83066d3 = 1.0.0) rồi thay bằng bản hiện tại trên cùng địa chỉ:
+//  3. Sổ Tập bản cũ (git 83066d3 = 1.0.0 và 588c961 = 1.1.0) rồi thay bằng bản hiện tại trên cùng địa chỉ:
 //     cập nhật như trên máy thật (service worker báo bản mới) và chuyển dữ liệu cũ sang dạng mới.
 // Biến môi trường: SHOTS (thư mục lưu ảnh chụp, tuỳ chọn), OLD_VI_YEN (mã git của Ví Yên bản cũ),
-// OLD_SO_TAP (mã git của Sổ Tập bản cũ).
+// OLD_SO_TAP, PREV_SO_TAP (mã git của Sổ Tập 1.0 và 1.1).
 
 const { chromium, devices } = require('playwright');
 const { spawn, execSync } = require('child_process');
@@ -19,7 +19,8 @@ const net = require('net');
 const ROOT = path.resolve(__dirname, '..', '..');
 const SHOTS = process.env.SHOTS || '';
 const OLD_VI_YEN = process.env.OLD_VI_YEN || 'f537568';
-const OLD_SO_TAP = process.env.OLD_SO_TAP || '83066d3';
+const OLD_SO_TAP = process.env.OLD_SO_TAP || '83066d3'; // 1.0.0
+const PREV_SO_TAP = process.env.PREV_SO_TAP || '588c961'; // 1.1.0
 const THU = new Date('2026-12-10T09:00:00+09:00');
 const FRI = new Date('2026-12-11T10:00:00+09:00');
 
@@ -112,13 +113,13 @@ async function newPhone(browser) {
   ok((await txt('#view-week .title')) === 'Thứ năm', 'Tiêu đề là hôm nay: Thứ năm');
   ok((await txt('#view-week .eyebrow')) === 'Tuần 7/12 – 13/12', 'Tuần 7/12 – 13/12');
   const c0 = await counts();
-  ok(same(c0, ['0/250 cái', '0/25 cái', '0/3 cái', '0/2 video']), `Tuần đầu: hop 500 → 250, HSPU 75 → 25 theo số buổi còn lại (${c0.join(' · ')})`);
+  ok(same(c0, ['0/250 cái', '0/25 cái', '0/12 video']), `Tuần đầu: hop 500 → 250, HSPU 75 → 25, video 30 → 12 theo số buổi còn lại; không còn hạ chậm (${c0.join(' · ')})`);
   const welcome = await txt('.card.welcome');
   ok(welcome.includes('bắt đầu giữa tuần'), 'Thẻ chào giải thích tuần đầu');
-  ok(welcome.includes('500 Handstand hop · 75 HSPU') && welcome.includes('5 Video nghe'), 'Thẻ chào liệt kê mục tiêu tuần: 500 hop, 75 HSPU, 5 video');
+  ok(welcome.includes('500 Handstand hop · 75 HSPU') && welcome.includes('30 Video nghe') && !welcome.includes('hạ chậm'), 'Thẻ chào liệt kê mục tiêu tuần: 500 hop, 75 HSPU, 30 video');
   ok(await page.locator('.card.install').isVisible(), 'Safari iPhone: hướng dẫn thêm vào màn hình chính');
   ok((await page.locator('.today-item').count()) === 1 && (await page.locator('.today-item [data-log="video"]').count()) === 1, 'Thứ năm chỉ có nghe video');
-  ok((await txt('.today-item [data-log="video"]')).includes('Còn 1 video'), 'Video: "Còn 1 video" (2 video chia cho Thứ năm, Thứ sáu)');
+  ok((await txt('.today-item [data-log="video"]')).includes('Còn 6 video'), 'Video: "Còn 6 video" (12 video chia cho Thứ năm, Thứ sáu)');
   await shot('e01-week-thu');
   await page.locator('[data-act="welcome-ok"]').click();
   await page.locator('[data-act="install-x"]').click();
@@ -128,7 +129,7 @@ async function newPhone(browser) {
   console.log('2. Ghi nhanh rồi hoàn tác');
   await page.locator('#fab').click();
   await settle();
-  ok((await top().locator('.quick-row').count()) === 4, 'Ghi nhanh: 4 bài');
+  ok((await top().locator('.quick-row').count()) === 3, 'Ghi nhanh: 3 bài');
   await top().locator('[data-quick="hop"]').click();
   await settle();
   ok((await page.locator('.sheet-wrap.open').count()) === 0, 'Ghi xong thì bảng tự đóng');
@@ -145,7 +146,7 @@ async function newPhone(browser) {
   await vq.click();
   await settle();
   ok((await toastText()).startsWith('Đã ghi 1 video'), 'Bấm +1: ghi 1 video');
-  ok((await counts())[3] === '1/2 video', 'Video: 1/2');
+  ok((await counts())[2] === '1/12 video', 'Video: 1/12');
   await page.locator('.today-item [data-log="video"]').click();
   await settle();
   ok((await top().locator('.sheet-head h2').textContent()) === 'Ghi số lượng', 'Bảng ghi video: "Ghi số lượng"');
@@ -157,14 +158,14 @@ async function newPhone(browser) {
   await top().locator('[data-act="save"]').click();
   await settle();
   ok((await toastText()).startsWith('Đã ghi 1 video · Video nghe'), 'Đã ghi 1 video');
-  ok((await counts())[3] === '2/2 video', 'Video: 2/2 — đủ mục tiêu tuần đầu');
+  ok((await counts())[2] === '2/12 video', 'Video: 2/12');
 
   console.log('4. Sang Thứ sáu: app tự chuyển ngày');
   await page.clock.setSystemTime(FRI);
   await page.clock.runFor(61000);
   await tab('week');
   ok((await txt('#view-week .title')) === 'Thứ sáu', 'Tự chuyển sang Thứ sáu');
-  ok((await page.locator('.today-item').count()) === 4, 'Hôm nay có 4 bài');
+  ok((await page.locator('.today-item').count()) === 3, 'Hôm nay có 3 bài');
   await page.locator('.today-item [data-quick="hop"]').click();
   await settle();
   await page.locator('.today-item [data-quick="hop"]').click();
@@ -217,7 +218,7 @@ async function newPhone(browser) {
   ok((await toastText()) === 'Đã lưu kết quả kiểm tra', 'Đã lưu kết quả kiểm tra');
   await tab('week');
   const c1 = await counts();
-  ok(same(c1, ['19/250 cái', '4/25 cái', '0/3 cái', '2/2 video']), `Mục tiêu giữ nguyên; lần kiểm tra được tính vào tổng (${c1.join(' · ')})`);
+  ok(same(c1, ['19/250 cái', '4/25 cái', '2/12 video']), `Mục tiêu giữ nguyên; lần kiểm tra được tính vào tổng (${c1.join(' · ')})`);
 
   console.log('7. Giao diện tối không chặn các mục khác trong Cài đặt');
   await tab('settings');
@@ -233,25 +234,25 @@ async function newPhone(browser) {
   ok((await page.getAttribute('html', 'data-resolved-theme')) === 'light', 'Trở lại giao diện sáng');
 
   console.log('8. Sửa bài: tạm dừng rồi bật lại');
-  await page.locator('[data-edit="neg"]').click();
+  await page.locator('[data-edit="hspu"]').click();
   await settle();
   await top().locator('.toggle-row').click();
   await top().locator('[data-act="save"]').click();
   await settle();
   await tab('week');
-  ok((await page.locator('#view-week .act-card').count()) === 3, 'Tạm dừng: ẩn khỏi tuần');
+  ok((await page.locator('#view-week .act-card').count()) === 2, 'Tạm dừng: ẩn khỏi tuần');
   await tab('settings');
-  await page.locator('[data-edit="neg"]').click();
+  await page.locator('[data-edit="hspu"]').click();
   await settle();
   await top().locator('.toggle-row').click();
   await top().locator('[data-act="save"]').click();
   await settle();
   await tab('week');
-  ok((await page.locator('#view-week .act-card').count()) === 4, 'Bật lại: hiện lại');
+  ok((await page.locator('#view-week .act-card').count()) === 3, 'Bật lại: hiện lại');
 
   console.log('9. Nhật ký');
   await tab('journal');
-  ok((await page.locator('#view-journal .hist-card').count()) === 3, 'Biểu đồ 8 tuần cho hop, HSPU, video (hạ chậm chưa có dữ liệu)');
+  ok((await page.locator('#view-journal .hist-card').count()) === 3, 'Biểu đồ 8 tuần cho hop, HSPU, video');
   const journal = (await page.locator('#view-journal').textContent()).replace(/\s+/g, ' ');
   ok(journal.includes('8 bản ghi'), 'Nhật ký: 8 bản ghi');
   ok((journal.match(/1 video/g) || []).length >= 2, 'Lịch sử ghi "1 video" cho mỗi lần nghe');
@@ -317,7 +318,7 @@ async function newPhone(browser) {
   await tab('tips');
   ok((await txt('#view-tips .title')) === 'Mẹo tập', 'Tab Mẹo');
   ok((await txt('#view-tips .tip-focus h3')) === 'Hông đá ra sau là sao?', 'Mẹo sửa hông đá ra sau ở đầu trang');
-  ok((await page.locator('#view-tips .row[data-tip]').count()) === 4, 'Mẹo cho 4 bài');
+  ok((await page.locator('#view-tips .row[data-tip]').count()) === 3, 'Mẹo cho 3 bài (không còn hạ chậm)');
   await shot('e07-tips');
   await page.locator('#view-tips .row[data-tip="hspu"]').click();
   await settle();
@@ -395,45 +396,37 @@ async function newPhone(browser) {
     await p.ctx.close();
   }
 
-  console.log(`16. Cập nhật từ Sổ Tập bản cũ (${OLD_SO_TAP}) trên cùng địa chỉ`);
-  let up = null;
-  try {
-    up = path.join(tmp, 'up');
-    fs.mkdirSync(up);
-    execSync(`git -C "${ROOT}" archive ${OLD_SO_TAP} tap-luyen | tar -x -C "${up}"`, { stdio: ['ignore', 'ignore', 'pipe'] });
-  } catch (e) {
-    up = null;
-    console.log(`  – bỏ qua: không lấy được Sổ Tập bản ${OLD_SO_TAP} (${String(e.message).split('\n')[0]})`);
-  }
-  if (up) {
-    const upBase = `${await serve(up)}tap-luyen/`;
+  // Chạy Sổ Tập bản `rev`, tạo dữ liệu, rồi phát hành bản hiện tại lên cùng địa chỉ và cập nhật như trên iPhone.
+  async function upgradeFrom(label, rev, { prepare, oldCounts, newCounts, notice, check }) {
+    console.log(`${label} Cập nhật từ Sổ Tập bản ${rev} trên cùng địa chỉ`);
+    let up = null;
+    try {
+      up = fs.mkdtempSync(path.join(tmp, 'up-'));
+      execSync(`git -C "${ROOT}" archive ${rev} tap-luyen | tar -x -C "${up}"`, { stdio: ['ignore', 'ignore', 'pipe'] });
+    } catch (e) {
+      console.log(`  – bỏ qua: không lấy được Sổ Tập bản ${rev} (${String(e.message).split('\n')[0]})`);
+      return;
+    }
+    const upRoot = await serve(up);
+    const upBase = `${upRoot}tap-luyen/`;
     const p = await newPhone(browser);
     const ext = [];
     p.ctx.on('request', (r) => {
-      if (!r.url().startsWith(upBase.replace(/tap-luyen\/$/, ''))) ext.push(r.url());
+      if (!r.url().startsWith(upRoot)) ext.push(r.url());
     });
-    const ptop = () => p.page.locator('.sheet-wrap.open').last();
-    const pset = () => p.page.waitForTimeout(450);
-    const pcounts = () => p.page.$$eval('#view-week .act-count', (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+    const P = {
+      page: p.page,
+      top: () => p.page.locator('.sheet-wrap.open').last(),
+      settle: () => p.page.waitForTimeout(450),
+      counts: () => p.page.$$eval('#view-week .act-count', (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim())),
+    };
     await p.page.clock.install({ time: THU });
     await p.page.goto(upBase);
     await p.page.waitForSelector('#view-week .act-card');
-    await pset();
-    ok((await p.page.locator('.tab[data-tab="videos"]').count()) === 1, 'Đang chạy bản cũ (có tab Luyện nghe)');
-    // Bản cũ: 1 video xong đủ 4 bước, 1 video mới xong 2 bước, 1 hiệp hop
-    for (const [title, steps] of [['TED-Ed: memory', ['nosub', 'sub', 'analyze', 'relisten']], ['Tin tức', ['nosub', 'sub']]]) {
-      await p.page.locator('.today-item [data-log="video"]').click();
-      await pset();
-      await ptop().locator('[name="title"]').fill(title);
-      for (const st of steps) await ptop().locator(`[data-step="${st}"]`).click();
-      await ptop().locator('[data-act="save"]').click();
-      await pset();
-    }
-    await p.page.locator('#fab').click();
-    await pset();
-    await ptop().locator('[data-quick="hop"]').click();
-    await pset();
-    ok(same(await pcounts(), ['3/30 cái', '0/7 cái', '0/3 cái', '1/2 video']), 'Bản cũ: 3 hop, 1 video xong');
+    await P.settle();
+    await prepare(P);
+    const before = await P.counts();
+    ok(same(before, oldCounts), `Bản cũ: dữ liệu ban đầu (${before.join(' · ')})`);
     await p.page.evaluate(() => navigator.serviceWorker.ready);
     // Phát hành bản mới lên cùng địa chỉ
     fs.rmSync(path.join(up, 'tap-luyen'), { recursive: true, force: true });
@@ -455,11 +448,11 @@ async function newPhone(browser) {
     await Promise.all([p.page.waitForEvent('load'), p.page.locator('#toast .toast-action').click()]);
     await p.page.waitForSelector('.tab[data-tab="tips"]');
     await p.page.waitForSelector('#view-week .act-card');
-    await pset();
-    ok((await p.page.locator('.tab[data-tab="videos"]').count()) === 0, 'Đã chạy bản mới (tab Mẹo thay tab Luyện nghe)');
-    const notice = ((await p.page.locator('#toast .toast-msg').textContent().catch(() => '')) || '').trim();
-    ok(notice === 'Đã cập nhật: video nghe chỉ đếm số lượng · hop 500 cái/tuần · HSPU 3 buổi × 5 hiệp × 5 cái', `Báo một lần những gì đã đổi (${notice})`);
-    ok(same(await pcounts(), ['3/250 cái', '0/25 cái', '0/3 cái', '1/2 video']), 'Dữ liệu cũ còn đủ; video xong đủ 4 bước thành 1 video, video dở bỏ qua');
+    await P.settle();
+    const msg = ((await p.page.locator('#toast .toast-msg').textContent().catch(() => '')) || '').trim();
+    ok(msg === notice, `Báo một lần những gì đã đổi (${msg})`);
+    const after = await P.counts();
+    ok(same(after, newCounts), `Bản mới: dữ liệu sau khi chuyển (${after.join(' · ')})`);
     const db = await p.page.evaluate(
       () =>
         new Promise((resolve, reject) => {
@@ -483,23 +476,69 @@ async function newPhone(browser) {
           };
         }),
     );
-    const act = Object.fromEntries(db.activities.map((a) => [a.id, a]));
-    ok(db.videos.length === 0 && db.dataVersion.value === 2, 'CSDL: đã dọn danh sách video cũ, dạng dữ liệu 2');
-    ok(act.video.kind === 'count' && act.video.perSet === 1 && act.video.unit === 'video', 'Video nghe thành bài đếm số lượng');
-    ok(act.hop.weeklyTarget === 500 && act.hspu.weeklyTarget === 75 && act.hspu.perSet === 5 && same(act.hspu.days, [1, 3, 5]), 'Mục tiêu mới: hop 500, HSPU 75 (5/hiệp, T2 T4 T6)');
-    const vlog = db.logs.find((l) => l.activityId === 'video');
-    ok(db.logs.length === 2 && vlog && vlog.date === '2026-12-10' && vlog.reps === 1 && vlog.note === 'TED-Ed: memory', 'Bản ghi "1 video" vào ngày xong, tên video giữ trong ghi chú');
+    db.act = Object.fromEntries(db.activities.map((a) => [a.id, a]));
+    ok(db.videos.length === 0 && db.dataVersion.value === 3, 'CSDL: dạng dữ liệu 3, không còn danh sách video cũ');
+    ok(db.act.video.weeklyTarget === 30 && db.act.video.kind === 'count', 'Video nghe: đếm số lượng, 30/tuần');
+    ok(!db.act.neg, 'Không còn bài HSPU hạ chậm (chưa ghi lần nào nên xoá hẳn)');
+    ok(db.act.hop.weeklyTarget === 500 && db.act.hspu.weeklyTarget === 75 && db.act.hspu.perSet === 5, 'Hop 500, HSPU 75 (5/hiệp)');
+    await check(db);
     await p.page.reload();
     await p.page.waitForSelector('#view-week .act-card');
-    await pset();
+    await P.settle();
     const again = (await p.page.locator('#toast .toast-msg').count()) ? await p.page.locator('#toast .toast-msg').textContent() : '';
     ok(!again.includes('Đã cập nhật'), 'Mở lại: không báo lại');
-    ok(same(await pcounts(), ['3/250 cái', '0/25 cái', '0/3 cái', '1/2 video']), 'Mở lại: không chuyển dữ liệu lần nữa');
+    ok(same(await P.counts(), newCounts), 'Mở lại: không chuyển dữ liệu lần nữa');
     const pageErrors = p.errors.filter((e) => !/Failed to load resource/.test(e));
     ok(pageErrors.length === 0, `Không có lỗi JavaScript${pageErrors.length ? `: ${pageErrors.join(' | ')}` : ''}`);
     ok(ext.length === 0, `Không có yêu cầu mạng ra ngoài${ext.length ? `: ${ext.join(', ')}` : ''}`);
     await p.ctx.close();
   }
+
+  await upgradeFrom('16.', OLD_SO_TAP, {
+    // Bản 1.0: 1 video xong đủ 4 bước, 1 video mới xong 2 bước, 1 hiệp hop
+    async prepare(P) {
+      ok((await P.page.locator('.tab[data-tab="videos"]').count()) === 1, 'Đang chạy bản 1.0 (có tab Luyện nghe)');
+      for (const [title, steps] of [['TED-Ed: memory', ['nosub', 'sub', 'analyze', 'relisten']], ['Tin tức', ['nosub', 'sub']]]) {
+        await P.page.locator('.today-item [data-log="video"]').click();
+        await P.settle();
+        await P.top().locator('[name="title"]').fill(title);
+        for (const st of steps) await P.top().locator(`[data-step="${st}"]`).click();
+        await P.top().locator('[data-act="save"]').click();
+        await P.settle();
+      }
+      await P.page.locator('#fab').click();
+      await P.settle();
+      await P.top().locator('[data-quick="hop"]').click();
+      await P.settle();
+    },
+    oldCounts: ['3/30 cái', '0/7 cái', '0/3 cái', '1/2 video'],
+    newCounts: ['3/250 cái', '0/25 cái', '1/12 video'],
+    notice: 'Đã cập nhật: video nghe chỉ đếm số lượng · hop 500 cái/tuần · HSPU 3 buổi × 5 hiệp × 5 cái · video nghe 30/tuần · bỏ HSPU hạ chậm',
+    async check(db) {
+      const vlog = db.logs.find((l) => l.activityId === 'video');
+      ok(db.logs.length === 2 && vlog && vlog.date === '2026-12-10' && vlog.reps === 1 && vlog.note === 'TED-Ed: memory', 'Video xong đủ 4 bước thành "1 video" vào ngày xong, tên giữ trong ghi chú; video dở bỏ qua');
+      ok(same(db.act.hspu.days, [1, 3, 5]), 'HSPU tập T2 T4 T6');
+    },
+  });
+
+  await upgradeFrom('17.', PREV_SO_TAP, {
+    // Bản 1.1: 1 hiệp hop, 1 video
+    async prepare(P) {
+      ok((await P.page.locator('#view-week .act-card[data-open="neg"]').count()) === 1, 'Đang chạy bản 1.1 (còn bài hạ chậm)');
+      await P.page.locator('.today-item [data-quick="video"]').click();
+      await P.settle();
+      await P.page.locator('#fab').click();
+      await P.settle();
+      await P.top().locator('[data-quick="hop"]').click();
+      await P.settle();
+    },
+    oldCounts: ['3/250 cái', '0/25 cái', '0/3 cái', '1/2 video'],
+    newCounts: ['3/250 cái', '0/25 cái', '1/12 video'],
+    notice: 'Đã cập nhật: video nghe 30/tuần · bỏ HSPU hạ chậm',
+    async check(db) {
+      ok(db.logs.length === 2, 'Bản ghi cũ còn đủ');
+    },
+  });
 
   await browser.close();
   console.log(failures ? `\n${failures} kiểm tra THẤT BẠI` : '\nTất cả kiểm tra đều đạt');

@@ -143,8 +143,12 @@ export function cleanSettings(s) {
 
 // ---------- Chuyển dữ liệu của Sổ Tập 1.0 ----------
 
-/** Phiên bản dạng dữ liệu hiện tại (lưu trong cài đặt 'dataVersion'). */
-export const DATA_VERSION = 2;
+/**
+ * Phiên bản dạng dữ liệu hiện tại (lưu trong cài đặt 'dataVersion' và trong bản sao lưu).
+ * 2: Sổ Tập 1.1 — video chỉ đếm số lượng, hop 500, HSPU 75.
+ * 3: Sổ Tập 1.2 — video nghe 30/tuần, bỏ HSPU hạ chậm.
+ */
+export const DATA_VERSION = 3;
 
 /** Mỗi video đã nghe đủ 4 bước → một bản ghi "1 video" vào ngày xong (tên video giữ trong ghi chú). */
 export function legacyVideoLogs(videos) {
@@ -179,4 +183,27 @@ export function upgradeV1(activities, logs, videos) {
   const ids = new Set(logs.map((l) => l.id));
   const extra = legacyVideoLogs(videos).filter((l) => !ids.has(l.id));
   return { activities: upgradeTargets(activities), logs: [...logs, ...extra] };
+}
+
+/**
+ * Bản 1.2: video nghe 30/tuần; bỏ "HSPU hạ chậm". Chưa ghi lần nào thì xoá hẳn,
+ * đã có bản ghi thì chỉ tạm dừng để giữ lịch sử (xoá được trong Cài đặt).
+ */
+export function upgradeV2(activities, logs) {
+  const used = new Set(logs.map((l) => l.activityId));
+  return activities
+    .filter((a) => !(a.id === 'neg' && !used.has('neg')))
+    .map((a) => {
+      if (a.id === 'neg') return { ...a, active: false };
+      if (a.id === 'video' && a.kind === 'count') return { ...a, weeklyTarget: 30 };
+      return a;
+    });
+}
+
+/** Chuyển dữ liệu (đã làm sạch) từ dạng `from` lên dạng hiện tại. */
+export function migrate({ activities, logs, videos = [] }, from) {
+  let out = { activities, logs };
+  if (from < 2) out = upgradeV1(out.activities, out.logs, videos);
+  if (from < 3) out = { activities: upgradeV2(out.activities, out.logs), logs: out.logs };
+  return out;
 }

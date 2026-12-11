@@ -77,7 +77,7 @@ export async function restore() {
     message:
       `${s.exportedAt ? `Tạo lúc: ${new Date(s.exportedAt).toLocaleString('vi-VN')}\n` : ''}` +
       `${s.logs} bản ghi${s.from ? ` (${fullDate(s.from)} – ${fullDate(s.to)})` : ''} · ${s.activities} bài tập\n` +
-      `${s.upgraded ? 'Bản sao lưu từ bản cũ: video đã nghe xong được đổi thành số video, mục tiêu hop/HSPU theo mức mới.\n' : ''}\n` +
+      `${s.upgraded ? 'Bản sao lưu từ bản cũ: sẽ được chuyển sang mục tiêu hiện tại (video nghe 30/tuần, bỏ HSPU hạ chậm…).\n' : ''}\n` +
       `TOÀN BỘ dữ liệu hiện tại (${state.logs.length} bản ghi) sẽ bị thay thế.`,
     confirmText: 'Khôi phục',
     destructive: true,

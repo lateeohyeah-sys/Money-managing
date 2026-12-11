@@ -12,14 +12,15 @@ Sổ Tập nằm chung địa chỉ với Ví Yên, nhưng dữ liệu, bộ nh�
 ## 1. Mục tiêu mỗi tuần
 
 Mức xuất phát: đi 2 tay thoải mái, **tối đa 2 HSPU**, **4 hop** nảy mạnh nhưng hông còn đá ra sau.
-Từ bản 1.1, mục tiêu hop và HSPU là con số bạn tự chọn; các bài khác theo chương trình khởi đầu. Đổi được trong Cài đặt.
+Mục tiêu hop, HSPU (từ bản 1.1) và số video nghe (từ bản 1.2) là con số bạn tự chọn. Đổi được trong Cài đặt.
 
 | Bài | Mỗi tuần | Ngày tập | Mỗi hiệp | Ghi chú |
 |---|---|---|---|---|
 | Handstand hop 2 tay | **500 cái** | T2 · T4 · T6 · T7 | 3 | Bạn chọn. 4 buổi → khoảng 125 cái mỗi buổi (41 hiệp × 3 + 1 hiệp × 2). Chỉ đếm hop đẹp: hông bắt đầu đá ra sau thì dừng hiệp. |
 | HSPU | **75 cái** | T2 · T4 · T6 | 5 | Bạn chọn: 3 buổi × 5 hiệp × 5 cái. Nghỉ 2–3 phút giữa các hiệp, nghỉ 1 ngày giữa các buổi. Chưa làm liền được 5 cái thì chia thành hiệp nhỏ hơn; app tính theo tổng số cái. |
-| HSPU hạ chậm | **10 cái** | T2 · T4 · T6 | 2 | Hạ người 3–5 giây. Phần hạ giúp lên sức nhanh khi mới làm được 1–2 cái. |
-| Video nghe | **5 video** | T2 – T6 | — | Chỉ đếm số video, như đếm hiệp: nghe xong đủ 4 bước thì bấm **+1**. Mỗi ngày 1 video ngắn (3–8 phút); học dàn trải nhiều ngày nhớ lâu hơn học dồn. |
+| Video nghe | **30 video** | T2 – T6 | — | Bạn chọn: khoảng 6 video mỗi ngày. Chỉ đếm số video, như đếm hiệp: nghe xong đủ 4 bước thì bấm **+1**. Học dàn trải nhiều ngày nhớ lâu hơn học dồn. |
+
+Từ bản 1.2 không còn bài HSPU hạ chậm. Muốn tập lại thì thêm trong Cài đặt › Thêm bài.
 
 Mức khởi đầu theo các nguồn bên dưới (khi tối đa khoảng 2 HSPU) thấp hơn nhiều: hop khoảng 60 cái/tuần (4 buổi × 5 hiệp × 3),
 HSPU khoảng 20 cái/tuần (mỗi buổi ~7 hiệp × 1), mỗi hiệp bằng khoảng một nửa số tối đa, không tập tới kiệt sức ("grease the groove").
@@ -35,7 +36,7 @@ App vẫn hiện các con số này làm gợi ý khi kiểm tra mức tối đa
 
 - Phần còn thiếu của tuần được chia đều cho các buổi tập còn lại, giống hạn mức mỗi ngày của Ví Yên.
 - Lỡ một buổi thì các buổi sau tăng lên, nhưng **không quá 1,5 lần một buổi bình thường** để tránh quá tải. Nếu vẫn không kịp, app báo trước phần thiếu và không ép dồn.
-- **Tuần đầu tiên** (bắt đầu giữa tuần): mục tiêu tính theo tỉ lệ số buổi còn lại. Ví dụ, bắt đầu Thứ năm thì hop còn 2/4 buổi → 250 cái, HSPU còn 1/3 buổi → 25 cái. Các buổi trước ngày bắt đầu không bị coi là lỡ.
+- **Tuần đầu tiên** (bắt đầu giữa tuần): mục tiêu tính theo tỉ lệ số buổi còn lại. Ví dụ, bắt đầu Thứ năm thì hop còn 2/4 buổi → 250 cái, HSPU còn 1/3 buổi → 25 cái, video còn 2/5 ngày → 12 video. Các buổi trước ngày bắt đầu không bị coi là lỡ.
 
 ### Kiểm tra mức tối đa mỗi 2 tuần
 
@@ -66,7 +67,11 @@ Chọn video 3–8 phút có phụ đề chuẩn (không phải phụ đề tự
 
 **Từ bản 1.0 lên 1.1:** lần mở đầu tiên, app tự chuyển dữ liệu một lần: mỗi video đã nghe đủ 4 bước thành bản ghi
 "1 video" vào ngày xong (tên video giữ trong ghi chú); video chưa xong không được tính nên bỏ; mục tiêu hop và HSPU
-đổi sang 500 và 75. Bản sao lưu cũ (dạng 1) vẫn khôi phục được và cũng được chuyển như vậy.
+đổi sang 500 và 75.
+
+**Từ bản 1.1 lên 1.2:** video nghe đổi sang 30/tuần; bài HSPU hạ chậm bị xoá nếu chưa ghi lần nào,
+còn nếu đã có bản ghi thì chỉ tạm dừng để giữ lịch sử (xoá hẳn được trong Cài đặt).
+Bản sao lưu cũ vẫn khôi phục được và cũng được chuyển như vậy; bản sao lưu mới ghi kèm `dataVersion`.
 
 ## 3. Nguồn tham khảo
 
@@ -138,4 +143,4 @@ tap-luyen/
 - Kiểm thử đơn vị (cả Ví Yên và Sổ Tập): `npm test` ở thư mục gốc.
 - Kiểm thử đầu-cuối: `node tap-luyen/tests/e2e.cjs`. Script tự mở máy chủ tĩnh (cần `python3`, Playwright + Chromium),
   và thử cả trường hợp máy còn Ví Yên 1.0.1 (lấy bằng `git archive f537568`) và cập nhật từ Sổ Tập 1.0.0
-  (`git archive 83066d3`) trên cùng địa chỉ: service worker báo bản mới, dữ liệu cũ được chuyển sang dạng mới.
+  (`git archive 83066d3`) và 1.1.0 (`git archive 588c961`) trên cùng địa chỉ: service worker báo bản mới, dữ liệu cũ được chuyển sang dạng mới.

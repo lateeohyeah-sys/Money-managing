@@ -57,6 +57,7 @@ test('sao lưu rồi khôi phục giữ nguyên dữ liệu (đã làm sạch)',
   const b = roundtrip(sample());
   assert.equal(b.version, 2);
   assert.deepEqual(Object.keys(b.data).sort(), ['activities', 'logs', 'settings']); // không còn danh sách video
+  assert.equal(b.dataVersion, 3);
   const r = validateBackup(b);
   assert.equal(r.ok, true, r.errors?.join('\n'));
   const { activities, logs, settings } = r.data;
@@ -89,6 +90,7 @@ test('khôi phục bản sao lưu của bản 1.0: video đã nghe xong thành b
   assert.equal(by.video.kind, 'count');
   assert.equal(by.video.unit, 'video');
   assert.equal(by.video.perSet, 1);
+  assert.equal(by.video.weeklyTarget, 30);
   assert.deepEqual([by.hop.weeklyTarget, by.hop.perSet], [500, 3]);
   assert.deepEqual([by.hspu.weeklyTarget, by.hspu.perSet, by.hspu.days], [75, 5, [1, 3, 5]]);
   // chỉ video đủ 4 bước được tính, vào ngày xong bước cuối (không tin doneDate trong file)
@@ -214,4 +216,30 @@ test('ghi chú nhiều dòng: giữ xuống dòng, bỏ ký tự điều khiển
   assert.equal(cleanMultiline('a\r\nb\rc\n\td\u0000e', 100), 'a\nb\nc\n\td e');
   assert.equal(cleanMultiline('  xin chào  ', 3), 'xin');
   assert.equal(cleanMultiline(null, 10), '');
+});
+
+test('bản sao lưu của 1.1 (chưa có dataVersion): video 30/tuần, bỏ HSPU hạ chậm', () => {
+  const neg = { id: 'neg', name: 'HSPU hạ chậm', icon: '🐢', color: '#ff8c8c', kind: 'reps', unit: 'cái', weeklyTarget: 10, perSet: 2, days: [1, 3, 5], tips: 'neg', active: true, order: 2, createdAt: '2026-12-10T00:00:00.000Z' };
+  const b = roundtrip({ ...sample(), activities: [...sample().activities, neg] });
+  delete b.dataVersion;
+  // Chưa ghi hạ chậm lần nào: xoá hẳn
+  let r = validateBackup(b);
+  assert.equal(r.ok, true, r.errors?.join('\n'));
+  assert.equal(r.summary.upgraded, true);
+  assert.deepEqual(r.data.activities.map((a) => a.id), ['hop', 'video']);
+  assert.equal(r.data.activities[1].weeklyTarget, 30);
+  assert.equal(r.data.activities[0].weeklyTarget, 500); // các mục tiêu khác giữ nguyên
+  // Đã có bản ghi hạ chậm: chỉ tạm dừng, giữ lịch sử
+  const withLog = JSON.parse(JSON.stringify(b));
+  withLog.data.logs.push({ id: 'n1', activityId: 'neg', date: '2026-12-10', reps: 2, sets: 2, note: '', test: false, createdAt: '2026-12-10T10:00:00.000Z' });
+  r = validateBackup(withLog);
+  const n = r.data.activities.find((a) => a.id === 'neg');
+  assert.equal(n.active, false);
+  assert.equal(r.data.logs.length, 4);
+  // Bản sao lưu dạng mới không bị chuyển lần nữa; dạng mới hơn thì từ chối
+  const cur = roundtrip(sample());
+  assert.equal(validateBackup(cur).summary.upgraded, false);
+  assert.equal(validateBackup(cur).data.activities[1].weeklyTarget, 5); // mục tiêu bạn tự đổi được giữ nguyên
+  assert.match(validateBackup({ ...cur, dataVersion: 4 }).errors[0], /phiên bản mới hơn/);
+  assert.equal(validateBackup({ ...cur, dataVersion: 'x' }).ok, false);
 });

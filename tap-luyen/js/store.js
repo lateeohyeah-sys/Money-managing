@@ -2,7 +2,7 @@
 
 import { STORES, getAll, write } from './db.js';
 import { uid } from './util.js';
-import { cleanActivity, cleanLog, cleanVideo, cleanSettings, legacyVideoLogs, upgradeTargets, DATA_VERSION } from './model.js';
+import { cleanActivity, cleanLog, cleanVideo, cleanSettings, migrate, DATA_VERSION } from './model.js';
 
 // Màu cho từng bài: đỏ – đen – hồng – đỏ sẫm là chính, thêm vài màu dễ phân biệt cho bài tự thêm.
 export const ACT_COLORS = ['#e3171e', '#1c1c1e', '#ff8c8c', '#8a0f1a', '#f08a00', '#2f6fdf', '#0f9d76', '#8e8e93'];
@@ -22,8 +22,7 @@ export const DEFAULT_SETTINGS = {
 
 /**
  * Mục tiêu mặc định (sửa được trong Cài đặt):
- *  - hop 500/tuần, HSPU 3 buổi × 5 hiệp × 5 cái = 75/tuần — mục tiêu bạn tự đặt;
- *  - hạ chậm 10/tuần, 5 video nghe/tuần — theo chương trình khởi đầu (xem README).
+ *  - hop 500/tuần, HSPU 3 buổi × 5 hiệp × 5 cái = 75/tuần, 30 video nghe/tuần — mục tiêu bạn tự đặt.
  */
 export function defaultActivities(now = new Date().toISOString()) {
   const a = (id, name, icon, color, kind, unit, weeklyTarget, perSet, days, extra, order) => ({
@@ -33,8 +32,7 @@ export function defaultActivities(now = new Date().toISOString()) {
   return [
     a('hop', 'Handstand hop', '🤸', '#e3171e', 'reps', 'cái', 500, 3, [1, 3, 5, 6], { testable: true, tips: 'hop' }, 1),
     a('hspu', 'HSPU', '🙃', '#1c1c1e', 'reps', 'cái', 75, 5, [1, 3, 5], { testable: true, tips: 'hspu' }, 2),
-    a('neg', 'HSPU hạ chậm', '🐢', '#ff8c8c', 'reps', 'cái', 10, 2, [1, 3, 5], { tips: 'neg' }, 3),
-    a('video', 'Video nghe', '🎧', '#8a0f1a', 'count', 'video', 5, 1, [1, 2, 3, 4, 5], { tips: 'listen' }, 4),
+    a('video', 'Video nghe', '🎧', '#8a0f1a', 'count', 'video', 30, 1, [1, 2, 3, 4, 5], { tips: 'listen' }, 4),
   ];
 }
 
@@ -50,7 +48,7 @@ export const PRESETS = [
 /** Mục luyện nghe (đếm số video) — chỉ hiện để thêm lại khi đã xoá. */
 export const VIDEO_PRESET = {
   key: 'video', kind: 'count', name: 'Video nghe', icon: '🎧', unit: 'video',
-  weeklyTarget: 5, perSet: 1, days: [1, 2, 3, 4, 5], color: '#8a0f1a', tips: 'listen',
+  weeklyTarget: 30, perSet: 1, days: [1, 2, 3, 4, 5], color: '#8a0f1a', tips: 'listen',
 };
 
 export const state = {
@@ -129,39 +127,48 @@ async function seed() {
 }
 
 /**
- * Dữ liệu của bản 1.0 trên máy → bản 1.1 (chạy một lần, một giao dịch CSDL):
- * "Video nghe" chỉ còn đếm số lượng — video đã nghe đủ 4 bước thành bản ghi "1 video";
- * mục tiêu mới: hop 500/tuần, HSPU 3 buổi × 5 hiệp × 5 cái.
+ * Dữ liệu của bản cũ trên máy → dạng hiện tại (chạy một lần, một giao dịch CSDL):
+ *  - từ 1.0: "Video nghe" chỉ còn đếm số lượng — video đã nghe đủ 4 bước thành bản ghi "1 video";
+ *    mục tiêu hop 500/tuần, HSPU 3 buổi × 5 hiệp × 5 cái;
+ *  - từ 1.1: video nghe 30/tuần, bỏ HSPU hạ chậm.
  */
 async function upgrade(videos) {
-  const activities = upgradeTargets(state.activities.map((a) => cleanActivity(a).value || a));
+  const from = state.settings.dataVersion || 1;
+  const before = state.activities.map((a) => cleanActivity(a).value || a);
+  const acts = new Map(before.map((a) => [a.id, a]));
+  const oldVideos = from < 2 ? videos.map((v) => cleanVideo(v, acts).value).filter(Boolean) : [];
+  const { activities, logs } = migrate({ activities: before, logs: state.logs, videos: oldVideos }, from);
+  const find = (list, id) => list.find((x) => x.id === id);
   const changed = (id) => {
-    const a = state.activities.find((x) => x.id === id);
-    const b = activities.find((x) => x.id === id);
+    const a = find(before, id);
+    const b = find(activities, id);
     return a && b && (a.weeklyTarget !== b.weeklyTarget || a.perSet !== b.perSet);
   };
   const parts = [];
   if (state.activities.some((a) => a.kind === 'video')) parts.push('video nghe chỉ đếm số lượng');
   if (changed('hop')) parts.push('hop 500 cái/tuần');
   if (changed('hspu')) parts.push('HSPU 3 buổi × 5 hiệp × 5 cái');
-  const acts = new Map(activities.map((a) => [a.id, a]));
+  if (changed('video')) parts.push('video nghe 30/tuần');
+  if (find(before, 'neg')?.active && !find(activities, 'neg')?.active) parts.push('bỏ HSPU hạ chậm');
+  const removed = before.filter((a) => !find(activities, a.id));
   const have = new Set(state.logs.map((l) => l.id));
-  const extra = legacyVideoLogs(videos.map((v) => cleanVideo(v, acts).value).filter(Boolean)).filter((l) => !have.has(l.id));
+  const extra = logs.filter((l) => !have.has(l.id));
   const ops = [
     ...activities.map((value) => ({ store: 'activities', op: 'put', value })),
+    ...removed.map((a) => ({ store: 'activities', op: 'delete', key: a.id })),
     ...extra.map((value) => ({ store: 'logs', op: 'put', value })),
     { store: 'videos', op: 'clear' },
     { store: 'settings', op: 'put', value: { key: 'dataVersion', value: DATA_VERSION } },
   ];
   await write(ops);
   state.activities = activities;
-  state.logs = [...state.logs, ...extra];
+  state.logs = logs;
   state.settings.dataVersion = DATA_VERSION;
   upgradeNotice = parts.length ? `Đã cập nhật: ${parts.join(' · ')}` : null;
 }
 
 let upgradeNotice = null;
-/** Lời báo một lần sau khi vừa chuyển dữ liệu của bản 1.0 (null nếu không có). */
+/** Lời báo một lần sau khi vừa chuyển dữ liệu của bản cũ (null nếu không có). */
 export function takeUpgradeNotice() {
   const m = upgradeNotice;
   upgradeNotice = null;

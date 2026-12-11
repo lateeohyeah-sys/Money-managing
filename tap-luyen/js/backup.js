@@ -1,6 +1,6 @@
 // Sao lưu / khôi phục JSON và xuất CSV. Kiểm tra kỹ dữ liệu trước khi khôi phục.
 
-import { cleanActivity, cleanLog, cleanVideo, cleanSettings, upgradeV1 } from './model.js';
+import { cleanActivity, cleanLog, cleanVideo, cleanSettings, migrate, DATA_VERSION } from './model.js';
 import { logTotal } from './plan.js';
 
 export const BACKUP_APP = 'so-tap';
@@ -15,6 +15,7 @@ export function buildBackup(snap) {
   return {
     app: BACKUP_APP,
     version: BACKUP_VERSION,
+    dataVersion: DATA_VERSION,
     exportedAt: new Date().toISOString(),
     note: 'Bản sao lưu Sổ Tập (nhật ký tập luyện & luyện nghe).',
     data: {
@@ -41,6 +42,10 @@ export function validateBackup(obj) {
   const d = obj.data;
   if (!isObj(d)) return { ok: false, errors: ['Thiếu phần dữ liệu.'] };
   const legacy = obj.version < 2;
+  // Dạng dữ liệu bên trong (mục tiêu, bài tập). Bản sao lưu của 1.1 chưa ghi trường này → dạng 2.
+  const from = legacy ? 1 : obj.dataVersion == null ? 2 : obj.dataVersion;
+  if (!Number.isInteger(from) || from < 1) return { ok: false, errors: ['Thiếu thông tin phiên bản.'] };
+  if (from > DATA_VERSION) return { ok: false, errors: ['Bản sao lưu đến từ phiên bản mới hơn. Hãy cập nhật ứng dụng.'] };
   for (const k of Object.keys(LIMITS)) {
     if (k === 'videos' && !legacy) continue;
     if (!Array.isArray(d[k])) return { ok: false, errors: [`Thiếu danh sách ${NAMES[k]}.`] };
@@ -68,7 +73,7 @@ export function validateBackup(obj) {
   const videos = legacy ? clean(d.videos, 'Video', (x) => cleanVideo(x, acts)) : [];
   const settings = cleanSettings(d.settings);
   if (errors.length) return { ok: false, errors };
-  if (legacy) ({ activities, logs } = upgradeV1(activities, logs, videos));
+  if (from < DATA_VERSION) ({ activities, logs } = migrate({ activities, logs, videos }, from));
 
   const dates = logs.map((l) => l.date).sort();
   return {
@@ -80,7 +85,7 @@ export function validateBackup(obj) {
       logs: logs.length,
       from: dates[0] || null,
       to: dates[dates.length - 1] || null,
-      upgraded: legacy,
+      upgraded: from < DATA_VERSION,
     },
   };
 }

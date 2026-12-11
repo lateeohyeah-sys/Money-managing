@@ -96,8 +96,7 @@ export function openSourcesSheet() {
       <ul>
         <li><b>Handstand hop 500 cái/tuần</b> — mục tiêu bạn chọn. Tập 4 buổi (T2 T4 T6 T7) thì mỗi buổi khoảng 125 cái, tức khoảng 42 hiệp × 3. Chỉ tính hop đẹp: hông bắt đầu đá ra sau thì dừng hiệp.</li>
         <li><b>HSPU 75 cái/tuần</b> = 3 buổi × 5 hiệp × 5 cái — mục tiêu bạn chọn, tập cách ngày (T2 T4 T6), nghỉ 2–3 phút giữa các hiệp. Chưa làm liền được 5 cái thì chia thành hiệp nhỏ hơn; app tính theo tổng số cái trong tuần.</li>
-        <li><b>Hạ chậm 10 cái/tuần</b>: phần hạ người (3–5 giây) giúp lên sức khi mới làm được 1–2 cái.</li>
-        <li><b>5 video/tuần</b>: mỗi ngày một video 3–8 phút, đi đủ 4 bước rồi bấm +1. Chia đều nhiều ngày nhớ lâu hơn dồn vào một ngày.</li>
+        <li><b>Video nghe 30 video/tuần</b> — mục tiêu bạn chọn. Nghe T2–T6 thì mỗi ngày 6 video; mỗi video đi đủ 4 bước rồi bấm +1. Chia đều nhiều ngày nhớ lâu hơn dồn vào một ngày.</li>
         <li><b>Kiểm tra lại mỗi 2 tuần</b> để thấy tiến bộ. App đưa ra mục tiêu gợi ý theo nghiên cứu, nhưng chỉ đổi mục tiêu của bạn khi bạn bấm "Dùng gợi ý".</li>
       </ul>
       <p class="doc-note">Mức khởi đầu theo các hướng dẫn dưới đây (khi tối đa khoảng 2 HSPU): hop khoảng 60 cái/tuần, HSPU khoảng 20 cái/tuần, mỗi hiệp bằng khoảng một nửa số tối đa và không tập tới kiệt sức. Không có nghiên cứu nào cho sẵn con số chính xác cho riêng bạn — hãy điều chỉnh theo cảm giác: đau cổ tay hoặc vai thì giảm.</p>
