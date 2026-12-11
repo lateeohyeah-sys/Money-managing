@@ -23,7 +23,7 @@ Tiếng Việt, tiền yên Nhật, **không cần đăng nhập, không quảng
 | Phân tích | Tổng thu, chi, tiết kiệm, **tỷ lệ tiết kiệm**; biểu đồ vòng cơ cấu chi tiêu; chi theo ngày; so sánh 6 tháng; so với cùng kỳ tháng trước; thiết yếu / không thiết yếu; **dự báo số tiền còn lại cuối tháng** theo tốc độ chi hiện tại. |
 | Mục tiêu tiết kiệm | Đặt số tiền + hạn → biết mỗi tháng cần để dành bao nhiêu. Có thể gắn với một tài khoản tiết kiệm để tự theo dõi. |
 | Tìm kiếm & lọc | Tìm theo ghi chú, danh mục, tài khoản, số tiền (gõ không dấu cũng được); lọc theo loại, tháng, danh mục, tài khoản. Sửa / xoá (có xác nhận và hoàn tác). |
-| Dữ liệu | Sao lưu / khôi phục JSON (có kiểm tra file trước khi khôi phục), xuất CSV cho Numbers/Excel, xoá toàn bộ (xác nhận 2 bước). |
+| Dữ liệu | Sao lưu / khôi phục JSON (có kiểm tra file trước khi khôi phục), nhập thêm từ file (gộp, không xoá dữ liệu đang có), xuất CSV cho Numbers/Excel, xoá toàn bộ (xác nhận 2 bước). |
 | Giao diện | Sáng / Tối / Tự động, hiệu ứng nhẹ, tối ưu một tay, hỗ trợ tai thỏ / Dynamic Island / thanh Home. Tháng có thể bắt đầu từ ngày nhận lương (vd. ngày 25). |
 
 ---
@@ -140,6 +140,8 @@ Dự báo cuối tháng = thu nhập − (đã chi + tốc độ chi tiêu hằn
 (Nếu không thấy bảng chia sẻ, iPhone sẽ hỏi tải xuống — file nằm trong app **Tệp → Tải về**.)
 
 **Khôi phục (vd. khi đổi máy):** cài app trên máy mới → Cài đặt → **Khôi phục từ bản sao lưu** → chọn file `.json`.
+
+**Nhập thêm từ file:** Cài đặt → **Nhập thêm từ file** → chọn file `.json`. Khác với khôi phục, cách này **không xoá** dữ liệu đang có: mục mới được thêm vào, mục trùng mã được thay bằng bản trong file, cài đặt giữ nguyên. File có thể chỉ chứa vài danh sách (ví dụ chỉ `transactions` và `recurring`). Khoản định kỳ mới có ngày bắt đầu đã qua sẽ được ghi bù ngay.
 Ứng dụng kiểm tra file (đúng định dạng, số tiền, ngày, liên kết tài khoản/danh mục…) và cho xem trước số giao dịch
 **trước khi** thay thế dữ liệu hiện tại. File sai hoặc bị sửa sẽ bị từ chối, dữ liệu cũ giữ nguyên.
 

@@ -253,6 +253,86 @@ export function validateBackup(obj) {
   };
 }
 
+// ---------- Nhập thêm (gộp, không xoá gì) ----------
+
+const MERGE_KEYS = ['accounts', 'categories', 'transactions', 'recurring', 'goals'];
+
+/**
+ * Gộp file vào dữ liệu hiện có: mục trùng mã thì thay bằng bản trong file, mục mới thì thêm vào,
+ * mục chỉ có trên máy thì giữ nguyên. Cài đặt trên máy không bị đổi.
+ * File có thể chỉ chứa một vài danh sách (ví dụ chỉ giao dịch và khoản định kỳ).
+ * @returns {{ok:true, items, summary} | {ok:false, errors:string[]}}
+ */
+export function validateMerge(current, obj) {
+  if (!isObj(obj) || obj.app !== BACKUP_APP) return { ok: false, errors: ['File này không được tạo cho Ví Yên.'] };
+  if (!Number.isInteger(obj.version) || obj.version < 1) return { ok: false, errors: ['Thiếu thông tin phiên bản.'] };
+  if (obj.version > BACKUP_VERSION) return { ok: false, errors: ['File đến từ phiên bản mới hơn. Hãy cập nhật ứng dụng.'] };
+  const d = obj.data;
+  if (!isObj(d)) return { ok: false, errors: ['Thiếu phần dữ liệu.'] };
+  const incoming = {};
+  for (const k of MERGE_KEYS) {
+    const list = d[k] ?? [];
+    if (!Array.isArray(list)) return { ok: false, errors: [`Danh sách "${k}" không hợp lệ.`] };
+    if (list.length > LIMITS[k]) return { ok: false, errors: [`Quá nhiều mục trong "${k}" (${list.length}).`] };
+    const seenIds = new Set();
+    const dup = list.map((x) => (isObj(x) ? x.id : undefined)).find((id) => seenIds.size === seenIds.add(id).size);
+    if (dup !== undefined) return { ok: false, errors: [`Danh sách "${k}" có mã bị trùng: ${String(dup).slice(0, 64)}`] };
+    incoming[k] = list;
+  }
+  if (!MERGE_KEYS.some((k) => incoming[k].length)) return { ok: false, errors: ['File không có mục nào để nhập.'] };
+
+  // Ghép thử rồi kiểm tra cả khối như một bản sao lưu đầy đủ (tham chiếu tài khoản/danh mục được kiểm tra trên dữ liệu đã gộp)
+  const combined = {};
+  const counts = {};
+  for (const k of MERGE_KEYS) {
+    const list = [...current[k]];
+    const at = new Map(list.map((x, i) => [x.id, i]));
+    let added = 0;
+    let updated = 0;
+    for (const item of incoming[k]) {
+      const id = isObj(item) ? item.id : undefined;
+      if (at.has(id)) {
+        list[at.get(id)] = item;
+        updated++;
+      } else {
+        at.set(id, list.length);
+        list.push(item);
+        added++;
+      }
+    }
+    combined[k] = list;
+    counts[k] = { added, updated };
+  }
+  const r = validateBackup({ app: BACKUP_APP, version: BACKUP_VERSION, data: { ...combined, settings: {} } });
+  if (!r.ok) return r;
+
+  const items = {};
+  for (const k of MERGE_KEYS) {
+    const ids = new Set(incoming[k].map((x) => x.id));
+    items[k] = r.data[k].filter((x) => ids.has(x.id));
+  }
+  const oldRules = new Set(current.recurring.map((x) => x.id));
+  return {
+    ok: true,
+    items,
+    summary: {
+      exportedAt: isIso(obj.exportedAt) ? obj.exportedAt : null,
+      counts,
+      newRules: items.recurring.filter((x) => !oldRules.has(x.id)),
+    },
+  };
+}
+
+export function parseMergeText(current, textContent) {
+  let obj;
+  try {
+    obj = JSON.parse(textContent);
+  } catch {
+    return { ok: false, errors: ['File không đúng định dạng JSON.'] };
+  }
+  return validateMerge(current, obj);
+}
+
 export function parseBackupText(textContent) {
   let obj;
   try {

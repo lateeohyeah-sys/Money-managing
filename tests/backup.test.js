@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBackup, validateBackup, parseBackupText, toCSV } from '../js/backup.js';
+import { buildBackup, validateBackup, parseBackupText, parseMergeText, validateMerge, toCSV } from '../js/backup.js';
 
 function sample() {
   return {
@@ -84,4 +84,44 @@ test('CSV có BOM, thoát dấu ngoặc và chống công thức', () => {
   assert.ok(lines[1].includes(`"'=HYPERLINK(""x"")"`));
   assert.ok(lines[3].includes('"Rút ""ATM"", phí"'));
   assert.ok(lines[3].startsWith('2026-12-03,Chuyển tiền,20000,,Ngân hàng,Tiền mặt'));
+});
+
+test('nhập thêm: thêm mới, cập nhật theo mã, giữ nguyên phần còn lại', () => {
+  const cur = validateBackup(JSON.parse(JSON.stringify(buildBackup(sample())))).data;
+  const file = {
+    app: 'vi-yen',
+    version: 1,
+    data: {
+      transactions: [
+        { id: 't1', type: 'expense', amount: 950, accountId: 'a-cash', categoryId: 'c-food', date: '2026-12-01', note: 'Quán phở' },
+        { id: 'n1', type: 'expense', amount: 270, accountId: 'a-cash', categoryId: 'c-food', date: '2026-12-04', note: 'Lawson' },
+      ],
+      recurring: [
+        { id: 'r-salary', type: 'income', amount: 200000, accountId: 'a-bank', categoryId: 'i-salary', note: 'Lương', freq: 'monthly', startDate: '2026-11-25', endDate: null, active: true, lastPosted: null },
+      ],
+    },
+  };
+  const r = validateMerge(cur, file);
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+  assert.deepEqual(r.summary.counts.transactions, { added: 1, updated: 1 });
+  assert.deepEqual(r.summary.counts.recurring, { added: 1, updated: 0 });
+  assert.equal(r.summary.counts.accounts.added + r.summary.counts.accounts.updated, 0);
+  assert.equal(r.items.transactions.length, 2); // chỉ trả về các mục trong file
+  assert.equal(r.items.transactions.find((t) => t.id === 't1').amount, 950);
+  assert.equal(r.summary.newRules.length, 1);
+  assert.equal(r.summary.newRules[0].amount, 200000);
+  // Tham chiếu tới tài khoản/danh mục đã có trên máy (không nằm trong file) vẫn hợp lệ
+  assert.equal(r.items.recurring[0].accountId, 'a-bank');
+});
+
+test('nhập thêm: từ chối file sai', () => {
+  const cur = validateBackup(JSON.parse(JSON.stringify(buildBackup(sample())))).data;
+  const tx = { id: 'n1', type: 'expense', amount: 100, accountId: 'a-cash', categoryId: 'c-food', date: '2026-12-04', note: '' };
+  assert.equal(parseMergeText(cur, 'không phải json').ok, false);
+  assert.equal(validateMerge(cur, { app: 'khac', version: 1, data: { transactions: [tx] } }).ok, false);
+  assert.equal(validateMerge(cur, { app: 'vi-yen', version: 1, data: {} }).ok, false); // không có gì để nhập
+  assert.equal(validateMerge(cur, { app: 'vi-yen', version: 1, data: { transactions: [{ ...tx, accountId: 'a-khong-co' }] } }).ok, false);
+  assert.equal(validateMerge(cur, { app: 'vi-yen', version: 1, data: { transactions: [{ ...tx, amount: -5 }] } }).ok, false);
+  assert.equal(validateMerge(cur, { app: 'vi-yen', version: 1, data: { transactions: [tx, tx] } }).ok, false); // trùng mã trong file
+  assert.equal(validateMerge(cur, { app: 'vi-yen', version: 1, data: { transactions: 'x' } }).ok, false);
 });

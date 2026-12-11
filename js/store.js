@@ -354,6 +354,27 @@ export async function replaceAll(data) {
   emit('load');
 }
 
+/** Gộp các mục đã kiểm tra vào dữ liệu hiện có (thêm mới hoặc thay theo mã). Không xoá gì, không đổi cài đặt. */
+export async function mergeItems(items) {
+  const ops = [];
+  for (const s of ['accounts', 'categories', 'transactions', 'recurring', 'goals']) {
+    for (const v of items[s] || []) ops.push({ store: s, op: 'put', value: v });
+  }
+  if (!ops.length) return;
+  await write(ops);
+  for (const s of ['accounts', 'categories', 'transactions', 'recurring', 'goals']) {
+    const list = items[s] || [];
+    if (!list.length) continue;
+    const byId = new Map(state[s].map((x, i) => [x.id, i]));
+    for (const v of list) {
+      if (byId.has(v.id)) state[s][byId.get(v.id)] = v;
+      else state[s].push(v);
+    }
+  }
+  sortAll();
+  emit('load');
+}
+
 /** Xoá sạch dữ liệu rồi tạo lại danh mục/tài khoản mặc định. */
 export async function clearAll() {
   const keep = { installHintDismissed: state.settings.installHintDismissed };

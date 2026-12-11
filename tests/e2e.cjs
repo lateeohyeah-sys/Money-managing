@@ -323,6 +323,51 @@ const yen = (n) => '¥' + Math.round(n).toLocaleString('ja-JP');
   ok((await heroValue()) === allow1 - 2300, 'Khôi phục xong, số liệu trở lại như cũ');
   ok((await page.locator('.install').count()) === 0, 'Gợi ý cài đặt đã ẩn vẫn ẩn sau khi khôi phục');
 
+  console.log('14b. Nhập thêm từ file (gộp, không xoá)');
+  const todayKey = await page.evaluate(() => new Date().toLocaleDateString('sv'));
+  const base = backup.data.transactions.find((t) => t.type === 'expense');
+  const mergePath = path.join(tmp, 'merge.json');
+  fs.writeFileSync(mergePath, JSON.stringify({
+    app: 'vi-yen', version: 1,
+    data: {
+      transactions: [
+        { ...base, amount: base.amount + 100 },
+        { ...base, id: 'merge-new-1', amount: 400, note: 'Lawson' },
+      ],
+      recurring: [{ id: 'r-salary', type: 'income', amount: 200000, accountId: base.accountId, categoryId: 'i-salary', note: 'Lương', freq: 'monthly', startDate: todayKey, endDate: null, active: true, lastPosted: null }],
+    },
+  }));
+  await page.locator('.tab[data-tab="settings"]').click();
+  await settle();
+  [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-act="merge"]').click()]);
+  await fc.setFiles(mergePath);
+  await page.waitForTimeout(400);
+  const mergeMsg = await text('.alert-wrap');
+  ok(mergeMsg.includes('giao dịch: 1 mới, 1 cập nhật') && mergeMsg.includes('Lương ¥200,000 hằng tháng'), 'Xem trước: số mục mới/cập nhật và khoản lương');
+  await page.locator('.alert-btn[data-v="1"]').click();
+  await settle();
+  ok((await text('.toast')).includes('Đã nhập 3 mục'), 'Báo đã nhập');
+  const nTx = await page.evaluate(() => new Promise((res) => {
+    const rq = indexedDB.open('vi-yen');
+    rq.onsuccess = () => { const c = rq.result.transaction('transactions').objectStore('transactions').count(); c.onsuccess = () => res(c.result); };
+  }));
+  ok(nTx === backup.data.transactions.length + 2, `Giữ dữ liệu cũ, thêm giao dịch mới và khoản lương tự ghi (${nTx})`);
+  await page.locator('.tab[data-tab="overview"]').click();
+  await settle();
+  const heroAfterMerge = await heroValue();
+  ok(heroAfterMerge !== allow1 - 2300, `Tổng quan cập nhật sau khi nhập (${yen(heroAfterMerge)})`);
+  // Khôi phục lại bản sao lưu để các bước sau dùng đúng số liệu ban đầu
+  await page.locator('.tab[data-tab="settings"]').click();
+  await settle();
+  [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-act="restore"]').click()]);
+  await fc.setFiles(backupPath);
+  await page.waitForTimeout(400);
+  await page.locator('.alert-btn[data-v="1"]').click();
+  await settle();
+  await page.locator('.tab[data-tab="overview"]').click();
+  await settle();
+  ok((await heroValue()) === allow1 - 2300, 'Khôi phục lại → về số liệu ban đầu');
+
   console.log('15. Giao diện tối');
   await page.locator('.tab[data-tab="settings"]').click();
   await settle();

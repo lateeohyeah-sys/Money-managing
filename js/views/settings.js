@@ -1,8 +1,8 @@
 // Màn hình Cài đặt: kế hoạch, quản lý, giao diện, sao lưu / khôi phục / xuất CSV, xoá dữ liệu.
 
-import { state, setSettings, snapshot, replaceAll, clearAll } from '../store.js';
+import { state, setSettings, snapshot, replaceAll, clearAll, mergeItems, postDueRecurring } from '../store.js';
 import { esc, yen, todayKey, fullDate, diffDays } from '../util.js';
-import { buildBackup, parseBackupText, toCSV, saveFile, MAX_FILE_BYTES } from '../backup.js';
+import { buildBackup, parseBackupText, parseMergeText, toCSV, saveFile, MAX_FILE_BYTES } from '../backup.js';
 import { toast, confirmDialog, alertDialog } from '../ui.js';
 import { requestPersist, storageEstimate } from '../db.js';
 import { openPlanSheet, openAccountsSheet, openCategoriesSheet, openRulesSheet, openGoalsSheet, openPrivacySheet } from '../manage.js';
@@ -105,6 +105,62 @@ async function restore() {
   }
 }
 
+const FREQ_TEXT = { weekly: 'hằng tuần', monthly: 'hằng tháng', yearly: 'hằng năm' };
+
+async function readPicked() {
+  const file = await pickFile();
+  if (!file) return null;
+  if (file.size > MAX_FILE_BYTES) {
+    alertDialog('File quá lớn', 'File vượt quá 30 MB — có thể không phải file của Ví Yên.');
+    return null;
+  }
+  try {
+    return await file.text();
+  } catch {
+    alertDialog('Không đọc được file', 'Hãy thử lại hoặc chọn file khác.');
+    return null;
+  }
+}
+
+/** Nhập thêm: gộp giao dịch/khoản định kỳ từ file vào dữ liệu đang có, không xoá gì. */
+async function mergeImport() {
+  const text = await readPicked();
+  if (text == null) return;
+  const r = parseMergeText(snapshot(), text);
+  if (!r.ok) {
+    return alertDialog('File không hợp lệ', `Dữ liệu chưa được thay đổi.\n\n${r.errors.slice(0, 6).join('\n')}${r.errors.length > 6 ? '\n…' : ''}`);
+  }
+  const { counts, newRules } = r.summary;
+  const NAMES = { transactions: 'giao dịch', recurring: 'khoản định kỳ', accounts: 'tài khoản', categories: 'danh mục', goals: 'mục tiêu' };
+  const lines = [];
+  for (const [k, label] of Object.entries(NAMES)) {
+    const { added, updated } = counts[k];
+    if (added || updated) lines.push(`• ${label}: ${[added && `${added} mới`, updated && `${updated} cập nhật`].filter(Boolean).join(', ')}`);
+  }
+  const cat = new Map(state.categories.map((c) => [c.id, c.name]));
+  const ruleLines = newRules.map(
+    (x) => `• ${x.note || cat.get(x.categoryId) || 'Khoản định kỳ'} ${yen(x.amount)} ${FREQ_TEXT[x.freq]}, từ ${fullDate(x.startDate)}`,
+  );
+  const ok = await confirmDialog({
+    title: 'Nhập thêm từ file?',
+    message:
+      `${lines.join('\n')}\n` +
+      `${ruleLines.length ? `\nKhoản định kỳ mới (các kỳ đã qua sẽ được ghi bù):\n${ruleLines.join('\n')}\n` : ''}` +
+      `\nDữ liệu bạn đang có được giữ nguyên; chỉ mục trùng mã mới được thay bằng bản trong file.`,
+    confirmText: 'Nhập',
+  });
+  if (!ok) return;
+  try {
+    await mergeItems(r.items);
+    const posted = await postDueRecurring();
+    const total = Object.values(counts).reduce((s2, c) => s2 + c.added + c.updated, 0);
+    toast(`Đã nhập ${total} mục${posted ? ` · tự ghi ${posted} khoản định kỳ` : ''}`);
+  } catch (e) {
+    console.error(e);
+    alertDialog('Nhập thất bại', 'Dữ liệu cũ vẫn được giữ nguyên. ' + (e?.message || ''));
+  }
+}
+
 async function wipe() {
   const ok1 = await confirmDialog({
     title: 'Xoá toàn bộ dữ liệu?',
@@ -169,7 +225,8 @@ export function renderSettings(root) {
     <h4 class="group-title">Dữ liệu</h4>
     <div class="group">
       ${row(I.download, '#007aff', 'Sao lưu dữ liệu (JSON)', { sub: backupSub, act: 'backup' })}
-      ${row(I.upload, '#30b0c7', 'Khôi phục từ bản sao lưu', { act: 'restore' })}
+      ${row(I.plus, '#5856d6', 'Nhập thêm từ file', { sub: 'Gộp vào dữ liệu đang có, không xoá gì', act: 'merge' })}
+      ${row(I.upload, '#30b0c7', 'Khôi phục từ bản sao lưu', { sub: 'Thay toàn bộ dữ liệu', act: 'restore' })}
       ${row(I.table, '#34c759', 'Xuất CSV', { sub: 'Mở bằng Numbers, Excel, Google Sheets', act: 'csv' })}
     </div>
     <p class="hint pad">Dữ liệu chỉ lưu trên máy này. Nếu xoá ứng dụng hoặc xoá dữ liệu Safari, dữ liệu sẽ mất — hãy sao lưu định kỳ vào Tệp / iCloud Drive.</p>
@@ -210,6 +267,7 @@ export function renderSettings(root) {
     else if (act === 'categories') openCategoriesSheet('expense');
     else if (act === 'backup') backupNow();
     else if (act === 'restore') restore();
+    else if (act === 'merge') mergeImport();
     else if (act === 'csv') exportCSV();
     else if (act === 'privacy') openPrivacySheet();
     else if (act === 'wipe') wipe();
