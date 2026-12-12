@@ -209,7 +209,7 @@ vi-yen/
 ```
 
 - Không có bước build, không phụ thuộc thư viện khi chạy (HTML/CSS/JS thuần, ES modules).
-- Kiểm thử đơn vị: `npm test` (Node 18+; chạy cả test của Sổ Tập).
+- Kiểm thử đơn vị: `npm test` (Node 18+; chạy cả test của Sổ Tập và Cổ Hoặc Tử).
 - Kiểm thử đầu-cuối: chạy `python3 -m http.server 8765` trong thư mục dự án, rồi `node tests/e2e.cjs`
   (cần Playwright + Chromium; tuỳ chọn `W=375 H=667` để thử màn hình iPhone SE).
 
@@ -224,3 +224,16 @@ cùng địa chỉ web: `…/Money-managing/tap-luyen/`. Xem [tap-luyen/README.m
   bộ nhớ đệm riêng (tiền tố `vi-yen-` / `so-tap-`), service worker riêng, bản sao lưu riêng.
 - Từ 1.0.2, service worker của Ví Yên không trả lời thay cho thư mục `tap-luyen/` (danh sách `SUB_APPS` trong `sw.js`).
   Máy còn Ví Yên bản cũ vẫn mở được Sổ Tập: trang Sổ Tập tự cài service worker riêng rồi tải lại.
+
+---
+
+## 11. App con: Cổ Hoặc Tử (`co-hoac-tu/`)
+
+Thư mục `co-hoac-tu/` là **Cổ Hoặc Tử**, sổ tay nhân vật truyện tranh 古惑仔 (Teddy Boy): bấm vào tên
+một nhân vật để xem áp phích và tiểu sử chi tiết. Cùng địa chỉ web: `…/Money-managing/co-hoac-tu/`.
+Xem [co-hoac-tu/README.md](co-hoac-tu/README.md).
+
+- Tách biệt với Ví Yên và Sổ Tập: cơ sở dữ liệu riêng (`co-hoac-tu`, chỉ chứa ảnh bạn tự thêm),
+  bộ nhớ đệm riêng (tiền tố `co-hoac-tu-`), service worker riêng.
+- Từ Ví Yên 1.2.1, service worker của Ví Yên không trả lời thay cho thư mục `co-hoac-tu/` (`SUB_APPS` trong `sw.js`).
+  Máy còn Ví Yên bản cũ vẫn mở được Cổ Hoặc Tử: trang tự cài service worker riêng rồi tải lại.

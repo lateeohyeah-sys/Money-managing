@@ -1,0 +1,113 @@
+# Cổ Hoặc Tử — Nhân vật
+
+Ứng dụng nhỏ chạy trên iPhone như một app thật (Progressive Web App) để tra cứu nhân vật trong bộ truyện tranh
+**Cổ Hoặc Tử (古惑仔, "Teddy Boy")** của Ngưu Lão (牛佬), phát hành ở Hồng Kông từ 16/4/1992 tới 30/4/2020 (2.335 kỳ).
+Bấm vào tên một nhân vật để xem "poster" của người đó và tiểu sử từ đầu tới cuối truyện.
+Tiếng Việt, giao diện tối. **Không cần đăng nhập, không quảng cáo, không gửi dữ liệu đi đâu.**
+
+Địa chỉ (sau khi đưa lên GitHub Pages): `https://lateeohyeah-sys.github.io/Money-managing/co-hoac-tu/`
+App nằm chung địa chỉ với Ví Yên và Sổ Tập, nhưng dữ liệu, bộ nhớ đệm và service worker của từng app hoàn toàn riêng.
+
+---
+
+## 1. Trong app có gì
+
+- **34 nhân vật**, chia theo phe: Hồng Hưng (19), Phân Bộ Hồng Hưng (2), Đông Anh (6), Độc Xà (4), ngoài bang (3).
+  Tìm được bằng tên tiếng Việt có dấu hoặc không dấu, tên tiếng Hán (`陳浩南`), tên tiếng Anh hay biệt danh.
+  Lọc theo phe và theo số phận (còn sống, đã chết, chưa rõ).
+- **Mỗi tiểu sử có:** tên Hán phồn thể và giản thể, tên thật, biệt danh, phe, số phận; một đoạn tóm tắt;
+  bảng thông tin (chức vụ, đại ca, anh em, người yêu, kẻ thù…); phần **Cuộc đời** chia thành từng chặng (121 chặng tất cả);
+  **Quan hệ** với các nhân vật khác (bấm để sang tiểu sử người đó); khác biệt giữa **truyện và phim**; ghi chú về nguồn.
+- **Sự kiện:** các đời Long Đầu của Hồng Hưng và Đông Anh, cùng 28 mốc lớn theo mạch truyện, kể cả các mốc ngoài đời
+  (ngày phát hành, phim chuyển thể, kỳ cuối).
+- **Giới thiệu:** thông tin bộ truyện, cách đọc cho đúng, 13 thuật ngữ giang hồ (話事人, 紅棍, 白紙扇…) và 27 nguồn tư liệu.
+
+### Đọc cho đúng
+
+- App kể theo **bản truyện tranh**. Phim "Người trong giang hồ" (1996–2000) đổi nhiều: có người chết sớm hơn hoặc muộn hơn,
+  có người đổi cả tính cách. Mỗi tiểu sử có mục **Trên phim** để so sánh.
+- Truyện gần như không ghi năm. Phần lớn năm tháng là **độc giả suy ra**, và các nguồn (Wikipedia tiếng Trung, Baidu Baike,
+  Moegirl, báo chí) đôi khi kể khác nhau. Chỗ nào chưa chắc, tiểu sử ghi rõ "có nguồn nói…" thay vì đoán.
+- Truyện chạy 28 năm, nên một nhân vật có thể giữ nhiều chức vụ qua các thời kỳ; bảng thông tin ghi đủ các chức vụ đó.
+
+## 2. Về hình ảnh
+
+Tranh gốc của bộ truyện có bản quyền nên **app không kèm tranh nào**. Thay vào đó, mỗi nhân vật có một "poster" chữ do app tự vẽ:
+một chữ Hán lớn đại diện (南 cho Hạo Nam, 雞 cho Sơn Kê…), tên Hán viết dọc, màu theo phe; người đã chết thì poster nhạt màu.
+
+Bạn có thể **thêm ảnh của riêng mình** cho từng nhân vật: mở tiểu sử → **Thêm ảnh của bạn** → chọn ảnh trong máy.
+- Ảnh được thu nhỏ (tối đa 1200 px) và lưu trong IndexedDB trên máy (cơ sở dữ liệu `co-hoac-tu`), không gửi đi đâu.
+- Đổi hoặc bỏ từng ảnh ngay trong tiểu sử; xóa hết ở **Giới thiệu → Về hình ảnh** (bấm hai lần để chắc chắn).
+- Xóa app khỏi màn hình chính hoặc xóa dữ liệu Safari thì mất các ảnh đã thêm.
+
+## 3. Quyền riêng tư
+
+- Content-Security-Policy chặn mọi kết nối ra ngoài và mọi script lạ. Font được cắt gọn và nằm sẵn trong app.
+- Link nguồn tư liệu chỉ mở khi bạn tự bấm.
+- Không có tài khoản, máy chủ, analytics hay quảng cáo. App chỉ đọc ảnh khi bạn tự chọn ảnh.
+
+## 4. Cài lên iPhone
+
+1. Mở Safari, vào `https://lateeohyeah-sys.github.io/Money-managing/co-hoac-tu/`.
+2. Bấm Chia sẻ → **Thêm vào MH chính** → mở Cổ Hoặc Tử từ biểu tượng mới. Sau lần đầu, app dùng được cả khi không có mạng.
+3. Nếu iPhone đang có Ví Yên bản cũ, trang có thể hiện "Đang mở Cổ Hoặc Tử…" vài giây rồi tự vào app.
+   Nếu thấy "Chưa mở được Cổ Hoặc Tử": mở Ví Yên, bấm **Cập nhật** (hoặc tắt hẳn Ví Yên rồi mở lại), sau đó mở lại link.
+
+Ảnh thêm trong Safari và trong app ở màn hình chính nằm ở **hai nơi riêng**. Nên thêm vào màn hình chính rồi mới thêm ảnh.
+
+## 5. Thêm hoặc sửa nhân vật
+
+Dữ liệu nằm trong `js/data/` (mỗi phe một file), gộp lại ở `js/data/index.js`. Mỗi nhân vật là một object:
+
+```js
+{
+  id: 'tran-hao-nam',            // dùng làm địa chỉ: …/co-hoac-tu/#tran-hao-nam
+  name: 'Trần Hạo Nam', zh: '陳浩南', sc: '陈浩南', en: 'Chan Ho-nam',
+  real: '…', aka: '…',           // không bắt buộc
+  faction: 'hh',                 // hh · pb · da · dx · kh
+  seal: '南',                    // chữ lớn trên poster, không trùng người khác
+  short: '…',                    // một dòng dưới tên trong danh sách
+  fate: 'alive',                 // alive · dead · unknown
+  fateText: '…', lead: '…',
+  facts: [['Đại ca', '{dai-ca-b}']],
+  life: [{ h: 'Tên chặng', y: 'năm (nếu có)', p: ['đoạn 1', 'đoạn 2'] }],
+  rel: [['dai-phi', 'Người cứu mẹ anh…']],
+  film: '…', notes: ['…'],
+}
+```
+
+Viết `{id}` hoặc `{id|chữ hiện ra}` trong lead, facts, life, film, notes để tạo link sang nhân vật khác.
+`npm test` kiểm tra id trùng, link hỏng, quan hệ trỏ sai, chữ Hán chưa có trong font.
+Thêm chữ Hán mới (tên, chữ trên poster) thì chạy lại `node tools/make-fonts.mjs …` để cắt font.
+
+## 6. Cập nhật phiên bản
+
+Tăng số phiên bản ở **cả hai** nơi: `CACHE` trong `co-hoac-tu/sw.js` và `APP_VERSION` trong `co-hoac-tu/js/version.js`.
+File `.js`/`.css`/font mới phải được thêm vào `ASSETS` trong `co-hoac-tu/sw.js`; nếu quên, test sẽ báo.
+
+## 7. Giới hạn
+
+- Chưa thử trên iPhone thật. Đã kiểm tra tự động trên Chromium ở khổ iPhone (390 px) và máy tính bảng (700 px).
+- Tiểu sử là bản tóm tắt dựa trên các nguồn công khai, không thay được việc đọc truyện. Truyện dài 28 năm nên các
+  phần về sau ít nguồn hơn; nhân vật phụ có tiểu sử ngắn hơn nhân vật chính.
+
+## 8. Dành cho người biết kỹ thuật
+
+```
+co-hoac-tu/
+├── index.html, manifest.json, sw.js   Khung trang (data-app="co-hoac-tu"), manifest, service worker riêng
+├── css/app.css                        Giao diện tối, màu theo phe, poster chữ
+├── fonts/                             Oswald và Noto Serif TC Black đã cắt gọn (SIL OFL, kèm giấy phép)
+├── icons/                             Icon (SVG + PNG), tạo bằng tools/make-icons.mjs
+├── js/
+│   ├── app.js        Khởi động; tự gỡ khi Ví Yên bản cũ trả về giao diện của nó
+│   ├── main.js       Danh sách, tìm kiếm, tiểu sử, sự kiện, giới thiệu, điều hướng
+│   ├── images.js     Ảnh người dùng thêm (IndexedDB, thu nhỏ bằng canvas)
+│   └── data/         Nhân vật theo phe + the-gioi.js (bộ truyện, phe, sự kiện, thuật ngữ, nguồn)
+├── tools/            make-fonts, make-icons, build-artifact (gói thành một file HTML)
+└── tests/            data (dữ liệu, link, font), static (CSP, cache, service worker giả lập)
+```
+
+- Kiểm thử: `npm test` ở thư mục gốc (chạy cả Ví Yên, Sổ Tập và Cổ Hoặc Tử).
+- `node co-hoac-tu/tools/build-artifact.mjs` tạo `co-hoac-tu/dist/nhan-vat.html`: cả app trong một file HTML,
+  không có service worker, font tải từ Google Fonts. Thư mục `dist/` không được commit.
