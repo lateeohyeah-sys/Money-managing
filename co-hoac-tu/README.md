@@ -87,7 +87,7 @@ File `.js`/`.css`/font mới phải được thêm vào `ASSETS` trong `co-hoac-
 
 ## 7. Giới hạn
 
-- Chưa thử trên iPhone thật. Đã kiểm tra tự động trên Chromium ở khổ iPhone (390 px) và máy tính bảng (700 px).
+- Chưa thử trên iPhone thật. Đã kiểm tra tự động trên Chromium giả lập iPhone 13 (cả khi máy còn Ví Yên bản cũ) và ở khổ máy tính bảng (700 px).
 - Tiểu sử là bản tóm tắt dựa trên các nguồn công khai, không thay được việc đọc truyện. Truyện dài 28 năm nên các
   phần về sau ít nguồn hơn; nhân vật phụ có tiểu sử ngắn hơn nhân vật chính.
 
@@ -105,9 +105,12 @@ co-hoac-tu/
 │   ├── images.js     Ảnh người dùng thêm (IndexedDB, thu nhỏ bằng canvas)
 │   └── data/         Nhân vật theo phe + the-gioi.js (bộ truyện, phe, sự kiện, thuật ngữ, nguồn)
 ├── tools/            make-fonts, make-icons, build-artifact (gói thành một file HTML)
-└── tests/            data (dữ liệu, link, font), static (CSP, cache, service worker giả lập)
+└── tests/            data (dữ liệu, link, font), static (CSP, cache, service worker giả lập) + e2e.cjs (Playwright)
 ```
 
-- Kiểm thử: `npm test` ở thư mục gốc (chạy cả Ví Yên, Sổ Tập và Cổ Hoặc Tử).
+- Kiểm thử đơn vị: `npm test` ở thư mục gốc (chạy cả Ví Yên, Sổ Tập và Cổ Hoặc Tử).
+- Kiểm thử đầu-cuối: `node co-hoac-tu/tests/e2e.cjs`. Script tự mở máy chủ tĩnh dưới `/Money-managing/` như GitHub Pages
+  (cần `python3`, Playwright + Chromium) và thử: mở lần đầu, ngoại tuyến; máy còn Ví Yên 1.2.0 (lấy bằng `git archive 867776c`)
+  trả lời thay cho thư mục này; và lúc bản mới được phát hành: mở Ví Yên trước (báo bản mới → Cập nhật) hoặc mở thẳng Cổ Hoặc Tử.
 - `node co-hoac-tu/tools/build-artifact.mjs` tạo `co-hoac-tu/dist/nhan-vat.html`: cả app trong một file HTML,
   không có service worker, font tải từ Google Fonts. Thư mục `dist/` không được commit.
