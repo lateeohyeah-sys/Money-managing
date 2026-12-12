@@ -404,7 +404,7 @@ export const HONG_HUNG_1 = [
     real: 'Lương Nhị (梁二)',
     faction: 'hh',
     star: true,
-    seal: '二',
+    seal: '天',
     short: 'Người cầm quyền Kwun Tong',
     fate: 'dead',
     fateText: 'Chết ở Phúc Điền (2009)',

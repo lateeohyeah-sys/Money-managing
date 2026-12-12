@@ -1,7 +1,7 @@
 // Cổ Hoặc Tử — giao diện chính: danh sách, tiểu sử, sự kiện, giới thiệu.
 // Điều hướng bằng #: (trống) danh sách · #<mã nhân vật> tiểu sử · #su-kien · #gioi-thieu
 import { CHARACTERS, BY_ID } from './data/index.js';
-import { COMIC, FACTIONS, FACTION_ORDER, EVENTS, LINEAGE, GLOSSARY, SOURCES } from './data/the-gioi.js';
+import { COMIC, FACTIONS, FACTION_ORDER, EVENTS, LINEAGE, GLOSSARY, SOURCES, IMAGE_SEARCH } from './data/the-gioi.js';
 import { APP_VERSION } from './version.js';
 import { initImages, imageURL, imageCount, imagePersistent, saveImage, removeImage, clearImages } from './images.js';
 
@@ -238,6 +238,9 @@ function renderResults() {
 
 // ---------- Tiểu sử ----------
 
+// Tìm tranh truyện của nhân vật trên Google Hình ảnh (mở trong trình duyệt, chỉ khi người dùng bấm).
+const imageSearchURL = (c) => IMAGE_SEARCH + encodeURIComponent(`${c.zh} 古惑仔 漫畫`);
+
 function renderDetail(id) {
   const c = BY_ID.get(id);
   const f = FACTIONS[c.faction];
@@ -268,10 +271,13 @@ function renderDetail(id) {
           </div>
           <div class="img-actions">
             <button type="button" class="btn" data-act="img-add">${ICON_PHOTO}${url ? 'Đổi ảnh' : 'Thêm ảnh của bạn'}</button>
+            <a class="btn ghost" data-img-search href="${esc(imageSearchURL(c))}" target="_blank" rel="noopener noreferrer">${ICON_SEARCH}Tìm ảnh</a>
             ${url ? '<button type="button" class="btn ghost danger" data-act="img-del">Bỏ ảnh</button>' : ''}
           </div>
           <p class="img-hint">${
-            url ? 'Ảnh này chỉ nằm trên máy của bạn.' : 'Tranh gốc có bản quyền nên app không kèm theo. Ảnh bạn thêm chỉ lưu trên máy này.'
+            url
+              ? 'Ảnh này chỉ nằm trên máy của bạn.'
+              : 'Tranh gốc có bản quyền nên app không kèm theo. Muốn có ảnh: bấm Tìm ảnh, giữ ngón tay trên ảnh ưng ý rồi chọn Lưu vào Ảnh, sau đó quay lại bấm Thêm ảnh. Ảnh chỉ lưu trên máy này.'
           }</p>
         </div>
       </div>
@@ -398,6 +404,7 @@ function buildAbout() {
       <div class="prose">
         <p>Tranh gốc thuộc bản quyền của tác giả và nhà xuất bản nên app không kèm theo. Mỗi nhân vật có một tấm áp phích chữ riêng: màu của bang, một chữ Hán lấy từ tên, và tên Hán. Người đã chết có màu nhạt đi.</p>
         <p>Bạn có thể tự thêm ảnh cho từng nhân vật ở trang tiểu sử. Ảnh được thu nhỏ và chỉ lưu trên máy này, không gửi đi đâu.</p>
+        <p>Nút Tìm ảnh mở Google Hình ảnh trong trình duyệt với tên Hán của nhân vật, để bạn tự chọn và lưu ảnh vào máy. App không tự tải ảnh nào từ bên ngoài.</p>
       </div>
       <p class="img-stat" id="img-stat"></p>
       <button type="button" class="btn danger" data-act="img-clear" hidden>Xóa mọi ảnh đã thêm</button>
