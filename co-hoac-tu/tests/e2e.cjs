@@ -5,8 +5,11 @@
 //  2. Ví Yên bản cũ (mặc định git 867776c = 1.2.0, chưa biết thư mục co-hoac-tu/) + Cổ Hoặc Tử hiện tại:
 //     service worker cũ của Ví Yên trả lời thay bằng giao diện của nó → Cổ Hoặc Tử phải tự gỡ;
 //  3. máy đang có Ví Yên 1.2.0, rồi bản hiện tại được phát hành lên cùng địa chỉ (gộp vào main):
-//     mở Ví Yên trước (báo bản mới → Cập nhật) hoặc mở thẳng Cổ Hoặc Tử trước, cả hai đều phải vào được.
-// Biến môi trường: OLD_VI_YEN (mã git của Ví Yên bản cũ), SHOTS (thư mục lưu ảnh chụp, tuỳ chọn).
+//     mở Ví Yên trước (báo bản mới → Cập nhật) hoặc mở thẳng Cổ Hoặc Tử trước, cả hai đều phải vào được;
+//  4. máy đã cài Cổ Hoặc Tử bản trước (mặc định git 8883fd9 = 1.0.0) và đã thêm ảnh, rồi bản hiện tại được
+//     phát hành: app báo bản mới → Cập nhật → lên bản mới, ảnh vẫn còn.
+// Biến môi trường: OLD_VI_YEN (mã git của Ví Yên bản cũ), OLD_CHT (mã git của Cổ Hoặc Tử bản trước),
+// SHOTS (thư mục lưu ảnh chụp, tuỳ chọn).
 
 const { chromium, devices } = require('playwright');
 const { spawn, execSync } = require('child_process');
@@ -17,6 +20,8 @@ const net = require('net');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const OLD_VI_YEN = process.env.OLD_VI_YEN || '867776c';
+const OLD_CHT = process.env.OLD_CHT || '8883fd9';
+const VERSION = fs.readFileSync(path.join(ROOT, 'co-hoac-tu', 'js', 'version.js'), 'utf8').match(/APP_VERSION = '([^']+)'/)[1];
 const SHOTS = process.env.SHOTS || '';
 const SUB = 'Money-managing/';
 const TOTAL = 34;
@@ -68,10 +73,11 @@ function copyProject(src, dest) {
   });
 }
 
-function oldViYen(dest) {
+function archive(rev, dest) {
   fs.mkdirSync(dest, { recursive: true });
-  execSync(`git -C "${ROOT}" archive ${OLD_VI_YEN} | tar -x -C "${dest}"`, { stdio: ['ignore', 'ignore', 'pipe'] });
+  execSync(`git -C "${ROOT}" archive ${rev} | tar -x -C "${dest}"`, { stdio: ['ignore', 'ignore', 'pipe'] });
 }
+const oldViYen = (dest) => archive(OLD_VI_YEN, dest);
 
 async function newPhone(browser, origin) {
   const ctx = await browser.newContext({
@@ -140,6 +146,14 @@ const shot = async (page, name) => {
       await p.page.click('a.card[href="#tran-hao-nam"]');
       await p.page.waitForSelector('#view-detail h1');
       ok((await p.page.textContent('#view-detail h1')) === 'Trần Hạo Nam', 'Bấm tên → mở tiểu sử Trần Hạo Nam');
+      const search = await p.page.$eval('#view-detail [data-img-search]', (a) => ({ href: a.href, target: a.target, rel: a.rel }));
+      ok(
+        search.href.startsWith('https://www.google.com/search?tbm=isch&q=') &&
+          decodeURIComponent(search.href).includes('陳浩南 古惑仔') &&
+          search.target === '_blank' &&
+          /noopener/.test(search.rel),
+        'Nút Tìm ảnh mở Google Hình ảnh với tên 陳浩南 ở thẻ mới',
+      );
       await shot(p.page, '1-detail');
 
       await p.ctx.setOffline(true);
@@ -285,6 +299,65 @@ const shot = async (page, name) => {
         ok(errs.length === 0, `Không có lỗi JavaScript${errs.length ? `: ${errs.join(' | ')}` : ''}`);
         await x.ctx.close();
       }
+    }
+
+    // ---------------------------------------------------------------
+    console.log(`4. Đã cài Cổ Hoặc Tử bản trước (${OLD_CHT}) và thêm ảnh, rồi bản ${VERSION} được phát hành`);
+    let app4 = path.join(tmp, 'site4', 'Money-managing');
+    try {
+      archive(OLD_CHT, app4);
+    } catch (e) {
+      app4 = null;
+      console.log(`  – bỏ qua: không lấy được bản ${OLD_CHT} (${String(e.message).split('\n')[0]})`);
+    }
+    if (app4) {
+      const origin4 = await serve(path.dirname(app4));
+      const base4 = origin4 + SUB;
+      const u = await newPhone(browser, origin4);
+      await u.page.goto(base4 + 'co-hoac-tu/');
+      await listReady(u.page);
+      await u.page.evaluate(() => navigator.serviceWorker.ready);
+      await u.page.reload();
+      await listReady(u.page);
+      ok((await controller(u.page)).endsWith('/co-hoac-tu/sw.js'), 'Bản trước đã cài service worker');
+      await u.page.goto(base4 + 'co-hoac-tu/#dai-phi');
+      await u.page.waitForSelector('#view-detail h1');
+      const [chooser] = await Promise.all([u.page.waitForEvent('filechooser'), u.page.click('[data-act="img-add"]')]);
+      await chooser.setFiles(path.join(ROOT, 'co-hoac-tu', 'icons', 'icon-512.png'));
+      await u.page.waitForSelector('#view-detail .hero img');
+      ok(true, 'Bản trước: đã thêm ảnh cho Đại Phi');
+
+      copyProject(ROOT, app4); // phát hành bản hiện tại lên cùng địa chỉ
+
+      await u.page.goto(base4 + 'co-hoac-tu/');
+      await listReady(u.page);
+      let seen = true;
+      try {
+        await u.page.waitForSelector('#toast:not([hidden]) button', { timeout: 20000 });
+      } catch {
+        seen = false;
+      }
+      ok(seen && (await u.page.textContent('#toast span')) === 'Đã có phiên bản mới', 'Mở app: báo "Đã có phiên bản mới"');
+      if (seen) {
+        await Promise.all([u.page.waitForEvent('load', { timeout: 20000 }), u.page.click('#toast button')]);
+        await listReady(u.page);
+      }
+      const keys = await cacheKeys(u.page);
+      ok(
+        keys.includes(`co-hoac-tu-v${VERSION}`) && keys.filter((k) => k.startsWith('co-hoac-tu-')).length === 1,
+        `Bấm Cập nhật: chỉ còn bộ nhớ đệm co-hoac-tu-v${VERSION} (${keys.join(', ')})`,
+      );
+      await u.page.click('.tab[data-tab="about"]');
+      await u.page.waitForSelector('#view-about .foot');
+      ok((await u.page.textContent('#view-about .foot')).includes(`Cổ Hoặc Tử ${VERSION}`), `Trang Giới thiệu ghi bản ${VERSION}`);
+      await u.page.goto(base4 + 'co-hoac-tu/#dai-phi');
+      await u.page.waitForSelector('#view-detail h1');
+      ok((await u.page.$('#view-detail .hero img')) !== null, 'Ảnh đã thêm vẫn còn sau khi cập nhật');
+      ok((await u.page.$('#view-detail [data-img-search]')) !== null, 'Tiểu sử có nút Tìm ảnh');
+      await shot(u.page, '4-updated');
+      const errs = realErrors(u.errors);
+      ok(errs.length === 0, `Không có lỗi JavaScript${errs.length ? `: ${errs.join(' | ')}` : ''}`);
+      await u.ctx.close();
     }
   } catch (e) {
     failures++;

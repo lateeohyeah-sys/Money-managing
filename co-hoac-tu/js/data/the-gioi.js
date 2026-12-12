@@ -163,6 +163,9 @@ export const GLOSSARY = [
   ['Xuân minh', '春茗', 'Tiệc đầu năm của bang hội.'],
 ];
 
+// Nút “Tìm ảnh” mở Google Hình ảnh trong trình duyệt; app không tự tải ảnh nào từ bên ngoài.
+export const IMAGE_SEARCH = 'https://www.google.com/search?tbm=isch&q=';
+
 export const SOURCES = [
   ['Wikipedia tiếng Trung — 古惑仔 (香港漫畫)', 'https://zh.wikipedia.org/wiki/古惑仔_(香港漫畫)'],
   ['Wikipedia tiếng Trung — 古惑仔角色列表', 'https://zh.wikipedia.org/wiki/古惑仔角色列表'],

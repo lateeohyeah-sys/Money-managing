@@ -36,6 +36,8 @@ Tranh gốc của bộ truyện có bản quyền nên **app không kèm tranh n
 một chữ Hán lớn đại diện (南 cho Hạo Nam, 雞 cho Sơn Kê…), tên Hán viết dọc, màu theo phe; người đã chết thì poster nhạt màu.
 
 Bạn có thể **thêm ảnh của riêng mình** cho từng nhân vật: mở tiểu sử → **Thêm ảnh của bạn** → chọn ảnh trong máy.
+- Chưa có ảnh trong máy? Bấm **Tìm ảnh**: Google Hình ảnh mở ra với tên Hán của nhân vật. Giữ ngón tay trên ảnh ưng ý,
+  chọn **Lưu vào Ảnh**, rồi quay lại app bấm **Thêm ảnh của bạn** (từ bản 1.1).
 - Ảnh được thu nhỏ (tối đa 1200 px) và lưu trong IndexedDB trên máy (cơ sở dữ liệu `co-hoac-tu`), không gửi đi đâu.
 - Đổi hoặc bỏ từng ảnh ngay trong tiểu sử; xóa hết ở **Giới thiệu → Về hình ảnh** (bấm hai lần để chắc chắn).
 - Xóa app khỏi màn hình chính hoặc xóa dữ liệu Safari thì mất các ảnh đã thêm.
@@ -43,7 +45,7 @@ Bạn có thể **thêm ảnh của riêng mình** cho từng nhân vật: mở 
 ## 3. Quyền riêng tư
 
 - Content-Security-Policy chặn mọi kết nối ra ngoài và mọi script lạ. Font được cắt gọn và nằm sẵn trong app.
-- Link nguồn tư liệu chỉ mở khi bạn tự bấm.
+- Link nguồn tư liệu và nút Tìm ảnh chỉ mở khi bạn tự bấm; app không tự tải ảnh hay dữ liệu nào từ bên ngoài.
 - Không có tài khoản, máy chủ, analytics hay quảng cáo. App chỉ đọc ảnh khi bạn tự chọn ảnh.
 
 ## 4. Cài lên iPhone
