@@ -2,9 +2,9 @@
 // KHÔNG lưu hay gửi dữ liệu tài chính — dữ liệu nằm trong IndexedDB, không đi qua đây.
 // Khi phát hành bản mới: đổi CACHE (và APP_VERSION trong js/version.js).
 
-const CACHE = 'vi-yen-v1.2.0';
+const CACHE = 'vi-yen-v1.2.1';
 // Thư mục của các app con dùng chung địa chỉ: Ví Yên không được trả lời thay cho chúng.
-const SUB_APPS = ['./tap-luyen/'];
+const SUB_APPS = ['./tap-luyen/', './co-hoac-tu/'];
 const ASSETS = [
   './',
   './index.html',
@@ -62,7 +62,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   // Chỉ xử lý tài nguyên của chính ứng dụng; không bao giờ chạm vào yêu cầu bên ngoài.
   if (url.origin !== self.location.origin) return;
-  // Các app con nằm trong thư mục riêng (vd. Sổ Tập ở tap-luyen/) tự lo phần ngoại tuyến của mình.
+  // Các app con nằm trong thư mục riêng (Sổ Tập ở tap-luyen/, Cổ Hoặc Tử ở co-hoac-tu/) tự lo phần ngoại tuyến của mình.
   const inSubApp = SUB_APPS.some((dir) => {
     const p = new URL(dir, self.location).pathname;
     return url.pathname.startsWith(p) || url.pathname === p.slice(0, -1);

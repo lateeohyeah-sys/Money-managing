@@ -1,0 +1,20 @@
+{
+  "name": "Cổ Hoặc Tử — Nhân vật",
+  "short_name": "Cổ Hoặc Tử",
+  "description": "Tiểu sử chi tiết các nhân vật truyện tranh Cổ Hoặc Tử (古惑仔, Teddy Boy). Chạy ngoại tuyến.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f0b0c",
+  "theme_color": "#0f0b0c",
+  "categories": ["books", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
