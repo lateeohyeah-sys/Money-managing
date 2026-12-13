@@ -3,14 +3,14 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { CHARACTERS, BY_ID } from '../js/data/index.js';
 import { FACTIONS, FACTION_ORDER, EVENTS, LINEAGE, GLOSSARY, SOURCES, COMIC } from '../js/data/the-gioi.js';
 import { serifGlyphs } from '../tools/glyphs.mjs';
-import { artifactScript, buildArtifact } from '../tools/build-artifact.mjs';
+import { artifactScript, buildArtifact, MODULES } from '../tools/build-artifact.mjs';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LINK = /\{([a-z0-9-]+)(?:\|[^{}]*)?\}/g;
@@ -109,6 +109,14 @@ test('font chữ Hán đã cắt đủ mọi chữ đang dùng (chạy lại too
   const have = new Set(readFileSync(join(APP, 'fonts/glyphs.txt'), 'utf8').trim());
   const missing = serifGlyphs().filter((ch) => !have.has(ch));
   assert.deepEqual(missing, []);
+});
+
+test('bản artifact một-file gồm đủ mọi file dữ liệu và ra đúng số nhân vật', () => {
+  for (const f of readdirSync(join(APP, 'js/data')).filter((x) => x.endsWith('.js'))) {
+    assert.ok(MODULES.includes(`js/data/${f}`), `build-artifact chưa gói js/data/${f}`);
+  }
+  const data = artifactScript(MODULES.filter((m) => m.startsWith('js/data/')));
+  assert.equal(vm.runInNewContext(`${data}\nCHARACTERS.length`), CHARACTERS.length);
 });
 
 test('bản artifact một-file: mã ghép lại chạy được, không còn import/export', () => {
