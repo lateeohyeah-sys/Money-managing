@@ -5,18 +5,19 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { serifGlyphs } from './glyphs.mjs';
+import { CHARACTERS } from '../js/data/index.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
 
+// Các file nhân vật lấy đúng theo các dòng import trong js/data/index.js, để thêm file mới không bị sót.
+const CHARACTER_FILES = [...read('js/data/index.js').matchAll(/^import\s[^;]*from\s+'\.\/([\w-]+\.js)';$/gm)].map(
+  (m) => `js/data/${m[1]}`,
+);
+
 // Thứ tự theo phụ thuộc: dữ liệu → tiện ích → giao diện.
 export const MODULES = [
-  'js/data/hong-hung-1.js',
-  'js/data/hong-hung-2.js',
-  'js/data/phan-bo.js',
-  'js/data/dong-anh.js',
-  'js/data/doc-xa.js',
-  'js/data/khac.js',
+  ...CHARACTER_FILES,
   'js/data/index.js',
   'js/data/the-gioi.js',
   'js/version.js',
@@ -24,8 +25,8 @@ export const MODULES = [
   'js/main.js',
 ];
 
-export function artifactScript() {
-  return MODULES.map((p) => {
+export function artifactScript(modules = MODULES) {
+  return modules.map((p) => {
     const src = read(p)
       .replace(/^import\s[^;]*;\s*$/gm, '')
       .replace(/^export\s+(?=(?:const|let|function|async function|class)\b)/gm, '');
@@ -42,8 +43,7 @@ export function buildArtifact() {
     .trim();
   const css = read('css/app.css').replace(/\/\* @font-face:start[\s\S]*?@font-face:end \*\/\n?/, '');
   const han = encodeURIComponent(serifGlyphs().join(''));
-  const search =
-    'Sổ tay nhân vật truyện tranh Cổ Hoặc Tử (古惑仔, Teddy Boy) của Ngưu Lão: 34 nhân vật với áp phích chữ, tiểu sử chi tiết theo bản truyện, quan hệ giữa các nhân vật, dòng thời gian và từ lóng giang hồ. Có thể tự thêm ảnh cho từng nhân vật; ảnh chỉ lưu trên máy.';
+  const search = `Sổ tay nhân vật truyện tranh Cổ Hoặc Tử (古惑仔, Teddy Boy) của Ngưu Lão: ${CHARACTERS.length} nhân vật với áp phích chữ, tiểu sử dài theo bản truyện có mục lục từng chặng, quan hệ giữa các nhân vật, dòng thời gian các mốc lớn và từ lóng giang hồ. Có thể tự thêm ảnh cho từng nhân vật; ảnh chỉ lưu trên máy.`;
   return `<!DOCTYPE html>
 <html lang="vi" data-app="co-hoac-tu-artifact">
 <head>
