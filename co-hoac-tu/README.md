@@ -12,22 +12,26 @@ App nằm chung địa chỉ với Ví Yên và Sổ Tập, nhưng dữ liệu, 
 
 ## 1. Trong app có gì
 
-- **34 nhân vật**, chia theo phe: Hồng Hưng (19), Phân Bộ Hồng Hưng (2), Đông Anh (6), Độc Xà (4), ngoài bang (3).
+- **54 nhân vật**, chia theo phe: Hồng Hưng (25), Phân Bộ Hồng Hưng (2), Đông Anh (11), Độc Xà (7), Khác (9).
   Tìm được bằng tên tiếng Việt có dấu hoặc không dấu, tên tiếng Hán (`陳浩南`), tên tiếng Anh hay biệt danh.
   Lọc theo phe và theo số phận (còn sống, đã chết, chưa rõ).
 - **Mỗi tiểu sử có:** tên Hán phồn thể và giản thể, tên thật, biệt danh, phe, số phận; một đoạn tóm tắt;
-  bảng thông tin (chức vụ, đại ca, anh em, người yêu, kẻ thù…); phần **Cuộc đời** chia thành từng chặng (121 chặng tất cả);
+  bảng thông tin (chức vụ, đại ca, anh em, người yêu, kẻ thù…); phần **Cuộc đời** kể chi tiết từng chặng
+  (306 chặng, hơn 44.000 chữ tất cả), mỗi chặng ghi tên chặng truyện, số kỳ và năm phát hành nếu biết;
   **Quan hệ** với các nhân vật khác (bấm để sang tiểu sử người đó); khác biệt giữa **truyện và phim**; ghi chú về nguồn.
-- **Sự kiện:** các đời Long Đầu của Hồng Hưng và Đông Anh, cùng 28 mốc lớn theo mạch truyện, kể cả các mốc ngoài đời
-  (ngày phát hành, phim chuyển thể, kỳ cuối).
-- **Giới thiệu:** thông tin bộ truyện, cách đọc cho đúng, 13 thuật ngữ giang hồ (話事人, 紅棍, 白紙扇…) và 27 nguồn tư liệu.
+- **Đọc dài cho đã:** đầu mỗi tiểu sử có thời gian đọc ước chừng; phần Cuộc đời có **mục lục** các chặng, bấm để nhảy tới.
+- **Sự kiện:** các đời Long Đầu của Hồng Hưng và Đông Anh (kể cả những người tạm quyền), cùng 56 mốc lớn theo mạch truyện,
+  từ ngày Đông Anh ra đời tới kỳ cuối. Mỗi năm ghi rõ từ đâu ra (truyện kể, năm phát hành, hay độc giả suy ra) và kèm tên chặng truyện.
+- **Giới thiệu:** thông tin bộ truyện, cách đọc cho đúng, 21 thuật ngữ giang hồ (話事人, 坐館, 紅棍, 白紙扇…) và 27 nguồn tư liệu.
 
 ### Đọc cho đúng
 
 - App kể theo **bản truyện tranh**. Phim "Người trong giang hồ" (1996–2000) đổi nhiều: có người chết sớm hơn hoặc muộn hơn,
   có người đổi cả tính cách. Mỗi tiểu sử có mục **Trên phim** để so sánh.
-- Truyện gần như không ghi năm. Phần lớn năm tháng là **độc giả suy ra**, và các nguồn (Wikipedia tiếng Trung, Baidu Baike,
-  Moegirl, báo chí) đôi khi kể khác nhau. Chỗ nào chưa chắc, tiểu sử ghi rõ "có nguồn nói…" thay vì đoán.
+- Truyện ít khi ghi năm. Trang Sự kiện gắn nhãn cho từng năm: không nhãn là năm truyện kể (hoặc Wikipedia ghi thẳng),
+  **Năm phát hành** là năm chặng truyện ấy ra sạp, **Độc giả suy ra** là năm người đọc tính ngược, truyện không ghi.
+  Các nguồn (Wikipedia tiếng Trung, Baidu Baike, Moegirl, báo chí) đôi khi kể khác nhau; chỗ nào chưa chắc,
+  tiểu sử ghi rõ "có nguồn nói…" thay vì đoán.
 - Truyện chạy 28 năm, nên một nhân vật có thể giữ nhiều chức vụ qua các thời kỳ; bảng thông tin ghi đủ các chức vụ đó.
 
 ## 2. Về hình ảnh
@@ -82,6 +86,10 @@ Viết `{id}` hoặc `{id|chữ hiện ra}` trong lead, facts, life, film, notes
 `npm test` kiểm tra id trùng, link hỏng, quan hệ trỏ sai, chữ Hán chưa có trong font.
 Thêm chữ Hán mới (tên, chữ trên poster) thì chạy lại `node tools/make-fonts.mjs …` để cắt font.
 
+Mốc sự kiện nằm trong `EVENTS` ở `js/data/the-gioi.js`: `y` là năm hoặc ngày; `yk` cho biết năm ấy từ đâu ra
+(`'issue'` năm chặng truyện phát hành, `'reader'` độc giả suy ra, bỏ trống nếu truyện kể); `arc` là tên chặng truyện
+và số kỳ; `pub: true` đánh dấu chuyện ngoài đời (ngày ra sạp, cuộc bỏ phiếu của độc giả).
+
 ## 6. Cập nhật phiên bản
 
 Tăng số phiên bản ở **cả hai** nơi: `CACHE` trong `co-hoac-tu/sw.js` và `APP_VERSION` trong `co-hoac-tu/js/version.js`.
@@ -89,8 +97,8 @@ File `.js`/`.css`/font mới phải được thêm vào `ASSETS` trong `co-hoac-
 
 ## 7. Giới hạn
 
-- Chưa thử trên iPhone thật. Đã kiểm tra tự động trên Chromium giả lập iPhone 13 (cả khi máy còn Ví Yên bản cũ) và ở khổ máy tính bảng (700 px).
-- Tiểu sử là bản tóm tắt dựa trên các nguồn công khai, không thay được việc đọc truyện. Truyện dài 28 năm nên các
+- Chưa thử trên iPhone thật. Đã kiểm tra tự động trên Chromium giả lập iPhone 13 (cả khi máy còn Ví Yên bản cũ), ở khổ 375 px và ở khổ máy tính bảng (700 px).
+- Tiểu sử kể lại theo các nguồn công khai, không thay được việc đọc truyện. Truyện dài 28 năm nên các
   phần về sau ít nguồn hơn; nhân vật phụ có tiểu sử ngắn hơn nhân vật chính.
 
 ## 8. Dành cho người biết kỹ thuật
@@ -113,6 +121,8 @@ co-hoac-tu/
 - Kiểm thử đơn vị: `npm test` ở thư mục gốc (chạy cả Ví Yên, Sổ Tập và Cổ Hoặc Tử).
 - Kiểm thử đầu-cuối: `node co-hoac-tu/tests/e2e.cjs`. Script tự mở máy chủ tĩnh dưới `/Money-managing/` như GitHub Pages
   (cần `python3`, Playwright + Chromium) và thử: mở lần đầu, ngoại tuyến; máy còn Ví Yên 1.2.0 (lấy bằng `git archive 867776c`)
-  trả lời thay cho thư mục này; và lúc bản mới được phát hành: mở Ví Yên trước (báo bản mới → Cập nhật) hoặc mở thẳng Cổ Hoặc Tử.
+  trả lời thay cho thư mục này; lúc bản mới được phát hành: mở Ví Yên trước (báo bản mới → Cập nhật) hoặc mở thẳng Cổ Hoặc Tử;
+  và máy đã cài bản trước (mặc định 1.1.0, `git archive a3a924a`) có ảnh tự thêm: báo bản mới → Cập nhật → ảnh vẫn còn.
+  Script cũng bấm thử mục lục tiểu sử và kiểm tra trang không tràn ngang trên khổ iPhone.
 - `node co-hoac-tu/tools/build-artifact.mjs` tạo `co-hoac-tu/dist/nhan-vat.html`: cả app trong một file HTML,
   không có service worker, font tải từ Google Fonts. Thư mục `dist/` không được commit.
