@@ -241,6 +241,18 @@ function renderResults() {
 // Tìm tranh truyện của nhân vật trên Google Hình ảnh (mở trong trình duyệt, chỉ khi người dùng bấm).
 const imageSearchURL = (c) => IMAGE_SEARCH + encodeURIComponent(`${c.zh} 古惑仔 漫畫`);
 
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Thời gian đọc ước chừng: tiếng Việt đếm theo tiếng (các chữ cách nhau bởi khoảng trắng), chừng 250 tiếng một phút.
+const WORDS_PER_MINUTE = 250;
+function readMinutes(c) {
+  const text = [c.lead, ...c.facts.flat(), ...c.life.flatMap((s) => [s.h, ...s.p]), c.film, ...(c.notes || [])]
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\{([a-z0-9-]+)(?:\|([^}]*))?\}/g, (m, id, label) => label || BY_ID.get(id)?.name || id);
+  return Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / WORDS_PER_MINUTE));
+}
+
 function renderDetail(id) {
   const c = BY_ID.get(id);
   const f = FACTIONS[c.faction];
@@ -268,6 +280,7 @@ function renderDetail(id) {
           <div class="pills">
             <span class="pill"><span class="dot"></span>${esc(f.name)} <span class="han-inline">${esc(f.zh)}</span></span>
             <span class="pill fate-${c.fate}">${esc(c.fateText)}</span>
+            <span class="pill read-time">≈ ${readMinutes(c)} phút đọc</span>
           </div>
           <div class="img-actions">
             <button type="button" class="btn" data-act="img-add">${ICON_PHOTO}${url ? 'Đổi ảnh' : 'Thêm ảnh của bạn'}</button>
@@ -291,10 +304,22 @@ function renderDetail(id) {
 
       <section class="section" aria-labelledby="h-life">
         <h2 id="h-life">Cuộc đời</h2>
+        ${
+          c.life.length >= 3
+            ? `<details class="toc"><summary>Mục lục · ${c.life.length} chặng</summary><ol>${c.life
+                .map(
+                  (s, k) =>
+                    `<li><button type="button" data-act="toc" data-step="${k}"><span class="toc-n">${k + 1}</span><span>${esc(
+                      s.h,
+                    )}</span></button></li>`,
+                )
+                .join('')}</ol></details>`
+            : ''
+        }
         <ol class="life">${c.life
           .map(
             (s) =>
-              `<li class="step"><h3>${esc(s.h)}</h3>${s.y ? `<span class="when">${esc(s.y)}</span>` : ''}${s.p
+              `<li class="step"><h3 tabindex="-1">${esc(s.h)}</h3>${s.y ? `<span class="when">${esc(s.y)}</span>` : ''}${s.p
                 .map((p) => `<p>${rich(p)}</p>`)
                 .join('')}</li>`,
           )
@@ -339,11 +364,14 @@ function renderDetail(id) {
 
 // ---------- Sự kiện ----------
 
+// Nhãn cho năm không do truyện kể (xem chú thích EVENTS trong the-gioi.js).
+const YEAR_KIND = { issue: 'Năm phát hành', reader: 'Độc giả suy ra' };
+
 function buildEvents() {
   viewEls.events.innerHTML = `
     <header class="page-head">
       <h1>Sự kiện</h1>
-      <p>Các đời Long Đầu và những mốc lớn, xếp theo mạch truyện. Truyện gần như không ghi năm: phần lớn các năm dưới đây do độc giả suy ra. Mốc chấm rỗng là chuyện ngoài đời — ngày phát hành.</p>
+      <p>Các đời Long Đầu và những mốc lớn, xếp theo mạch truyện. Truyện ít khi ghi năm, nên mỗi năm dưới đây đều nói rõ nó từ đâu ra: không có nhãn là năm truyện kể (hoặc Wikipedia ghi thẳng); “năm phát hành” là năm chặng truyện ấy ra sạp; “độc giả suy ra” là năm người đọc tính ngược, truyện không ghi. Mốc chấm rỗng là chuyện ngoài đời.</p>
     </header>
     <section class="section" aria-labelledby="h-lineage">
       <h2 id="h-lineage">Các đời Long Đầu</h2>
@@ -357,12 +385,12 @@ function buildEvents() {
     </section>
     <section class="section" aria-labelledby="h-timeline">
       <h2 id="h-timeline">Dòng thời gian</h2>
-      <ol class="timeline">${EVENTS.map(
-        (e) =>
-          `<li class="ev${e.pub ? ' pub' : ''}">${
-            e.y || e.pub ? `<div class="ev-when">${esc(e.y)}${e.pub ? '<span class="ev-tag">Ngoài đời</span>' : ''}</div>` : ''
-          }<h3>${esc(e.t)}</h3><p>${rich(e.p)}</p></li>`,
-      ).join('')}</ol>
+      <ol class="timeline">${EVENTS.map((e) => {
+        const tag = e.pub ? 'Ngoài đời' : YEAR_KIND[e.yk] || '';
+        const when = e.y || tag ? `<div class="ev-when">${esc(e.y)}${tag ? `<span class="ev-tag">${tag}</span>` : ''}</div>` : '';
+        const arc = e.arc ? `<div class="ev-arc">${esc(e.arc)}</div>` : '';
+        return `<li class="ev${e.pub ? ' pub' : ''}">${when}<h3>${esc(e.t)}</h3>${arc}<p>${rich(e.p)}</p></li>`;
+      }).join('')}</ol>
     </section>`;
 }
 
@@ -562,6 +590,15 @@ function refreshAfterImageChange() {
 
 async function onAction(act, btn) {
   if (act === 'back') return goBack();
+  if (act === 'toc') {
+    // Cuộn bằng JS: dấu # trên địa chỉ đã dành cho điều hướng giữa các trang.
+    const step = viewEls.detail.querySelectorAll('.life > .step')[Number(btn.dataset.step)];
+    if (step) {
+      step.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+      step.querySelector('h3')?.focus({ preventScroll: true });
+    }
+    return;
+  }
   if (act === 'img-add' && current?.view === 'detail') {
     fileInput.dataset.for = current.id;
     fileInput.click();
@@ -665,7 +702,7 @@ async function start() {
     b.addEventListener('click', () => {
       const target = b.dataset.tab;
       if (current?.view === target) {
-        window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
         return;
       }
       go(ROUTES[target]);

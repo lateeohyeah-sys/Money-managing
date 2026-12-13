@@ -74,6 +74,10 @@ test('liên kết và quan hệ đều trỏ tới nhân vật có thật', () =
   for (const e of EVENTS) {
     assert.ok(e.t?.trim() && e.p?.trim(), 'mốc sự kiện thiếu chữ');
     checkLinks(e.p, `sự kiện “${e.t}”`);
+    assert.ok(e.yk === undefined || ['issue', 'reader'].includes(e.yk), `sự kiện “${e.t}”: loại năm lạ ${e.yk}`);
+    assert.ok(!(e.pub && e.yk), `sự kiện “${e.t}”: chuyện ngoài đời không cần loại năm`);
+    assert.ok(e.yk === undefined || e.y, `sự kiện “${e.t}”: có loại năm mà không có năm`);
+    assert.ok(e.arc === undefined || (typeof e.arc === 'string' && e.arc.trim() && !/[{}]/.test(e.arc)), `sự kiện “${e.t}”: tên chặng truyện`);
   }
   for (const list of Object.values(LINEAGE)) for (const [who, note] of list) {
     checkLinks(who, 'Long Đầu');

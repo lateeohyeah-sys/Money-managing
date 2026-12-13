@@ -6,13 +6,14 @@
 //     service worker cũ của Ví Yên trả lời thay bằng giao diện của nó → Cổ Hoặc Tử phải tự gỡ;
 //  3. máy đang có Ví Yên 1.2.0, rồi bản hiện tại được phát hành lên cùng địa chỉ (gộp vào main):
 //     mở Ví Yên trước (báo bản mới → Cập nhật) hoặc mở thẳng Cổ Hoặc Tử trước, cả hai đều phải vào được;
-//  4. máy đã cài Cổ Hoặc Tử bản trước (mặc định git 8883fd9 = 1.0.0) và đã thêm ảnh, rồi bản hiện tại được
+//  4. máy đã cài Cổ Hoặc Tử bản trước (mặc định git a3a924a = 1.1.0) và đã thêm ảnh, rồi bản hiện tại được
 //     phát hành: app báo bản mới → Cập nhật → lên bản mới, ảnh vẫn còn.
 // Biến môi trường: OLD_VI_YEN (mã git của Ví Yên bản cũ), OLD_CHT (mã git của Cổ Hoặc Tử bản trước),
 // SHOTS (thư mục lưu ảnh chụp, tuỳ chọn).
 
 const { chromium, devices } = require('playwright');
 const { spawn, execSync } = require('child_process');
+const { pathToFileURL } = require('url');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -20,11 +21,15 @@ const net = require('net');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const OLD_VI_YEN = process.env.OLD_VI_YEN || '867776c';
-const OLD_CHT = process.env.OLD_CHT || '8883fd9';
+const OLD_CHT = process.env.OLD_CHT || 'a3a924a';
 const VERSION = fs.readFileSync(path.join(ROOT, 'co-hoac-tu', 'js', 'version.js'), 'utf8').match(/APP_VERSION = '([^']+)'/)[1];
 const SHOTS = process.env.SHOTS || '';
 const SUB = 'Money-managing/';
-const TOTAL = 34;
+let TOTAL = 0; // số nhân vật của bản hiện tại, đọc từ dữ liệu khi chạy
+
+// Số nhân vật của một bản app (thư mục gốc dự án của bản ấy).
+const countCharacters = async (root) =>
+  (await import(pathToFileURL(path.join(root, 'co-hoac-tu', 'js', 'data', 'index.js')).href)).CHARACTERS.length;
 
 let failures = 0;
 const ok = (cond, msg) => {
@@ -102,12 +107,15 @@ async function newPhone(browser, origin) {
   return { ctx, page, errors, external, shells };
 }
 
-const listReady = (page, timeout = 15000) =>
+// Chờ danh sách hiện đủ nhân vật. n: một số, hoặc mảng các số chấp nhận được (bản cũ hay bản mới).
+const listReady = (page, { n = TOTAL, timeout = 15000 } = {}) =>
   page.waitForFunction(
-    (n) => document.documentElement.dataset.app === 'co-hoac-tu' && document.querySelectorAll('#view-list a.card').length === n,
-    TOTAL,
+    (ns) => document.documentElement.dataset.app === 'co-hoac-tu' && ns.includes(document.querySelectorAll('#view-list a.card').length),
+    [].concat(n),
     { timeout },
   );
+// Trang có bị tràn ngang không (khổ điện thoại).
+const noOverflowX = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 const controller = (page) => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL || '');
 const cacheKeys = (page) => page.evaluate(() => caches.keys());
 const fontsOk = (page) =>
@@ -117,13 +125,20 @@ const fontsOk = (page) =>
     return han.length > 0 && latin.length > 0;
   });
 const realErrors = (errs) => errs.filter((e) => !/Failed to load resource|Failed to fetch dynamically imported module|module script/i.test(e));
+// Ảnh chụp chỉ để xem lại, nên chụp hỏng không làm hỏng lượt kiểm thử.
 const shot = async (page, name) => {
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+  if (!SHOTS) return;
+  try {
+    await page.screenshot({ path: path.join(SHOTS, `${name}.png`), timeout: 10000 });
+  } catch (e) {
+    console.log(`    (không chụp được ${name}: ${String(e.message).split('\n')[0]})`);
+  }
 };
 
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'co-hoac-tu-e2e-'));
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+  TOTAL = await countCharacters(ROOT);
   const browser = await chromium.launch();
   try {
     // ---------------------------------------------------------------
@@ -155,6 +170,38 @@ const shot = async (page, name) => {
         'Nút Tìm ảnh mở Google Hình ảnh với tên 陳浩南 ở thẻ mới',
       );
       await shot(p.page, '1-detail');
+      ok(/^≈ \d+ phút đọc$/.test((await p.page.textContent('#view-detail .read-time')).trim()), 'Tiểu sử ghi thời gian đọc');
+      ok(await noOverflowX(p.page), 'Tiểu sử không tràn ngang trên khổ iPhone');
+      await p.page.click('#view-detail .toc summary');
+      const steps = await p.page.$$eval('#view-detail .life > .step', (els) => els.length);
+      const k = Math.min(4, steps - 1);
+      await p.page.click(`#view-detail .toc button[data-step="${k}"]`);
+      await p.page.waitForFunction(
+        (i) => {
+          const top = document.querySelectorAll('#view-detail .life > .step')[i].getBoundingClientRect().top;
+          return top >= 0 && top < 160;
+        },
+        k,
+        { timeout: 5000 },
+      );
+      ok(
+        (await p.page.evaluate(() => location.hash)) === '#tran-hao-nam' &&
+          (await p.page.evaluate((i) => document.activeElement === document.querySelectorAll('#view-detail .life > .step h3')[i], k)),
+        `Mục lục: bấm chặng ${k + 1} → cuộn tới đúng chặng, địa chỉ vẫn #tran-hao-nam`,
+      );
+      await shot(p.page, '1-toc');
+      await p.page.click('.tab[data-tab="events"]');
+      await p.page.waitForSelector('#view-events .timeline');
+      const evInfo = await p.page.evaluate(() => ({
+        tags: [...document.querySelectorAll('#view-events .ev-tag')].map((t) => t.textContent),
+        arcs: document.querySelectorAll('#view-events .ev-arc').length,
+      }));
+      ok(
+        evInfo.tags.includes('Năm phát hành') && evInfo.tags.includes('Độc giả suy ra') && evInfo.tags.includes('Ngoài đời') && evInfo.arcs > 10,
+        'Sự kiện: mỗi năm có nhãn nguồn gốc, kèm tên chặng truyện',
+      );
+      ok(await noOverflowX(p.page), 'Trang Sự kiện không tràn ngang');
+      await shot(p.page, '1-events');
 
       await p.ctx.setOffline(true);
       await p.page.goto('about:blank');
@@ -211,7 +258,7 @@ const shot = async (page, name) => {
       ok((await controller(q.page)).endsWith(`/${SUB}sw.js`), 'Ví Yên bản cũ đã cài service worker');
       q.shells.length = 0;
       await q.page.goto(base2 + 'co-hoac-tu/');
-      await listReady(q.page, 30000);
+      await listReady(q.page, { timeout: 30000 });
       ok(q.shells[0] === 'vi-yen', `Lần đầu: Ví Yên cũ trả về giao diện của nó (${q.shells.join(' → ')})`);
       ok(q.shells[q.shells.length - 1] === 'co-hoac-tu', 'Cổ Hoặc Tử tự gỡ và mở đúng');
       ok((await controller(q.page)).endsWith('/co-hoac-tu/sw.js'), 'Cổ Hoặc Tử đã có service worker riêng');
@@ -278,14 +325,14 @@ const shot = async (page, name) => {
       ok(keysA.includes('vi-yen-v1.2.1') && !keysA.includes('vi-yen-v1.2.0'), `Bấm Cập nhật: Ví Yên lên 1.2.1 (${keysA.join(', ')})`);
       a.shells.length = 0;
       await a.page.goto(base3 + 'co-hoac-tu/');
-      await listReady(a.page, 30000);
+      await listReady(a.page, { timeout: 30000 });
       ok(a.shells[0] === 'co-hoac-tu', `Sau đó Cổ Hoặc Tử mở thẳng (${a.shells.join(' → ')})`);
       await shot(a.page, '3-list');
 
       // b: Ví Yên cũ vẫn đang giữ, mở thẳng Cổ Hoặc Tử (như mở link trong Safari)
       b.shells.length = 0;
       await b.page.goto(base3 + 'co-hoac-tu/');
-      await listReady(b.page, 30000);
+      await listReady(b.page, { timeout: 30000 });
       ok(b.shells[b.shells.length - 1] === 'co-hoac-tu', `Mở thẳng Cổ Hoặc Tử: vào được (${b.shells.join(' → ')})`);
       ok((await controller(b.page)).endsWith('/co-hoac-tu/sw.js'), 'Cổ Hoặc Tử có service worker riêng');
       await b.page.goto(base3);
@@ -311,15 +358,16 @@ const shot = async (page, name) => {
       console.log(`  – bỏ qua: không lấy được bản ${OLD_CHT} (${String(e.message).split('\n')[0]})`);
     }
     if (app4) {
+      const oldTotal = await countCharacters(app4);
       const origin4 = await serve(path.dirname(app4));
       const base4 = origin4 + SUB;
       const u = await newPhone(browser, origin4);
       await u.page.goto(base4 + 'co-hoac-tu/');
-      await listReady(u.page);
+      await listReady(u.page, { n: oldTotal });
       await u.page.evaluate(() => navigator.serviceWorker.ready);
       await u.page.reload();
-      await listReady(u.page);
-      ok((await controller(u.page)).endsWith('/co-hoac-tu/sw.js'), 'Bản trước đã cài service worker');
+      await listReady(u.page, { n: oldTotal });
+      ok((await controller(u.page)).endsWith('/co-hoac-tu/sw.js'), `Bản trước (${oldTotal} nhân vật) đã cài service worker`);
       await u.page.goto(base4 + 'co-hoac-tu/#dai-phi');
       await u.page.waitForSelector('#view-detail h1');
       const [chooser] = await Promise.all([u.page.waitForEvent('filechooser'), u.page.click('[data-act="img-add"]')]);
@@ -330,7 +378,7 @@ const shot = async (page, name) => {
       copyProject(ROOT, app4); // phát hành bản hiện tại lên cùng địa chỉ
 
       await u.page.goto(base4 + 'co-hoac-tu/');
-      await listReady(u.page);
+      await listReady(u.page, { n: [oldTotal, TOTAL] }); // lần mở này có thể vẫn là bản cũ trong bộ nhớ đệm
       let seen = true;
       try {
         await u.page.waitForSelector('#toast:not([hidden]) button', { timeout: 20000 });
@@ -341,6 +389,7 @@ const shot = async (page, name) => {
       if (seen) {
         await Promise.all([u.page.waitForEvent('load', { timeout: 20000 }), u.page.click('#toast button')]);
         await listReady(u.page);
+        ok(true, `Sau khi cập nhật: danh sách có ${TOTAL} nhân vật`);
       }
       const keys = await cacheKeys(u.page);
       ok(

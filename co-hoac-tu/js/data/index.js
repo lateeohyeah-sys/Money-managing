@@ -1,11 +1,24 @@
-// Gom toàn bộ nhân vật.
+// Gom toàn bộ nhân vật, theo thứ tự phe (danh sách và nút trước/sau dùng thứ tự này).
 import { HONG_HUNG_1 } from './hong-hung-1.js';
 import { HONG_HUNG_2 } from './hong-hung-2.js';
+import { HONG_HUNG_3 } from './hong-hung-3.js';
 import { PHAN_BO } from './phan-bo.js';
 import { DONG_ANH } from './dong-anh.js';
+import { DONG_ANH_2 } from './dong-anh-2.js';
 import { DOC_XA } from './doc-xa.js';
+import { DOC_XA_2 } from './doc-xa-2.js';
 import { KHAC } from './khac.js';
 
-export const CHARACTERS = [...HONG_HUNG_1, ...HONG_HUNG_2, ...PHAN_BO, ...DONG_ANH, ...DOC_XA, ...KHAC];
+export const CHARACTERS = [
+  ...HONG_HUNG_1,
+  ...HONG_HUNG_2,
+  ...HONG_HUNG_3,
+  ...PHAN_BO,
+  ...DONG_ANH,
+  ...DONG_ANH_2,
+  ...DOC_XA,
+  ...DOC_XA_2,
+  ...KHAC,
+];
 
 export const BY_ID = new Map(CHARACTERS.map((c) => [c.id, c]));
