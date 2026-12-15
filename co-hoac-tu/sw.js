@@ -6,7 +6,7 @@
 //  - chỉ xoá bộ nhớ đệm có tiền tố của mình ('co-hoac-tu-'), không đụng của Ví Yên hay Sổ Tập;
 //  - chỉ đọc từ bộ nhớ đệm của mình (không dùng caches.match chung cho cả trang web).
 
-const CACHE = 'co-hoac-tu-v1.2.0';
+const CACHE = 'co-hoac-tu-v1.3.0';
 const PREFIX = 'co-hoac-tu-';
 const SCOPE = new URL('./', self.location).pathname;
 const ASSETS = [
@@ -25,6 +25,16 @@ const ASSETS = [
   './js/data/hong-hung-2.js',
   './js/data/hong-hung-3.js',
   './js/data/index.js',
+  './js/data/ja-doc-xa.js',
+  './js/data/ja-doc-xa-2.js',
+  './js/data/ja-dong-anh.js',
+  './js/data/ja-dong-anh-2.js',
+  './js/data/ja-hong-hung-1.js',
+  './js/data/ja-hong-hung-2.js',
+  './js/data/ja-hong-hung-3.js',
+  './js/data/ja-khac.js',
+  './js/data/ja-khac-2.js',
+  './js/data/ja-phan-bo.js',
   './js/data/khac.js',
   './js/data/phan-bo.js',
   './js/data/the-gioi.js',

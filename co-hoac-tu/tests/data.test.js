@@ -1,5 +1,5 @@
-// Kiểm tra dữ liệu nhân vật: đủ trường, liên kết trỏ đúng người, font chữ Hán đủ chữ,
-// và bản artifact một-file ghép được.
+// Kiểm tra dữ liệu nhân vật: đủ trường, liên kết trỏ đúng người, bản tiếng Nhật đủ và đúng khuôn,
+// font chữ Hán đủ chữ, và bản artifact một-file ghép được.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { CHARACTERS, BY_ID } from '../js/data/index.js';
+import { CHARACTERS, BY_ID, JA } from '../js/data/index.js';
 import { FACTIONS, FACTION_ORDER, EVENTS, LINEAGE, GLOSSARY, SOURCES, COMIC } from '../js/data/the-gioi.js';
 import { serifGlyphs } from '../tools/glyphs.mjs';
 import { artifactScript, buildArtifact, MODULES } from '../tools/build-artifact.mjs';
@@ -15,6 +15,8 @@ import { artifactScript, buildArtifact, MODULES } from '../tools/build-artifact.
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LINK = /\{([a-z0-9-]+)(?:\|[^{}]*)?\}/g;
 const HAN = /^\p{Script=Han}$/u;
+const KANA = /[\u3040-\u30ff]/;
+const VI_MARK = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
 
 // Mọi đoạn chữ có thể chứa liên kết {ma}.
 function texts(c) {
@@ -82,6 +84,35 @@ test('liên kết và quan hệ đều trỏ tới nhân vật có thật', () =
   for (const list of Object.values(LINEAGE)) for (const [who, note] of list) {
     checkLinks(who, 'Long Đầu');
     assert.ok(note.trim());
+  }
+});
+
+test('bản tiếng Nhật: đủ mọi nhân vật, đúng khuôn, liên kết trỏ đúng người', async () => {
+  assert.deepEqual(Object.keys(JA).sort(), CHARACTERS.map((c) => c.id).sort(), 'bản tiếng Nhật phải có đúng các nhân vật trong danh sách');
+  let parts = 0;
+  for (const f of readdirSync(join(APP, 'js/data')).filter((x) => /^ja-.*\.js$/.test(x))) {
+    for (const obj of Object.values(await import(`../js/data/${f}`))) parts += Object.keys(obj).length;
+  }
+  assert.equal(parts, Object.keys(JA).length, 'một nhân vật có bản tiếng Nhật ở hai nơi, hoặc có file ja-*.js chưa gộp vào JA');
+  for (const c of CHARACTERS) {
+    const { t, p } = JA[c.id];
+    const where = `${c.id} (tiếng Nhật)`;
+    assert.ok(typeof t === 'string' && t.trim() && !/[{}]/.test(t), `${where}: tiêu đề`);
+    assert.ok(Array.isArray(p) && p.filter((x) => typeof x === 'string').length >= 3, `${where}: quá ngắn`);
+    p.forEach((x, i) => {
+      if (typeof x === 'string') {
+        assert.ok(x.trim(), `${where}: đoạn trống`);
+        checkLinks(x, where);
+        for (const [, id] of x.matchAll(LINK)) assert.notEqual(id, c.id, `${where}: tự dẫn tới chính mình`);
+      } else {
+        assert.ok(x && Object.keys(x).length === 1 && typeof x.h === 'string' && x.h.trim() && !/[{}]/.test(x.h), `${where}: tiêu đề nhỏ hỏng`);
+        assert.equal(typeof p[i + 1], 'string', `${where}: sau tiêu đề nhỏ “${x.h}” không có đoạn nào`);
+      }
+    });
+    const all = [t, ...p.map((x) => (typeof x === 'string' ? x : x.h))].join('\n');
+    assert.match(all, KANA, `${where}: không có chữ kana`);
+    assert.doesNotMatch(all, VI_MARK, `${where}: còn chữ tiếng Việt`);
+    assert.doesNotMatch(all, /["']/, `${where}: dùng dấu nháy ASCII`);
   }
 });
 

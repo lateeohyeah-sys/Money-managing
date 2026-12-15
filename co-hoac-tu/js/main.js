@@ -1,6 +1,6 @@
 // Cổ Hoặc Tử — giao diện chính: danh sách, tiểu sử, sự kiện, giới thiệu.
 // Điều hướng bằng #: (trống) danh sách · #<mã nhân vật> tiểu sử · #su-kien · #gioi-thieu
-import { CHARACTERS, BY_ID } from './data/index.js';
+import { CHARACTERS, BY_ID, JA } from './data/index.js';
 import { COMIC, FACTIONS, FACTION_ORDER, EVENTS, LINEAGE, GLOSSARY, SOURCES, IMAGE_SEARCH } from './data/the-gioi.js';
 import { APP_VERSION } from './version.js';
 import { initImages, imageURL, imageCount, imagePersistent, saveImage, removeImage, clearImages } from './images.js';
@@ -25,6 +25,8 @@ const ICON_X =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const ICON_BACK =
   '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const ICON_DOWN =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
 const ICON_PHOTO =
   '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10.5" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>';
 
@@ -43,13 +45,16 @@ const norm = (s) =>
 const hasHan = (s) => /\p{Script=Han}/u.test(s);
 
 // Chữ có liên kết: {ma} hoặc {ma|chữ hiện}. Chữ được thoát HTML trước, rồi mới gắn liên kết.
-function rich(text) {
-  return esc(text).replace(/\{([a-z0-9-]+)(?:\|([^}]*))?\}/g, (m, id, label) => {
+// Không ghi chữ hiện thì dùng tên tiếng Việt; bản tiếng Nhật dùng tên Hán.
+const LINK_RE = /\{([a-z0-9-]+)(?:\|([^}]*))?\}/g;
+function rich(text, nameOf = (c) => c.name) {
+  return esc(text).replace(LINK_RE, (m, id, label) => {
     const c = BY_ID.get(id);
     if (!c) return label || id;
-    return `<a class="xref" href="#${id}" data-f="${c.faction}">${label || esc(c.name)}</a>`;
+    return `<a class="xref" href="#${id}" data-f="${c.faction}">${label || esc(nameOf(c))}</a>`;
   });
 }
+const richJa = (text) => rich(text, (c) => c.zh);
 
 let toastTimer = 0;
 function toast(text, { action, onAction, duration = 3200 } = {}) {
@@ -249,8 +254,34 @@ function readMinutes(c) {
   const text = [c.lead, ...c.facts.flat(), ...c.life.flatMap((s) => [s.h, ...s.p]), c.film, ...(c.notes || [])]
     .filter(Boolean)
     .join(' ')
-    .replace(/\{([a-z0-9-]+)(?:\|([^}]*))?\}/g, (m, id, label) => label || BY_ID.get(id)?.name || id);
+    .replace(LINK_RE, (m, id, label) => label || BY_ID.get(id)?.name || id);
   return Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / WORDS_PER_MINUTE));
+}
+
+// Bản tiếng Nhật: chữ Nhật đọc chừng 500 chữ một phút. Mỗi mục là một đoạn văn, hoặc { h } là tiêu đề nhỏ.
+const JA_CHARS_PER_MINUTE = 500;
+const jaText = (x) => (typeof x === 'string' ? x : x.h);
+function jaMinutes(ja) {
+  const text = ja.p
+    .map(jaText)
+    .join('')
+    .replace(LINK_RE, (m, id, label) => label || BY_ID.get(id)?.zh || id)
+    .replace(/\s+/g, '');
+  return Math.max(1, Math.round(text.length / JA_CHARS_PER_MINUTE));
+}
+
+function jaSection(c) {
+  const ja = JA[c.id];
+  if (!ja) return '';
+  return `<section class="section ja-sec" aria-labelledby="h-ja">
+        <h2 id="h-ja" tabindex="-1">Bản tiếng Nhật</h2>
+        <p class="ja-intro">Kể lại bằng tiếng Nhật, giọng như đang kể cho bạn bè nghe. Nội dung theo bản tiếng Việt ở trên.</p>
+        <div class="ja-story" lang="ja">
+          <h3>${esc(ja.t)}</h3>
+          <p class="ja-meta">約${jaMinutes(ja)}分</p>
+          ${ja.p.map((x) => (typeof x === 'string' ? `<p>${richJa(x)}</p>` : `<h4>${esc(x.h)}</h4>`)).join('')}
+        </div>
+      </section>`;
 }
 
 function renderDetail(id) {
@@ -281,6 +312,7 @@ function renderDetail(id) {
             <span class="pill"><span class="dot"></span>${esc(f.name)} <span class="han-inline">${esc(f.zh)}</span></span>
             <span class="pill fate-${c.fate}">${esc(c.fateText)}</span>
             <span class="pill read-time">≈ ${readMinutes(c)} phút đọc</span>
+            ${JA[c.id] ? `<button type="button" class="pill pill-btn" data-act="to-ja">${ICON_DOWN}Bản tiếng Nhật</button>` : ''}
           </div>
           <div class="img-actions">
             <button type="button" class="btn" data-act="img-add">${ICON_PHOTO}${url ? 'Đổi ảnh' : 'Thêm ảnh của bạn'}</button>
@@ -354,6 +386,8 @@ function renderDetail(id) {
               .join('')}</ul></section>`
           : ''
       }
+
+      ${jaSection(c)}
 
       <nav class="pager" aria-label="Nhân vật kế bên">${
         prev ? `<a class="prev" href="#${prev.id}"><small>‹ Trước</small><b>${esc(prev.name)}</b></a>` : ''
@@ -588,17 +622,18 @@ function refreshAfterImageChange() {
   }
 }
 
+// Cuộn tới một phần trong trang bằng JS (dấu # trên địa chỉ đã dành cho điều hướng giữa các trang),
+// rồi đưa con trỏ bàn phím tới tiêu đề của phần ấy.
+function jumpTo(el, heading) {
+  if (!el) return;
+  el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  el.querySelector(heading)?.focus({ preventScroll: true });
+}
+
 async function onAction(act, btn) {
   if (act === 'back') return goBack();
-  if (act === 'toc') {
-    // Cuộn bằng JS: dấu # trên địa chỉ đã dành cho điều hướng giữa các trang.
-    const step = viewEls.detail.querySelectorAll('.life > .step')[Number(btn.dataset.step)];
-    if (step) {
-      step.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
-      step.querySelector('h3')?.focus({ preventScroll: true });
-    }
-    return;
-  }
+  if (act === 'toc') return jumpTo(viewEls.detail.querySelectorAll('.life > .step')[Number(btn.dataset.step)], 'h3');
+  if (act === 'to-ja') return jumpTo(viewEls.detail.querySelector('.ja-sec'), 'h2');
   if (act === 'img-add' && current?.view === 'detail') {
     fileInput.dataset.for = current.id;
     fileInput.click();
