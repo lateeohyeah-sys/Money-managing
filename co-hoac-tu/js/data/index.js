@@ -10,6 +10,8 @@ import { DOC_XA_2 } from './doc-xa-2.js';
 import { KHAC } from './khac.js';
 import { JA_HONG_HUNG_1 } from './ja-hong-hung-1.js';
 import { JA_HONG_HUNG_2 } from './ja-hong-hung-2.js';
+import { JA_HONG_HUNG_3 } from './ja-hong-hung-3.js';
+import { JA_PHAN_BO } from './ja-phan-bo.js';
 
 export const CHARACTERS = [
   ...HONG_HUNG_1,
@@ -29,4 +31,6 @@ export const BY_ID = new Map(CHARACTERS.map((c) => [c.id, c]));
 export const JA = {
   ...JA_HONG_HUNG_1,
   ...JA_HONG_HUNG_2,
+  ...JA_HONG_HUNG_3,
+  ...JA_PHAN_BO,
 };
