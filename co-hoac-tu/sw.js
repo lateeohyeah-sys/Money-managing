@@ -32,6 +32,7 @@ const ASSETS = [
   './js/data/ja-hong-hung-1.js',
   './js/data/ja-hong-hung-2.js',
   './js/data/ja-hong-hung-3.js',
+  './js/data/ja-khac.js',
   './js/data/ja-phan-bo.js',
   './js/data/khac.js',
   './js/data/phan-bo.js',
