@@ -25,6 +25,7 @@ const ASSETS = [
   './js/data/hong-hung-2.js',
   './js/data/hong-hung-3.js',
   './js/data/index.js',
+  './js/data/ja-doc-xa.js',
   './js/data/ja-dong-anh.js',
   './js/data/ja-dong-anh-2.js',
   './js/data/ja-hong-hung-1.js',

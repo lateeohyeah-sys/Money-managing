@@ -14,6 +14,7 @@ import { JA_HONG_HUNG_3 } from './ja-hong-hung-3.js';
 import { JA_PHAN_BO } from './ja-phan-bo.js';
 import { JA_DONG_ANH } from './ja-dong-anh.js';
 import { JA_DONG_ANH_2 } from './ja-dong-anh-2.js';
+import { JA_DOC_XA } from './ja-doc-xa.js';
 
 export const CHARACTERS = [
   ...HONG_HUNG_1,
@@ -37,4 +38,5 @@ export const JA = {
   ...JA_PHAN_BO,
   ...JA_DONG_ANH,
   ...JA_DONG_ANH_2,
+  ...JA_DOC_XA,
 };
