@@ -20,6 +20,10 @@ App nằm chung địa chỉ với Ví Yên và Sổ Tập, nhưng dữ liệu, 
   (306 chặng, hơn 44.000 chữ tất cả), mỗi chặng ghi tên chặng truyện, số kỳ và năm phát hành nếu biết;
   **Quan hệ** với các nhân vật khác (bấm để sang tiểu sử người đó); khác biệt giữa **truyện và phim**; ghi chú về nguồn.
 - **Đọc dài cho đã:** đầu mỗi tiểu sử có thời gian đọc ước chừng; phần Cuộc đời có **mục lục** các chặng, bấm để nhảy tới.
+- **Bản tiếng Nhật** (từ bản 1.3): dưới mỗi tiểu sử có một bản kể lại bằng tiếng Nhật, giọng như kể chuyện cho bạn bè nghe
+  (タメ口), theo đúng nội dung bản tiếng Việt — 54 truyện, gần 80.000 chữ. Nút **Bản tiếng Nhật** ở đầu tiểu sử nhảy thẳng xuống đó.
+  Tên người ghi bằng chữ Hán như trong truyện (陳浩南, 山雞…), bấm để sang tiểu sử người đó; thuật ngữ giang hồ
+  (揸Fit人, 龍頭, 紅棍…) được giải thích trong ngoặc ở lần đầu. Chữ tiếng Nhật dùng font có sẵn trên máy (iPhone: Hiragino).
 - **Sự kiện:** các đời Long Đầu của Hồng Hưng và Đông Anh (kể cả những người tạm quyền), cùng 56 mốc lớn theo mạch truyện,
   từ ngày Đông Anh ra đời tới kỳ cuối. Mỗi năm ghi rõ từ đâu ra (truyện kể, năm phát hành, hay độc giả suy ra) và kèm tên chặng truyện.
 - **Giới thiệu:** thông tin bộ truyện, cách đọc cho đúng, 21 thuật ngữ giang hồ (話事人, 坐館, 紅棍, 白紙扇…) và 27 nguồn tư liệu.
@@ -83,6 +87,18 @@ Dữ liệu nằm trong `js/data/` (mỗi phe một file), gộp lại ở `js/d
 ```
 
 Viết `{id}` hoặc `{id|chữ hiện ra}` trong lead, facts, life, film, notes để tạo link sang nhân vật khác.
+
+Bản tiếng Nhật nằm trong các file `js/data/ja-*.js`, gộp vào `JA` ở `js/data/index.js`, theo mã nhân vật:
+
+```js
+'tran-hao-nam': {
+  t: '陳浩南――…',                 // tiêu đề
+  p: [{ h: '一、…' }, 'đoạn 1', 'đoạn 2', …],  // đoạn văn, xen tiêu đề nhỏ { h: … }
+}
+```
+
+Trong bản tiếng Nhật, `{id}` hiện tên Hán của nhân vật đó (`{son-ke}` → 山雞), `{id|chữ}` hiện chữ tùy ý.
+`npm test` kiểm tra đủ 54 người, link đúng, có kana, không lẫn chữ tiếng Việt.
 `npm test` kiểm tra id trùng, link hỏng, quan hệ trỏ sai, chữ Hán chưa có trong font.
 Thêm chữ Hán mới (tên, chữ trên poster) thì chạy lại `node tools/make-fonts.mjs …` để cắt font.
 
@@ -113,7 +129,7 @@ co-hoac-tu/
 │   ├── app.js        Khởi động; tự gỡ khi Ví Yên bản cũ trả về giao diện của nó
 │   ├── main.js       Danh sách, tìm kiếm, tiểu sử, sự kiện, giới thiệu, điều hướng
 │   ├── images.js     Ảnh người dùng thêm (IndexedDB, thu nhỏ bằng canvas)
-│   └── data/         Nhân vật theo phe + the-gioi.js (bộ truyện, phe, sự kiện, thuật ngữ, nguồn)
+│   └── data/         Nhân vật theo phe, bản tiếng Nhật (ja-*.js) + the-gioi.js (bộ truyện, phe, sự kiện, thuật ngữ, nguồn)
 ├── tools/            make-fonts, make-icons, build-artifact (gói thành một file HTML)
 └── tests/            data (dữ liệu, link, font), static (CSP, cache, service worker giả lập) + e2e.cjs (Playwright)
 ```
@@ -123,6 +139,6 @@ co-hoac-tu/
   (cần `python3`, Playwright + Chromium) và thử: mở lần đầu, ngoại tuyến; máy còn Ví Yên 1.2.0 (lấy bằng `git archive 867776c`)
   trả lời thay cho thư mục này; lúc bản mới được phát hành: mở Ví Yên trước (báo bản mới → Cập nhật) hoặc mở thẳng Cổ Hoặc Tử;
   và máy đã cài bản trước (mặc định 1.1.0, `git archive a3a924a`) có ảnh tự thêm: báo bản mới → Cập nhật → ảnh vẫn còn.
-  Script cũng bấm thử mục lục tiểu sử và kiểm tra trang không tràn ngang trên khổ iPhone.
+  Script cũng bấm thử mục lục tiểu sử, nút Bản tiếng Nhật, và kiểm tra trang không tràn ngang trên khổ iPhone.
 - `node co-hoac-tu/tools/build-artifact.mjs` tạo `co-hoac-tu/dist/nhan-vat.html`: cả app trong một file HTML,
   không có service worker, font tải từ Google Fonts. Thư mục `dist/` không được commit.

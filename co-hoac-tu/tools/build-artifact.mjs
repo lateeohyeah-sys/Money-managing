@@ -43,7 +43,7 @@ export function buildArtifact() {
     .trim();
   const css = read('css/app.css').replace(/\/\* @font-face:start[\s\S]*?@font-face:end \*\/\n?/, '');
   const han = encodeURIComponent(serifGlyphs().join(''));
-  const search = `Sổ tay nhân vật truyện tranh Cổ Hoặc Tử (古惑仔, Teddy Boy) của Ngưu Lão: ${CHARACTERS.length} nhân vật với áp phích chữ, tiểu sử dài theo bản truyện có mục lục từng chặng, quan hệ giữa các nhân vật, dòng thời gian các mốc lớn và từ lóng giang hồ. Có thể tự thêm ảnh cho từng nhân vật; ảnh chỉ lưu trên máy.`;
+  const search = `Sổ tay nhân vật truyện tranh Cổ Hoặc Tử (古惑仔, Teddy Boy) của Ngưu Lão: ${CHARACTERS.length} nhân vật với áp phích chữ, tiểu sử dài theo bản truyện có mục lục từng chặng, quan hệ giữa các nhân vật, dòng thời gian các mốc lớn và từ lóng giang hồ. Mỗi tiểu sử có thêm bản kể lại bằng tiếng Nhật, giọng như kể chuyện cho bạn bè nghe. Có thể tự thêm ảnh cho từng nhân vật; ảnh chỉ lưu trên máy.`;
   return `<!DOCTYPE html>
 <html lang="vi" data-app="co-hoac-tu-artifact">
 <head>

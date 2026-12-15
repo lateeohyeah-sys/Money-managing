@@ -6,7 +6,7 @@
 //  - chỉ xoá bộ nhớ đệm có tiền tố của mình ('co-hoac-tu-'), không đụng của Ví Yên hay Sổ Tập;
 //  - chỉ đọc từ bộ nhớ đệm của mình (không dùng caches.match chung cho cả trang web).
 
-const CACHE = 'co-hoac-tu-v1.2.0';
+const CACHE = 'co-hoac-tu-v1.3.0';
 const PREFIX = 'co-hoac-tu-';
 const SCOPE = new URL('./', self.location).pathname;
 const ASSETS = [

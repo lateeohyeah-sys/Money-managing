@@ -190,6 +190,35 @@ const shot = async (page, name) => {
         `Mục lục: bấm chặng ${k + 1} → cuộn tới đúng chặng, địa chỉ vẫn #tran-hao-nam`,
       );
       await shot(p.page, '1-toc');
+      await p.page.click('#view-detail [data-act="to-ja"]');
+      await p.page.waitForFunction(
+        () => {
+          const top = document.querySelector('#view-detail .ja-sec').getBoundingClientRect().top;
+          return top >= 0 && top < 160;
+        },
+        null,
+        { timeout: 5000 },
+      );
+      const ja = await p.page.evaluate(() => {
+        const story = document.querySelector('#view-detail .ja-story');
+        const links = [...story.querySelectorAll('a.xref')].map((a) => a.textContent);
+        return {
+          hash: location.hash,
+          focus: document.activeElement?.id,
+          lang: story.lang,
+          kana: /[぀-ヿ]/.test(story.textContent),
+          heads: story.querySelectorAll('h4').length,
+          links: links.length,
+          hanNames: links.length > 0 && links.every((t) => /\p{Script=Han}/u.test(t) && !/[àáạảãâăèéẹêìíòóọôơùúụưđ]/i.test(t)),
+          meta: story.querySelector('.ja-meta')?.textContent.trim(),
+        };
+      });
+      ok(
+        ja.hash === '#tran-hao-nam' && ja.focus === 'h-ja' && ja.lang === 'ja' && ja.kana && ja.heads > 5 && ja.links > 10 && ja.hanNames && /^約\d+分$/.test(ja.meta),
+        'Nút Bản tiếng Nhật → cuộn tới bản kể tiếng Nhật (lang=ja, có chương, tên người ghi bằng chữ Hán, thời gian đọc)',
+      );
+      ok(await noOverflowX(p.page), 'Bản tiếng Nhật không tràn ngang trên khổ iPhone');
+      await shot(p.page, '1-ja');
       await p.page.click('.tab[data-tab="events"]');
       await p.page.waitForSelector('#view-events .timeline');
       const evInfo = await p.page.evaluate(() => ({
