@@ -8,6 +8,7 @@ import { DONG_ANH_2 } from './dong-anh-2.js';
 import { DOC_XA } from './doc-xa.js';
 import { DOC_XA_2 } from './doc-xa-2.js';
 import { KHAC } from './khac.js';
+import { JA_HONG_HUNG_1 } from './ja-hong-hung-1.js';
 
 export const CHARACTERS = [
   ...HONG_HUNG_1,
@@ -22,3 +23,8 @@ export const CHARACTERS = [
 ];
 
 export const BY_ID = new Map(CHARACTERS.map((c) => [c.id, c]));
+
+// Bản tiếng Nhật kể kiểu nói chuyện với bạn bè, theo mã nhân vật (xem chú thích đầu các file ja-*.js).
+export const JA = {
+  ...JA_HONG_HUNG_1,
+};
