@@ -30,7 +30,7 @@ export function openPrivacySheet() {
       <ul>
         <li>Mọi bản ghi tập và ghi chú chỉ lưu trong bộ nhớ của trình duyệt trên máy này (IndexedDB).</li>
         <li>App không gửi dữ liệu đi đâu, không dùng máy chủ, không có thống kê truy cập hay thư viện bên ngoài.</li>
-        <li>Chỉ khi bạn bấm vào một nguồn tham khảo (Mẹo › Cơ sở & nguồn), trang đó mới mở ra ngoài app — như khi bạn tự mở.</li>
+        <li>Chỉ khi bạn bấm vào một nguồn tham khảo (Lịch › Cơ sở & nguồn tham khảo), trang đó mới mở ra ngoài app — như khi bạn tự mở.</li>
       </ul>
       <h4>Khi nào có thể mất dữ liệu?</h4>
       <ul>
