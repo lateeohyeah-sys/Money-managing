@@ -5,14 +5,16 @@ import { requestPersist } from './db.js';
 import { initViewportHandling, toast, closeAllSheets } from './ui.js';
 import { todayKey, esc } from './util.js';
 import { applyTheme } from './theme.js';
-import { renderWeek } from './views/week.js';
+import { renderToday } from './views/today.js';
+import { renderSchedule, resetSchedule } from './views/schedule.js';
 import { renderJournal } from './views/journal.js';
-import { renderTips } from './views/tips.js';
 import { renderSettings } from './views/settings.js';
 import { nav } from './views/common.js';
 import { openQuickAdd } from './logsheet.js';
 
-const VIEWS = { week: renderWeek, journal: renderJournal, tips: renderTips, settings: renderSettings };
+const VIEWS = { today: renderToday, plan: renderSchedule, journal: renderJournal, settings: renderSettings };
+// Địa chỉ của bản 1.x (#week, #tips) vẫn mở được
+const ALIASES = { week: 'today', tips: 'plan' };
 const dirty = new Set(Object.keys(VIEWS));
 const scrollPos = {};
 let current = null;
@@ -31,7 +33,12 @@ function renderView(tab) {
 }
 
 function show(tab) {
-  if (!VIEWS[tab]) tab = 'week';
+  tab = ALIASES[tab] || tab;
+  if (!VIEWS[tab]) tab = 'today';
+  if (tab === 'plan' && current !== 'plan') {
+    resetSchedule();
+    dirty.add('plan');
+  }
   if (current && current !== tab) scrollPos[current] = window.scrollY;
   const changed = current !== tab;
   current = tab;
@@ -146,7 +153,7 @@ async function start() {
     if (!document.hidden) checkNewDay();
   }, 60000);
 
-  show(location.hash.slice(1) || 'week');
+  show(location.hash.slice(1) || 'today');
   document.body.classList.add('ready');
   const notice = takeUpgradeNotice();
   if (notice) toast(notice, { duration: 8000 });

@@ -1,11 +1,13 @@
 // Bảng ghi một hiệp tập, ghi nhanh một hiệp, và bảng "Ghi nhanh" của nút +.
 
-import { actById, saveLog, deleteLog } from './store.js';
+import { actById, saveLog, deleteLog, activeActivities } from './store.js';
 import { openSheet, toast } from './ui.js';
 import { numpadHTML, CountInput, shake } from './numpad.js';
 import { esc, num, todayKey, dayLabel, isValidKey } from './util.js';
 import { I } from './icons.js';
 import { setsText } from './plan.js';
+import { isManaged } from './model.js';
+import { managedInfo } from './progstate.js';
 import { weekCtx, colorOf, unitOf, count } from './views/common.js';
 
 const HINTS = {
@@ -15,13 +17,18 @@ const HINTS = {
   listen: 'Đủ 4 bước mới tính 1 video: không sub → có sub → phân tích → nghe lại.',
 };
 
-/** Ghi ngay một hiệp đúng bằng "mỗi hiệp" của bài (bài đếm số lượng: thêm 1), có nút Hoàn tác. */
-export async function quickLog(id) {
+/**
+ * Ghi ngay một hiệp (mặc định bằng "mỗi hiệp" của bài; bài theo lịch thì theo buổi hôm nay), có nút Hoàn tác.
+ * reps / date: số mỗi hiệp và ngày (mặc định hôm nay).
+ */
+export async function quickLog(id, { reps = null, date = null } = {}) {
   const a = actById(id);
   if (!a) return;
+  const k = date || todayKey();
+  const n = reps || (isManaged(a) ? managedInfo(a.id, k).today.perSet : null) || a.perSet;
   try {
-    const log = await saveLog({ activityId: a.id, date: todayKey(), reps: a.perSet, sets: 1 });
-    toast(`Đã ghi ${a.kind === 'reps' ? `1 hiệp × ${count(a, a.perSet)}` : count(a, a.perSet)} · ${a.name}`, {
+    const log = await saveLog({ activityId: a.id, date: k, reps: n, sets: 1 });
+    toast(`Đã ghi ${a.kind === 'reps' ? `1 hiệp × ${count(a, n)}` : count(a, n)} · ${a.name}`, {
       action: 'Hoàn tác',
       onAction: () => deleteLog(log.id).then(() => toast('Đã bỏ bản ghi vừa rồi')),
     });
@@ -30,8 +37,8 @@ export async function quickLog(id) {
   }
 }
 
-/** Bảng ghi / sửa một bản ghi. */
-export function openLogSheet({ activityId = null, log = null, date = null, test = false } = {}) {
+/** Bảng ghi / sửa một bản ghi. reps: số mỗi hiệp gợi ý sẵn. */
+export function openLogSheet({ activityId = null, log = null, date = null, test = false, reps = null } = {}) {
   const a = actById(log?.activityId || activityId);
   if (!a) return null;
   const counted = a.kind === 'count'; // chỉ đếm số lượng, không chia hiệp
@@ -40,12 +47,22 @@ export function openLogSheet({ activityId = null, log = null, date = null, test 
   let d = log?.date || date || today;
   let isTest = log ? log.test : test && a.testable;
   let sets = log?.sets || 1;
-  const item = weekCtx(today).items.find((i) => i.a.id === a.id);
-  const info = item
-    ? item.plan.todayPlanned && item.plan.todayGoal
-      ? `Hôm nay ${num(item.plan.doneToday)}/${count(a, item.plan.todayGoal)} · tuần ${num(item.plan.done)}/${num(item.plan.target)}`
-      : `Tuần này ${num(item.plan.done)}/${count(a, item.plan.target)}`
-    : '';
+  let info = '';
+  let suggest = reps || a.perSet;
+  if (isManaged(a)) {
+    const m = managedInfo(a.id, d);
+    if (!reps && m.today.perSet) suggest = m.today.perSet;
+    info = m.today.target
+      ? `${d === today ? 'Hôm nay' : dayLabel(d, today)} ${num(m.today.done)}/${count(a, m.today.target)} · tuần ${num(m.week.done)}/${num(m.week.target)}`
+      : `Theo lịch tập · tuần này ${num(m.week.done)}/${count(a, m.week.target)}`;
+  } else {
+    const item = weekCtx(today).items.find((i) => i.a.id === a.id);
+    info = item
+      ? item.plan.todayPlanned && item.plan.todayGoal
+        ? `Hôm nay ${num(item.plan.doneToday)}/${count(a, item.plan.todayGoal)} · tuần ${num(item.plan.done)}/${num(item.plan.target)}`
+        : `Tuần này ${num(item.plan.done)}/${count(a, item.plan.target)}`
+      : '';
+  }
 
   const s = openSheet({
     title: log ? 'Sửa bản ghi' : counted ? 'Ghi số lượng' : 'Ghi hiệp tập',
@@ -83,7 +100,7 @@ export function openLogSheet({ activityId = null, log = null, date = null, test 
   const disp = $('.count-display');
   const input = new CountInput({
     keypad: $('.keypad'),
-    initial: log ? log.reps : isTest ? null : a.perSet,
+    initial: log ? log.reps : isTest ? null : suggest,
     max: 99999,
     onChange: (v, why) => (why === 'max' ? shake(disp) : render()),
   });
@@ -127,7 +144,7 @@ export function openLogSheet({ activityId = null, log = null, date = null, test 
       render();
     } else if (act === 'test') {
       isTest = !isTest;
-      if (!log) input.set(isTest ? null : a.perSet);
+      if (!log) input.set(isTest ? null : suggest);
       render();
     } else if (act === 'delete') {
       const removed = await deleteLog(log.id);
@@ -185,20 +202,27 @@ function shortStatus({ a, plan }) {
 /** Nút + ở giữa thanh dưới: chọn bài để ghi. */
 export function openQuickAdd() {
   const ctx = weekCtx();
-  const rows = ctx.items.map((item) => {
-    const { a } = item;
-    return `<div class="row quick-row" style="--ac:${esc(colorOf(a))}">
+  const row = (a, sub, per) => `<div class="row quick-row" style="--ac:${esc(colorOf(a))}">
       <button type="button" class="quick-main" data-open="${esc(a.id)}">
         <span class="row-icon tint">${esc(a.icon)}</span>
-        <span class="row-main"><span class="row-title">${esc(a.name)}</span><span class="row-sub">${shortStatus(item)}</span></span>
+        <span class="row-main"><span class="row-title">${esc(a.name)}</span><span class="row-sub">${sub}</span></span>
       </button>
-      <button type="button" class="quick-add" data-quick="${esc(a.id)}" aria-label="${a.kind === 'reps' ? `Ghi nhanh 1 hiệp ${count(a, a.perSet)}` : `Ghi nhanh ${count(a, a.perSet)}`}">+${num(a.perSet)}</button>
+      <button type="button" class="quick-add" data-quick="${esc(a.id)}" data-per="${per}" aria-label="${a.kind === 'reps' ? `Ghi nhanh 1 hiệp ${count(a, per)}` : `Ghi nhanh ${count(a, per)}`}">+${num(per)}</button>
     </div>`;
-  });
+  const managed = activeActivities()
+    .filter(isManaged)
+    .map((a) => {
+      const m = managedInfo(a.id);
+      const sub = m.today.target
+        ? `${esc(m.today.label)} · hôm nay ${num(m.today.done)}/${num(m.today.target)}`
+        : `Hôm nay không có trong lịch · tuần ${num(m.week.done)}/${num(m.week.target)}`;
+      return row(a, sub, m.today.perSet || a.perSet);
+    });
+  const rows = [...managed, ...ctx.items.map((item) => row(item.a, shortStatus(item), item.a.perSet))];
   const s = openSheet({
     title: 'Ghi nhanh',
     className: 'sheet-list',
-    body: ctx.items.length
+    body: rows.length
       ? `<div class="group">${rows.join('')}</div><p class="hint pad">Bấm tên bài để nhập số khác hoặc nhiều hiệp. Bấm nút đỏ để ghi ngay một hiệp.</p>`
       : `<p class="hint center">Chưa có bài nào đang theo dõi. Thêm bài trong Cài đặt.</p>`,
   });
@@ -206,7 +230,7 @@ export function openQuickAdd() {
     const q = e.target.closest('[data-quick]');
     if (q) {
       s.close();
-      quickLog(q.dataset.quick);
+      quickLog(q.dataset.quick, { reps: Number(q.dataset.per) || null });
       return;
     }
     const o = e.target.closest('[data-open]');

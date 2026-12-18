@@ -3,6 +3,7 @@
 import { state, activeActivities, actColor } from '../store.js';
 import { esc, num, todayKey, weekday, WD_SHORT, WD_FULL } from '../util.js';
 import { weekRange, weekDays, dayTotals, planWeek, setsText } from '../plan.js';
+import { isManaged } from '../model.js';
 
 export const nav = {
   go: (_tab) => {},
@@ -34,12 +35,12 @@ export function startKey() {
   return k;
 }
 
-/** Kế hoạch tuần của mọi bài đang theo dõi. */
+/** Kế hoạch tuần của các bài chia theo tuần (video nghe, bài tự thêm). Hop và HSPU theo lịch tập. */
 export function weekCtx(today = todayKey()) {
-  const ws = state.settings.weekStart ?? 1;
+  const ws = 1; // 2.0: tuần luôn bắt đầu Thứ hai, khớp lịch tập
   const range = weekRange(today, ws);
   const start = startKey();
-  const items = activeActivities().map((a) => {
+  const items = activeActivities().filter((a) => !isManaged(a)).map((a) => {
     const totals = dayTotals(a, state.logs, range);
     return { a, totals, plan: planWeek(a, totals, range, today, start) };
   });

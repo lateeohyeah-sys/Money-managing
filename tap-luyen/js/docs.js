@@ -49,40 +49,71 @@ export function openPrivacySheet() {
 
 const SOURCES = [
   [
-    'Handstand hop — kỹ thuật, lỗi hông, bài phụ',
+    'Planche — tiến trình, tư thế, lịch tập',
+    [
+      ['GMB — Planche (tiến trình, tư thế, lịch tập)', 'https://gmb.io/planche/'],
+      ['GMB — Tập với parallettes', 'https://gmb.io/parallettes/'],
+      ['Antranik — Steady State Cycle cho bài tĩnh', 'https://antranik.org/?p=21724'],
+      ['GymnasticBodies forum — Tuck planche help', 'https://www.gymnasticbodies.com/forum/topic/289-tuck-planche-help'],
+      ['GymnasticBodies forum — Bài tay thẳng và gân bắp tay', 'https://gymnasticbodies.com/forum/topic/266-straight-arm-work-through-mild-tendinosisitis'],
+      ['GymnasticBodies forum — Planche trên sàn hay trên para', 'https://www.gymnasticbodies.com/forum/topic/6829-planche-progressions-floor-vs-parallettes'],
+      ['StrongFirst forum — Bắt đầu tuck planche', 'https://www.strongfirst.com/community/goto/post?id=461887'],
+      ['FitnessVolt — Planche progression', 'https://fitnessvolt.com/calisthenics/planche/'],
+    ],
+  ],
+  [
+    'Nghiên cứu — giữ tĩnh, gân, chấn thương, dinh dưỡng',
+    [
+      ['Oranchuk và cộng sự 2019 — isometric training và thích nghi dài hạn', 'https://openrepository.aut.ac.nz/items/1a37e689-0027-4a12-9815-07ff2818b768'],
+      ['Lum & Barbosa 2019 — hiệu quả của tập sức mạnh isometric', 'https://bibliotecadigital.ipb.pt/entities/publication/6b1d08a8-242b-487c-b3e8-e62ae802bbcd/full'],
+      ['Bohm và cộng sự 2015 — gân thích nghi với tải cơ học', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4532714/'],
+      ['Baar 2017 — bài học từ dây chằng nuôi cấy', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5371618'],
+      ['Shaw và cộng sự 2017 — gelatin + vitamin C trước vận động', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5183725'],
+      ['Ngo và cộng sự 2021 — chấn thương ở người tập street workout', 'https://www.pubmed.gov/34189146/'],
+      ['Cho và cộng sự 2009 — chấn thương ở b-boy', 'https://www.researchgate.net/publication/26305276_Musculoskeletal_injuries_in_break-dancers'],
+      ['Morton và cộng sự 2018 — protein và tập kháng lực', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5867436/'],
+    ],
+  ],
+  [
+    'Giảm tải (deload) và luật theo dõi đau',
+    [
+      ['Bell và cộng sự 2023 — đồng thuận Delphi về deload', 'https://link.springer.com/article/10.1186/s40798-023-00633-0'],
+      ['Rogerson và cộng sự 2024 — khảo sát thực hành deload', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10948666'],
+      ['Coleman và cộng sự 2024 — nghỉ 1 tuần giữa chương trình', 'https://peerj.com/articles/16777/'],
+      ['Bosquet và cộng sự 2007 — phân tích gộp về taper', 'https://www.semanticscholar.org/paper/Effects-of-tapering-on-performance:-a-Bosquet-Montpetit/a41517ab5fa06b92568b861e2b1aa32b3003d214'],
+      ['Magnusson và cộng sự 2010 — bệnh gân và đáp ứng với tải (PDF)', 'https://squareonephysio.com.au/wp-content/uploads/2022/04/Magnusson-2010-The-pathogenesis-of-tendinopathy.pdf'],
+      ['Silbernagel và cộng sự 2007 — tập tiếp với luật theo dõi đau (PDF)', 'https://tripp.co.za/wp-content/uploads/Continued_Sports_Activity_Using_a_Pain-Monitoring_-2.pdf'],
+    ],
+  ],
+  [
+    'Giấc ngủ và giờ tập',
+    [
+      ['Leota và cộng sự 2025 — tập buổi tối và giấc ngủ (14.689 người dùng WHOOP)', 'https://doaj.org/article/1dc9d3e0ebdf4b1d95d11eb0012ccbf7'],
+      ['Gardiner và cộng sự 2023 — caffeine và giấc ngủ', 'https://www.pubmed.gov/36870101/'],
+      ['Haghayegh và cộng sự 2019 — tắm ấm trước khi ngủ', 'https://pubmed.ncbi.nlm.nih.gov/31102877/'],
+    ],
+  ],
+  [
+    'Handstand hop và HSPU',
     [
       ['Flashmavi — Handstand hop (gymnastics)', 'https://www.flashmavi.com/learn/handstand-hop-gymnastics'],
       ['Calistack — Freestanding handstand guide', 'https://www.calistack.com/blog/freestanding-handstand-guide'],
       ['Chairon — Handstand progression guide', 'https://chairon.app/blogs/handstand-progression-guide'],
       ['Breaking Muscle — 4 techniques to improve your freestanding handstand', 'https://breakingmuscle.com/4-techniques-to-instantly-improve-your-freestanding-handstand/'],
       ['Human Kinetics — Drills for improving handstands', 'https://us.humankinetics.com/blogs/excerpt/drills-for-improving-handstands'],
-      ['Art of Manliness — Build the ability to do a full handstand', 'https://www.artofmanliness.com/strength/fitness/build-ability-full-handstand/'],
       ['AOPT — A primer on the handstand (PDF)', 'https://orthopt.org/uploads/A_Primer_on_the_Handstand.pdf'],
-    ],
-  ],
-  [
-    'HSPU — khối lượng, hạ chậm',
-    [
       ['BarBend — Handstand push-up', 'https://barbend.com/handstand-push-up'],
       ['Invictus — The handstand push-up', 'https://invictusfitness.com/blog/the-handstand-push-up'],
-      ['CrossFit — HSPU training plan (PDF)', 'https://www.crossfit.com/wp-content/uploads/2025/10/30140241/CAP_Open_Training_Plans_06_HSPU_20251027_R1.pdf'],
-      ['Caliversity — From 0 to 70 handstand push-ups', 'https://www.skool.com/school-of-caliversity-2834/how-i-would-go-from-0-70-handstand-pushups-if-i-had-to-start-over?p=92e8aa04'],
     ],
   ],
   [
-    'Nhiều hiệp ít cái, không tới kiệt sức ("grease the groove")',
-    [
-      ['Art of Manliness — Get stronger by greasing the groove', 'https://www.artofmanliness.com/strength/fitness/get-stronger-by-greasing-the-groove/'],
-      ['Breaking Muscle — Greasing the groove', 'https://breakingmuscle.com/strength-conditioning/greasing-the-groove-how-to-make-it-work-for-you'],
-      ['Fitness Volt — Grease the groove', 'https://fitnessvolt.com/grease-the-groove-pull-ups/'],
-    ],
-  ],
-  [
-    'Luyện nghe — chia đều, nghe có phương pháp',
+    'Luyện nghe và ghi nhớ',
     [
       ['Cepeda và cộng sự (2006) — học dàn trải hiệu quả hơn học dồn (tổng hợp nghiên cứu)', 'https://pubmed.ncbi.nlm.nih.gov/16719566/'],
       ['Vandergrift & Goh — trình tự nghe có ý thức (metacognitive sequence)', 'https://www.taylorfrancis.com/chapters/mono/10.4324/9780203843376-14/metacognitive-pedagogical-sequence-larry-vandergrift-christine-goh'],
       ['So sánh nghe rộng và nghe sâu (Comparing L2 extensive and intensive listening)', 'https://doi.org/10.56498/3112021'],
+      ['van Dongen và cộng sự 2016 — tập 4 giờ sau khi học giúp nhớ lâu hơn', 'https://pubmed.ncbi.nlm.nih.gov/27321998/'],
+      ['Dewar và cộng sự 2014 — nghỉ yên lặng sau khi học', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4198139'],
     ],
   ],
 ];
@@ -92,14 +123,15 @@ export function openSourcesSheet() {
     title: 'Cơ sở & nguồn tham khảo',
     className: 'sheet-doc',
     body: `<div class="doc">
-      <h4>Mục tiêu mặc định</h4>
+      <h4>Lịch tập</h4>
       <ul>
-        <li><b>Handstand hop 500 cái/tuần</b> — mục tiêu bạn chọn. Tập 4 buổi (T2 T4 T6 T7) thì mỗi buổi khoảng 125 cái, tức khoảng 42 hiệp × 3. Chỉ tính hop đẹp: hông bắt đầu đá ra sau thì dừng hiệp.</li>
-        <li><b>HSPU 75 cái/tuần</b> = 3 buổi × 5 hiệp × 5 cái — mục tiêu bạn chọn, tập cách ngày (T2 T4 T6), nghỉ 2–3 phút giữa các hiệp. Chưa làm liền được 5 cái thì chia thành hiệp nhỏ hơn; app tính theo tổng số cái trong tuần.</li>
-        <li><b>Video nghe 30 video/tuần</b> — mục tiêu bạn chọn. Nghe T2–T6 thì mỗi ngày 6 video; mỗi video đi đủ 4 bước rồi bấm +1. Chia đều nhiều ngày nhớ lâu hơn dồn vào một ngày.</li>
-        <li><b>Kiểm tra lại mỗi 2 tuần</b> để thấy tiến bộ. App đưa ra mục tiêu gợi ý theo nghiên cứu, nhưng chỉ đổi mục tiêu của bạn khi bạn bấm "Dùng gợi ý".</li>
+        <li><b>Planche 12 tuần</b>: 3 buổi mỗi tuần (A nặng, B vừa, C nặng + thử mức khó hơn), 3 khối × 4 tuần, tuần 4 giảm tải rồi test; chỉ lên mức khi qua cổng.</li>
+        <li><b>Hand hop</b> ở mức duy trì: tối đa 10 phút ở buổi breaking nhẹ (chỉ khi khuỷu ≤ 2/10), 15–20 phút ở buổi breaking chính. Khoảng 50 cái mỗi tuần thường.</li>
+        <li><b>HSPU</b> ở buổi B: 5–10 cái mỗi tuần, nhiều set ít cái, không tới kiệt sức.</li>
+        <li><b>Video nghe 30 video/tuần</b> — mục tiêu bạn chọn, T2–T6; mỗi video đi đủ 4 bước rồi bấm +1.</li>
+        <li><b>Giờ tập</b> theo giờ đi làm: tới chỗ tập sớm nhất 18:40 ngày thường, buổi C sáng thứ Bảy.</li>
       </ul>
-      <p class="doc-note">Mức khởi đầu theo các hướng dẫn dưới đây (khi tối đa khoảng 2 HSPU): hop khoảng 60 cái/tuần, HSPU khoảng 20 cái/tuần, mỗi hiệp bằng khoảng một nửa số tối đa và không tập tới kiệt sức. Không có nghiên cứu nào cho sẵn con số chính xác cho riêng bạn — hãy điều chỉnh theo cảm giác: đau cổ tay hoặc vai thì giảm.</p>
+      <p class="doc-note">Không có nghiên cứu nào cho sẵn con số chính xác cho riêng bạn. Lịch dựa trên các hướng dẫn và nghiên cứu dưới đây; điều chỉnh theo luật đau: đau trên 3/10 thì giảm ngay.</p>
       ${SOURCES.map(
         ([h, list]) => `<h4>${esc(h)}</h4><ul class="sources">${list
           .map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a></li>`)

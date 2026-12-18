@@ -1,13 +1,17 @@
 // Kiểm tra & làm sạch từng loại dữ liệu. Dùng chung cho lúc lưu và lúc khôi phục bản sao lưu,
 // nên dữ liệu trong máy luôn có cùng một dạng. Không đụng giao diện hay CSDL.
 
-import { cleanText, cleanMultiline, isValidKey, safeLink } from './util.js';
+import { cleanText, cleanMultiline, isValidKey, safeLink, weekday } from './util.js';
 import { STEP_KEYS, videoDoneDate } from './plan.js';
+import { SESSION_KEYS, TEST_NUMS, TEST_BOOLS, NOW_VARIANTS, DEFAULT_SCHEDULE, DEFAULT_TIMES, isTime, mondayOf } from './program.js';
 
 // reps: ghi theo hiệp (số cái × số hiệp). count: chỉ đếm số lượng (vd. số video đã nghe).
 // Bản 1.0 có loại 'video' (mỗi video một mục, 4 bước) — nay được đọc thành 'count'.
 export const KINDS = ['reps', 'count'];
 export const TIP_KEYS = ['hop', 'hspu', 'neg', 'listen'];
+/** Bài do lịch tập quản lý (mục tiêu theo từng buổi, không chia theo tuần). */
+export const MANAGED = ['hop', 'hspu'];
+export const isManaged = (a) => !!a && MANAGED.includes(a.id) && a.kind === 'reps';
 export const THEMES = ['light', 'dark', 'auto'];
 export const LIMIT = {
   name: 40,
@@ -138,6 +142,98 @@ export function cleanSettings(s) {
     lastBackupAt: isIso(o.lastBackupAt) ? o.lastBackupAt : null,
     welcomeDismissed: o.welcomeDismissed === true,
     createdAt: isIso(o.createdAt) ? o.createdAt : null,
+    program: cleanProgram(o.program),
+  };
+}
+
+// ---------- Lịch tập ----------
+
+const MAX_TEST = 600;
+
+/** Một lần test (đầu vào, cổng, hoặc kiểm tra giữa khối). */
+export function cleanTest(t) {
+  if (!isObj(t)) return { error: 'kết quả test không hợp lệ' };
+  const kind = ['entry', 'gate', 'check'].includes(t.kind) ? t.kind : null;
+  if (!kind) return { error: 'loại test không hợp lệ' };
+  const out = { kind, level: isInt(t.level, 1, 4) ? t.level : 1 };
+  for (const f of TEST_NUMS) {
+    if (t[f] == null) continue;
+    if (!isInt(t[f], 0, MAX_TEST)) return { error: `số test không hợp lệ (${f})` };
+    out[f] = t[f];
+  }
+  for (const f of TEST_BOOLS) if (typeof t[f] === 'boolean') out[f] = t[f];
+  if (t.nowVariant != null) {
+    if (!Object.hasOwn(NOW_VARIANTS, t.nowVariant)) return { error: 'bản mức hiện tại không hợp lệ' };
+    out.nowVariant = t.nowVariant;
+  }
+  out.note = cleanText(t.note, LIMIT.note);
+  return { value: out };
+}
+
+/** Bản ghi một ngày: bài đã tích, đau khuỷu sáng nay, ngủ ít, bản 30 phút, gắng sức, test. */
+export function cleanDay(r) {
+  if (!isObj(r) || !isValidKey(r.id)) return { error: 'ngày không hợp lệ' };
+  if (r.checks != null && !Array.isArray(r.checks)) return { error: 'danh sách bài đã tập không hợp lệ' };
+  const checks = [...new Set((r.checks || []).filter((c) => typeof c === 'string' && /^[A-Za-z0-9_.-]{1,40}$/.test(c)))].slice(0, 120);
+  if (r.pain != null && !isInt(r.pain, 0, 10)) return { error: 'mức đau không hợp lệ' };
+  const rpe = {};
+  if (r.rpe != null) {
+    if (!isObj(r.rpe)) return { error: 'mức gắng sức không hợp lệ' };
+    for (const t of SESSION_KEYS) {
+      if (r.rpe[t] == null) continue;
+      if (!isInt(r.rpe[t], 1, 10)) return { error: 'mức gắng sức không hợp lệ' };
+      rpe[t] = r.rpe[t];
+    }
+  }
+  let test = null;
+  if (r.test != null) {
+    const ct = cleanTest(r.test);
+    if (ct.error) return ct;
+    test = ct.value;
+  }
+  if (r.note != null && typeof r.note !== 'string') return { error: 'ghi chú không hợp lệ' };
+  return {
+    value: {
+      id: r.id,
+      checks,
+      pain: r.pain ?? null,
+      sleepShort: r.sleepShort === true,
+      quick: r.quick === true,
+      rpe,
+      test,
+      note: cleanText(r.note, LIMIT.note),
+      updatedAt: isIso(r.updatedAt) ? r.updatedAt : nowIso(),
+    },
+  };
+}
+
+/** Ngày bắt đầu, giờ các buổi, giờ trong ngày, tuần tạm nghỉ / giảm tải, bản mức hiện tại. null nếu chưa có. */
+export function cleanProgram(p) {
+  if (!isObj(p) || !isValidKey(p.start)) return null;
+  const schedule = {};
+  for (const t of SESSION_KEYS) {
+    const v = isObj(p.schedule) ? p.schedule[t] : null;
+    schedule[t] = isObj(v) && isInt(v.day, 0, 6) && isTime(v.time) ? { day: v.day, time: v.time } : { ...DEFAULT_SCHEDULE[t] };
+  }
+  const times = { ...DEFAULT_TIMES };
+  if (isObj(p.times)) {
+    for (const [k, def] of Object.entries(DEFAULT_TIMES)) {
+      const v = p.times[k];
+      if (typeof def === 'number' ? isInt(v, 0, 240) : isTime(v)) times[k] = v;
+    }
+  }
+  const weeks = {};
+  if (isObj(p.weeks)) {
+    for (const [k, v] of Object.entries(p.weeks).slice(0, 300)) {
+      if (isValidKey(k) && weekday(k) === 1 && (v === 'off' || v === 'deload')) weeks[k] = v;
+    }
+  }
+  return {
+    start: mondayOf(p.start),
+    schedule,
+    times,
+    weeks,
+    nowVariant: Object.hasOwn(NOW_VARIANTS, p.nowVariant) ? p.nowVariant : 'touch',
   };
 }
 
@@ -147,8 +243,9 @@ export function cleanSettings(s) {
  * Phiên bản dạng dữ liệu hiện tại (lưu trong cài đặt 'dataVersion' và trong bản sao lưu).
  * 2: Sổ Tập 1.1 — video chỉ đếm số lượng, hop 500, HSPU 75.
  * 3: Sổ Tập 1.2 — video nghe 30/tuần, bỏ HSPU hạ chậm.
+ * 4: Sổ Tập 2.0 — lịch tập 12 tuần; hop và HSPU theo từng buổi của lịch.
  */
-export const DATA_VERSION = 3;
+export const DATA_VERSION = 4;
 
 /** Mỗi video đã nghe đủ 4 bước → một bản ghi "1 video" vào ngày xong (tên video giữ trong ghi chú). */
 export function legacyVideoLogs(videos) {
@@ -200,10 +297,23 @@ export function upgradeV2(activities, logs) {
     });
 }
 
+/**
+ * Bản 2.0: hop và HSPU theo lịch tập (hand hop ở 2 buổi breaking, HSPU ở buổi B) — không còn
+ * mục tiêu tuần 500 / 75. Bản ghi cũ giữ nguyên.
+ */
+export function upgradeV3(activities) {
+  return activities.map((a) => {
+    if (a.id === 'hop' && a.kind === 'reps') return { ...a, weeklyTarget: 0, days: [], perSet: 3 };
+    if (a.id === 'hspu' && a.kind === 'reps') return { ...a, weeklyTarget: 0, days: [], perSet: 1 };
+    return a;
+  });
+}
+
 /** Chuyển dữ liệu (đã làm sạch) từ dạng `from` lên dạng hiện tại. */
 export function migrate({ activities, logs, videos = [] }, from) {
   let out = { activities, logs };
   if (from < 2) out = upgradeV1(out.activities, out.logs, videos);
   if (from < 3) out = { activities: upgradeV2(out.activities, out.logs), logs: out.logs };
+  if (from < 4) out = { activities: upgradeV3(out.activities), logs: out.logs };
   return out;
 }

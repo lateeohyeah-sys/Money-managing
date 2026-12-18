@@ -1,14 +1,17 @@
-// Màn hình Cài đặt: mục tiêu tuần, kiểm tra mức, tuần bắt đầu, giao diện, sao lưu / khôi phục / xoá.
+// Màn hình Cài đặt: lịch tập, bài & mục tiêu tuần, giao diện, sao lưu / khôi phục / xoá.
 
 import { state, setSettings } from '../store.js';
-import { esc, num, todayKey, diffDays, WD_SHORT } from '../util.js';
+import { esc, num, todayKey, diffDays, WD_SHORT, fullDate } from '../util.js';
+import { isManaged } from '../model.js';
+import { SESSIONS, SESSION_KEYS, NOW_VARIANTS, checkSchedule } from '../program.js';
+import { openStartDate, openScheduleEditor, openTimesEditor, pickNowVariant } from '../editors.js';
 import { I } from '../icons.js';
 import { toast } from '../ui.js';
 import { requestPersist, storageEstimate } from '../db.js';
 import { APP_VERSION } from '../version.js';
 import { applyTheme } from '../theme.js';
 import { backupNow, restore, exportCSV, wipe } from '../data.js';
-import { openEditActivity, openAddActivity, openTestSheet } from '../activity.js';
+import { openEditActivity, openAddActivity } from '../activity.js';
 import { openPrivacySheet } from '../docs.js';
 import { acStyle, count, dayOrder } from './common.js';
 
@@ -22,18 +25,22 @@ const row = (icon, color, title, { sub = '', value = '', act = '', danger = fals
 
 export function renderSettings(root) {
   const st = state.settings;
-  const ws = st.weekStart ?? 1;
+  const ws = 1;
   const last = st.lastBackupAt;
   const days = last ? diffDays(last.slice(0, 10), todayKey()) : null;
   const backupSub = last ? (days === 0 ? 'Lần gần nhất: hôm nay' : `Lần gần nhất: ${days} ngày trước`) : 'Chưa sao lưu lần nào';
+  const prog = st.program;
+  const warn = checkSchedule(prog.schedule);
+  const schedSub = SESSION_KEYS.map((t) => `${SESSIONS[t].short} ${WD_SHORT[prog.schedule[t].day]} ${prog.schedule[t].time}`).join(' · ');
+  const t = prog.times;
   const acts = state.activities
     .map((a) => {
       const dd = dayOrder(ws).filter((d) => a.days.includes(d)).map((d) => WD_SHORT[d]).join(' ');
-      const sub = a.weeklyTarget ? `${count(a, a.weeklyTarget)}/tuần · ${dd || 'chưa chọn ngày'}` : 'Không đặt mục tiêu';
+      const sub = isManaged(a) ? 'Theo lịch tập' : a.weeklyTarget ? `${count(a, a.weeklyTarget)}/tuần · ${dd || 'chưa chọn ngày'}` : 'Không đặt mục tiêu';
       return `<button type="button" class="row ${a.active ? '' : 'paused'}" data-edit="${esc(a.id)}" style="${acStyle(a)}">
         <span class="row-icon tint">${esc(a.icon)}</span>
         <span class="row-main"><span class="row-title">${esc(a.name)}</span><span class="row-sub">${a.active ? '' : 'Tạm dừng · '}${sub}</span></span>
-        ${a.kind === 'reps' ? `<span class="row-value">${num(a.perSet)}/hiệp</span>` : ''}
+        ${a.kind === 'reps' && !isManaged(a) ? `<span class="row-value">${num(a.perSet)}/hiệp</span>` : ''}
         <span class="row-chev">${I.chevron}</span>
       </button>`;
     })
@@ -42,22 +49,20 @@ export function renderSettings(root) {
   root.innerHTML = `
     <header class="top compact"><div class="top-in"><h1 class="title">Cài đặt</h1></div></header>
     <div class="body">
-      <h4 class="group-title">Mục tiêu tuần</h4>
+      <h4 class="group-title">Lịch tập</h4>
+      <div class="group">
+        ${row(I.calendar, '#e3171e', 'Tuần 1 bắt đầu', { value: esc(fullDate(prog.start)), act: 'start' })}
+        ${row(I.week, '#1c1c1e', 'Giờ các buổi', { sub: esc(schedSub) + (warn.length ? ' · ⚠︎ cần xem lại' : ''), act: 'schedule' })}
+        ${row(I.moon, '#8a0f1a', 'Giờ trong ngày', { sub: esc(`Dậy ${t.wake} · tàu ${t.leave} (${t.commute} phút) · làm ${t.workStart}–${t.workEnd} · ngủ ${t.bed}`), act: 'times' })}
+        ${row(I.target, '#8e8e93', 'Mức hiện tại (khối 1)', { sub: esc(NOW_VARIANTS[prog.nowVariant] || ''), act: 'variant' })}
+      </div>
+
+      <h4 class="group-title">Bài & mục tiêu tuần</h4>
       <div class="group">
         ${acts}
         <button type="button" class="row accent" data-act="add"><span class="row-icon sym">${I.plusSm}</span><span class="row-main"><span class="row-title">Thêm bài</span></span></button>
       </div>
-
-      <div class="group">
-        ${row(I.gauge, '#e3171e', 'Kiểm tra mức tối đa', { sub: 'Mỗi 2 tuần — xem mục tiêu gợi ý', act: 'test' })}
-      </div>
-
-      <h4 class="group-title">Tuần bắt đầu từ</h4>
-      <div class="group pad-box">
-        <div class="seg wide" role="radiogroup" aria-label="Tuần bắt đầu từ">
-          ${[[1, 'Thứ hai'], [0, 'Chủ nhật']].map(([v, l]) => `<button type="button" data-ws="${v}" class="${ws === v ? 'on' : ''}" role="radio" aria-checked="${ws === v}">${l}</button>`).join('')}
-        </div>
-      </div>
+      <p class="hint pad">Hop và HSPU theo từng buổi của lịch tập. Video nghe và bài tự thêm chia theo mục tiêu tuần.</p>
 
       <h4 class="group-title">Giao diện</h4>
       <div class="group pad-box">
@@ -102,16 +107,14 @@ export function renderSettings(root) {
       applyTheme();
       return;
     }
-    const w = e.target.closest('[data-ws]');
-    if (w) {
-      await setSettings({ weekStart: Number(w.dataset.ws) });
-      return;
-    }
     const ed = e.target.closest('[data-edit]');
     if (ed) return openEditActivity(ed.dataset.edit);
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'add') openAddActivity();
-    else if (act === 'test') openTestSheet();
+    else if (act === 'start') openStartDate();
+    else if (act === 'schedule') openScheduleEditor();
+    else if (act === 'times') openTimesEditor();
+    else if (act === 'variant') pickNowVariant();
     else if (act === 'backup') backupNow();
     else if (act === 'restore') restore();
     else if (act === 'csv') exportCSV();

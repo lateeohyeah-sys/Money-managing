@@ -1,11 +1,15 @@
-// Chi tiết một bài (cách tính mục tiêu tuần), sửa mục tiêu / ngày tập, thêm bài, kiểm tra mức tối đa.
+// Chi tiết một bài (cách tính mục tiêu tuần, hoặc theo lịch tập với hop / HSPU), sửa bài, thêm bài,
+// kiểm tra mức tối đa của hop và HSPU.
 
 import { state, actById, saveActivity, deleteActivity, saveLog, usage, PRESETS, VIDEO_PRESET, ACT_COLORS } from './store.js';
 import { openSheet, toast, confirmDialog, pickFrom, alertDialog } from './ui.js';
-import { esc, num, todayKey, weekday, WD_SHORT, fullDate, dayLabel, cleanText } from './util.js';
+import { esc, num, todayKey, weekday, WD_SHORT, fullDate, dayLabel, cleanText, addDays } from './util.js';
 import { I } from './icons.js';
 import { dayTotals, planWeek, setsText, logTotal, lastTest, recommend } from './plan.js';
-import { weekCtx, colorOf, count, unitOf, dayStrip, statusLine, progress, dayOrder } from './views/common.js';
+import { isManaged } from './model.js';
+import { mondayOf, dayTargets } from './program.js';
+import { programEnv, weekView, dayCounts, programWeekTarget } from './progstate.js';
+import { weekCtx, colorOf, count, unitOf, dayStrip, statusLine, progress, dayOrder, acStyle } from './views/common.js';
 import { pickNumber } from './numpad.js';
 import { openLogSheet } from './logsheet.js';
 import { openTipsSheet } from './docs.js';
@@ -31,9 +35,80 @@ export function logRow(l, a, today = todayKey(), mode = 'act') {
   </button>`;
 }
 
+/** Bài theo lịch tập (hop, HSPU): số theo từng buổi trong tuần. */
+function openManagedSheet(a) {
+  const today = todayKey();
+  const env = programEnv(today);
+  const week = weekView(today, env);
+  const mon = mondayOf(today);
+  const color = colorOf(a);
+  let done = 0;
+  const cells = week.map((d) => {
+    const v = dayCounts(d.k)[a.id] || 0;
+    done += v;
+    const target = dayTargets(d)[a.id] || 0;
+    const c = [v > 0 ? 'has' : '', target ? 'plan' : 'off', target && d.k < today && v === 0 ? 'miss' : '', d.k === today ? 'today' : ''].join(' ');
+    return `<span class="day ${c}" title="${esc(`${dayLabel(d.k, today)}: ${v ? count(a, v) : target ? `lịch ${count(a, target)}` : 'không có trong lịch'}`)}"><i>${WD_SHORT[d.wd]}</i><b>${v > 0 ? num(v) : target ? num(target) : '·'}</b></span>`;
+  });
+  const target = programWeekTarget(a.id, mon, env);
+  const where = [];
+  for (const d of week) {
+    for (const s of d.sessions) {
+      const it = s.items.find((i) => i.counter?.act === a.id);
+      if (it) where.push(`<div class="calc-line"><span>${esc(WD_SHORT[d.wd])} · ${esc(s.name)}${it.blocked ? `<small class="was">${esc(it.blocked.text)}</small>` : it.optional ? '<small class="was">tùy chọn</small>' : ''}</span><b>${esc(it.dose)}</b></div>`);
+    }
+  }
+  const entries = state.logs.filter((l) => l.activityId === a.id && l.date >= mon && l.date <= addDays(mon, 6)).map((l) => logRow(l, a, today, 'act'));
+  const s = openSheet({
+    title: a.name,
+    className: 'sheet-act',
+    body: `
+      <div class="act-hero" style="--ac:${esc(color)}">
+        <span class="act-emoji">${esc(a.icon)}</span>
+        <span class="act-hero-main">
+          <span class="act-hero-count"><b>${num(done)}</b> / ${count(a, target)}</span>
+          <span class="muted small">Theo lịch tập tuần này${a.active ? '' : ' · đang tạm dừng'}</span>
+        </span>
+      </div>
+      ${progress(target ? done / target : 0, color)}
+      <div class="days big" style="${acStyle(a)}">${cells.join('')}</div>
+      <div class="row-buttons">
+        <button type="button" class="btn primary" data-act="log">${I.plusSm}<span>Ghi hiệp</span></button>
+        ${a.tips ? `<button type="button" class="btn soft" data-act="tips">${I.bulb}<span>Mẹo kỹ thuật</span></button>` : ''}
+      </div>
+      <h4 class="group-title">Trong lịch tuần này</h4>
+      ${where.length ? `<div class="group calc">${where.join('')}</div>` : '<p class="hint pad">Tuần này không có buổi nào dùng bài này.</p>'}
+      <h4 class="group-title">Đã ghi tuần này</h4>
+      ${entries.length ? `<div class="group">${entries.join('')}</div>` : '<p class="hint pad">Chưa có gì trong tuần này.</p>'}
+      <button type="button" class="btn block" data-act="edit">${I.edit}<span>Sửa tên, biểu tượng, màu</span></button>`,
+  });
+  s.body.addEventListener('click', (e) => {
+    const lg = e.target.closest('[data-log]');
+    if (lg) {
+      const log = state.logs.find((l) => l.id === lg.dataset.log);
+      if (log) {
+        s.close();
+        openLogSheet({ log });
+      }
+      return;
+    }
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'log') {
+      s.close();
+      openLogSheet({ activityId: a.id });
+    } else if (act === 'tips') openTipsSheet(a.tips);
+    else if (act === 'edit') {
+      s.close();
+      openEditActivity(a.id);
+    }
+  });
+  return s;
+}
+
 export function openActivitySheet(id) {
   const a = actById(id);
   if (!a) return null;
+  if (isManaged(a)) return openManagedSheet(a);
   const ctx = weekCtx();
   const item = ctx.items.find((i) => i.a.id === id) || (() => {
     const totals = dayTotals(a, state.logs, ctx.range);
@@ -125,7 +200,8 @@ export function openEditActivity(id = null, preset = null) {
     active: prev ? prev.active : true,
   };
   const isCount = d.kind === 'count'; // chỉ đếm số lượng: không có "mỗi hiệp"
-  const ws = state.settings.weekStart ?? 1;
+  const managed = isManaged(prev);
+  const ws = 1;
   const s = openSheet({
     title: prev ? 'Sửa bài' : 'Thêm bài',
     className: 'sheet-edit',
@@ -135,7 +211,9 @@ export function openEditActivity(id = null, preset = null) {
         <label class="form-row"><span>Biểu tượng</span><input class="field emoji-field" name="icon" maxlength="8" autocomplete="off" value="${esc(src.icon || '💪')}"></label>
         <label class="form-row"><span>Đơn vị</span><input class="field" name="unit" maxlength="12" autocomplete="off" placeholder="${isCount ? 'video, bài, lần…' : 'cái, giây, mét…'}" value="${esc(src.unit || (isCount ? 'lần' : 'cái'))}"></label>
       </div>
-      <h4 class="group-title">Mục tiêu</h4>
+      ${managed
+        ? '<p class="hint pad-top">Bài này theo lịch tập: số mỗi buổi đổi theo tuần và theo kết quả test, xem ở tab Lịch.</p>'
+        : `<h4 class="group-title">Mục tiêu</h4>
       <div class="group">
         <div class="form-row"><span>Mỗi tuần</span>${stepper('weeklyTarget')}</div>
         ${isCount ? '' : `<div class="form-row"><span>Mỗi hiệp</span>${stepper('perSet')}</div>`}
@@ -144,7 +222,7 @@ export function openEditActivity(id = null, preset = null) {
       <div class="day-chips" role="group" aria-label="Ngày tập">
         ${dayOrder(ws).map((wd) => `<button type="button" class="day-chip" data-day="${wd}">${WD_SHORT[wd]}</button>`).join('')}
       </div>
-      <p class="hint pad" data-bind="perSession"></p>
+      <p class="hint pad" data-bind="perSession"></p>`}
       <h4 class="group-title">Màu</h4>
       <div class="group pad-box"><div class="swatches">${ACT_COLORS.map((c) => `<button type="button" class="swatch" data-color="${c}" style="background:${c}" aria-label="Màu ${c}"></button>`).join('')}</div></div>
       <div class="group">
@@ -169,6 +247,8 @@ export function openEditActivity(id = null, preset = null) {
   const stepOf = (key) => (key === 'perSet' || isCount || d.weeklyTarget < 10 ? 1 : d.weeklyTarget < 100 ? 5 : 10);
 
   function render() {
+    s.body.querySelectorAll('[data-color]').forEach((b) => b.classList.toggle('on', b.dataset.color === d.color));
+    if (managed) return;
     $('[data-bind="weeklyTarget"]').textContent = `${num(d.weeklyTarget)} ${unit()}`;
     if (!isCount) $('[data-bind="perSet"]').textContent = `${num(d.perSet)} ${unit()}`;
     s.body.querySelectorAll('[data-day]').forEach((b) => {
@@ -247,7 +327,7 @@ export function openEditActivity(id = null, preset = null) {
         $('[name="name"]').focus();
         return;
       }
-      if (d.weeklyTarget > 0 && !d.days.length) {
+      if (!managed && d.weeklyTarget > 0 && !d.days.length) {
         toast('Chọn ít nhất 1 ngày tập', { type: 'warn' });
         return;
       }
@@ -303,11 +383,13 @@ export function openTestSheet() {
   const tests = ['hspu', 'hop'].map((id) => actById(id)).filter((a) => a && a.kind === 'reps');
   if (!tests.length) return alertDialog('Không có bài để kiểm tra', 'Phần này dành cho bài "HSPU" và "Handstand hop" có sẵn của app.');
   const vals = Object.fromEntries(tests.map((a) => [a.id, null]));
+  // Bài theo lịch tập không đổi mục tiêu tuần: chỉ lưu kết quả (HSPU max dùng cho liều buổi B).
+  const suggest = tests.some((a) => !isManaged(a));
   const s = openSheet({
-    title: 'Kiểm tra mức tối đa',
+    title: 'Kiểm tra hop & HSPU',
     className: 'sheet-test',
     body: `
-      <p class="hint pad-top">Mỗi 2 tuần, vào hôm khoẻ: khởi động kỹ cổ tay và vai, nghỉ đủ, rồi làm <b>1 hiệp tối đa</b> với dáng chuẩn. Chỉ đếm cái đẹp.</p>
+      <p class="hint pad-top">Vào hôm khoẻ, sau khởi động kỹ cổ tay và vai: làm <b>1 hiệp tối đa</b> với dáng chuẩn. Chỉ đếm cái đẹp. HSPU max dùng để tính liều HSPU ở buổi B.</p>
       ${tests
         .map((a) => {
           const last = lastTest(state.logs, a.id);
@@ -323,11 +405,13 @@ export function openTestSheet() {
           </div>`;
         })
         .join('')}
-      <h4 class="group-title">Gợi ý theo nghiên cứu (không bắt buộc)</h4>
+      ${suggest
+        ? `<h4 class="group-title">Gợi ý theo nghiên cứu (không bắt buộc)</h4>
       <div class="group calc" data-bind="reco"></div>
-      <p class="hint pad">HSPU: mỗi hiệp ≈ một nửa số tối đa, nhiều hiệp, không tới kiệt sức. Hop: mỗi hiệp ít hơn số hop đẹp tối đa 1 cái. Mục tiêu bạn tự đặt chỉ đổi khi bấm "Dùng gợi ý".</p>
+      <p class="hint pad">HSPU: mỗi hiệp ≈ một nửa số tối đa, nhiều hiệp, không tới kiệt sức. Hop: mỗi hiệp ít hơn số hop đẹp tối đa 1 cái. Mục tiêu bạn tự đặt chỉ đổi khi bấm "Dùng gợi ý".</p>`
+        : ''}
       <div class="sheet-actions">
-        <button type="button" class="btn" data-act="apply">Dùng gợi ý</button>
+        ${suggest ? '<button type="button" class="btn" data-act="apply">Dùng gợi ý</button>' : ''}
         <button type="button" class="btn primary" data-act="saveOnly">Lưu kết quả</button>
       </div>`,
   });
@@ -342,10 +426,11 @@ export function openTestSheet() {
       el.classList.toggle('muted', v == null);
     }
     const r = reco();
+    const recoEl = $('[data-bind="reco"]');
     const rows = Object.entries(r)
       .map(([id, x]) => {
         const a = actById(id);
-        if (!a) return '';
+        if (!a || isManaged(a)) return '';
         const same = a.weeklyTarget === x.weeklyTarget && a.perSet === x.perSet;
         return calcLine([
           `${esc(a.icon)} ${esc(a.name)}`,
@@ -353,7 +438,7 @@ export function openTestSheet() {
         ]);
       })
       .join('');
-    $('[data-bind="reco"]').innerHTML = rows || '<div class="calc-line"><span class="muted">Nhập kết quả để xem gợi ý.</span></div>';
+    if (recoEl) recoEl.innerHTML = rows || '<div class="calc-line"><span class="muted">Nhập kết quả để xem gợi ý.</span></div>';
     s.body.querySelectorAll('[data-act="saveOnly"], [data-act="apply"]').forEach((b) => (b.disabled = Object.values(vals).every((v) => v == null)));
   }
   render();
@@ -388,7 +473,7 @@ export function openTestSheet() {
       if (act === 'apply') {
         for (const [id, x] of Object.entries(reco())) {
           const a = actById(id);
-          if (a) await saveActivity({ ...a, ...x });
+          if (a && !isManaged(a)) await saveActivity({ ...a, ...x });
         }
       }
       s.close();

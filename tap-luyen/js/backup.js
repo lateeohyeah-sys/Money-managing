@@ -1,15 +1,16 @@
 // Sao lưu / khôi phục JSON và xuất CSV. Kiểm tra kỹ dữ liệu trước khi khôi phục.
 
-import { cleanActivity, cleanLog, cleanVideo, cleanSettings, migrate, DATA_VERSION } from './model.js';
+import { cleanActivity, cleanLog, cleanVideo, cleanSettings, cleanDay, migrate, DATA_VERSION } from './model.js';
 import { logTotal } from './plan.js';
 
 export const BACKUP_APP = 'so-tap';
 // 2: từ Sổ Tập 1.1 — không còn danh sách video riêng (video nghe là bản ghi đếm số lượng).
-// Bản sao lưu 1 (Sổ Tập 1.0) vẫn khôi phục được: được chuyển sang dạng mới khi kiểm tra.
-export const BACKUP_VERSION = 2;
+// 3: từ Sổ Tập 2.0 — thêm danh sách ngày (bài đã tích, đau khuỷu, test) và lịch tập trong cài đặt.
+// Bản sao lưu 1 và 2 vẫn khôi phục được: được chuyển sang dạng mới khi kiểm tra.
+export const BACKUP_VERSION = 3;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const LIMITS = { activities: 100, logs: 200000, videos: 20000 };
-const NAMES = { activities: 'bài tập', logs: 'bản ghi', videos: 'video' };
+const LIMITS = { activities: 100, logs: 200000, videos: 20000, days: 20000 };
+const NAMES = { activities: 'bài tập', logs: 'bản ghi', videos: 'video', days: 'ngày' };
 
 export function buildBackup(snap) {
   return {
@@ -17,10 +18,11 @@ export function buildBackup(snap) {
     version: BACKUP_VERSION,
     dataVersion: DATA_VERSION,
     exportedAt: new Date().toISOString(),
-    note: 'Bản sao lưu Sổ Tập (nhật ký tập luyện & luyện nghe).',
+    note: 'Bản sao lưu Sổ Tập (lịch tập, nhật ký tập luyện & luyện nghe).',
     data: {
       activities: snap.activities,
       logs: snap.logs,
+      days: snap.days || [],
       settings: cleanSettings(snap.settings),
     },
   };
@@ -48,6 +50,7 @@ export function validateBackup(obj) {
   if (from > DATA_VERSION) return { ok: false, errors: ['Bản sao lưu đến từ phiên bản mới hơn. Hãy cập nhật ứng dụng.'] };
   for (const k of Object.keys(LIMITS)) {
     if (k === 'videos' && !legacy) continue;
+    if (k === 'days' && obj.version < 3) continue;
     if (!Array.isArray(d[k])) return { ok: false, errors: [`Thiếu danh sách ${NAMES[k]}.`] };
     if (d[k].length > LIMITS[k]) return { ok: false, errors: [`Quá nhiều ${NAMES[k]} (${d[k].length}).`] };
   }
@@ -71,6 +74,7 @@ export function validateBackup(obj) {
   const acts = new Map(activities.map((a) => [a.id, a]));
   let logs = clean(d.logs, 'Bản ghi', (x) => cleanLog(x, acts));
   const videos = legacy ? clean(d.videos, 'Video', (x) => cleanVideo(x, acts)) : [];
+  const days = obj.version >= 3 ? clean(d.days, 'Ngày', (x) => cleanDay(x)) : [];
   const settings = cleanSettings(d.settings);
   if (errors.length) return { ok: false, errors };
   if (from < DATA_VERSION) ({ activities, logs } = migrate({ activities, logs, videos }, from));
@@ -78,11 +82,12 @@ export function validateBackup(obj) {
   const dates = logs.map((l) => l.date).sort();
   return {
     ok: true,
-    data: { activities, logs, settings },
+    data: { activities, logs, days, settings },
     summary: {
       exportedAt: typeof obj.exportedAt === 'string' && !Number.isNaN(Date.parse(obj.exportedAt)) ? obj.exportedAt : null,
       activities: activities.length,
       logs: logs.length,
+      days: days.length,
       from: dates[0] || null,
       to: dates[dates.length - 1] || null,
       upgraded: from < DATA_VERSION,

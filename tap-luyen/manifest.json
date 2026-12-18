@@ -1,7 +1,7 @@
 {
-  "name": "Sổ Tập — Mục tiêu tập luyện tuần",
+  "name": "Sổ Tập — Lịch tập",
   "short_name": "Sổ Tập",
-  "description": "Mục tiêu tuần cho handstand hop, HSPU và luyện nghe. Dữ liệu chỉ lưu trên thiết bị.",
+  "description": "Lịch tập planche 12 tuần, breaking, hand hop, HSPU và luyện nghe. Dữ liệu chỉ lưu trên thiết bị.",
   "lang": "vi",
   "dir": "ltr",
   "start_url": "./",

@@ -1,9 +1,10 @@
 // Lớp lưu trữ IndexedDB tối giản. Toàn bộ dữ liệu chỉ nằm trên thiết bị này.
 
 const DB_NAME = 'so-tap'; // khác tên với Ví Yên vì hai app dùng chung địa chỉ web
-const DB_VERSION = 1;
+const DB_VERSION = 2; // 2: thêm 'days' (Sổ Tập 2.0)
 // 'videos': chỉ còn dùng để chuyển dữ liệu của bản 1.0 (mỗi video một mục) sang bản ghi đếm số lượng.
-export const STORES = ['activities', 'logs', 'videos', 'settings'];
+// 'days': mỗi ngày một bản ghi — bài đã tích, đau khuỷu sáng nay, ngủ ít, gắng sức, kết quả test.
+export const STORES = ['activities', 'logs', 'videos', 'settings', 'days'];
 
 let dbPromise = null;
 

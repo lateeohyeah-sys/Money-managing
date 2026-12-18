@@ -1,8 +1,9 @@
 // Trạng thái ứng dụng trong bộ nhớ + đồng bộ xuống IndexedDB. Dữ liệu chỉ nằm trên máy này.
 
 import { STORES, getAll, write } from './db.js';
-import { uid } from './util.js';
-import { cleanActivity, cleanLog, cleanVideo, cleanSettings, migrate, DATA_VERSION } from './model.js';
+import { uid, todayKey } from './util.js';
+import { cleanActivity, cleanLog, cleanVideo, cleanSettings, cleanDay, cleanProgram, migrate, DATA_VERSION } from './model.js';
+import { defaultProgram } from './program.js';
 
 // Màu cho từng bài: đỏ – đen – hồng – đỏ sẫm là chính, thêm vài màu dễ phân biệt cho bài tự thêm.
 export const ACT_COLORS = ['#e3171e', '#1c1c1e', '#ff8c8c', '#8a0f1a', '#f08a00', '#2f6fdf', '#0f9d76', '#8e8e93'];
@@ -15,14 +16,17 @@ export const DEFAULT_SETTINGS = {
   lastBackupAt: null,
   welcomeDismissed: false,
   installHintDismissed: false,
+  welcome2Dismissed: false, // thẻ chào Sổ Tập 2.0 (riêng từng máy)
   seeded: false,
   createdAt: null,
   dataVersion: 1,
+  program: null, // lịch tập (xem program.js): ngày bắt đầu, giờ các buổi, giờ trong ngày…
 };
 
 /**
- * Mục tiêu mặc định (sửa được trong Cài đặt):
- *  - hop 500/tuần, HSPU 3 buổi × 5 hiệp × 5 cái = 75/tuần, 30 video nghe/tuần — mục tiêu bạn tự đặt.
+ * Bài mặc định:
+ *  - hop và HSPU theo lịch tập (hand hop ở 2 buổi breaking, HSPU ở buổi B) — không chia theo tuần;
+ *  - 30 video nghe/tuần (T2–T6) — mục tiêu bạn tự đặt, sửa được trong Cài đặt.
  */
 export function defaultActivities(now = new Date().toISOString()) {
   const a = (id, name, icon, color, kind, unit, weeklyTarget, perSet, days, extra, order) => ({
@@ -30,8 +34,8 @@ export function defaultActivities(now = new Date().toISOString()) {
     testable: false, tips: null, active: true, order, createdAt: now, ...extra,
   });
   return [
-    a('hop', 'Handstand hop', '🤸', '#e3171e', 'reps', 'cái', 500, 3, [1, 3, 5, 6], { testable: true, tips: 'hop' }, 1),
-    a('hspu', 'HSPU', '🙃', '#1c1c1e', 'reps', 'cái', 75, 5, [1, 3, 5], { testable: true, tips: 'hspu' }, 2),
+    a('hop', 'Handstand hop', '🤸', '#e3171e', 'reps', 'cái', 0, 3, [], { testable: true, tips: 'hop' }, 1),
+    a('hspu', 'HSPU', '🙃', '#1c1c1e', 'reps', 'cái', 0, 1, [], { testable: true, tips: 'hspu' }, 2),
     a('video', 'Video nghe', '🎧', '#8a0f1a', 'count', 'video', 30, 1, [1, 2, 3, 4, 5], { tips: 'listen' }, 4),
   ];
 }
@@ -54,6 +58,7 @@ export const VIDEO_PRESET = {
 export const state = {
   activities: [],
   logs: [],
+  days: [],
   settings: { ...DEFAULT_SETTINGS },
 };
 
@@ -81,10 +86,11 @@ export const byDateDesc = (a, b) =>
 function sortAll() {
   state.activities.sort(byOrder);
   state.logs.sort(byDateDesc);
+  state.days.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 export function maps() {
-  if (!derived) derived = { act: new Map(state.activities.map((a) => [a.id, a])) };
+  if (!derived) derived = { act: new Map(state.activities.map((a) => [a.id, a])), day: new Map(state.days.map((d) => [d.id, d])) };
   return derived;
 }
 export const actById = (id) => maps().act.get(id) || null;
@@ -102,13 +108,15 @@ function must(r) {
 }
 
 export async function load() {
-  const [activities, logs, videos, settingsRows] = await Promise.all(STORES.map((s) => getAll(s)));
-  Object.assign(state, { activities, logs });
+  const [activities, logs, videos, settingsRows, days] = await Promise.all(STORES.map((s) => getAll(s)));
+  Object.assign(state, { activities, logs, days: days.map((d) => cleanDay(d).value).filter(Boolean) });
   const settings = { ...DEFAULT_SETTINGS };
   for (const row of settingsRows) settings[row.key] = row.value;
+  settings.program = cleanProgram(settings.program);
   state.settings = settings;
   if (!settings.seeded) await seed();
   else if (settings.dataVersion < DATA_VERSION) await upgrade(videos);
+  else if (!settings.program) await setSettings({ program: defaultProgram(todayKey()) }, { silent: true });
   sortAll();
   emit('load');
 }
@@ -122,15 +130,17 @@ async function seed() {
   state.settings.seeded = true;
   state.settings.createdAt = state.settings.createdAt || new Date().toISOString();
   state.settings.dataVersion = DATA_VERSION;
-  for (const key of ['seeded', 'createdAt', 'dataVersion']) ops.push({ store: 'settings', op: 'put', value: { key, value: state.settings[key] } });
+  state.settings.program = state.settings.program || defaultProgram(todayKey());
+  state.settings.weekStart = 1;
+  for (const key of ['seeded', 'createdAt', 'dataVersion', 'program', 'weekStart']) ops.push({ store: 'settings', op: 'put', value: { key, value: state.settings[key] } });
   await write(ops);
 }
 
 /**
  * Dữ liệu của bản cũ trên máy → dạng hiện tại (chạy một lần, một giao dịch CSDL):
  *  - từ 1.0: "Video nghe" chỉ còn đếm số lượng — video đã nghe đủ 4 bước thành bản ghi "1 video";
- *    mục tiêu hop 500/tuần, HSPU 3 buổi × 5 hiệp × 5 cái;
- *  - từ 1.1: video nghe 30/tuần, bỏ HSPU hạ chậm.
+ *  - từ 1.1: video nghe 30/tuần, bỏ HSPU hạ chậm;
+ *  - từ 1.2: lịch tập 12 tuần (2.0) — hop và HSPU theo từng buổi, tuần luôn bắt đầu Thứ hai.
  */
 async function upgrade(videos) {
   const from = state.settings.dataVersion || 1;
@@ -139,32 +149,33 @@ async function upgrade(videos) {
   const oldVideos = from < 2 ? videos.map((v) => cleanVideo(v, acts).value).filter(Boolean) : [];
   const { activities, logs } = migrate({ activities: before, logs: state.logs, videos: oldVideos }, from);
   const find = (list, id) => list.find((x) => x.id === id);
-  const changed = (id) => {
-    const a = find(before, id);
-    const b = find(activities, id);
-    return a && b && (a.weeklyTarget !== b.weeklyTarget || a.perSet !== b.perSet);
-  };
   const parts = [];
   if (state.activities.some((a) => a.kind === 'video')) parts.push('video nghe chỉ đếm số lượng');
-  if (changed('hop')) parts.push('hop 500 cái/tuần');
-  if (changed('hspu')) parts.push('HSPU 3 buổi × 5 hiệp × 5 cái');
-  if (changed('video')) parts.push('video nghe 30/tuần');
+  const vb = find(before, 'video');
+  const va = find(activities, 'video');
+  if (vb && va && vb.weeklyTarget !== va.weeklyTarget) parts.push('video nghe 30/tuần');
   if (find(before, 'neg')?.active && !find(activities, 'neg')?.active) parts.push('bỏ HSPU hạ chậm');
   const removed = before.filter((a) => !find(activities, a.id));
   const have = new Set(state.logs.map((l) => l.id));
   const extra = logs.filter((l) => !have.has(l.id));
+  const program = state.settings.program || defaultProgram(todayKey());
   const ops = [
     ...activities.map((value) => ({ store: 'activities', op: 'put', value })),
     ...removed.map((a) => ({ store: 'activities', op: 'delete', key: a.id })),
     ...extra.map((value) => ({ store: 'logs', op: 'put', value })),
     { store: 'videos', op: 'clear' },
     { store: 'settings', op: 'put', value: { key: 'dataVersion', value: DATA_VERSION } },
+    { store: 'settings', op: 'put', value: { key: 'program', value: program } },
+    { store: 'settings', op: 'put', value: { key: 'weekStart', value: 1 } },
   ];
   await write(ops);
   state.activities = activities;
   state.logs = logs;
   state.settings.dataVersion = DATA_VERSION;
-  upgradeNotice = parts.length ? `Đã cập nhật: ${parts.join(' · ')}` : null;
+  state.settings.program = program;
+  state.settings.weekStart = 1;
+  const head = from < 4 ? 'Đã lên Sổ Tập 2.0: lịch tập 12 tuần, hop và HSPU theo từng buổi' : 'Đã cập nhật';
+  upgradeNotice = from < 4 || parts.length ? [head, ...parts].join(' · ') : null;
 }
 
 let upgradeNotice = null;
@@ -224,10 +235,49 @@ export const usage = (id) => ({ logs: state.logs.filter((l) => l.activityId === 
 
 // ---------- Cài đặt ----------
 
-export async function setSettings(patch) {
+export async function setSettings(patch, { silent = false } = {}) {
   Object.assign(state.settings, patch);
   await write(Object.entries(patch).map(([key, value]) => ({ store: 'settings', op: 'put', value: { key, value } })));
-  emit('settings');
+  if (!silent) emit('settings');
+}
+
+// ---------- Lịch tập & từng ngày ----------
+
+export const program = () => state.settings.program;
+
+/** Sửa lịch tập (ngày bắt đầu, giờ các buổi, giờ trong ngày, tuần tạm nghỉ…). */
+export async function setProgram(patch) {
+  const next = cleanProgram({ ...state.settings.program, ...patch });
+  if (!next) throw new Error('Lịch tập không hợp lệ');
+  await setSettings({ program: next });
+  return next;
+}
+
+export const dayRec = (k) => maps().day.get(k) || null;
+
+const isEmptyDay = (r) => !r.checks.length && r.pain == null && !r.sleepShort && !r.quick && !Object.keys(r.rpe).length && !r.test && !r.note;
+
+/** Ghi phần thay đổi của một ngày (gộp với bản ghi đang có). Bản ghi trống thì xoá cho gọn. */
+export async function saveDay(k, patch) {
+  const prev = dayRec(k) || { id: k };
+  const rec = must(cleanDay({ ...prev, ...patch, id: k, updatedAt: new Date().toISOString() }));
+  if (isEmptyDay(rec)) {
+    await write([{ store: 'days', op: 'delete', key: k }]);
+    state.days = state.days.filter((d) => d.id !== k);
+  } else {
+    await write([{ store: 'days', op: 'put', value: rec }]);
+    upsert(state.days, rec);
+  }
+  emit('day');
+  return rec;
+}
+
+/** Tích / bỏ tích một bài trong buổi. */
+export function toggleCheck(k, itemId, on) {
+  const cur = new Set(dayRec(k)?.checks || []);
+  if (on) cur.add(itemId);
+  else cur.delete(itemId);
+  return saveDay(k, { checks: [...cur] });
 }
 
 // ---------- Toàn bộ dữ liệu ----------
@@ -235,21 +285,27 @@ export async function setSettings(patch) {
 /** Thay toàn bộ dữ liệu (khôi phục từ bản sao lưu đã kiểm tra). Một giao dịch CSDL duy nhất. */
 export async function replaceAll(data) {
   const ops = STORES.map((s) => ({ store: s, op: 'clear' }));
+  const days = data.days || [];
   for (const s of ['activities', 'logs']) {
     for (const v of data[s]) ops.push({ store: s, op: 'put', value: v });
   }
+  for (const v of days) ops.push({ store: 'days', op: 'put', value: v });
   // Giữ cờ riêng của máy này (không nằm trong bản sao lưu). Dữ liệu đã được chuyển sang dạng mới khi kiểm tra.
+  // Bản sao lưu cũ (trước 2.0) chưa có lịch tập: giữ lịch đang dùng trên máy.
   const settings = {
     ...DEFAULT_SETTINGS,
     ...cleanSettings(data.settings),
     seeded: true,
     dataVersion: DATA_VERSION,
+    weekStart: 1,
     installHintDismissed: state.settings.installHintDismissed,
+    welcome2Dismissed: state.settings.welcome2Dismissed,
   };
+  settings.program = settings.program || state.settings.program || defaultProgram(todayKey());
   settings.createdAt = settings.createdAt || new Date().toISOString();
   for (const [key, value] of Object.entries(settings)) ops.push({ store: 'settings', op: 'put', value: { key, value } });
   await write(ops);
-  Object.assign(state, { activities: data.activities, logs: data.logs, settings });
+  Object.assign(state, { activities: data.activities, logs: data.logs, days, settings });
   sortAll();
   emit('load');
 }
@@ -258,7 +314,7 @@ export async function replaceAll(data) {
 export async function clearAll() {
   const keep = { installHintDismissed: state.settings.installHintDismissed };
   await write(STORES.map((s) => ({ store: s, op: 'clear' })));
-  Object.assign(state, { activities: [], logs: [], settings: { ...DEFAULT_SETTINGS, ...keep } });
+  Object.assign(state, { activities: [], logs: [], days: [], settings: { ...DEFAULT_SETTINGS, ...keep } });
   await seed();
   await write([{ store: 'settings', op: 'put', value: { key: 'installHintDismissed', value: keep.installHintDismissed } }]);
   sortAll();
@@ -266,5 +322,5 @@ export async function clearAll() {
 }
 
 export function snapshot() {
-  return { activities: state.activities, logs: state.logs, settings: state.settings };
+  return { activities: state.activities, logs: state.logs, days: state.days, settings: state.settings };
 }

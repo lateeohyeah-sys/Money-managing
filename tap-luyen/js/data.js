@@ -76,8 +76,8 @@ export async function restore() {
     title: 'Khôi phục bản sao lưu?',
     message:
       `${s.exportedAt ? `Tạo lúc: ${new Date(s.exportedAt).toLocaleString('vi-VN')}\n` : ''}` +
-      `${s.logs} bản ghi${s.from ? ` (${fullDate(s.from)} – ${fullDate(s.to)})` : ''} · ${s.activities} bài tập\n` +
-      `${s.upgraded ? 'Bản sao lưu từ bản cũ: sẽ được chuyển sang mục tiêu hiện tại (video nghe 30/tuần, bỏ HSPU hạ chậm…).\n' : ''}\n` +
+      `${s.logs} bản ghi${s.from ? ` (${fullDate(s.from)} – ${fullDate(s.to)})` : ''} · ${s.activities} bài tập${s.days ? ` · ${s.days} ngày của lịch tập` : ''}\n` +
+      `${s.upgraded ? 'Bản sao lưu từ bản cũ: được chuyển sang dạng mới (hop và HSPU theo lịch tập, video nghe 30/tuần…). Lịch tập đang dùng trên máy được giữ.\n' : ''}\n` +
       `TOÀN BỘ dữ liệu hiện tại (${state.logs.length} bản ghi) sẽ bị thay thế.`,
     confirmText: 'Khôi phục',
     destructive: true,

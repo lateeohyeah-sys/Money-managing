@@ -6,7 +6,7 @@
 //  - chỉ xoá bộ nhớ đệm có tiền tố của mình ('so-tap-'), không đụng của Ví Yên;
 //  - chỉ đọc từ bộ nhớ đệm của mình (không dùng caches.match chung cho cả trang web).
 
-const CACHE = 'so-tap-v1.2.0';
+const CACHE = 'so-tap-v2.0.0';
 const PREFIX = 'so-tap-';
 const SCOPE = new URL('./', self.location).pathname;
 const ASSETS = [
@@ -20,13 +20,18 @@ const ASSETS = [
   './js/data.js',
   './js/db.js',
   './js/docs.js',
+  './js/editors.js',
   './js/icons.js',
   './js/logsheet.js',
   './js/main.js',
   './js/model.js',
   './js/numpad.js',
   './js/plan.js',
+  './js/program.js',
+  './js/progstate.js',
+  './js/session.js',
   './js/store.js',
+  './js/testsheet.js',
   './js/theme.js',
   './js/tips.js',
   './js/ui.js',
@@ -34,9 +39,9 @@ const ASSETS = [
   './js/version.js',
   './js/views/common.js',
   './js/views/journal.js',
+  './js/views/schedule.js',
   './js/views/settings.js',
-  './js/views/tips.js',
-  './js/views/week.js',
+  './js/views/today.js',
   './icons/favicon.svg',
   './icons/icon-180.png',
   './icons/icon-192.png',

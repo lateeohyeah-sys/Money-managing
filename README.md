@@ -217,7 +217,7 @@ vi-yen/
 
 ## 10. App con: Sổ Tập (`tap-luyen/`)
 
-Thư mục `tap-luyen/` là **Sổ Tập**, app đặt mục tiêu tập luyện tuần (handstand hop, HSPU, luyện nghe),
+Thư mục `tap-luyen/` là **Sổ Tập**, app lịch tập (planche 12 tuần, breaking, hand hop, HSPU, luyện nghe),
 cùng địa chỉ web: `…/Money-managing/tap-luyen/`. Xem [tap-luyen/README.md](tap-luyen/README.md).
 
 - Hai app dùng chung địa chỉ nhưng tách biệt hoàn toàn: cơ sở dữ liệu riêng (`vi-yen` / `so-tap`),

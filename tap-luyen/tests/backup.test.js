@@ -3,7 +3,14 @@ import assert from 'node:assert/strict';
 import { buildBackup, validateBackup, parseBackupText, toCSV } from '../js/backup.js';
 import { safeLink, cleanMultiline } from '../js/util.js';
 
-// Dữ liệu dạng mới (Sổ Tập 1.1, bản sao lưu version 2).
+// Dữ liệu dạng mới (Sổ Tập 2.0, bản sao lưu version 3).
+const PROGRAM = {
+  start: '2026-12-21',
+  schedule: { A: { day: 1, time: '18:40' }, B: { day: 3, time: '18:40' }, BL: { day: 4, time: '18:40' }, C: { day: 6, time: '09:30' }, BM: { day: 6, time: '16:00' } },
+  times: { wake: '06:30', weekendWake: '07:30', leave: '07:25', commute: 60, workStart: '08:30', workEnd: '17:30', home: 30, bed: '23:00' },
+  weeks: { '2026-12-28': 'off' },
+  nowVariant: 'chair',
+};
 function sample() {
   return {
     activities: [
@@ -15,7 +22,11 @@ function sample() {
       { id: 'l2', activityId: 'hop', date: '2026-12-10', reps: 5, sets: 3, note: 'Kiểm tra', test: true, createdAt: '2026-12-10T09:00:00.000Z' },
       { id: 'l3', activityId: 'video', date: '2026-12-11', reps: 2, sets: 7, note: '', test: true, createdAt: '2026-12-11T20:00:00.000Z' },
     ],
-    settings: { weekStart: 1, theme: 'dark', lastBackupAt: null, welcomeDismissed: true, createdAt: '2026-12-10T00:00:00.000Z', installHintDismissed: true, seeded: true, dataVersion: 2 },
+    days: [
+      { id: '2026-12-19', checks: ['C.warm', 'C.test', 'C.warm'], pain: 1, sleepShort: false, quick: false, rpe: { C: 8 }, test: { kind: 'entry', level: 1, tuckPara: 2, nowMax: 16, nowVariant: 'chair', hspu: 2, pppu: 8, note: '' }, note: '', updatedAt: '2026-12-19T10:00:00.000Z' },
+      { id: '2026-12-21', checks: ['A.warm'], pain: null, sleepShort: true, quick: true, rpe: {}, test: null, note: 'mệt', updatedAt: '2026-12-21T20:00:00.000Z' },
+    ],
+    settings: { weekStart: 1, theme: 'dark', lastBackupAt: null, welcomeDismissed: true, createdAt: '2026-12-10T00:00:00.000Z', installHintDismissed: true, seeded: true, dataVersion: 2, program: PROGRAM },
   };
 }
 
@@ -55,12 +66,16 @@ const roundtrip = (snap) => JSON.parse(JSON.stringify(buildBackup(snap)));
 
 test('sao lưu rồi khôi phục giữ nguyên dữ liệu (đã làm sạch)', () => {
   const b = roundtrip(sample());
-  assert.equal(b.version, 2);
-  assert.deepEqual(Object.keys(b.data).sort(), ['activities', 'logs', 'settings']); // không còn danh sách video
-  assert.equal(b.dataVersion, 3);
+  assert.equal(b.version, 3);
+  assert.deepEqual(Object.keys(b.data).sort(), ['activities', 'days', 'logs', 'settings']); // không còn danh sách video
+  assert.equal(b.dataVersion, 4);
   const r = validateBackup(b);
   assert.equal(r.ok, true, r.errors?.join('\n'));
-  const { activities, logs, settings } = r.data;
+  const { activities, logs, settings, days } = r.data;
+  assert.equal(days.length, 2);
+  assert.deepEqual(days[0].checks, ['C.warm', 'C.test']); // bỏ trùng
+  assert.deepEqual(days[0].test, { kind: 'entry', level: 1, tuckPara: 2, nowMax: 16, hspu: 2, pppu: 8, nowVariant: 'chair', note: '' });
+  assert.deepEqual([days[1].sleepShort, days[1].quick, days[1].note], [true, true, 'mệt']);
   assert.equal(activities.length, 2);
   assert.deepEqual(activities[0].days, [1, 3, 5, 6]); // sắp xếp, bỏ trùng
   assert.equal(activities[0].color, '#e3171e');
@@ -73,16 +88,16 @@ test('sao lưu rồi khôi phục giữ nguyên dữ liệu (đã làm sạch)',
   assert.equal(logs.length, 3);
   assert.equal(logs[1].sets, 1); // lần kiểm tra luôn là 1 hiệp
   assert.deepEqual([logs[2].reps, logs[2].sets, logs[2].test], [2, 1, false]); // đếm số lượng: không có hiệp, không kiểm tra
-  // cờ riêng của từng máy không nằm trong bản sao lưu
-  assert.deepEqual(settings, { weekStart: 1, theme: 'dark', lastBackupAt: null, welcomeDismissed: true, createdAt: '2026-12-10T00:00:00.000Z' });
+  // cờ riêng của từng máy không nằm trong bản sao lưu; lịch tập thì có
+  assert.deepEqual(settings, { weekStart: 1, theme: 'dark', lastBackupAt: null, welcomeDismissed: true, createdAt: '2026-12-10T00:00:00.000Z', program: PROGRAM });
   assert.deepEqual(
     { ...r.summary, exportedAt: null },
-    { exportedAt: null, activities: 2, logs: 3, from: '2026-12-10', to: '2026-12-11', upgraded: false },
+    { exportedAt: null, activities: 2, logs: 3, days: 2, from: '2026-12-10', to: '2026-12-11', upgraded: false },
   );
   assert.ok(!Number.isNaN(Date.parse(r.summary.exportedAt)));
 });
 
-test('khôi phục bản sao lưu của bản 1.0: video đã nghe xong thành bản ghi đếm, mục tiêu mới', () => {
+test('khôi phục bản sao lưu của bản 1.0: video đã nghe xong thành bản ghi đếm, hop và HSPU theo lịch', () => {
   const r = validateBackup(JSON.parse(JSON.stringify(sampleV1())));
   assert.equal(r.ok, true, r.errors?.join('\n'));
   const { activities, logs } = r.data;
@@ -91,8 +106,10 @@ test('khôi phục bản sao lưu của bản 1.0: video đã nghe xong thành b
   assert.equal(by.video.unit, 'video');
   assert.equal(by.video.perSet, 1);
   assert.equal(by.video.weeklyTarget, 30);
-  assert.deepEqual([by.hop.weeklyTarget, by.hop.perSet], [500, 3]);
-  assert.deepEqual([by.hspu.weeklyTarget, by.hspu.perSet, by.hspu.days], [75, 5, [1, 3, 5]]);
+  // 2.0: hop và HSPU theo từng buổi của lịch tập, không còn mục tiêu tuần
+  assert.deepEqual([by.hop.weeklyTarget, by.hop.perSet, by.hop.days], [0, 3, []]);
+  assert.deepEqual([by.hspu.weeklyTarget, by.hspu.perSet, by.hspu.days], [0, 1, []]);
+  assert.deepEqual(r.data.days, []);
   // chỉ video đủ 4 bước được tính, vào ngày xong bước cuối (không tin doneDate trong file)
   assert.equal(logs.length, 2);
   const v = logs.find((l) => l.activityId === 'video');
@@ -121,8 +138,9 @@ test('từ chối file không phải của Sổ Tập', () => {
   assert.match(viYen.errors[0], /Ví Yên/);
   assert.equal(validateBackup({ app: 'khac', version: 1, data: {} }).ok, false);
   const b = roundtrip(sample());
-  assert.equal(validateBackup({ ...b, version: 3 }).ok, false);
-  assert.match(validateBackup({ ...b, version: 3 }).errors[0], /phiên bản mới hơn/);
+  assert.equal(validateBackup({ ...b, version: 4 }).ok, false);
+  assert.match(validateBackup({ ...b, version: 4 }).errors[0], /phiên bản mới hơn/);
+  assert.equal(validateBackup({ ...b, data: { ...b.data, days: undefined } }).ok, false); // bản 3 phải có danh sách ngày
   assert.equal(validateBackup({ ...b, version: '2' }).ok, false);
   assert.equal(validateBackup({ ...b, version: 0 }).ok, false);
   assert.equal(validateBackup({ ...b, data: { ...b.data, logs: undefined } }).ok, false);
@@ -147,6 +165,12 @@ test('từ chối dữ liệu hỏng, báo rõ dòng nào', () => {
     [(d) => (d.activities[0].days = [1, 9]), /Bài tập #1: ngày tập/],
     [(d) => (d.activities[0].kind = 'tien'), /Bài tập #1: loại/],
     [(d) => (d.activities[0].name = '   '), /Bài tập #1: thiếu tên/],
+    [(d) => (d.days[0].id = '2026-02-30'), /Ngày #1: ngày không hợp lệ/],
+    [(d) => (d.days[0].pain = 11), /Ngày #1: mức đau/],
+    [(d) => (d.days[0].rpe = { C: 0 }), /Ngày #1: mức gắng sức/],
+    [(d) => (d.days[0].test = { kind: 'gate', tuckPara: -1 }), /Ngày #1: số test/],
+    [(d) => (d.days[0].test = { kind: 'xyz' }), /Ngày #1: loại test/],
+    [(d) => (d.days[1].id = d.days[0].id), /Ngày #2: trùng mã/],
   ];
   for (const [mutate, re] of cases) {
     const r = bad(mutate);
@@ -218,17 +242,20 @@ test('ghi chú nhiều dòng: giữ xuống dòng, bỏ ký tự điều khiển
   assert.equal(cleanMultiline(null, 10), '');
 });
 
-test('bản sao lưu của 1.1 (chưa có dataVersion): video 30/tuần, bỏ HSPU hạ chậm', () => {
+test('bản sao lưu của 1.1 (chưa có dataVersion): video 30/tuần, bỏ HSPU hạ chậm, hop theo lịch', () => {
   const neg = { id: 'neg', name: 'HSPU hạ chậm', icon: '🐢', color: '#ff8c8c', kind: 'reps', unit: 'cái', weeklyTarget: 10, perSet: 2, days: [1, 3, 5], tips: 'neg', active: true, order: 2, createdAt: '2026-12-10T00:00:00.000Z' };
   const b = roundtrip({ ...sample(), activities: [...sample().activities, neg] });
   delete b.dataVersion;
+  b.version = 2; // bản sao lưu của 1.1 chưa có danh sách ngày
+  delete b.data.days;
   // Chưa ghi hạ chậm lần nào: xoá hẳn
   let r = validateBackup(b);
   assert.equal(r.ok, true, r.errors?.join('\n'));
   assert.equal(r.summary.upgraded, true);
   assert.deepEqual(r.data.activities.map((a) => a.id), ['hop', 'video']);
   assert.equal(r.data.activities[1].weeklyTarget, 30);
-  assert.equal(r.data.activities[0].weeklyTarget, 500); // các mục tiêu khác giữ nguyên
+  assert.equal(r.data.activities[0].weeklyTarget, 0); // 2.0: hop theo lịch tập
+  assert.deepEqual(r.data.days, []);
   // Đã có bản ghi hạ chậm: chỉ tạm dừng, giữ lịch sử
   const withLog = JSON.parse(JSON.stringify(b));
   withLog.data.logs.push({ id: 'n1', activityId: 'neg', date: '2026-12-10', reps: 2, sets: 2, note: '', test: false, createdAt: '2026-12-10T10:00:00.000Z' });
@@ -240,6 +267,41 @@ test('bản sao lưu của 1.1 (chưa có dataVersion): video 30/tuần, bỏ HS
   const cur = roundtrip(sample());
   assert.equal(validateBackup(cur).summary.upgraded, false);
   assert.equal(validateBackup(cur).data.activities[1].weeklyTarget, 5); // mục tiêu bạn tự đổi được giữ nguyên
-  assert.match(validateBackup({ ...cur, dataVersion: 4 }).errors[0], /phiên bản mới hơn/);
+  assert.equal(validateBackup(cur).data.activities[0].weeklyTarget, 500);
+  assert.match(validateBackup({ ...cur, dataVersion: 5 }).errors[0], /phiên bản mới hơn/);
   assert.equal(validateBackup({ ...cur, dataVersion: 'x' }).ok, false);
+});
+
+test('bản sao lưu của 1.2 (version 2, dạng 3): khôi phục được, hop và HSPU chuyển sang theo lịch', () => {
+  const b = roundtrip(sample());
+  b.version = 2;
+  b.dataVersion = 3;
+  delete b.data.days;
+  delete b.data.settings.program;
+  const r = validateBackup(b);
+  assert.equal(r.ok, true, r.errors?.join('\n'));
+  assert.equal(r.summary.upgraded, true);
+  assert.equal(r.data.activities[0].weeklyTarget, 0);
+  assert.deepEqual(r.data.days, []);
+  assert.equal(r.data.settings.program, null); // giữ lịch đang dùng trên máy khi khôi phục
+});
+
+test('lịch tập trong cài đặt được làm sạch', async () => {
+  const { cleanProgram } = await import('../js/model.js');
+  assert.equal(cleanProgram(null), null);
+  assert.equal(cleanProgram({ start: 'x' }), null);
+  const p = cleanProgram({
+    start: '2026-12-23', // Thứ tư → lùi về Thứ hai
+    schedule: { A: { day: 9, time: '18:40' }, B: { day: 3, time: '25:00' }, C: { day: 5, time: '07:00' } },
+    times: { wake: '06:00', commute: 999, bed: 'muộn' },
+    weeks: { '2026-12-28': 'off', '2026-12-29': 'off', '2027-01-04': 'nghỉ' },
+    nowVariant: 'bay',
+  });
+  assert.equal(p.start, '2026-12-21');
+  assert.deepEqual(p.schedule.A, { day: 1, time: '18:40' }); // ngày sai → mặc định
+  assert.deepEqual(p.schedule.B, { day: 3, time: '18:40' });
+  assert.deepEqual(p.schedule.C, { day: 5, time: '07:00' });
+  assert.deepEqual([p.times.wake, p.times.commute, p.times.bed], ['06:00', 60, '23:00']);
+  assert.deepEqual(p.weeks, { '2026-12-28': 'off' }); // chỉ nhận Thứ hai và 2 loại tuần
+  assert.equal(p.nowVariant, 'touch');
 });
