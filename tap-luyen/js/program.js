@@ -931,8 +931,6 @@ export function timeline(day, prog) {
   if (!weekend) {
     const evening = train.filter((x) => x.start >= workEnd);
     if (evening.length) {
-      add(workEnd - 45, 'Ăn nhẹ trước buổi tập', 'Cơm nắm, chuối, sữa chua…', 'meal');
-      add(workEnd, 'Đi tới chỗ tập', 'Nghỉ mắt hoặc nghe lại video sáng nay', 'commute');
       const dinner = lastEnd + Number(t.home || 0);
       add(dinner, 'Về nhà, ăn tối', 'Đủ đạm: khoảng 1,6 g mỗi kg cân nặng mỗi ngày', 'meal');
       const jp = dinner + 40;
@@ -970,5 +968,11 @@ export function timeline(day, prog) {
   const sleep = nextWake - bed;
   add(bed, 'Ngủ', `${String(Math.round((sleep / 60) * 10) / 10).replace('.', ',')} tiếng, dậy ${fromMin(nextWake)}`, 'sleep');
   items.sort((a, b) => a.m - b.m);
+  // Trong giờ làm không xếp gì (ở công ty không tập, không ăn nhẹ theo lịch): chỉ giữ khối "Làm việc"
+  // và buổi tập bạn tự đặt vào giờ đó.
+  const workStart = toMin(t.workStart);
+  if (!weekend && workStart < workEnd) {
+    return items.filter((x) => x.kind === 'work' || x.kind === 'train' || x.m < workStart || x.m >= workEnd);
+  }
   return items;
 }

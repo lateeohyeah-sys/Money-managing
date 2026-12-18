@@ -235,8 +235,10 @@ test('lịch trong ngày theo giờ đi làm', () => {
   assert.equal(at('Thức dậy'), '06:30');
   assert.equal(at('Tùy chọn: 5 phút cho gân'), '06:45');
   assert.equal(at('Tàu đi làm'), '07:25');
-  assert.equal(at('Hết giờ trà, nước tăng lực'), '14:00');
-  assert.equal(at('Ăn nhẹ trước buổi tập'), '16:45');
+  assert.equal(at('Làm việc'), '08:30');
+  // Trong giờ làm (08:30–17:30) không xếp gì thêm: ở công ty không tập, không ăn nhẹ theo lịch
+  assert.deepEqual(mon.filter((x) => x.m >= 8 * 60 + 30 && x.m < 17 * 60 + 30).map((x) => x.title), ['Làm việc']);
+  assert.equal(at('Đi tới chỗ tập'), undefined);
   assert.equal(at('Planche A'), '18:40');
   assert.match(mon.find((x) => x.title === 'Planche A').sub, /cách giờ ngủ 3 giờ 20 phút/);
   assert.equal(at('Về nhà, ăn tối'), '20:10');
@@ -252,6 +254,12 @@ test('lịch trong ngày theo giờ đi làm', () => {
   // Thứ Bảy: C sáng, breaking chiều, tối thứ Sáu ngủ 8,5 tiếng
   const sat = timeline(buildDay('2026-12-26', e), e.prog);
   assert.deepEqual(sat.filter((x) => x.kind === 'train').map((x) => x.time), ['09:30', '16:00']);
+  assert.equal(sat.find((x) => x.title === 'Hết giờ trà, nước tăng lực')?.time, '14:00'); // cuối tuần vẫn nhắc
+  // Buổi tự đặt vào giờ làm vẫn hiện
+  const lunch = env();
+  lunch.prog.schedule.A = { day: 1, time: '12:15' };
+  const mon2 = timeline(buildDay(START, lunch), lunch.prog);
+  assert.ok(mon2.some((x) => x.kind === 'train' && x.time === '12:15'));
   const fri = timeline(buildDay('2026-12-25', e), e.prog);
   assert.match(fri[fri.length - 1].sub, /8,5 tiếng/);
 });

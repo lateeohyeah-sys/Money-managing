@@ -55,8 +55,9 @@ Tuần giảm tải không hop ở buổi nhẹ, và chiều thứ Bảy sau tes
   ngủ ít → gợi ý **bản 30 phút** (khởi động 8 phút, mức tiếp, mức hiện tại). Đau buổi sáng tăng 2 tuần liền cũng được nhắc.
 - **Tích từng bài** khi xong; bài có bộ đếm (hand hop, HSPU) tự xong khi đủ số. Sau buổi planche chọn **gắng sức** (≤ 6 … 10):
   2 buổi liền từ 9 → bớt 1 set; 2 buổi liền ≤ 6 → mức đang dễ.
-- **Lịch trong ngày** theo giờ đi làm (sửa trong Cài đặt › Giờ trong ngày): tàu sáng (Anki + video nghe), ăn nhẹ trước buổi,
+- **Lịch trong ngày** theo giờ đi làm (sửa trong Cài đặt › Giờ trong ngày): tàu sáng (Anki + video nghe),
   tiếng Nhật buổi tối, tắm ấm, ngủ. Mặc định dậy 06:30, tàu 07:25 (60 phút), làm 08:30–17:30, ngủ 23:00.
+  Trong giờ làm không xếp gì thêm (chỉ hiện khối "Làm việc"), trừ buổi tập bạn tự đặt vào giờ đó.
 - **Tạm nghỉ tuần** (bận, đi xa, Tết) hoặc **giảm tải khẩn**: tab Lịch; tuần đó không tính vào 12 tuần, lịch tự lùi.
 
 Video nghe (30 video/tuần, T2–T6) và bài tự thêm vẫn chia theo mục tiêu tuần như trước:
