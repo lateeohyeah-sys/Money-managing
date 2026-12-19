@@ -254,7 +254,8 @@ test('lịch trong ngày theo giờ đi làm', () => {
   // Thứ Bảy: C sáng, breaking chiều, tối thứ Sáu ngủ 8,5 tiếng
   const sat = timeline(buildDay('2026-12-26', e), e.prog);
   assert.deepEqual(sat.filter((x) => x.kind === 'train').map((x) => x.time), ['09:30', '16:00']);
-  assert.equal(sat.find((x) => x.title === 'Hết giờ trà, nước tăng lực')?.time, '14:00'); // cuối tuần vẫn nhắc
+  // Không nhắc trà / nước tăng lực (bạn không dùng)
+  for (const d of [mon, tue, sat]) assert.ok(!d.some((x) => /trà|tăng lực|caffeine/i.test(`${x.title} ${x.sub}`)));
   // Buổi tự đặt vào giờ làm vẫn hiện
   const lunch = env();
   lunch.prog.schedule.A = { day: 1, time: '12:15' };

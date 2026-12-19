@@ -95,7 +95,7 @@ Bản sao lưu dạng 3 có thêm danh sách ngày và lịch tập; bản sao l
 ## 3. Nguồn tham khảo
 
 - Planche, giảm tải, giấc ngủ: xem trong app, tab Lịch › Cơ sở & nguồn tham khảo (GMB, Antranik, Oranchuk 2019,
-  Lum & Barbosa 2019, Bohm 2015, Bell 2023, Bosquet 2007, Coleman 2024, Leota 2025, Gardiner 2023, Haghayegh 2019…).
+  Lum & Barbosa 2019, Bohm 2015, Bell 2023, Bosquet 2007, Coleman 2024, Leota 2025, Haghayegh 2019…).
 - Handstand hop: [Flashmavi](https://www.flashmavi.com/learn/handstand-hop-gymnastics) ·
   [Calistack](https://www.calistack.com/blog/freestanding-handstand-guide) ·
   [Chairon](https://chairon.app/blogs/handstand-progression-guide) ·

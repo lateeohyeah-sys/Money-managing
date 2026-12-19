@@ -89,7 +89,6 @@ const SOURCES = [
     'Giấc ngủ và giờ tập',
     [
       ['Leota và cộng sự 2025 — tập buổi tối và giấc ngủ (14.689 người dùng WHOOP)', 'https://doaj.org/article/1dc9d3e0ebdf4b1d95d11eb0012ccbf7'],
-      ['Gardiner và cộng sự 2023 — caffeine và giấc ngủ', 'https://www.pubmed.gov/36870101/'],
       ['Haghayegh và cộng sự 2019 — tắm ấm trước khi ngủ', 'https://pubmed.ncbi.nlm.nih.gov/31102877/'],
     ],
   ],

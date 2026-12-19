@@ -164,10 +164,6 @@ export const TIPS = {
         'Tắm ấm 40–42,5 °C khoảng 10 phút, 1–2 giờ trước khi ngủ giúp vào giấc nhanh hơn (Haghayegh 2019).',
         'Đêm ngủ dưới 6 giờ: làm bản 30 phút.',
       ], true],
-      ['Caffeine', [
-        'Bạn không uống cà phê. Trà xanh, trà đen, matcha, nước tăng lực cũng có caffeine: nếu dùng thì trước khoảng 14:00 (cách giờ ngủ 9 giờ).',
-        'Pre-workout cần tới khoảng 13 giờ mới hết ảnh hưởng, nên đừng dùng khi tập tối (Gardiner 2023).',
-      ]],
       ['Ăn', [
         'Protein khoảng 1,6 g mỗi kg cân nặng mỗi ngày (60 kg thì khoảng 95–100 g); trên mức này gần như không tăng thêm cơ (Morton 2018).',
         'Bữa nhẹ khoảng 1–2 giờ trước buổi tập tối (cơm nắm, chuối, sữa chua…).',

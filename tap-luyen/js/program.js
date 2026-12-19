@@ -920,7 +920,6 @@ export function timeline(day, prog) {
     add(toMin(t.leave), 'Tàu đi làm', `${durText(t.commute)} · Anki 15–20 phút, rồi video nghe`, 'study');
     add(toMin(t.workStart), 'Làm việc', `tới ${t.workEnd}`, 'work');
   }
-  add(bed - 540, 'Hết giờ trà, nước tăng lực', 'Caffeine cần khoảng 9 tiếng để không ảnh hưởng giấc ngủ', 'note');
 
   for (const x of train) {
     const gap = bed - x.end;

@@ -6,7 +6,7 @@
 //  - chỉ xoá bộ nhớ đệm có tiền tố của mình ('so-tap-'), không đụng của Ví Yên;
 //  - chỉ đọc từ bộ nhớ đệm của mình (không dùng caches.match chung cho cả trang web).
 
-const CACHE = 'so-tap-v2.0.1';
+const CACHE = 'so-tap-v2.0.2';
 const PREFIX = 'so-tap-';
 const SCOPE = new URL('./', self.location).pathname;
 const ASSETS = [
