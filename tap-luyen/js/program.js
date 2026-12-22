@@ -1,9 +1,11 @@
 // Lịch tập 12 tuần: planche (tuck → advanced tuck) 3 buổi + breaking 2 buổi mỗi tuần.
 // Dữ liệu và logic thuần, không đụng giao diện hay CSDL. Nội dung theo tài liệu
-// "Lịch tập Planche — từ tuck đến advanced tuck" (12/2026); số hình (#) khớp thư viện bài tập.
+// "Lịch tập Planche — từ tuck đến advanced tuck" (12/2026). Từng set của mỗi bài nằm ở moves.js,
+// hình và mấu chốt của động tác nằm ở exercises.js.
 // Ngày là chuỗi 'YYYY-MM-DD' theo giờ máy. Tuần tập luôn bắt đầu từ Thứ hai.
 
 import { addDays, weekday, diffDays, pad } from './util.js';
+import * as M from './moves.js';
 
 // ---------- Giờ ----------
 
@@ -87,16 +89,16 @@ export const LEVELS = {
   1: {
     name: 'Khối 1',
     goal: 'Sửa hông thấp, xây nền lean',
-    next: { name: 'Tuck trên para', cue: 'Hình #30. Hông ngang vai, gối không tì tay, lưng tròn. Chưa giữ được 1 s thì làm frog → tuck lift thay thế.' },
+    next: { name: 'Tuck trên para', cue: 'Hông ngang vai, gối không tì tay, lưng tròn. Chưa giữ được 1 s thì làm frog → tuck lift thay thế.' },
     now: null, // theo bản bạn chọn (NOW_VARIANTS)
-    try: { name: 'Tuck sàn, mũi chân chạm nhẹ', cue: 'Hình #33.' },
-    lean: { name: 'Planche lean chân sàn', cue: 'Hình #29.' },
+    try: { name: 'Tuck sàn, mũi chân chạm nhẹ', cue: 'Trên sàn phải nghiêng thêm vài cm so với para.' },
+    lean: { name: 'Planche lean chân sàn', cue: 'Cả người thẳng một khối, nghiêng cả khối.' },
   },
   2: {
     name: 'Khối 2',
     goal: 'Tuck sạch trên para, bắt đầu sàn',
-    next: { name: 'Tuck sàn', cue: 'Hình #34. Từ khối 2 tập cả trên sàn để cổ tay được rèn.' },
-    now: { name: 'Tuck trên para đúng dáng', cue: 'Hình #30.' },
+    next: { name: 'Tuck sàn', cue: 'Từ khối 2 tập cả trên sàn để cổ tay được rèn.' },
+    now: { name: 'Tuck trên para đúng dáng', cue: 'Hông ngang vai suốt set.' },
     try: { name: 'Advanced tuck trên para có hỗ trợ', cue: 'Mũi chân chạm nhẹ bục phía sau, hoặc có bạn đỡ.' },
     lean: { name: 'Straddle lean, nhấc từng chân', cue: 'Hai chân dang rộng, nhấc lần lượt từng chân.' },
   },
@@ -104,7 +106,7 @@ export const LEVELS = {
     name: 'Khối 3',
     goal: 'Tuck vững, thử advanced tuck',
     next: { name: 'Advanced tuck', cue: 'Lưng phẳng, đùi và thân khoảng 90°. Kê chân hoặc nhờ bạn đỡ nếu cần.' },
-    now: { name: 'Tuck para hoặc sàn', cue: 'Hình #30 hoặc #34.' },
+    now: { name: 'Tuck para hoặc sàn', cue: 'Chọn bản giữ hông ngang vai được suốt set.' },
     try: { name: 'Advanced tuck không hỗ trợ', cue: 'Lưng phẳng.' },
     lean: { name: 'Advanced tuck kê chân', cue: 'Lưng phẳng, mũi chân đặt nhẹ lên bục thấp hoặc chồng sách phía sau.' },
   },
@@ -279,6 +281,7 @@ export function hspuDose(wib, max) {
 
 const REST_HOLD = 'nghỉ 2–3 phút giữa các set';
 const STOP = 'Dừng set khi hông tụt, khuỷu cong, vai nhún lên tai hoặc đau nhói.';
+const HOLLOW = 'Lưng dưới dính sàn suốt set; hở lưng là dừng.';
 const HOP_FORM = 'Chỉ tính hop đẹp: hông vẫn nằm trên vai. Hông bắt đầu đá ra sau thì dừng hiệp.';
 
 function item(type, key, title, dose, o = {}) {
@@ -295,42 +298,53 @@ function item(type, key, title, dose, o = {}) {
     blocked: o.blocked || null,
     action: o.action || null,
     tips: o.tips || null,
+    moves: (o.moves || []).map((m) => ({ ...m, id: `${type}.${key}.${m.ex}` })),
   };
 }
 
 export const painText = (p) => (p >= 6 ? '6+/10' : `${p}/10`);
 
-function warm(type, mode) {
+function warm(type, mode, o = {}) {
+  const moves = M.warmMoves(mode);
   if (mode === 'test') {
     return item(type, 'warm', 'Khởi động kỹ', '15–20 phút', {
+      ...o,
+      moves,
       lines: ['Như mọi buổi (cổ tay, scap push-up, hollow body, lên dần) nhưng lâu hơn, tới khi thấy sung.'],
     });
   }
   if (mode === 'quick') {
     return item(type, 'warm', 'Khởi động nhanh', '8 phút', {
-      lines: ['Cổ tay 4 phút (#1).', 'Scap push-up 1 × 10 (#2).', 'Planche lean nhẹ 2 × 10 s, frog stand 1 × 5 s (#32).'],
+      ...o,
+      moves,
+      lines: ['Cổ tay 4 phút.', 'Scap push-up 1 × 10.', 'Planche lean nhẹ 2 × 10 s, frog stand 1 × 5 s.'],
     });
   }
   if (mode === 'break') {
     return item(type, 'warm', 'Khởi động', '10 phút', {
-      lines: ['Cổ tay 5 phút: xoay, rock tới – lui – sang ngang (#1).', 'Toprock, footwork nhẹ cho nóng người.'],
+      ...o,
+      moves,
+      lines: ['Cổ tay 5 phút: xoay, rock tới – lui – sang ngang.', 'Toprock, footwork nhẹ cho nóng người.'],
     });
   }
   return item(type, 'warm', 'Khởi động', '12 phút', {
+    ...o,
+    moves,
     lines: [
-      'Cổ tay 5 phút: xoay, rock tới – lui – sang ngang, nâng lòng bàn tay 10 lần (#1).',
-      'Scap push-up 2 × 10 (#2): đẩy sàn xa, gù lưng trên; nhún vai xuống trên para 2 × 10.',
-      'Hollow body 2 × 20 s (#52) và cat–cow chống tay 5 lần.',
-      'Lên dần: planche lean nhẹ 2 × 10 s → frog stand 2 × 5 s (#32) → 1 lần tuck 2 s.',
+      'Cổ tay 5 phút: xoay, rock tới – lui – sang ngang, nâng gót bàn tay 10 lần.',
+      'Scap push-up 2 × 10: đẩy sàn xa, gù lưng trên; nhún vai xuống trên para 2 × 10.',
+      'Hollow body 2 × 20 s và cat–cow chống tay 5 lần.',
+      'Lên dần: planche lean nhẹ 2 × 10 s → frog stand 2 × 5 s → 1 lần tuck 2 s.',
     ],
   });
 }
 
-const stretch = (type) =>
-  item(type, 'stretch', 'Giãn cẳng tay', 'khoảng 30 s mỗi mặt', { lines: ['Giãn mặt trong và mặt ngoài cẳng tay, mỗi bên khoảng 30 s.'] });
+const stretch = (type, o = {}) =>
+  item(type, 'stretch', 'Giãn cẳng tay', 'khoảng 30 s mỗi mặt', { ...o, moves: M.stretchMoves(), lines: ['Giãn mặt trong và mặt ngoài cẳng tay, mỗi bên khoảng 30 s.'] });
 
 function primer(type) {
   return item(type, 'primer', 'Frog → tuck lift (mồi)', '3 × 3 lần, giữ 1–3 s', {
+    moves: M.primerMoves(),
     lines: [
       'Từ frog trên para (gối tì tay), lean tới đến khi gối nhẹ rời tay, giữ 1–3 s rồi hạ lại.',
       'Bỏ bài này khi tuck sạch được 8 s.',
@@ -343,6 +357,7 @@ function nextItem(type, ctx, sets, sec) {
   const L = LEVELS[ctx.level];
   return item(type, 'next', `Mức tiếp · ${L.next.name}`, `${sets} × ${sec} s`, {
     rest: REST_HOLD,
+    moves: M.nextMoves(ctx.level, sets, sec),
     lines: [L.next.cue, 'Vào thế nhanh, đẩy sàn mạnh nhất ngay giây đầu.', STOP],
     tips: 'planche',
   });
@@ -357,12 +372,13 @@ function nowItem(type, ctx, idx) {
   const dose = max ? `${sets} × ${Math.max(2, Math.round(pct * max))} s` : `${sets} × ${Math.round(pct * 100)}% max`;
   return item(type, 'now', `Mức hiện tại · ${name}`, dose, {
     rest: REST_HOLD,
+    moves: M.nowMoves(ctx.level, ctx.nowVariant, ctx.maxes, sets, pct, max),
     lines: [
       max
         ? `${Math.round(pct * 100)}% của max ${max} s (lần test gần nhất).`
-        : 'Chưa có số test: ghi test ở tab Lịch để app đổi % ra giây.',
+        : `Chưa có số test nên tạm tính theo max ${M.ASSUMED_MAX} s. Ghi test ở tab Lịch để app tính đúng sức bạn.`,
       ctx.level === 1
-        ? 'Chọn bản giữ đúng dáng 15–20 s: mũi chân chạm nhẹ (#33), kê ghế, có bạn đỡ hông; chưa giữ được thì planche lean chân sàn (#29). Đổi bản trong Cài đặt.'
+        ? 'Chọn bản giữ đúng dáng 15–20 s: mũi chân chạm nhẹ, kê ghế, có bạn đỡ hông; chưa giữ được thì planche lean chân sàn. Đổi bản trong Cài đặt.'
         : LEVELS[ctx.level].now.cue,
       'Giữ đúng dáng: hông ngang vai, vai vượt cổ tay, khuỷu thẳng.',
     ],
@@ -375,8 +391,9 @@ function hspuItem(type, ctx, wib) {
   return item(type, 'hspu', 'HSPU', `${d.sets} × ${d.reps}${d.neg ? ` + ${d.neg} lần hạ chậm 5 s` : ''}`, {
     rest: 'nghỉ 90 s – 2 phút',
     counter: { act: 'hspu', target: d.sets * d.reps, perSet: d.reps },
+    moves: M.hspuMoves(d),
     lines: [
-      'Hình #35. Biên độ khuỷu 90° như hiện tại; đạt 5 × 3 thì hạ sâu dần tới đầu chạm sàn.',
+      'Biên độ khuỷu 90° như hiện tại; đạt 5 × 3 thì hạ sâu dần tới đầu chạm sàn.',
       d.neg ? 'Hạ chậm: hạ người thật chậm 5 s tới khi đầu chạm nhẹ thảm, không cần đẩy lên.' : '',
       Number.isInteger(ctx.maxes.hspu) && ctx.maxes.hspu >= 4 ? `Max ${ctx.maxes.hspu} cái: 5 set, mỗi set khoảng nửa max.` : '',
     ],
@@ -386,9 +403,10 @@ function hspuItem(type, ctx, wib) {
 
 function pppu(type, idx, onPara = false) {
   return item(type, 'pppu', onPara ? 'Pseudo planche push-up trên para' : 'Pseudo planche push-up', PPPU_DOSE[idx], {
-    rest: 'xen kẽ với row, nghỉ 90 s',
+    rest: 'xen kẽ với row, nghỉ 45–60 s',
+    moves: M.pppuMoves(PPPU_DOSE[idx], onPara),
     lines: [
-      onPara ? 'Lean sâu hơn buổi A một chút.' : 'Hình #31.',
+      onPara ? 'Lean sâu hơn buổi A một chút.' : '',
       'Xuống 3 s, khuỷu sát người, ngón tay xoay ra ngoài 45°, vai luôn vượt cổ tay.',
       'Chọn độ lean làm được khoảng 8–10 lần; đạt 4 × 8 sạch thì lean thêm 3–5 cm.',
     ],
@@ -398,8 +416,9 @@ function pppu(type, idx, onPara = false) {
 function row(type, deload) {
   return item(type, 'row', 'Row ba lô một tay', deload ? '2 × 10 mỗi bên' : '3 × 10–12 mỗi bên', {
     rest: 'xen kẽ với pseudo planche push-up',
+    moves: M.rowMoves(deload),
     lines: [
-      'Tay kia và gối tì lên ghế; kéo khuỷu về hông, siết bả vai 1 s.',
+      'Tay kia chống ghế (ghế đủ dài thì tì thêm gối); kéo khuỷu về hông, siết bả vai 1 s.',
       'Chất sách hoặc chai nước sao cho tới lần 10–12 thấy khó.',
       'Có xà thấp ở công viên (鉄棒) thì inverted row 3 × 8–12 là bản kéo tốt hơn.',
     ],
@@ -408,15 +427,17 @@ function row(type, deload) {
 
 function core(type, deload) {
   return item(type, 'core', 'Core nén', deload ? '2 × 8 nhấc gót + 2 × 10 s L-sit' : '3 × 8–10 nhấc gót + 3 × 10–15 s L-sit', {
-    lines: ['Ngồi chống tay cạnh hông, kéo gối sát ngực, nhấc gót.', 'Tuck L-sit trên para (#51).'],
+    moves: M.coreMoves(deload),
+    lines: ['Ngồi chống tay cạnh hông, kéo gối sát ngực, nhấc gót.', 'Tuck L-sit trên para, bậc đang tập.'],
   });
 }
 
 function protect(type, deload) {
   return item(type, 'protect', 'Bảo vệ khớp', deload ? 'curl 1 × 12–15 + wrist curl 1 × 15' : 'curl 2 × 12–15 + wrist curl 2 × 15', {
+    moves: M.protectMoves(deload),
     lines: [
       'Curl bắp tay với ba lô, chai nước hoặc dây chun (lên 1 s, xuống 3 s): bắt buộc vì bạn từng đau mặt trong khuỷu.',
-      'Wrist curl và reverse wrist curl với chai nước (#3).',
+      'Wrist curl và reverse wrist curl với chai nước.',
     ],
   });
 }
@@ -425,6 +446,7 @@ function lean(type, ctx, idx) {
   const L = LEVELS[ctx.level];
   return item(type, 'lean', `Lean · ${L.lean.name}`, LEAN_DOSE[idx], {
     rest: REST_HOLD,
+    moves: M.leanMoves(ctx.level, LEAN_DOSE[idx], idx === 3),
     lines: [L.lean.cue, idx === 3 ? 'Nghiêng vừa, không giữ khó.' : 'Chọn độ lean sâu nhất giữ được khoảng 25–30 s.', 'Đẩy sàn ra xa, vai xa tai, cuộn hông.'],
     tips: 'planche',
   });
@@ -433,9 +455,10 @@ function lean(type, ctx, idx) {
 function familiar(type) {
   // Tuần 0: tùy chọn hết, không tính là lỡ buổi
   return [
-    item(type, 'warm', 'Khởi động', '12 phút', { optional: true, lines: warm(type, 'full').lines }),
+    warm(type, 'full', { optional: true }),
     item(type, 'choose', 'Thử bài để chọn mức', 'nhẹ, không tập nặng', {
       optional: true,
+      moves: M.chooseMoves(),
       lines: [
         'Tuck trên para: thử vài lần ngắn, quay phim ngang xem hông có ngang vai không.',
         'Tìm "mức hiện tại": bản bạn giữ đúng dáng được 15–20 s (mũi chân chạm nhẹ, kê ghế, bạn đỡ hông, hoặc planche lean chân sàn).',
@@ -443,7 +466,7 @@ function familiar(type) {
       ],
       tips: 'planche',
     }),
-    item(type, 'stretch', 'Giãn cẳng tay', 'khoảng 30 s mỗi mặt', { optional: true, lines: ['Giãn mặt trong và mặt ngoài cẳng tay, mỗi bên khoảng 30 s.'] }),
+    stretch(type, { optional: true }),
   ];
 }
 
@@ -456,6 +479,7 @@ function testItem(type, ctx, kind) {
   if (kind === 'entry') {
     return item(type, 'test', 'Test đầu vào', 'tuck, mức hiện tại, lean, PPPU, HSPU', {
       action: 'test',
+      moves: M.testMoves('entry', 1, ctx.nowVariant),
       lines: [
         ...common,
         'Tuck trên para đúng dáng: max giây, tính từ lúc gối rời tay tới khi hông tụt hoặc khuỷu cong.',
@@ -469,6 +493,7 @@ function testItem(type, ctx, kind) {
   const g = GATES[ctx.level];
   return item(type, 'test', ctx.done12 ? 'Test định kỳ' : `Test cổng ${ctx.level}`, g.pass, {
     action: 'test',
+    moves: M.testMoves('gate', ctx.level, ctx.nowVariant),
     lines: [`Qua cổng khi: ${g.pass}, và đau khuỷu sáng hôm sau ≤ 2/10.`, ...common, 'Thêm nếu còn sức: HSPU max, pseudo planche push-up max.'],
   });
 }
@@ -484,6 +509,7 @@ function hopItem(type, key, ctx, { minutes, sets, optional = false, strict = fal
     optional,
     blocked,
     counter: { act: 'hop', target: sets * 3, perSet: 3 },
+    moves: M.hopMoves(sets, 3),
     lines: [
       HOP_FORM,
       strict ? 'Chỉ làm khi khuỷu sáng nay ≤ 2/10.' : 'Khuỷu trên 3/10 thì dừng.',
@@ -493,14 +519,31 @@ function hopItem(type, key, ctx, { minutes, sets, optional = false, strict = fal
   });
 }
 
+/** Mở vai trước khi hop: người bị lùi khi hop một tay vì vai chưa mở hết. Tùy chọn, không tính vào số bài của buổi. */
+function openItem(type, ctx) {
+  const p = ctx.pain;
+  return item(type, 'open', 'Mở vai áp tường', '2 × 20–30 s + nhún vai 2 × 6', {
+    rest: 'xen kẽ, nghỉ 60 s',
+    optional: true,
+    blocked: p != null && p > 3 ? { text: `Khuỷu sáng nay ${painText(p)}: bỏ phần chống tay.` } : null,
+    moves: M.openMoves(),
+    lines: ['Vai mở đủ 180° thì hông mới nằm trên tay, hop mới không bị lùi ra sau.', 'Tay cách tường 20 cm, giữ sạch 30 s thì sát dần 10 rồi 5 cm.'],
+    tips: 'hop',
+  });
+}
+
 // ---------- Một buổi tập ----------
 
+/**
+ * Số phút của từng buổi, ước lượng từ chính các set (moves.js) với nghỉ 2 phút giữa các set giữ tĩnh;
+ * kiểm thử giữ cho bảng này không lệch xa ước lượng. Ba số: tuần 1, 2, 3 của khối.
+ */
 const MINUTES = {
-  A: { normal: 60, deload: 45, quick: 30, familiar: 30 },
-  B: { normal: 55, deload: 30, quick: 30, familiar: 30 },
-  C: { normal: 60, test: 45, entry: 60, deload: 40, quick: 30 },
-  BL: { normal: 50, deload: 40 },
-  BM: { normal: 90, deload: 60 },
+  A: { normal: [65, 70, 75], deload: 50, quick: 30, familiar: 30 },
+  B: { normal: [65, 70, 65], deload: 30, quick: 30, familiar: 30 },
+  C: { normal: [65, 70, 75], test: 50, entry: 50, deload: 35, quick: 30 },
+  BL: { normal: 50, deload: 45 },
+  BM: { normal: 80, deload: 40 },
 };
 
 function buildSession(type, ctx, prog) {
@@ -521,7 +564,7 @@ function buildSession(type, ctx, prog) {
     if (ctx.deload) {
       variant = 'deload';
       name = 'Planche A · giảm tải';
-      note = 'Tổng không quá 45 phút.';
+      note = 'Khoảng 50 phút, không thêm set.';
       items = [warm('A', 'full'), nextItem('A', ctx, NEXT_SETS[3], NEXT_SEC[3]), nowItem('A', ctx, 3), hspuItem('A', ctx, 4), pppu('A', 3), row('A', true), core('A', true), protect('A', true), stretch('A')];
     } else if (ctx.quick) {
       variant = 'quick';
@@ -540,8 +583,8 @@ function buildSession(type, ctx, prog) {
       items = [
         warm('B', 'full'),
         lean('B', ctx, 3),
-        item('B', 'wrist', 'Bài cổ tay', 'wrist curl + reverse 2 × 15', { lines: ['Wrist curl và reverse wrist curl với chai nước (#3).'] }),
-        item('B', 'hollow', 'Hollow body', '2 × 20 s', { lines: ['Hình #52.'] }),
+        item('B', 'wrist', 'Bài cổ tay', 'wrist curl + reverse 2 × 15', { moves: M.wristMoves(), lines: ['Wrist curl và reverse wrist curl với chai nước.'] }),
+        item('B', 'hollow', 'Hollow body', '2 × 20 s', { moves: M.hollowMoves(2, 20), lines: [HOLLOW] }),
         stretch('B'),
       ];
     } else if (ctx.quick) {
@@ -553,12 +596,14 @@ function buildSession(type, ctx, prog) {
         warm('B', 'full'),
         lean('B', ctx, idx),
         hspuItem('B', ctx, wib),
-        item('B', 'pike', 'Pike push-up chân kê cao', '2 × 6–10', { rest: 'nghỉ 90 s', lines: ['Hình #35, bản chân kê cao.'] }),
+        item('B', 'pike', 'Pike push-up chân kê cao', '2 × 6–10', { rest: 'xen kẽ với row, nghỉ 45–60 s', moves: M.pikeMoves(), lines: ['Đầu hạ ra trước hai tay thành hình tam giác.'] }),
         item('B', 'row', 'Row ba lô + Y-T-W', 'row 3 × 10–12 mỗi bên · Y-T-W 2 × 8', {
+          moves: [...M.rowMoves(false), ...M.ytwMoves()],
           lines: ['Row ba lô như buổi A.', 'Y-T-W nằm sấp: giơ tay thành chữ Y, T, W, mỗi chữ 8 lần, siết bả vai.'],
         }),
-        item('B', 'hollow', 'Hollow body', '3 × 20–30 s', { lines: ['Hình #52.'] }),
+        item('B', 'hollow', 'Hollow body', '3 × 20–30 s', { moves: M.hollowMoves(3, [20, 30]), lines: [HOLLOW] }),
         item('B', 'protect', 'Bảo vệ khớp', 'xoay ngoài vai 2 × 15 + hammer curl 2 × 12–15', {
+          moves: M.protectBMoves(),
           lines: ['Xoay ngoài vai nằm nghiêng với chai nước 0,5–1 L, 2 × 15 mỗi bên (có dây chun thì dùng dây).', 'Hammer curl với chai nước hoặc ba lô.'],
         }),
         stretch('B'),
@@ -590,6 +635,7 @@ function buildSession(type, ctx, prog) {
         warm('C', 'full'),
         item('C', 'try', `Thử mức sau nữa · ${L.try.name}`, '4 × 2–3 s', {
           rest: REST_HOLD,
+          moves: M.tryMoves(ctx.level),
           lines: ['Làm đầu tiên khi còn sung. Không vào được dáng thì dừng, không cố.', L.try.cue],
           tips: 'planche',
         }),
@@ -597,7 +643,8 @@ function buildSession(type, ctx, prog) {
         nowItem('C', ctx, idx),
         pppu('C', idx, true),
         item('C', 'rowcore', 'Row ba lô + L-sit', 'row 3 × 10–12 mỗi bên · L-sit 3 × 10–15 s', {
-          lines: ['Row ba lô như buổi A.', 'L-sit trên para, bậc đang tập (#51).'],
+          moves: [...M.rowMoves(false), ...M.lsitMoves()],
+          lines: ['Row ba lô như buổi A.', 'L-sit trên para, bậc đang tập.'],
         }),
         protect('C', false),
         stretch('C'),
@@ -609,19 +656,20 @@ function buildSession(type, ctx, prog) {
       name = 'Breaking nhẹ · không hand hop';
       items = [
         warm('BL', 'break'),
-        item('BL', 'flow', 'Toprock, footwork, musicality', '30 phút', { lines: ['Không hand hop, tránh power move và freeze chống tay.'] }),
+        item('BL', 'flow', 'Toprock, footwork, musicality', '30 phút', { moves: M.flowMoves(30, true), lines: ['Không hand hop, tránh power move và freeze chống tay.'] }),
         stretch('BL'),
       ];
     } else {
       items = [
         warm('BL', 'break'),
-        item('BL', 'flow', 'Footwork, toprock, flow', '30–40 phút', { lines: ['Phần chính của buổi nhẹ: không chống tay nặng.'] }),
+        item('BL', 'flow', 'Footwork, toprock, flow', '30–40 phút', { moves: M.flowMoves([30, 40], true), lines: ['Phần chính của buổi nhẹ: không chống tay nặng.'] }),
         hopItem('BL', 'hop', ctx, { minutes: 'tối đa 10 phút', sets: 6, optional: true, strict: true }),
       ];
       if (ctx.pweek >= 9) {
         items.push(
           item('BL', 'extra', 'Mức tiếp 15 phút', 'thay cho hand hop', {
             optional: true,
+            moves: M.extraMoves(ctx.level),
             blocked: ctx.pain == null ? { need: 'pain', text: 'Ghi khuỷu sáng nay trước: chỉ làm khi khuỷu và cổ tay không đau.' } : ctx.pain > 2 ? { text: 'Khuỷu hoặc cổ tay đang đau: bỏ.' } : null,
             lines: ['Từ tuần 9, nếu khuỷu và cổ tay không đau: chỉ mức tiếp, 15 phút, thay cho hand hop.'],
             tips: 'planche',
@@ -642,25 +690,28 @@ function buildSession(type, ctx, prog) {
         items.push(hopItem('BM', 'hop', ctx, { minutes: '7–10 phút', sets: 4 }));
       }
       items.push(
-        item('BM', 'flare', 'Flare và press handstand', 'khoảng một nửa số lượt', { lines: ['Dừng nếu khuỷu trên 3/10.'] }),
-        item('BM', 'flow', 'Phần breaking còn lại', 'nhẹ', { lines: ['Toprock, footwork, round nhẹ.'] }),
+        item('BM', 'flare', 'Flare và press handstand', 'khoảng một nửa số lượt', { moves: M.flareMoves(true), lines: ['Dừng nếu khuỷu trên 3/10.'] }),
+        item('BM', 'flow', 'Phần breaking còn lại', 'nhẹ', { moves: M.flowMoves(15, true), lines: ['Toprock, footwork, round nhẹ.'] }),
         stretch('BM'),
       );
     } else {
       items = [
         warm('BM', 'break'),
+        openItem('BM', ctx),
         hopItem('BM', 'hop', ctx, { minutes: '15–20 phút', sets: 10 }),
-        item('BM', 'wall1', 'Wall hold 1 tay', '3 × 10–15 s mỗi tay', { lines: ['Hình #13. Giúp trụ hand hop lâu hơn.'], tips: 'hop' }),
+        item('BM', 'wall1', 'Wall hold 1 tay', '3 × 10–15 s mỗi tay', { moves: M.wallMoves(), lines: ['Giúp trụ hand hop lâu hơn. Tay trái yếu hơn nên làm trước.'], tips: 'hop' }),
         item('BM', 'flare', 'Flare và press handstand', 'mức duy trì', {
+          moves: M.flareMoves(false),
           lines: ['Trong 12 tuần planche giữ hand hop, flare, press ở mức duy trì vì chúng cũng dồn tải lên cổ tay, khuỷu.'],
         }),
-        item('BM', 'flow', 'Phần breaking còn lại', 'round, power, footwork', { lines: ['Tập theo ý bạn.'] }),
+        item('BM', 'flow', 'Phần breaking còn lại', 'round, power, footwork', { moves: M.flowMoves([20, 30], false), lines: ['Tập theo ý bạn.'] }),
         stretch('BM'),
       ];
     }
   }
   const sched = prog.schedule[type];
-  const minutes = MINUTES[type][variant] || MINUTES[type].normal;
+  const plan = MINUTES[type][variant] || MINUTES[type].normal;
+  const minutes = Array.isArray(plan) ? plan[idx] : plan;
   return {
     type,
     name,

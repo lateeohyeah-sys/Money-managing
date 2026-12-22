@@ -138,7 +138,7 @@ function wristFrames(pro) {
       label: 'Trên',
       pose: { ...base, wx: up * (pro ? 46 : 52) },
       rules,
-      marks: [{ k: 'note', p: 'E', text: 'cẳng tay nằm yên trên đùi', at: [66, -46], main: true }, { k: 'curve', v: 'W', r: 56, a0: -34, a1: 30, text: 'lên 2 giây', at: [30, 78] }],
+      marks: [{ k: 'note', p: 'E', text: 'cẳng tay nằm yên trên đùi', at: [66, -46], main: true }, { k: 'curve', v: 'W', r: 56, a0: -34, a1: 30, text: 'lên 1 giây', at: [30, 78] }],
     },
   ];
 }
@@ -589,7 +589,7 @@ export const FIGS = {
     pad: { t: 34, l: 20, r: 20, b: 26 },
     props: [{ t: 'box', x: [-12, 32], y: [0, 42], z: [-44, -4] }, { t: 'bag', side: 0, drop: 18, r: 8 }],
     frames: rowFrames(),
-    anim: { path: [0, 1, 0], sec: [1, 2.4], hold: [0.4, 1] },
+    anim: { path: [0, 1, 0], sec: [1, 2], hold: [0.3, 1] },
   },
   ytw: {
     title: 'Y – T – W nằm sấp',
@@ -616,7 +616,7 @@ export const FIGS = {
       { label: '1. Tay trước bụng', pose: { ...SIDELY, arot: [-58, 0] }, marks: [{ k: 'ang', v: 'E', a: 'S', b: 'W', r: 18, text: 'khuỷu giữ {v5}°', main: true, at: [-60, -44] }, { k: 'note', p: (J) => comb([J.E[0], 1], [J.frame.r, -7], [J.frame.u, 4]), text: 'kẹp khăn cuộn,\nkhuỷu sát sườn', at: [40, -84] }] },
       { label: '2. Xoay lên', pose: { ...SIDELY, arot: [42, 0] }, marks: [{ k: 'ang', v: 'E', a: 'S', b: 'W', r: 18, text: 'khuỷu giữ {v5}°', main: true, at: [-76, -14] }, { k: 'note', p: 'W', text: 'lên quá ngang ~45°', at: [30, -46] }] },
     ],
-    anim: { path: [0, 1, 0], sec: [1.2, 2.6], hold: [0.3, 0.6] },
+    anim: { path: [0, 1, 0], sec: [1, 2], hold: [0.3, 0.5] },
   },
 
   // ================= Core nén =================
@@ -638,7 +638,7 @@ export const FIGS = {
         marks: [{ k: 'ang', v: 'H', a: 'S', b: 'K', r: 34, text: 'đùi – thân còn {v5}°', main: true, at: [-92, -10] }, { k: 'dim', a: (J) => V(footPoints(J, 0).heel[0], 0, 0), b: (J) => add(footPoints(J, 0).heel, V(0, -3, 0)), axis: 'y', off: 46, text: 'nhấc gót {v} cm', at: [26, -20] }],
       },
     ],
-    anim: { path: [0, 1, 0], sec: [1, 1.6], hold: [0.3, 1] },
+    anim: { path: [0, 1, 0], sec: [0.8, 1.2], hold: [0.3, 1] },
   },
   lsit: {
     title: 'L-sit trên para',
@@ -667,7 +667,7 @@ export const FIGS = {
     pad: { t: 26, l: 60, r: 60, b: 26 },
     props: [{ t: 'bag', side: 0, drop: 17, r: 8, dx: 3 }],
     frames: curlFrames(10),
-    anim: { path: [0, 1, 0], sec: [1, 3], hold: [0.3, 0.3] },
+    anim: { path: [0, 1, 0], sec: [1, 3], hold: [0.2, 0.2] },
   },
   hammer: {
     title: 'Hammer curl',
@@ -675,7 +675,7 @@ export const FIGS = {
     pad: { t: 26, l: 60, r: 60, b: 26 },
     props: [{ t: 'bottle', side: 0, zAdd: -1 }],
     frames: curlFrames(90),
-    anim: { path: [0, 1, 0], sec: [1, 3], hold: [0.3, 0.3] },
+    anim: { path: [0, 1, 0], sec: [1, 3], hold: [0.2, 0.2] },
   },
   wcurl: {
     title: 'Wrist curl (lòng tay ngửa)',
@@ -685,7 +685,7 @@ export const FIGS = {
     maxK: 5,
     props: [{ t: 'chair', x: -4, y: 42, back: false }, { t: 'bottle', side: 0, zAdd: 2 }],
     frames: wristFrames(0),
-    anim: { path: [0, 1, 0], sec: [2, 3], hold: [0.3, 0.4] },
+    anim: { path: [0, 1, 0], sec: [1, 3], hold: [0.2, 0.2] },
   },
   rwcurl: {
     title: 'Reverse wrist curl (lòng tay úp)',
@@ -695,7 +695,7 @@ export const FIGS = {
     maxK: 5,
     props: [{ t: 'chair', x: -4, y: 42, back: false }, { t: 'bottle', side: 0, zAdd: 2 }],
     frames: wristFrames(180),
-    anim: { path: [0, 1, 0], sec: [2, 3], hold: [0.3, 0.4] },
+    anim: { path: [0, 1, 0], sec: [1, 3], hold: [0.2, 0.2] },
   },
 
   fstretch: {
@@ -853,7 +853,7 @@ export const FIGS = {
         marks: [{ k: 'note', p: 'E', text: 'khuỷu xuống sát sườn', at: [-14, 40], main: true }, { k: 'note', p: (J) => along(spineAt(J, 40).p, J.chest.f, 9), text: 'ngực tới sát xà', at: [92, -30] }],
       },
     ],
-    anim: { path: [0, 1, 0], sec: [1, 2.4], hold: [0.3, 1] },
+    anim: { path: [0, 1, 0], sec: [1, 2], hold: [0.3, 1] },
   },
 
   // ================= Breaking =================

@@ -72,7 +72,7 @@ test('buổi A tuần 1, khối 1: thứ tự bài và liều theo tuần', () =
   const d = buildDay(START, e);
   const a = d.sessions[0];
   assert.equal(a.name, 'Planche A');
-  assert.equal(a.end, '19:40');
+  assert.equal(a.end, '19:45');
   assert.deepEqual(titles(a), ['warm', 'primer', 'next', 'now', 'pppu', 'row', 'core', 'protect', 'stretch']);
   assert.equal(itemOf(d, 'A', 'next').title, 'Mức tiếp · Tuck trên para');
   assert.equal(itemOf(d, 'A', 'next').dose, '6 × 2–3 s');
@@ -112,7 +112,7 @@ test('tuần giảm tải: A thêm HSPU 3 × 1, B rất nhẹ, C là buổi test
   assert.equal(itemOf(mon, 'A', 'next').dose, '4 × 2 s');
   assert.equal(itemOf(mon, 'A', 'now').dose, '3 × 50% max');
   assert.equal(itemOf(mon, 'A', 'hspu').dose, '3 × 1');
-  assert.equal(mon.sessions[0].minutes, 45);
+  assert.equal(mon.sessions[0].minutes, 50);
   assert.deepEqual(titles(wed.sessions[0]), ['warm', 'lean', 'wrist', 'hollow', 'stretch']);
   assert.ok(!itemOf(wed, 'B', 'hspu'));
   assert.equal(thu.sessions[0].name, 'Breaking nhẹ · không hand hop');
@@ -240,9 +240,9 @@ test('lịch trong ngày theo giờ đi làm', () => {
   assert.deepEqual(mon.filter((x) => x.m >= 8 * 60 + 30 && x.m < 17 * 60 + 30).map((x) => x.title), ['Làm việc']);
   assert.equal(at('Đi tới chỗ tập'), undefined);
   assert.equal(at('Planche A'), '18:40');
-  assert.match(mon.find((x) => x.title === 'Planche A').sub, /cách giờ ngủ 3 giờ 20 phút/);
-  assert.equal(at('Về nhà, ăn tối'), '20:10');
-  assert.equal(at('Tiếng Nhật nhẹ'), '20:50');
+  assert.match(mon.find((x) => x.title === 'Planche A').sub, /cách giờ ngủ 3 giờ 15 phút/);
+  assert.equal(at('Về nhà, ăn tối'), '20:15');
+  assert.equal(at('Tiếng Nhật nhẹ'), '20:55');
   assert.equal(at('Tắm ấm'), '21:30');
   assert.equal(mon[mon.length - 1].title, 'Ngủ');
   assert.match(mon[mon.length - 1].sub, /7,5 tiếng, dậy 06:30/);

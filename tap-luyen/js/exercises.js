@@ -789,13 +789,13 @@ export const EX = {
   wcurl: {
     name: 'Wrist curl',
     group: 'joint',
-    key: 'Cẳng tay nằm yên trên đùi, lòng tay ngửa. Cuộn lên 2 giây, hạ thật chậm 3 giây.',
+    key: 'Cẳng tay nằm yên trên đùi, lòng tay ngửa. Cuộn lên 1 giây, hạ thật chậm 3 giây.',
     short: 'Lòng tay ngửa, hạ 3 giây',
     angles: [
       ['Cẳng tay', 'nằm yên', 'cổ tay thò ra khỏi gối'],
-      ['Nhịp', '2 – 3 giây', 'lên 2 giây, hạ 3 giây'],
+      ['Nhịp', '1 – 3 giây', 'lên 1 giây, hạ 3 giây'],
     ],
-    steps: ['Ngồi, cẳng tay tựa đùi, lòng tay ngửa cầm chai nước.', 'Cuộn cổ tay lên hết cỡ trong 2 giây.', 'Hạ 3 giây tới khi thấy căng nhẹ.'],
+    steps: ['Ngồi, cẳng tay tựa đùi, lòng tay ngửa cầm chai nước.', 'Cuộn cổ tay lên hết cỡ trong 1 giây.', 'Hạ 3 giây tới khi thấy căng nhẹ.'],
     wrong: [['Nhấc cẳng tay lên', 'Dùng tay kia giữ cẳng tay, giảm nặng.']],
     feel: 'Mặt trong cẳng tay nóng dần.',
     load: { unit: 'kg', step: 0.5, label: 'Nặng', top: 15 },
@@ -805,13 +805,13 @@ export const EX = {
   rwcurl: {
     name: 'Reverse wrist curl',
     group: 'joint',
-    key: 'Lòng tay úp, cẳng tay nằm yên. Nhấc mu bàn tay lên 2 giây, hạ 3 giây.',
+    key: 'Lòng tay úp, cẳng tay nằm yên. Nhấc mu bàn tay lên 1 giây, hạ 3 giây.',
     short: 'Lòng tay úp, hạ 3 giây',
     angles: [
       ['Cẳng tay', 'nằm yên', 'cổ tay thò ra khỏi gối'],
-      ['Nhịp', '2 – 3 giây', 'lên 2 giây, hạ 3 giây'],
+      ['Nhịp', '1 – 3 giây', 'lên 1 giây, hạ 3 giây'],
     ],
-    steps: ['Ngồi, cẳng tay tựa đùi, lòng tay úp cầm chai nước.', 'Nhấc mu bàn tay lên trong 2 giây.', 'Hạ 3 giây.'],
+    steps: ['Ngồi, cẳng tay tựa đùi, lòng tay úp cầm chai nước.', 'Nhấc mu bàn tay lên trong 1 giây.', 'Hạ 3 giây.'],
     wrong: [['Nặng quá, phải giật', 'Bài này yếu hơn wrist curl: dùng khoảng một nửa.']],
     feel: 'Mặt ngoài cẳng tay.',
     load: { unit: 'kg', step: 0.5, label: 'Nặng', top: 15 },
@@ -830,7 +830,7 @@ export const EX = {
     steps: [
       'Nằm nghiêng, tay trên cầm chai nước 0,5–1 L.',
       'Kẹp khăn cuộn giữa khuỷu và sườn.',
-      'Xoay cẳng tay lên trong 2 giây, hạ 3 giây.',
+      'Xoay cẳng tay lên trong 1 giây, hạ 2 giây.',
     ],
     wrong: [
       ['Khuỷu rời sườn', 'Khăn rơi là sai: kẹp lại.'],
@@ -1121,6 +1121,33 @@ export const EX = {
     ref: ['gb_lean'],
   },
 };
+
+/**
+ * Nhịp của các bài đếm lần, để app đếm nhịp cùng bạn: lời của từng pha theo chuyển động của hình
+ * (số giây lấy từ hình), mid: lời lúc dừng giữa chừng. Bài chống tay lộn ngược thì bạn tự theo nhịp mình.
+ */
+export const BEATS = {
+  wrist_palm: { say: ['Nhấc', 'Hạ'], mid: 'Giữ' },
+  scap_push: { say: ['Đẩy sàn', 'Thả'], mid: 'Giữ' },
+  scap_dep: { say: ['Ấn xuống', 'Thả'], mid: 'Giữ' },
+  catcow: { say: ['Cuộn lưng', 'Thả bụng'], mid: 'Giữ' },
+  frog_lift: { say: ['Nghiêng tới', 'Kéo gối', 'Hạ'], mid: 'Giữ' },
+  pppu: { say: ['Hạ', 'Đẩy'] },
+  pppu_para: { say: ['Hạ', 'Đẩy'] },
+  pike: { say: ['Hạ', 'Đẩy'] },
+  row: { say: ['Kéo', 'Hạ'], mid: 'Siết' },
+  inv_row: { say: ['Kéo', 'Hạ'], mid: 'Siết' },
+  ytw: { say: ['Nhấc', 'Hạ'], mid: 'Siết', sec: [0.8, 0.8], hold: [0.4, 1] },
+  compress: { say: ['Kéo gối', 'Hạ'], mid: 'Giữ' },
+  curl: { say: ['Lên', 'Hạ'] },
+  hammer: { say: ['Lên', 'Hạ'] },
+  wcurl: { say: ['Lên', 'Hạ'] },
+  rwcurl: { say: ['Lên', 'Hạ'] },
+  er: { say: ['Xoay lên', 'Hạ'], mid: 'Giữ' },
+};
+
+/** Số giây ước lượng cho một lần của bài không đếm nhịp. */
+export const PACE = { hspu: 5, hop2: 1.2, hop: 1.2, hs_shrug: 3, flare: 5, press: 9 };
 
 export const EX_IDS = Object.keys(EX);
 export const exById = (id) => EX[id] || null;
