@@ -61,7 +61,8 @@ test('không có lệnh gửi dữ liệu ra ngoài trong mã của app', () => 
     const name = relative(APP, p);
     assert.doesNotMatch(src, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts|navigator\.geolocation|getUserMedia/, name);
     // Link ra ngoài chỉ có trong danh sách nguồn tham khảo (người dùng tự bấm mở)
-    if (!['js/docs.js', 'js/util.js'].includes(name)) assert.doesNotMatch(src, /https?:\/\//, name);
+    // (và tên định danh của SVG, không phải địa chỉ để tải)
+    if (!['js/docs.js', 'js/util.js'].includes(name)) assert.doesNotMatch(src.replaceAll('http://www.w3.org/2000/svg', ''), /https?:\/\//, name);
   }
   assert.doesNotMatch(read('css/app.css'), /url\(\s*['"]?(https?:)?\/\/|@import/);
 });
