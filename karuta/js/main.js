@@ -71,15 +71,30 @@ function show() {
   if (!same) scrollTo(0, 0);
 }
 
+// Trong Claude, khung xem tự đặt data-theme theo giao diện của Claude: "Theo máy" khi đó nghĩa là theo khung.
+let frame = '';
+let shown = '';
+function watchFrame() {
+  const el = document.documentElement;
+  frame = el.dataset.theme || '';
+  new MutationObserver(() => {
+    const v = el.dataset.theme || '';
+    if (v === shown) return; // chính app vừa đổi
+    frame = v;
+    applySettings();
+  }).observe(el, { attributeFilter: ['data-theme'] });
+}
+
 export function applySettings() {
   const { set } = state();
   const el = document.documentElement;
-  if (set.theme === 'auto') el.removeAttribute('data-theme');
-  else el.dataset.theme = set.theme;
+  shown = set.theme === 'auto' ? frame : set.theme;
+  if (shown) el.dataset.theme = shown;
+  else delete el.dataset.theme;
   el.classList.toggle('no-furi', !set.furi);
   audio.setSfx(set.sfx);
   // Màu thanh trạng thái theo giao diện đang chọn
-  const dark = set.theme === 'dark' || (set.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const dark = shown ? shown === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = dark ? '#15161c' : '#ffffff';
 }
 
@@ -89,6 +104,7 @@ export async function boot() {
   );
   await load();
   startStore();
+  watchFrame();
   applySettings();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applySettings);
   window.addEventListener('hashchange', show);

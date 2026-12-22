@@ -12,6 +12,7 @@ import { brotliDecompressSync } from 'node:zlib';
 import vm from 'node:vm';
 import { MEDIA_CACHE, mediaList } from '../js/media.js';
 import { APP_VERSION } from '../js/version.js';
+import { artifactFiles, artifactHtml } from '../tools/build-artifact.mjs';
 import { brushGlyphs, textGlyphs } from '../tools/glyphs.mjs';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,6 +46,21 @@ test('hình và giọng đọc: danh sách tải sẵn đúng bằng những fil
 test('phiên bản trong sw.js khớp với version.js và media.js', () => {
   assert.equal(swSource.match(/const CACHE = '([^']+)'/)[1], `karuta-v${APP_VERSION}`);
   assert.equal(swSource.match(/const MEDIA = '([^']+)'/)[1], MEDIA_CACHE);
+});
+
+test('bản chạy trong Claude: cùng mã, chỉ khác khung trang', () => {
+  const html = artifactHtml(read('index.html'));
+  assert.match(html, /^<!DOCTYPE html>\n<html lang="vi" data-app="karuta" data-host="claude">/);
+  assert.doesNotMatch(html, /Content-Security-Policy|rel="manifest"|rel="(apple-touch-)?icon"|-web-app-|ngoại tuyến/);
+  const about = html.match(/<title>Karuta công sở<\/title>\n\s*<meta name="claude:search" content="([^"]+)">/)[1];
+  assert.ok(about.length > 100 && about.length < 600, `phần mô tả dài ${about.length} ký tự`);
+  const files = artifactFiles();
+  for (const [, ref] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) assert.ok(files.includes(ref), `thiếu ${ref}`);
+  for (const f of [...ASSETS.map((a) => a.slice(2)).filter((a) => /^(js|css|fonts)\//.test(a)), ...mediaList()]) assert.ok(files.includes(f), `thiếu ${f}`);
+  assert.ok(files.length < 256, 'mỗi lần đăng tối đa 256 file');
+  assert.ok(files.every((f) => /\.(js|css|woff2|webp|mp3|txt)$/.test(f)), 'chỉ những kiểu file Claude nhận');
+  const names = new Set(['settings', 'sidebar', 'customize', 'upgrade', 'downloads']);
+  for (const [, name] of read('js/main.js').matchAll(/^ {2}'?([a-z-]+)'?: \[/gm)) assert.ok(!names.has(name), `claude.ai giữ riêng địa chỉ #${name}`);
 });
 
 test('trang chính: đánh dấu Karuta, CSP chặt, chỉ dùng file nội bộ', () => {

@@ -124,6 +124,9 @@ test('lộ trình trộn: mỗi thẻ một lần, thẻ dễ lẫn cách nhau �
   const together = (a, b) => SETS.some((s) => s.combo.cards.includes(a) && s.combo.cards.includes(b)); // câu ghép của PDF dùng cả hai
   const near = CONFUSABLES.flatMap((g) => g.ids.flatMap((a) => g.ids.filter((b) => a < b && !together(a, b) && Math.abs(floor.get(a) - floor.get(b)) < 2).map((b) => `${a}-${b}`)));
   assert.deepEqual(near, ['91-124'], 'chỉ một cặp phải nằm ở hai tầng liền nhau');
+  const pairs = [...new Set(CONFUSABLES.flatMap((g) => g.ids.flatMap((a) => g.ids.filter((b) => a < b).map((b) => `${a}-${b}`))))].map((x) => x.split('-').map(Number));
+  const far = pairs.filter(([a, b]) => Math.abs(floor.get(a) - floor.get(b)) >= 2).length;
+  assert.ok(SCIENCE.some((x) => x.text.includes(`${far} trên ${pairs.length} cặp dễ lẫn`)), `phần "Vì sao học kiểu này" phải ghi ${far} trên ${pairs.length}`);
   for (const f of FLOORS) for (const n of comboOf(`b${f.combo}`).cards) assert.ok(floor.get(n) <= FLOORS.indexOf(f), `câu ghép ${f.combo} cần thẻ ${n} ở tầng sau`);
   assert.deepEqual([...new Set(FLOORS.map((f) => f.combo))].sort((a, b) => a - b), SETS.map((s) => s.n));
   const pdf = floorsBy('pdf');

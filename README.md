@@ -237,3 +237,14 @@ Xem [co-hoac-tu/README.md](co-hoac-tu/README.md).
   bộ nhớ đệm riêng (tiền tố `co-hoac-tu-`), service worker riêng.
 - Từ Ví Yên 1.2.1, service worker của Ví Yên không trả lời thay cho thư mục `co-hoac-tu/` (`SUB_APPS` trong `sw.js`).
   Máy còn Ví Yên bản cũ vẫn mở được Cổ Hoặc Tử: trang tự cài service worker riêng rồi tải lại.
+
+---
+
+## 12. App con: Karuta công sở (`karuta/`)
+
+Thư mục `karuta/` là **Karuta công sở** (仕事かるた), app học 150 thẻ tiếng Nhật công sở N1–N2 bằng hình, giọng đọc,
+lịch ôn theo trí nhớ và ván karuta. Cùng địa chỉ web: `…/Money-managing/karuta/`. Xem [karuta/README.md](karuta/README.md).
+
+- Tách biệt với ba app kia: cơ sở dữ liệu riêng (`karuta`), bộ nhớ đệm riêng (tiền tố `karuta-`), service worker riêng, bản sao lưu riêng.
+- Từ Ví Yên 1.2.2, service worker của Ví Yên không trả lời thay cho thư mục `karuta/` (`SUB_APPS` trong `sw.js`).
+  Máy còn Ví Yên bản cũ vẫn mở được Karuta: trang tự cài service worker riêng rồi tải lại.

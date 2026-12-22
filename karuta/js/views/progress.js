@@ -10,8 +10,8 @@ import { emptyState, mergeStates } from '../state.js';
 import { forecast } from '../sim.js';
 import { fileName, count, pack, unpack } from '../backup.js';
 import { applySettings } from '../main.js';
-import { inClaude, saveFile } from '../platform.js';
-import { replace, save, state } from '../store.js';
+import { saveFile } from '../platform.js';
+import { cloudLink, replace, save, state } from '../store.js';
 import { confirm, h, icon, mixed, sheet, toast } from '../ui.js';
 import { APP_VERSION } from '../version.js';
 import { openCard } from './card.js';
@@ -43,7 +43,7 @@ function render(root, { go }) {
         'section',
         { class: 'rows' },
         row('Cài đặt', 'Nhịp học, giọng đọc, giao diện', () => settings(st, day)),
-        row('Sao lưu và khôi phục', inClaude() ? 'Tiến độ tự lưu theo tài khoản Claude của bạn' : 'Tiến độ chỉ nằm trên máy này', () => backup(st, day)),
+        row('Sao lưu và khôi phục', WHERE[cloudLink()], () => backup(st, day)),
         row('Vì sao học kiểu này', 'Những nghiên cứu đứng sau từng lựa chọn', science),
         row('Nguồn và giấy phép', `Phiên bản ${APP_VERSION}`, credits),
       ),
@@ -153,9 +153,11 @@ function settings(st, day) {
 
 // ---------- Dữ liệu ----------
 
+const WHERE = { on: 'Tiến độ tự lưu theo tài khoản Claude của bạn', wait: 'Đang nối với tài khoản Claude của bạn', none: 'Tiến độ chỉ nằm trên máy này' };
+
 function backup(st, day) {
   sheet('Sao lưu và khôi phục', (close) => [
-    h('p', null, inClaude() ? 'Tiến độ được lưu theo tài khoản Claude của bạn, mở trên máy khác vẫn còn. File sao lưu dùng khi muốn chuyển sang bản cài trên điện thoại.' : 'Tiến độ chỉ nằm trên máy này, không gửi đi đâu. Lưu một file ra ngoài để phòng khi đổi máy hoặc xoá trình duyệt.'),
+    h('p', null, cloudLink() === 'on' ? 'Tiến độ được lưu theo tài khoản Claude của bạn, mở trên máy khác vẫn còn. File sao lưu dùng khi muốn chuyển sang bản cài trên điện thoại.' : 'Tiến độ chỉ nằm trên máy này, không gửi đi đâu. Lưu một file ra ngoài để phòng khi đổi máy hoặc xoá trình duyệt.'),
     h(
       'button',
       {

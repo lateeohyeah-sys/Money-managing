@@ -228,9 +228,15 @@ rt { font: 500 0.52em/1.1 var(--ja); color: inherit; opacity: 0.82; -webkit-user
 .pace small, .seg small, .row small, .mini small, .opt-row small, .group small { display: block; font-size: 14px; font-weight: 400; color: var(--ink2); line-height: 1.4; }
 .pace[aria-checked='true'] { border-color: var(--act); background: var(--act); color: var(--on-act); }
 .pace[aria-checked='true'] small { color: inherit; opacity: 0.86; }
+.pace-row { margin: 16px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pace-row .pace { padding: 9px 4px 10px; text-align: center; }
+.pace-row .pace b { font-size: 28px; line-height: 1.1; }
+.pace-row .pace span { font-size: 15px; line-height: 1.3; }
+.pace-so { margin-top: 10px; color: var(--ink2); }
 .first .start { position: sticky; bottom: calc(var(--bar) + var(--bottom)); margin: 6px -20px 0; padding: 10px 20px 14px; background: var(--ground); }
 .first .home-main { padding-bottom: 0; }
-.first .scene { height: calc(clamp(210px, 38vh, 330px) + var(--top)); }
+/* cảnh phố lấy đúng phần còn dư, để câu hỏi và nút bắt đầu luôn vừa một màn hình */
+.first .scene { height: calc(clamp(150px, 100vh - 428px, 400px) + var(--top)); height: calc(clamp(150px, 100svh - 428px, 400px) + var(--top)); }
 .start { margin-top: 16px; }
 .start .btn { min-height: 58px; font-size: 19px; }
 .start .sub { margin-top: 8px; }
@@ -571,7 +577,7 @@ textarea::placeholder { color: var(--ink2); opacity: 0.85; }
 /* ---------- Màn hình rộng ---------- */
 @media (min-width: 760px) {
   .home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: calc(100vh - var(--bar) - var(--bottom)); }
-  .scene { height: auto; min-height: 520px; position: sticky; top: 0; max-height: calc(100vh - var(--bar) - var(--bottom)); }
+  .scene, .first .scene { height: auto; min-height: 520px; position: sticky; top: 0; max-height: calc(100vh - var(--bar) - var(--bottom)); }
   .home-main { margin: 0; padding: 48px 40px; }
   .run { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .run-top { grid-column: 1 / -1; background: var(--ground); --head: var(--ink); color: var(--ink); border-bottom: 1px solid var(--line); }
@@ -604,6 +610,8 @@ textarea::placeholder { color: var(--ink2); opacity: 0.85; }
   .word.lg { font-size: 33px; }
   .grades b { font-size: 15px; }
   .scene-tx .big-n { font-size: 72px; }
+  .scene-tx .title { font-size: 28px; }
+  .start .btn { font-size: 17px; }
   .rival img { width: 54px; height: 54px; }
 }
 @media (max-height: 720px) and (max-width: 759px) {

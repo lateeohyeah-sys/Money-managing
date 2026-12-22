@@ -3,7 +3,7 @@
 export const SCIENCE = [
   {
     title: 'Tự nhớ ra, ở nhiều ngày khác nhau',
-    text: 'Trong một thí nghiệm, nhớ đúng một lần ở mỗi buổi trong ba buổi cách ngày thì một tuần sau còn nhớ 68%. Nhớ đúng ba lần liền trong một buổi thì chỉ còn 26%. Vì vậy app bắt bạn nói ra trước khi lật, và hỏi lại vào hôm khác chứ không nhồi thêm trong hôm nay.',
+    text: 'Trong một thí nghiệm, nhớ đúng một lần ở mỗi buổi trong ba buổi cách nhau thì một tuần sau còn nhớ 68%. Nhớ đúng ba lần liền trong một buổi thì chỉ còn 26%. Vì vậy app bắt bạn nói ra trước khi lật, và hỏi lại vào hôm khác chứ không nhồi thêm trong hôm nay.',
     links: [
       ['Rawson và Dunlosky, bài tổng quan về successive relearning', 'https://journals.sagepub.com/doi/full/10.1177/09637214221100484'],
       ['Higham và cộng sự, thử trong lớp học thật', 'https://eprints.soton.ac.uk/449677/1/Higham_et_al._in_press_JEdPsych.pdf'],
@@ -24,7 +24,7 @@ export const SCIENCE = [
   },
   {
     title: 'Không học các thẻ gần nghĩa cùng lúc',
-    text: 'Học một loạt từ gần nghĩa trong cùng buổi gây lẫn nhiều hơn. PDF xếp mỗi bộ theo ý giống nhau, nên app trộn lại: thẻ dễ lẫn nằm cách nhau ít nhất hai tầng, còn mỗi tầng gom các thẻ dùng chung trong một câu nói thật. Khi đã thuộc cả hai, bài Phân biệt mới đặt chúng cạnh nhau.',
+    text: 'Học một loạt từ gần nghĩa trong cùng buổi gây lẫn nhiều hơn. PDF xếp mỗi bộ theo ý giống nhau, nên app trộn lại: 150 trên 156 cặp dễ lẫn nằm cách nhau từ hai tầng trở lên, còn mỗi tầng gom các thẻ dùng chung trong một câu nói thật. Khi đã thuộc cả hai, bài Phân biệt mới đặt chúng cạnh nhau.',
     links: [
       ['Nakata và Suzuki 2019', 'https://www.cambridge.org/core/product/F58BA8D70385603B9C42E408BFCB8A10'],
       ['Tinkham 1994, nhóm theo hoàn cảnh dễ học hơn nhóm theo nghĩa', 'https://ideals.illinois.edu/items/19069'],

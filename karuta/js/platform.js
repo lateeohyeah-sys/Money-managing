@@ -2,7 +2,8 @@
 // Trong Claude có sẵn nơi cất dữ liệu theo từng người xem và nút lưu file; trên web thì dùng của trình duyệt.
 
 const host = () => (typeof window !== 'undefined' && typeof window.claude?.use === 'function' ? window.claude : null);
-export const inClaude = () => !!host();
+/** Bản đóng gói cho Claude đánh dấu sẵn data-host="claude" (xem tools/build-artifact.mjs). */
+export const inClaude = () => !!host() || (typeof document !== 'undefined' && document.documentElement?.dataset?.host === 'claude');
 
 async function use(name) {
   try {
@@ -162,6 +163,7 @@ export async function saveFile(name, text, type = 'application/json') {
 
 let lock = null;
 export async function keepAwake(on) {
+  if (inClaude()) return; // khung xem của Claude không cho giữ màn hình sáng
   try {
     if (on && !lock) {
       lock = await navigator.wakeLock?.request('screen');

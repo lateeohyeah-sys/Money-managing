@@ -1,5 +1,5 @@
 // Giữ tiến độ đang dùng trong bộ nhớ, ghi xuống máy sau mỗi thay đổi, và gộp với bản trong Claude nếu có.
-import { cloud, local, persist } from './platform.js';
+import { cloud, inClaude, local, persist } from './platform.js';
 import { cleanState, dropPractice, emptyState, mergeStates } from './state.js';
 
 const KEY = 'tien-do';
@@ -8,16 +8,20 @@ let writeCloud = null;
 let timer = null;
 let cloudTimer = null;
 let failed = false;
+let link = 'none';
 const subs = new Set();
 
 export const state = () => st;
 /** Nghe khi dữ liệu đổi từ bên ngoài (máy khác, khôi phục): giao diện cần vẽ lại. */
 export const onChange = (fn) => (subs.add(fn), () => subs.delete(fn));
 const tell = () => subs.forEach((fn) => fn());
+/** Nơi cất theo tài khoản Claude: 'none' không có · 'wait' đang nối · 'on' đã nối. */
+export const cloudLink = () => link;
 
 export async function load() {
   st = cleanState(await local.get(KEY));
   dropPractice(st);
+  link = inClaude() ? 'wait' : 'none';
   // Không chờ: bản trong Claude có thể tới sau vài giây, lúc đó mới gộp
   cloud((remote) => {
     const other = remote?.json ? cleanState(safeParse(remote.json)) : null;
@@ -37,6 +41,7 @@ export async function load() {
     }
   }).then((w) => {
     writeCloud = w;
+    link = w ? 'on' : 'none';
     if (w && st.at) queueCloud(1500);
   });
   return st;
@@ -54,7 +59,7 @@ async function writeLocal() {
   clearTimeout(timer);
   timer = null;
   const ok = await local.set(KEY, structuredClone(st));
-  if (!ok && !writeCloud && !failed) {
+  if (!ok && link === 'none' && !failed) {
     failed = true;
     window.dispatchEvent(new CustomEvent('karuta-save-failed'));
   }

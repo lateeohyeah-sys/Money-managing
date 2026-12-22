@@ -173,6 +173,18 @@ export function paceList(st, day, onpick) {
     }),
   );
 }
+/** Bản gọn cho lần mở đầu: bốn câu trả lời trên một hàng, dòng dưới nói rõ mức đang chọn dẫn tới đâu. */
+function paceRow(st, day, onpick) {
+  const f = forecast(st, day, st.set.pace);
+  return [
+    h(
+      'div',
+      { class: 'pace-row', role: 'radiogroup', 'aria-label': 'Số phút mỗi ngày' },
+      PACES.map((p) => h('button', { type: 'button', class: 'pace', role: 'radio', 'aria-checked': String(st.set.pace === p), onclick: () => onpick(p) }, h('b', null, String(forecast(st, day, p).mins)), h('span', null, 'phút'))),
+    ),
+    h('p', { class: 'pace-so', 'aria-live': 'polite' }, `${st.set.pace} thẻ mới mỗi ngày, gặp đủ 150 vào ${dayMonth(f.met)}.`),
+  ];
+}
 export function pacePicker(st, day, after = null) {
   sheet('Mỗi ngày bao nhiêu phút?', (close) => [
     h('p', { class: 'sub' }, 'Tổng thời gian tới lúc vững gần như nhau, chỉ khác là dồn hay giãn. Chọn mức bạn giữ được mỗi ngày.'),
@@ -193,8 +205,8 @@ function welcome(root, { go, hour, day }) {
   const main = h('div', { class: 'home-main' });
   const paint = () =>
     main.replaceChildren(
-      h('section', { class: 'todo' }, h('h1', null, 'Mỗi ngày bạn có bao nhiêu phút?'), h('p', { class: 'lead' }, 'Cả 150 thẻ trong file PDF, kèm hình, giọng đọc và lịch ôn. Thắp đủ 150 ô cửa sổ là xong.')),
-      paceList(st, day, (p) => {
+      h('section', { class: 'todo' }, h('h1', null, 'Mỗi ngày bạn có bao nhiêu phút?'), h('p', { class: 'lead' }, '150 thẻ trong file PDF, có hình và giọng đọc. Thắp đủ 150 ô cửa sổ là xong.')),
+      ...paceRow(st, day, (p) => {
         st.set.pace = p;
         st.setAt = Date.now();
         save();

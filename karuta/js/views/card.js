@@ -52,13 +52,14 @@ function ownTip(n) {
   const st = state();
   const area = h('textarea', { rows: 2, maxlength: TIP_MAX, placeholder: 'Ví dụ: hôm họp với anh Tanaka, mình đã…', 'aria-label': 'Mẹo nhớ của bạn' });
   area.value = st.tips[n] || '';
-  area.addEventListener('change', () => {
+  // Lưu ngay khi gõ: tắt app giữa chừng cũng không mất
+  area.addEventListener('input', () => {
     const v = area.value.trim();
     if (v) state().tips[n] = v;
     else delete state().tips[n];
     save();
-    toast(v ? 'Đã lưu mẹo của bạn' : 'Đã xoá mẹo của bạn');
   });
+  area.addEventListener('change', () => toast(area.value.trim() ? 'Đã lưu mẹo của bạn' : 'Đã xoá mẹo của bạn'));
   return h('div', null, h('h3', null, 'Mẹo của bạn'), h('p', { class: 'sub' }, 'Tự nghĩ ra một liên tưởng riêng thì nhớ lâu hơn dùng mẹo có sẵn.'), area);
 }
 

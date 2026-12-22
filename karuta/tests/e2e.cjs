@@ -188,7 +188,7 @@ const PARTS = {
     ok(fonts, 'Font tiếng Nhật và tiếng Việt đã tải');
     await shot(page, 'hoc-1-mo-dau');
 
-    await page.click('[role=radio]:has-text("20")');
+    await page.click('.pace-row .pace:nth-child(3)');
     ok((await saved(page)).set.pace === 20, 'Chọn được nhịp 20 thẻ mỗi ngày');
     await page.click('.start .btn');
     await page.waitForSelector('.run[data-step="intro"]');
@@ -515,6 +515,19 @@ const PARTS = {
     await p.page.click('text=Lưu file tiến độ');
     await p.page.waitForFunction(() => window.savedFile?.filename?.endsWith('.json'));
     ok(true, 'Lưu file qua Claude');
+    await p.page.keyboard.press('Escape');
+    // Khung xem của Claude tự đặt sáng tối cho trang
+    const theme = () => p.page.getAttribute('html', 'data-theme');
+    const frame = (v) => p.page.evaluate((v) => (document.documentElement.dataset.theme = v), v);
+    await frame('dark');
+    await p.page.click('.row:has-text("Cài đặt")');
+    await p.page.click('.seg:has-text("Sáng")');
+    const mine = await theme();
+    await frame('dark');
+    await p.page.waitForTimeout(50);
+    const kept = await theme();
+    await p.page.click('.seg:has-text("Theo máy")');
+    ok(mine === 'light' && kept === 'light' && (await theme()) === 'dark', 'Sáng tối: theo khung của Claude, tự chọn thì giữ lựa chọn');
     const q = await open();
     await until(q.page, async () => Object.keys((await import('./js/store.js')).state().cards).length === 3);
     await q.page.waitForSelector('text=Đi tiếp');
