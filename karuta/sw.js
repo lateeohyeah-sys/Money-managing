@@ -55,6 +55,7 @@ const ASSETS = [
   './js/views/card.js',
   './js/views/cards.js',
   './js/views/home.js',
+  './js/views/install.js',
   './js/views/karuta.js',
   './js/views/learn.js',
   './js/views/listen.js',

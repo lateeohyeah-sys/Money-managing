@@ -6,9 +6,11 @@ import { skyColors, street } from '../scene.js';
 import { PACES } from '../state.js';
 import { forecast } from '../sim.js';
 import { compose, dueCards, estimate, nextRide, seeded, totals } from '../session.js';
+import { inSafariTab } from '../platform.js';
 import { save, state } from '../store.js';
 import { h, icon, jp, minutes, mixed, sheet, toast } from '../ui.js';
 import { openCard } from './card.js';
+import { installSteps } from './install.js';
 import * as audio from '../audio.js';
 
 const dayText = (d) => `${weekday(d).toLowerCase()} ${dayMonth(d)}`;
@@ -198,11 +200,24 @@ export function pacePicker(st, day, after = null) {
   ]);
 }
 
-/** Lần đầu mở app. */
+let stay = false; // đã chọn học thử ngay trong Safari
+/** Lần đầu mở app. Đang ở trong Safari trên iPhone thì chỉ cách cài trước, vì tiến độ trong Safari không theo sang app đã cài. */
 function welcome(root, { go, hour, day }) {
   const st = state();
   const colors = skyColors(hour);
   const main = h('div', { class: 'home-main' });
+  const put = inSafariTab() && !stay;
+  const install = () =>
+    main.replaceChildren(
+      h('section', { class: 'todo' }, h('h1', null, 'Đưa Karuta ra màn hình chính'), h('p', { class: 'lead' }, 'Mở từ biểu tượng thì app chạy kín màn hình và học được cả khi mất mạng.')),
+      installSteps(),
+      h('p', { class: 'sub' }, 'Tiến độ học trong Safari không tự sang app đã cài, nên cài trước rồi hãy học.'),
+      quiet('Học thử ngay trong Safari', () => {
+        stay = true;
+        root.replaceChildren();
+        welcome(root, { go, hour, day });
+      }),
+    );
   const paint = () =>
     main.replaceChildren(
       h('section', { class: 'todo' }, h('h1', null, 'Mỗi ngày bạn có bao nhiêu phút?'), h('p', { class: 'lead' }, '150 thẻ trong file PDF, có hình và giọng đọc. Thắp đủ 150 ô cửa sổ là xong.')),
@@ -214,11 +229,12 @@ function welcome(root, { go, hour, day }) {
       }),
       h('div', { class: 'start' }, big('Bắt đầu với 5 thẻ đầu tiên', () => go('hoc/ride-5'))),
     );
-  paint();
+  if (put) install();
+  else paint();
   root.append(
     h(
       'div',
-      { class: 'home first' },
+      { class: `home first${put ? ' put' : ''}` },
       h('section', { class: 'scene', style: { '--sky': colors.sky, color: colors.ink }, data: { tone: toneOf(colors.sky) } }, street(st, hour), h('div', { class: 'scene-tx' }, h('p', { class: 'title' }, 'Karuta công sở'), h('p', { lang: 'ja', class: 'jp' }, '仕事かるた'))),
       main,
     ),

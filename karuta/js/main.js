@@ -108,8 +108,8 @@ export async function boot() {
   applySettings();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applySettings);
   window.addEventListener('hashchange', show);
-  window.addEventListener('pointerup', audio.unlock, { capture: true });
-  window.addEventListener('keydown', audio.unlock, { capture: true });
+  // Mỗi bản Safari coi một loại sự kiện khác nhau là "người dùng vừa chạm": nghe hết, mở được loa rồi thì thôi
+  for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, audio.unlock, { capture: true, passive: true });
   window.addEventListener('karuta-save-failed', () => toast('Máy không cho lưu tiến độ. Đừng mở trang này ở chế độ ẩn danh.'));
   // Dữ liệu từ máy khác tới: vẽ lại, trừ khi đang học dở hay đang chơi
   onChange(() => {

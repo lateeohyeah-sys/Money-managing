@@ -104,9 +104,9 @@ button:disabled { cursor: default; }
 .jp.in { font-size: 1.02em; }
 .brush { font-family: var(--brush); font-weight: 400; }
 ruby { ruby-align: center; }
-ruby.spill { position: relative; }
-.word:has(.spill) { padding-top: 0.3em; }
-ruby.spill rt { position: absolute; left: 50%; bottom: calc(100% - 0.35em); transform: translateX(-50%); white-space: nowrap; }
+/* Furigana dài hơn chữ: mỗi kana rộng 1em nên lề âm hai bên bằng nửa số kana là vừa triệt hết bề rộng; chữ nằm giữa,
+   tràn đều ra hai bên mà không đẩy kana kế bên. (Safari không cho rt position: absolute, còn transform thì gây cuộn ngang.) */
+.spill rt > span { display: inline-block; margin: 0 calc(var(--n) * -0.5em); white-space: nowrap; }
 rt { font: 500 0.52em/1.1 var(--ja); color: inherit; opacity: 0.82; -webkit-user-select: none; user-select: none; }
 .vi rt, .memo rt, .sub rt, dd rt, small rt { display: none; }
 .no-furi rt { display: none; }
@@ -238,6 +238,14 @@ rt { font: 500 0.52em/1.1 var(--ja); color: inherit; opacity: 0.82; -webkit-user
 /* cảnh phố lấy đúng phần còn dư, để câu hỏi và nút bắt đầu luôn vừa một màn hình */
 .first .scene { height: calc(clamp(150px, 100vh - 428px, 400px) + var(--top)); height: calc(clamp(150px, 100svh - 428px, 400px) + var(--top)); }
 .start { margin-top: 16px; }
+/* mở trong Safari trên iPhone: chỉ cách cài trước khi học */
+.put .scene { height: calc(clamp(150px, 100vh - 520px, 400px) + var(--top)); height: calc(clamp(150px, 100svh - 520px, 400px) + var(--top)); }
+.put .home-main { padding-bottom: 12px; }
+.install { list-style: none; display: grid; gap: 12px; margin: 18px 0 14px; }
+.install li { display: flex; align-items: center; gap: 14px; min-height: 48px; line-height: 1.4; text-wrap: balance; }
+.sheet .install { margin-top: 2px; }
+.install-ic { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--soft); color: var(--act); overflow: hidden; }
+.install small { display: block; font-size: 14px; color: var(--ink2); }
 .start .btn { min-height: 58px; font-size: 19px; }
 .start .sub { margin-top: 8px; }
 
@@ -250,8 +258,8 @@ rt { font: 500 0.52em/1.1 var(--ja); color: inherit; opacity: 0.82; -webkit-user
 .run-bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--head); transition: width 0.3s; }
 .run-art { position: relative; flex: none; height: min(66.67vw, 42vh); display: flex; justify-content: center; background: var(--side); transition: height 0.22s ease; }
 .run-art .pic { height: 100%; width: auto; aspect-ratio: 3 / 2; max-width: none; }
-.run-art.none { height: 0; }
 .run-art.small { height: clamp(134px, 23vh, 216px); background: var(--sky); padding: 0 0 34px; }
+.run-art.none { height: 0; padding: 0; }
 .run-art.small .pic { border-radius: 12px; box-shadow: 0 0 0 4px #fff; }
 .run-sheet { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: -20px; border-radius: 22px 22px 0 0; background: var(--ground); }
 .run-art.none + .run-sheet, .run.plain .run-sheet { margin-top: 0; border-radius: 0; }
@@ -411,6 +419,8 @@ rt { font: 500 0.52em/1.1 var(--ja); color: inherit; opacity: 0.82; -webkit-user
 .row b { font-size: 17px; }
 .row .ic { color: var(--ink2); }
 .row:disabled { opacity: 0.5; }
+.row.status { opacity: 1; }
+.row.done .ic { color: var(--c3); }
 
 .karuta { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: #cfd5a4 repeating-linear-gradient(0deg, rgb(94 104 45 / 0.16) 0 1px, transparent 1px 5px); color: #1b2240; }
 .k-top { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--top) + 4px) 14px 4px 8px; background: #21356b; color: #fff; }

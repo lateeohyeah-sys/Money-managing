@@ -14,6 +14,9 @@ export const mediaList = () => [
 
 let state = { done: 0, total: 0, running: false };
 export const mediaState = () => state;
+let tell = null;
+/** Gọi fn mỗi khi tải thêm được một file hoặc ngừng tải. Chỉ một nơi nghe: dòng "Học khi mất mạng" ở màn Tiến độ. */
+export const watchMedia = (fn) => (tell = fn);
 
 export async function fetchMedia() {
   if (!('caches' in window) || state.running) return;
@@ -33,6 +36,7 @@ export async function fetchMedia() {
           if (!res.ok) throw new Error(`${u}: ${res.status}`);
           await cache.put(new URL(u, location.href).href, res);
           state.done++;
+          tell?.();
         }
       }),
     );
@@ -40,4 +44,5 @@ export async function fetchMedia() {
     /* mất mạng giữa chừng: lần mở sau tải tiếp phần còn thiếu */
   }
   state.running = false;
+  tell?.();
 }

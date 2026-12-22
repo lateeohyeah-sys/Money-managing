@@ -55,10 +55,12 @@ Trong app: **Tiến độ → Vì sao học kiểu này**, 11 lựa chọn kèm 
 
 ## 4. Cài lên iPhone
 
-1. Mở Safari, vào `https://lateeohyeah-sys.github.io/Money-managing/karuta/`.
-2. Bấm Chia sẻ → **Thêm vào MH chính** → mở Karuta từ biểu tượng mới.
-3. Lần đầu, để app mở vài phút khi có Wi-Fi: hình và giọng đọc (khoảng 10 MB) tải ngầm về máy, sau đó học được khi mất mạng.
-4. Nếu iPhone đang có Ví Yên bản cũ, trang có thể hiện "Đang mở Karuta công sở…" vài giây rồi tự vào app.
+1. Mở **Safari**, vào `https://lateeohyeah-sys.github.io/Money-managing/karuta/`. Trang này cũng chỉ sẵn cách cài.
+2. Bấm **Chia sẻ**. Từ iOS 26, nút này nằm trong nút **•••** ở thanh dưới.
+3. Chọn **Thêm vào MH chính** (không thấy thì kéo xuống hoặc bấm xem thêm), để nguyên các mục khác, bấm **Thêm**.
+4. Mở Karuta từ biểu tượng mới khi đang có Wi-Fi. Hình và giọng đọc (khoảng 10 MB) tự tải về máy.
+   Vào **Tiến độ**, dòng **Học khi mất mạng** ghi "Đã sẵn sàng" là học được trên tàu.
+5. Nếu iPhone đang có Ví Yên bản cũ, trang có thể hiện "Đang mở Karuta công sở…" vài giây rồi tự vào app.
    Nếu thấy "Chưa mở được Karuta công sở": mở Ví Yên, bấm **Cập nhật**, sau đó mở lại link.
 
 Tiến độ trong Safari và trong app ở màn hình chính nằm ở **hai nơi riêng**. Nên thêm vào màn hình chính rồi mới học.
@@ -117,8 +119,8 @@ karuta/
 ```
 
 - Kiểm thử đơn vị: `npm test` ở thư mục gốc (chạy cả bốn app).
-- Kiểm thử đầu-cuối: `node karuta/tests/e2e.cjs` (khoảng nửa phút; cần `python3`, Playwright + Chromium). Bảy phần chạy song song: học trọn lượt đầu,
-  mất mạng, dữ liệu và sao lưu, trò chơi, các khổ màn hình, máy còn Ví Yên 1.2.0 (`git archive 867776c`) và chạy trong Claude.
+- Kiểm thử đầu-cuối: `node karuta/tests/e2e.cjs` (khoảng nửa phút; cần `python3`, Playwright + Chromium). Tám phần chạy song song: học trọn lượt đầu,
+  cài đặt trên iPhone, mất mạng, dữ liệu và sao lưu, trò chơi, các khổ màn hình, máy còn Ví Yên 1.2.0 (`git archive 867776c`) và chạy trong Claude.
   Chạy riêng một phần: `node karuta/tests/e2e.cjs hoc`.
 - Bản chạy như trang riêng trong Claude: `node karuta/tools/build-artifact.mjs <thư mục đích>`. Cùng mã, chỉ khác `index.html`
   (không CSP, manifest, service worker vì Claude tự lo phần đó).

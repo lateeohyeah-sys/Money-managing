@@ -3,10 +3,11 @@
 // Script tự mở máy chủ tĩnh (python3) trên 127.0.0.1, phục vụ dưới /Money-managing/ như GitHub Pages.
 // Các phần chạy song song, mỗi phần một "điện thoại" riêng:
 //  hoc       mở lần đầu, chọn nhịp, học trọn lượt 5 thẻ, quay lại một bước, nghỉ giữa chừng, tải lại trang;
+//  cai-dat   mở bằng Safari trên iPhone thì chỉ cách cài trước; mở từ biểu tượng thì vào học luôn;
 //  offline   tải sẵn hình và giọng đọc, mất mạng vẫn ôn và nghe được;
 //  du-lieu   tìm thẻ, tự viết mẹo, luyện riêng, sao lưu, học lại từ đầu, khôi phục;
 //  choi      chơi trọn một ván karuta, phân biệt, bẫy âm đọc, nghe rảnh tay;
-//  man-hinh  mọi màn hình ở máy nhỏ, máy lớn, sáng, tối: không tràn ngang, không lỗi;
+//  man-hinh  mọi màn hình ở máy nhỏ, máy lớn, sáng, tối: không tràn ngang, không lỗi; mọi kiểu bước học đủ hình;
 //  vi-yen    máy còn Ví Yên bản cũ (mặc định git 867776c = 1.2.0, chưa biết thư mục karuta/), rồi bản hiện tại
 //            được phát hành lên cùng địa chỉ: mở thẳng Karuta hay mở Ví Yên trước đều phải vào được;
 //  claude    chạy trong Claude (window.claude giả): lưu theo tài khoản, mở máy khác thấy lại tiến độ.
@@ -188,6 +189,16 @@ const PARTS = {
     ok(fonts, 'Font tiếng Nhật và tiếng Việt đã tải');
     await shot(page, 'hoc-1-mo-dau');
 
+    // Tiếng mồi để mở khoá loa (unlock trong js/audio.js), giả đúng phản ứng của Safari: lần đầu không cho,
+    // lần sau thì mở được nhưng báo AbortError vì câu thật tới thay chỗ
+    await page.evaluate(() => {
+      window.moi = 0;
+      const { play } = HTMLMediaElement.prototype;
+      HTMLMediaElement.prototype.play = function () {
+        if (!/unlock/.test(new Error().stack)) return play.call(this);
+        return Promise.reject(new DOMException('thử', window.moi++ ? 'AbortError' : 'NotAllowedError'));
+      };
+    });
     await page.click('.pace-row .pace:nth-child(3)');
     ok((await saved(page)).set.pace === 20, 'Chọn được nhịp 20 thẻ mỗi ngày');
     await page.click('.start .btn');
@@ -208,6 +219,7 @@ const PARTS = {
     ok(Object.keys((await saved(page)).cards).length === 0, 'Quay lại một bước, thẻ vừa chấm được bỏ');
 
     for (let i = 0; i < 7; i++) await doStep(page);
+    ok((await page.evaluate(() => window.moi)) === 2, 'Loa chưa mở thì chạm sau thử lại; mở rồi thì tiếng mồi không chen vào câu đang đọc');
     const before = await saved(page);
     await page.click('[aria-label="Nghỉ, để lát học tiếp"]');
     await home(page);
@@ -235,6 +247,33 @@ const PARTS = {
     return p;
   },
 
+  async 'cai-dat'({ ok, browser, origin }) {
+    // Chỉ Safari trên iPhone, iPad mới có navigator.standalone: false trong Safari, true khi mở từ màn hình chính
+    const [p, q] = await Promise.all([
+      phone(browser, origin, { init: () => Object.defineProperty(Navigator.prototype, 'standalone', { get: () => false }) }),
+      phone(browser, origin, { init: () => Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true }) }),
+    ]);
+    const { page } = p;
+    await Promise.all([p, q].map((x) => x.page.goto(`${origin}${SUB}karuta/`).then(() => home(x.page))));
+    ok((await page.$$('.install li')).length === 3 && /Thêm vào MH chính/.test(await page.textContent('.install')), 'Mở bằng Safari: thấy ngay ba bước cài');
+    ok(!(await page.$('.start')), 'Chưa mời học khi chưa cài');
+    const fit = await page.evaluate(() => document.querySelector('.tabbar').getBoundingClientRect().top - document.querySelector('.put .link').getBoundingClientRect().bottom);
+    ok(fit >= 0, `Vừa một màn hình, không phải cuộn (dư ${Math.round(fit)} px)`);
+    await shot(page, 'cai-dat-1-safari');
+    await page.click('text=Học thử ngay trong Safari');
+    await page.waitForSelector('.pace-row');
+    ok(!(await page.$('.install')), 'Vẫn học thử được ngay trong Safari');
+    await goto(page, '#tien-do', '.rows');
+    await page.click('.row:has-text("Cài lên màn hình chính")');
+    await page.waitForSelector('.sheet .install');
+    ok(/Sao lưu và khôi phục/.test(await page.textContent('.sheet')), 'Trong Tiến độ xem lại được cách cài và cách mang tiến độ theo');
+    ok(!!(await q.page.$('.pace-row')) && !(await q.page.$('.install')), 'Mở từ biểu tượng: vào thẳng câu hỏi đầu tiên');
+    await goto(q.page, '#tien-do', '.rows');
+    ok(!(await q.page.$('.row:has-text("Cài lên màn hình chính")')), 'Đã cài thì không nhắc nữa');
+    p.errors.push(...q.errors);
+    return p;
+  },
+
   async offline({ ok, browser, origin }) {
     const p = await phone(browser, origin);
     const { page, ctx } = p;
@@ -242,9 +281,12 @@ const PARTS = {
     await home(page);
     await seed(page, 3);
     await page.evaluate(() => navigator.serviceWorker.ready);
-    // Hình và giọng đọc tải ngầm hết vào ngăn riêng
-    await until(page, async () => (await (await caches.open('karuta-media-v1')).keys()).length >= 171, null, 45000);
-    ok(true, 'Tải sẵn đủ 156 hình và 15 file giọng đọc');
+    // Hình và giọng đọc tải ngầm hết vào ngăn riêng, xong thì màn Tiến độ báo
+    await goto(page, '#tien-do', '.row.status');
+    await page.waitForFunction(() => /Đã sẵn sàng/.test(document.querySelector('.row.status').textContent), null, { timeout: 45000 });
+    const [have, want] = await page.evaluate(async () => [(await (await caches.open('karuta-media-v1')).keys()).length, (await import('./js/media.js')).mediaList().length]);
+    ok(have === want, `Tải sẵn đủ ${want} file hình và giọng đọc, màn Tiến độ báo đã sẵn sàng`);
+    await goto(page, '#hom-nay', '.home');
     await page.reload();
     await home(page);
     ok((await controller(page)).endsWith('/karuta/sw.js'), 'Có service worker riêng');
@@ -412,6 +454,63 @@ const PARTS = {
           if (r.over > 0 || r.empty || r.small) bad.push(`${hash} ${JSON.stringify(r)}`);
         }
         ok(!bad.length, `${width}×${height} ${colorScheme === 'dark' ? 'tối' : 'sáng'}: ${list.length} màn hình${bad.length ? `: ${bad.join('; ')}` : ''}`);
+        if (width === 390) {
+          // Furigana dài hơn chữ (急|きゅう) phải nằm ngay giữa và không đẩy chữ hai bên ra
+          const r = await p.page.evaluate(async () => {
+            const [{ CARDS }, { jp }] = await Promise.all([import('./js/cards.js'), import('./js/ui.js')]);
+            const all = [];
+            const walk = (x) => (typeof x === 'string' ? x.includes('|') && all.push(x) : x && typeof x === 'object' && Object.values(x).forEach(walk));
+            walk(CARDS);
+            const box = document.createElement('div');
+            document.getElementById('view').replaceChildren(box);
+            for (const x of all) box.appendChild(document.createElement('p')).append(jp(x, 'line'));
+            const rect = (node) => { const g = document.createRange(); g.selectNodeContents(node); return g.getBoundingClientRect(); };
+            const off = [...box.querySelectorAll('.spill')].map((el) => { const a = rect(el.firstChild); const b = rect(el.querySelector('rt span')); return Math.max(Math.abs(a.left + a.right - b.left - b.right) / 2, Math.abs(el.getBoundingClientRect().width - a.width)); });
+            return { n: off.length, worst: Math.max(...off) };
+          });
+          // Mọi kiểu bước, trước và sau khi lật: chỗ để hình không được trống, không tràn ngang
+          const steps = await p.page.evaluate(async () => {
+            const [S, { emptyState }, { replace, state }, { dayOf }, { default: learn }, { isPattern }] = await Promise.all(['session', 'state', 'store', 'days', 'views/learn', 'cards'].map((m) => import(`./js/${m}.js`)));
+            const st = emptyState();
+            const rnd = S.seeded(3);
+            const kinds = new Map(); // kiểu bước (tách mẫu câu và từ) → một bước thật do app soạn ra
+            for (let d = dayOf() - 40; d < dayOf(); d++) {
+              for (const hour of [8, 18]) {
+                st.session = S.compose(st, d, { hour, rnd });
+                while (st.session.q.length && !st.session.done) {
+                  const it = st.session.q[st.session.i];
+                  const key = it.n ? `${it.k} ${isPattern(it.n) ? 'mẫu' : 'từ'}` : it.k;
+                  if (!kinds.has(key)) kinds.set(key, { ...it });
+                  S.answer(st, { g: 3, hour, ms: 8000 });
+                }
+              }
+            }
+            st.session = null;
+            replace(st);
+            HTMLMediaElement.prototype.play = () => Promise.resolve();
+            const v = document.getElementById('view');
+            const bad = [];
+            const look = (key, when) => {
+              const art = v.querySelector('.run-art');
+              if (art.offsetHeight > 0 && !art.querySelector('img, .back')) bad.push(`${key} ${when}: trống ${art.offsetHeight} px`);
+              if (document.documentElement.scrollWidth > innerWidth || v.querySelector('.run-body').scrollWidth > v.querySelector('.run-body').clientWidth) bad.push(`${key} ${when}: tràn ngang`);
+            };
+            for (const [key, it] of kinds) {
+              state().session = { day: dayOf(), kind: 'ride', q: [it, it], i: 0, t0: Date.now(), done: false, nw: {}, log: [] };
+              v.replaceChildren();
+              const leave = learn.render(v, { name: 'hoc', arg: '', go: () => {} });
+              await new Promise((r) => setTimeout(r, 260));
+              look(key, 'lúc hỏi');
+              v.querySelector('.dock .btn')?.click();
+              await new Promise((r) => setTimeout(r, 260));
+              look(key, 'sau khi lật');
+              leave?.();
+            }
+            return { bad, kinds: [...kinds.keys()] };
+          });
+          ok(!steps.bad.length && steps.kinds.length >= 10, `${steps.kinds.length} kiểu bước (${steps.kinds.join(', ')}): chỗ để hình không trống${steps.bad.length ? `: ${steps.bad.join('; ')}` : ''}`);
+          ok(r.n > 90 && r.worst < 0.6, `Furigana dài nằm giữa chữ ở cả ${r.n} chỗ (lệch nhiều nhất ${r.worst.toFixed(1)} px)`);
+        }
         all.errors.push(...p.errors);
         all.external.push(...p.external);
         await p.ctx.close();

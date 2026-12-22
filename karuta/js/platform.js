@@ -5,6 +5,9 @@ const host = () => (typeof window !== 'undefined' && typeof window.claude?.use =
 /** Bản đóng gói cho Claude đánh dấu sẵn data-host="claude" (xem tools/build-artifact.mjs). */
 export const inClaude = () => !!host() || (typeof document !== 'undefined' && document.documentElement?.dataset?.host === 'claude');
 
+/** Đang mở trong Safari của iPhone, iPad mà chưa cài lên màn hình chính (chỉ Safari ở đó mới có navigator.standalone). */
+export const inSafariTab = () => !inClaude() && navigator.standalone === false && navigator.maxTouchPoints > 0;
+
 async function use(name) {
   try {
     return (await host()?.use(name)) || null;

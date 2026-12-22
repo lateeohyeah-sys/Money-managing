@@ -10,12 +10,14 @@ import { emptyState, mergeStates } from '../state.js';
 import { forecast } from '../sim.js';
 import { fileName, count, pack, unpack } from '../backup.js';
 import { applySettings } from '../main.js';
-import { saveFile } from '../platform.js';
+import { fetchMedia, mediaState, watchMedia } from '../media.js';
+import { inClaude, inSafariTab, saveFile } from '../platform.js';
 import { cloudLink, replace, save, state } from '../store.js';
 import { confirm, h, icon, mixed, sheet, toast } from '../ui.js';
 import { APP_VERSION } from '../version.js';
 import { openCard } from './card.js';
 import { pacePicker } from './home.js';
+import { installSheet } from './install.js';
 import { miniCard } from './report.js';
 
 function render(root, { go }) {
@@ -42,6 +44,8 @@ function render(root, { go }) {
       h(
         'section',
         { class: 'rows' },
+        inSafariTab() ? row('Cài lên màn hình chính', 'Chạy kín màn hình, mở được khi mất mạng', installSheet) : null,
+        inClaude() ? null : offline(),
         row('Cài đặt', 'Nhịp học, giọng đọc, giao diện', () => settings(st, day)),
         row('Sao lưu và khôi phục', WHERE[cloudLink()], () => backup(st, day)),
         row('Vì sao học kiểu này', 'Những nghiên cứu đứng sau từng lựa chọn', science),
@@ -49,9 +53,28 @@ function render(root, { go }) {
       ),
     ),
   );
-  return null;
+  return () => watchMedia(null);
 }
 const row = (title, sub, fn) => h('button', { type: 'button', class: 'row', onclick: fn }, h('span', { class: 'row-tx' }, h('b', null, title), h('small', null, sub)), icon('next', 20));
+
+/** Đã tải đủ hình và giọng đọc để học trên tàu chưa. Còn thiếu thì chạm vào để tải tiếp. */
+function offline() {
+  const el = row('Học khi mất mạng', '', () => fetchMedia());
+  const paint = () => {
+    const { done, total, running } = mediaState();
+    const full = total > 0 && done === total;
+    const all = full && !!navigator.serviceWorker?.controller; // đủ hình, tiếng và chính app cũng đã nằm trên máy
+    el.disabled = full || running;
+    el.classList.toggle('done', all);
+    el.querySelector('small').textContent = all ? 'Đã sẵn sàng, đủ hình và giọng đọc' : full || running ? `Đang tải hình và giọng đọc, xong ${done} trên ${total} file` : 'Chưa tải đủ. Chạm để tải tiếp khi có mạng';
+    el.querySelector('.ic').replaceWith(icon(all ? 'check' : 'next', 20));
+  };
+  el.classList.add('status');
+  watchMedia(paint);
+  navigator.serviceWorker?.addEventListener('controllerchange', paint, { once: true });
+  paint();
+  return el;
+}
 
 /** Mọi thứ có trong PDF và đã nắm tới đâu. */
 function cover(st) {

@@ -350,6 +350,7 @@ function render(root, { name, arg, go }) {
       front(
         [h('p', { class: 'cap' }, x.ant ? 'Từ ngược lại' : pat ? 'Thay ruột' : 'Hay đi với'), h('p', { class: 'big-vi' }, mixed(x.vi)), gap, h('p', { class: 'ask' }, pat ? 'Chỗ trống là khung câu nào? Nói cả câu rồi lật.' : 'Nói cả cụm bằng tiếng Nhật, rồi lật.')],
         () => {
+          if (pat) cardArt(n, { small: true }); // lúc hỏi giấu hình vì hình chỉ ra khung câu
           reveal();
           shrink();
           const line = jp(x.jp, 'line hl');

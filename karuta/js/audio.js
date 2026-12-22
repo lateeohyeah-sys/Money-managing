@@ -72,8 +72,15 @@ let ready = false;
 export function unlock() {
   if (ready) return;
   ready = true;
-  const a = setSrc([silence(60)]);
-  a.play().catch(() => (ready = false));
+  // Chỉ thử lại ở lần chạm sau khi máy thật sự không cho. Tiếng mồi bị câu thật thay thế (AbortError) thì loa vẫn đã mở;
+  // thử lại lúc đó sẽ cắt ngang câu đang đọc.
+  if (!el || el.paused) {
+    setSrc([silence(60)])
+      .play()
+      .catch((e) => {
+        if (e?.name === 'NotAllowedError') ready = false;
+      });
+  }
   sfxContext()?.resume?.();
 }
 
@@ -283,7 +290,8 @@ const SOUNDS = {
 };
 export function sfx(name) {
   if (!sfxOn || !sfxContext()) return;
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  // iPhone còn có trạng thái 'interrupted' sau khi có cuộc gọi hay khoá máy
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
   try {
     SOUNDS[name]?.(ctx.currentTime + 0.005);
   } catch {
