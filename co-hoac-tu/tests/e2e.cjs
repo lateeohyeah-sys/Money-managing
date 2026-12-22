@@ -23,6 +23,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const OLD_VI_YEN = process.env.OLD_VI_YEN || '867776c';
 const OLD_CHT = process.env.OLD_CHT || 'a3a924a';
 const VERSION = fs.readFileSync(path.join(ROOT, 'co-hoac-tu', 'js', 'version.js'), 'utf8').match(/APP_VERSION = '([^']+)'/)[1];
+const VI_YEN = fs.readFileSync(path.join(ROOT, 'js', 'version.js'), 'utf8').match(/APP_VERSION = '([^']+)'/)[1];
 const SHOTS = process.env.SHOTS || '';
 const SUB = 'Money-managing/';
 let TOTAL = 0; // số nhân vật của bản hiện tại, đọc từ dữ liệu khi chạy
@@ -249,7 +250,7 @@ const shot = async (page, name) => {
       ok(true, 'Ví Yên vẫn mở bình thường');
       await p.page.goto(base1 + 'co-hoac-tu/');
       await listReady(p.page);
-      ok(p.shells[p.shells.length - 1] === 'co-hoac-tu', 'Có Ví Yên 1.2.1: Cổ Hoặc Tử vẫn mở thẳng');
+      ok(p.shells[p.shells.length - 1] === 'co-hoac-tu', `Có Ví Yên ${VI_YEN}: Cổ Hoặc Tử vẫn mở thẳng`);
       const stray = await p.page.evaluate(async () => {
         for (const k of await caches.keys()) {
           if (!k.startsWith('vi-yen-')) continue;
@@ -351,7 +352,7 @@ const shot = async (page, name) => {
         await a.page.waitForSelector('#view-overview');
       }
       const keysA = await cacheKeys(a.page);
-      ok(keysA.includes('vi-yen-v1.2.1') && !keysA.includes('vi-yen-v1.2.0'), `Bấm Cập nhật: Ví Yên lên 1.2.1 (${keysA.join(', ')})`);
+      ok(keysA.includes(`vi-yen-v${VI_YEN}`) && !keysA.includes('vi-yen-v1.2.0'), `Bấm Cập nhật: Ví Yên lên ${VI_YEN} (${keysA.join(', ')})`);
       a.shells.length = 0;
       await a.page.goto(base3 + 'co-hoac-tu/');
       await listReady(a.page, { timeout: 30000 });

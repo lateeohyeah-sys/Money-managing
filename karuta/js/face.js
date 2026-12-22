@@ -1,0 +1,128 @@
+// Các mảnh của một thẻ dùng chung cho lúc học, lúc tra và trong trò chơi.
+import * as audio from './audio.js';
+import { SPOILER_ART, card, extras, imgOf, isPattern, setOf, skyOf } from './cards.js';
+import { state } from './store.js';
+import { kana, plain } from './text.js';
+import { chunks, h, icon, jp, lightUp, mixed } from './ui.js';
+
+// ---------- Tiếng ----------
+
+/** Đọc một câu và tô sáng theo từng mảnh. Tắt tiếng thì thôi. */
+export function speak(id, el = null, text = '') {
+  const { set } = state();
+  if (!set.sound) return Promise.resolve(false);
+  return audio.play(id, { rate: set.rate, text: kana(text || ''), onMark: el ? (i) => lightUp(el, i) : null });
+}
+
+/** Nút loa. */
+export const speaker = (run, name = 'Nghe lại') =>
+  h('button', { type: 'button', class: 'say-btn', 'aria-label': name, onclick: (e) => (e.stopPropagation(), run()) }, icon('sound', 22));
+
+/** Câu bấm vào là nghe. */
+function tappable(el, run) {
+  el.classList.add('tap');
+  el.setAttribute('role', 'button');
+  el.setAttribute('tabindex', '0');
+  el.addEventListener('click', (e) => (e.stopPropagation(), run()));
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      run();
+    }
+  });
+  return el;
+}
+
+// ---------- Hình ----------
+
+/** Màu nền của hình là tối hay sáng, để chọn màu nút đè lên. */
+export function toneOf(hex) {
+  const v = parseInt(hex.slice(1), 16);
+  return 0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255) < 130 ? 'dark' : 'light';
+}
+
+export const picture = (n, { cls = '', lazy = false } = {}) =>
+  h('img', { class: cls, src: imgOf(n), alt: '', width: 900, height: 600, decoding: 'async', loading: lazy ? 'lazy' : null, draggable: 'false' });
+
+export const sky = (n) => ({ '--sky': skyOf(n)[0], '--land': skyOf(n)[1] });
+export const spoils = (n) => SPOILER_ART.has(n);
+
+// ---------- Chữ ----------
+
+const sizeClass = (n) => {
+  const len = plain(card(n).jp).length;
+  return len <= 5 ? 'xl' : len <= 8 ? 'lg' : len <= 11 ? 'md' : 'sm';
+};
+
+/** Mặt chữ của thẻ, kèm loa. */
+export function headword(n, { sound = true, small = false } = {}) {
+  const c = card(n);
+  const word = jp(c.jp, `word ${small ? 'sm' : sizeClass(n)}`);
+  const run = () => speak(`h${n}`, null, c.jp);
+  return { el: h('div', { class: 'head' }, sound ? tappable(word, run) : word, sound ? speaker(run) : null), play: run };
+}
+
+export const kindName = (n) => (isPattern(n) ? 'Mẫu câu' : 'Từ');
+export const setTag = (n) => h('span', { class: 'set-tag', style: { '--set': setOf(n).color } }, setOf(n).title);
+
+/** Câu chính: tiếng Nhật (bấm để nghe, sáng theo giọng) và tiếng Việt cùng màu. */
+export function sentence(n, { vi = true } = {}) {
+  const c = card(n);
+  const p = c.k === 'p';
+  const line = p ? chunks(c.sj, 'ja', 'line') : jp(c.ex[0], 'line hl');
+  const run = () => speak(`s${n}`, line, p ? c.sj.map((x) => x[1]).join('') : c.ex[0]);
+  tappable(line, run);
+  return {
+    el: h('div', { class: 'sent' }, line, vi ? viLine(n) : null),
+    line,
+    play: run,
+  };
+}
+export function viLine(n, cls = 'vi') {
+  const c = card(n);
+  return c.k === 'p' ? h('p', { class: cls }, chunks(c.st, 'vi')) : h('p', { class: `${cls} hl` }, mixed(c.ex[1]));
+}
+
+/** Mẹo nhớ của PDF, và mẹo tự viết nếu có. */
+export function memo(n) {
+  const c = card(n);
+  const own = state().tips[n];
+  return [
+    c.mn || c.tip ? h('p', { class: 'memo' }, mixed(c.mn || c.tip)) : null,
+    own ? h('p', { class: 'memo own' }, h('span', { class: 'memo-by' }, 'Mẹo của bạn: '), own) : null,
+    c.warn ? h('p', { class: 'memo warn' }, h('span', { class: 'memo-by' }, 'Coi chừng: '), mixed(c.warn)) : null,
+    c.more ? h('p', { class: 'memo' }, mixed(c.more)) : null,
+  ];
+}
+
+/** Chú ý cách đọc. */
+export const notes = (n) => {
+  const list = card(n).notes || [];
+  return list.length
+    ? h('dl', { class: 'notes' }, list.map(([w, r, why]) => h('div', null, h('dt', { lang: 'ja', class: 'jp' }, w, ' ', h('span', { class: 'rd' }, r)), h('dd', null, mixed(why)))))
+    : null;
+};
+
+/** Một câu phụ (thay ruột, hay đi với, ngược lại): bấm để nghe. hidden: che tiếng Nhật, chạm mới hiện. */
+export function extraRow(x, { hidden = false } = {}) {
+  const line = jp(x.jp, 'line sm hl');
+  const row = h('div', { class: `extra${hidden ? ' veiled' : ''}` }, h('p', { class: 'vi' }, mixed(x.vi)), line);
+  const run = () => {
+    row.classList.remove('veiled');
+    speak(x.id, line, x.jp);
+  };
+  tappable(row, run);
+  if (hidden) row.setAttribute('aria-label', 'Chạm để xem câu tiếng Nhật');
+  return row;
+}
+
+export const extrasTitle = (n) => (isPattern(n) ? 'Thay ruột' : 'Hay đi với');
+
+/** Câu phụ để thử thêm khi lật thẻ: mỗi lần ôn một câu khác. */
+export function oneExtra(n) {
+  const list = extras(n);
+  const c = state().cards[n];
+  const x = list[(c?.reps || 0) % list.length];
+  return h('div', { class: 'more-try' }, h('p', { class: 'cap' }, x.ant ? 'Ngược lại' : extrasTitle(n)), extraRow(x, { hidden: true }));
+}

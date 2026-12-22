@@ -1,0 +1,105 @@
+// Giữ tiến độ đang dùng trong bộ nhớ, ghi xuống máy sau mỗi thay đổi, và gộp với bản trong Claude nếu có.
+import { cloud, local, persist } from './platform.js';
+import { cleanState, dropPractice, emptyState, mergeStates } from './state.js';
+
+const KEY = 'tien-do';
+let st = emptyState();
+let writeCloud = null;
+let timer = null;
+let cloudTimer = null;
+let failed = false;
+const subs = new Set();
+
+export const state = () => st;
+/** Nghe khi dữ liệu đổi từ bên ngoài (máy khác, khôi phục): giao diện cần vẽ lại. */
+export const onChange = (fn) => (subs.add(fn), () => subs.delete(fn));
+const tell = () => subs.forEach((fn) => fn());
+
+export async function load() {
+  st = cleanState(await local.get(KEY));
+  dropPractice(st);
+  // Không chờ: bản trong Claude có thể tới sau vài giây, lúc đó mới gộp
+  cloud((remote) => {
+    const other = remote?.json ? cleanState(safeParse(remote.json)) : null;
+    if (other && other.at === st.at) return;
+    if (other && other.at) {
+      const before = JSON.stringify(st);
+      const merged = mergeStates(st, other);
+      const same = JSON.stringify(merged) === before;
+      st = merged;
+      if (!same) {
+        writeLocal();
+        tell();
+      }
+      if (JSON.stringify(merged) !== JSON.stringify(other)) queueCloud(0);
+    } else if (st.at) {
+      queueCloud(0);
+    }
+  }).then((w) => {
+    writeCloud = w;
+    if (w && st.at) queueCloud(1500);
+  });
+  return st;
+}
+
+function safeParse(s) {
+  try {
+    return JSON.parse(s);
+  } catch {
+    return null;
+  }
+}
+
+async function writeLocal() {
+  clearTimeout(timer);
+  timer = null;
+  const ok = await local.set(KEY, structuredClone(st));
+  if (!ok && !writeCloud && !failed) {
+    failed = true;
+    window.dispatchEvent(new CustomEvent('karuta-save-failed'));
+  }
+}
+
+let sentAt = 0;
+function queueCloud(ms = 6000) {
+  if (cloudTimer) return;
+  cloudTimer = setTimeout(async () => {
+    cloudTimer = null;
+    if (!writeCloud || st.at === sentAt) return;
+    const at = st.at;
+    // Cất nguyên khối dưới dạng chữ: đọc ghi một lần là đủ, không lo khoá là số
+    if (await writeCloud({ json: JSON.stringify(st), at })) sentAt = at;
+    else queueCloud(15000);
+  }, ms);
+}
+
+/** Gọi sau mỗi thay đổi. */
+export function save() {
+  st.at = Date.now();
+  if (!timer) timer = setTimeout(writeLocal, 250);
+  queueCloud();
+}
+
+/** Ghi ngay (sắp rời trang, vừa xong một lượt). */
+export function flush() {
+  if (timer) writeLocal();
+  if (writeCloud && st.at !== sentAt) {
+    clearTimeout(cloudTimer);
+    cloudTimer = null;
+    queueCloud(0);
+  }
+}
+
+/** Thay toàn bộ (khôi phục, học lại từ đầu). */
+export function replace(next) {
+  st = cleanState(next);
+  save();
+  flush();
+  tell();
+}
+
+export function start() {
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
+  window.addEventListener('pagehide', flush);
+  persist();
+}

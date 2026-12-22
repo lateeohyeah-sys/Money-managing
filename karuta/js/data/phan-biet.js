@@ -1,0 +1,202 @@
+// Các cụm dễ lẫn: học thì tách xa nhau (xem tools/lo-trinh.mjs), học xong thì đặt cạnh nhau để phân biệt.
+// Nội dung thẻ lấy từ PDF; lời phân biệt ở đây là phần app viết thêm.
+// Mỗi cụm: [tên cụm, { số thẻ: điểm khác của thẻ đó trong cụm }]
+
+export const CONFUSABLES = [
+  ['Còn tùy', {
+    1: 'Tùy vào một điều kiện cụ thể, đứng ngay trước 次第: 返事次第, 予算次第.',
+    2: 'Mỗi trường hợp một khác, nên không nói chung được.',
+    146: 'Tả hiện trạng: mỗi người, mỗi nơi đang làm một kiểu.',
+  }],
+  ['Đưa ra hai mức', {
+    5: 'Hai mức mong muốn: tốt nhất là A, cùng lắm thì B.',
+    10: 'Hai mốc thời gian: sớm nhất và muộn nhất.',
+  }],
+  ['Tới mức này thì được', {
+    8: 'Cho phép trong phạm vi nhỏ: chỉ… thì không sao.',
+    18: 'Mức nhỏ còn bỏ qua được, đằng này đã vượt quá. Dùng để phàn nàn.',
+    42: 'Mức nhỏ thì được, lên mức lớn thì phải tính lại. Dùng để chặn trước.',
+    37: 'Tới bước này mình tự làm được, từ đó trở đi mới cần nhờ.',
+  }],
+  ['Đằng nào thì cũng', {
+    41: 'Kết quả nào thì việc này cũng cần, nên làm luôn.',
+    50: 'Đã chắc chắn làm rồi thì làm cho đáng.',
+    39: 'Tranh cãi gì thì rốt cuộc sự thật vẫn là vậy.',
+  }],
+  ['Cứ coi như', {
+    29: 'Giả định để lên kế hoạch: số người, kết quả, lịch.',
+    49: 'Tâm thế lúc làm: nhẹ như tập, hoặc quyết như 10 năm.',
+  }],
+  ['Không phải A mà là B', {
+    11: 'Đổi cái nhãn cho đúng hơn: không hẳn A, mà là B.',
+    36: 'Rào trước để người nghe khỏi hiểu sai ý mình.',
+    45: 'Chia trách nhiệm: không phải chỉ tại một bên.',
+    15: 'Nới phạm vi: không chỉ là chuyện của phòng mình.',
+    28: 'Nhắc là còn việc: xong bước này chưa phải là hết.',
+  }],
+  ['Mình biết, mình tưởng', {
+    7: 'Nói điều mình biết, chừa đường lui nếu sai.',
+    38: 'Nhận sai: tưởng đã làm rồi mà thực ra chưa.',
+    32: 'Nói lại cách hiểu của mình để xin xác nhận.',
+  }],
+  ['Chưa được ngay', {
+    21: 'Phải qua một bước đã rồi mới làm tiếp được.',
+    26: 'Phần mình xong rồi, chỉ còn chờ người khác.',
+  }],
+  ['Lỡ rồi thì', {
+    25: 'Tiếc công đã bỏ ra, nên làm tới cùng.',
+    30: 'Ngại mất mặt vì đã lỡ nói, nên không rút lại được.',
+  }],
+  ['Chọn cách làm', {
+    23: 'Bỏ cách sửa nửa vời, nhảy hẳn sang cách mạnh tay.',
+    24: 'Làm thử trước đã, rồi chỉnh dần.',
+  }],
+  ['Nhìn lại mới thấy', {
+    14: 'Tự mình lật sang mặt kia của cùng một sự thật.',
+    20: 'Nhờ người khác nói mới nhận ra.',
+    35: 'Đổi sang chỗ đứng của người khác mà nhìn.',
+  }],
+  ['Câu mở đầu', {
+    17: 'Khen là chính, buộc lắm mới chỉ ra một điểm.',
+    31: 'Rào là mình diễn đạt chưa rõ.',
+    33: 'Báo trước là sắp rẽ sang chuyện khác.',
+    34: 'Nói kết quả trước, lý do sau.',
+    40: 'Kéo mọi người về câu hỏi gốc.',
+  }],
+  ['Họ nhà 詰', {
+    58: 'Cả công việc đang ở chặng cuối, sắp xong.',
+    67: 'Cuộc bàn tự chín, sắp ra kết luận.',
+    69: 'Mình chủ động bàn nốt cho ra chi tiết.',
+  }],
+  ['Quay vòng vòng', {
+    66: 'Lời bàn quay về chỗ cũ.',
+    93: 'Sửa chỗ này lòi chỗ kia, đuổi nhau không dứt.',
+    126: 'Một người cố nhiều mà không ra kết quả.',
+  }],
+  ['Tay và nhịp', {
+    90: 'Bận quá, làm không xuể.',
+    91: 'Phản ứng chậm một nhịp, phải chạy theo sự việc.',
+    124: 'Chưa biết đường, vừa làm vừa dò.',
+  }],
+  ['Nghe mà chưa thông', {
+    111: 'Đã nghe giải thích, mà lý trí vẫn chưa chịu.',
+    143: 'Cảm giác chưa vừa, sai sai, khó nói vì sao.',
+    144: 'Chưa hình dung ra, chưa thấy liên quan tới mình.',
+    110: 'Lời người kia rối, nghe xong không nắm được ý.',
+    142: 'Chính ý tưởng còn lơ lửng, thiếu con số, thiếu ngày.',
+  }],
+  ['Lệch nhau', {
+    103: 'Hai bên hiểu vênh nhau về cùng một điều.',
+    112: 'Chênh nhau về độ nhiệt tình.',
+    145: 'Các phần không ăn nhập: nói một đằng, làm một nẻo.',
+    65: 'Bàn mãi mà không ai nhường ai.',
+    146: 'Mỗi nơi một kiểu, chưa có chuẩn chung.',
+  }],
+  ['Họ nhà 足', {
+    80: 'Đã muốn bước mà chùn lại, còn chần chừ.',
+    100: 'Quy định hay hoàn cảnh trói chân mình.',
+    130: 'Làm chậm cả nhóm.',
+    131: 'Tiêu lố ngân sách.',
+  }],
+  ['Gác, dừng, hủy', {
+    52: 'Việc tự ứ lại, không ai quyết định dừng.',
+    59: 'Tạm gác, sau này bàn tiếp.',
+    60: 'Hủy sạch, làm lại từ con số không.',
+    75: 'Chưa trả lời, mang về bàn đã.',
+    76: 'Đã quyết: lần này không làm.',
+  }],
+  ['Tìm điểm chung', {
+    62: 'So cách hiểu, so lịch cho khớp nhau.',
+    63: 'Chính là cái điểm mà hai bên cùng chịu được.',
+    64: 'Hành động: mỗi bên nhường một chút.',
+  }],
+  ['Đi trước một bước', {
+    71: 'Nói trước với từng người liên quan để lúc họp khỏi bị phản đối.',
+    72: 'Hỏi dò xem một bên phản ứng ra sao.',
+    78: 'Dặn trước cho chắc, để người ta đừng làm sai.',
+  }],
+  ['Việc nằm ở tay ai', {
+    81: 'Đẩy nguyên cục cho người khác.',
+    82: 'Ôm hết một mình, không nhờ ai.',
+    83: 'Hỏi xem việc đang tới lượt bên nào.',
+    84: 'Chủ động nhận lại việc dở của người khác để làm tiếp.',
+    87: 'Phải dọn hậu quả người khác để lại, nghe là thấy bực.',
+  }],
+  ['Hậu quả lan ra', {
+    86: 'Hậu quả dồn sang khâu sau, chỗ yếu hơn.',
+    92: 'Kéo một cái, lòi ra cả chuỗi cái khác.',
+    96: 'Ý tốt mà kết quả ngược lại.',
+    99: 'Vẫn thứ đó, nhưng cứ phình to dần.',
+  }],
+  ['Chữa cháy', {
+    94: 'Vá tạm cho qua, gốc vẫn còn đó.',
+    95: 'Chặn cái đà đang tăng.',
+    97: 'Chạy đi xử lý chuyện đang cháy.',
+  }],
+  ['Vướng ở đâu', {
+    98: 'Nói về kết quả: việc bị ảnh hưởng xấu. Nghe trang trọng.',
+    100: 'Thứ trói buộc khiến mình không chạy nhanh được.',
+    105: 'Đúng một điểm nghẽn, vướng nhất.',
+  }],
+  ['Nói cho gọn, cho dễ', {
+    108: 'Đổi sang lời dễ hiểu, không nhất thiết ngắn hơn.',
+    109: 'Chỉ gắp vài ý chính, bỏ phần còn lại.',
+    141: 'Nói nét lớn, đại khái thôi.',
+  }],
+  ['Con số áng chừng', {
+    134: 'Tính ẩu, không sổ sách. Nghĩa chê.',
+    139: 'Con số ước tính đàng hoàng, dùng được trong báo giá.',
+    141: 'Đại khái, dùng cho mọi thứ chứ không riêng tiền.',
+  }],
+  ['Có đáng tiền không', {
+    132: 'Gỡ lại đủ số đã bỏ ra.',
+    133: 'Công bỏ ra không xứng với số nhận về.',
+    138: 'Số tiền ít tới mức buồn cười.',
+  }],
+  ['Giấy tờ tiền nong', {
+    135: 'Xin báo giá nhiều nơi để so.',
+    136: 'Từng khoản nằm trong con số tổng.',
+    137: 'Chia đôi chi phí.',
+    140: 'Con số bị nâng cao hơn thực tế.',
+  }],
+  ['Né cho qua', {
+    115: 'Trả lời lấp lửng để khỏi phải nói rõ.',
+    147: 'Việc bị để chìm, rốt cuộc không ai rõ.',
+    148: 'Làm chuyện đó mà mặt tỉnh bơ.',
+  }],
+  ['Lời khó nghe', {
+    113: 'Mình làm người ta mất hứng.',
+    114: 'Mình là người nghe, thấy nhột vì đúng quá.',
+    116: 'Cách nói làm người khác mất lòng.',
+  }],
+  ['Ngại và chần chừ', {
+    79: 'Bên kia tỏ ý không muốn.',
+    80: 'Bản thân muốn mà còn chùn, vì giá hay vì rủi ro.',
+    117: 'Giữ kẽ, sợ làm phiền người khác.',
+    129: 'Mãi không chịu bắt tay vào làm.',
+  }],
+  ['Linh hoạt', {
+    122: 'Tình hình sao thì xử lý vậy, nói về hành động.',
+    123: 'Có độ co giãn: giờ giấc, quy định, tính người.',
+  }],
+  ['Mọi thứ trôi chảy', {
+    53: 'Bắt đầu thấy được lúc nào xong.',
+    54: 'Qua đoạn vất vả, giờ chạy ổn định.',
+    149: 'Việc nối việc, nhanh và trơn tru bất ngờ.',
+  }],
+  ['Gỡ vấn đề', {
+    101: 'Lôi hết ra thành danh sách.',
+    102: 'Tách xem phần nào là chỗ lỗi.',
+    104: 'Thứ còn sót lại ngoài danh sách.',
+  }],
+  ['Đứng giữa mọi người', {
+    85: 'Bị kẹt giữa hai bên, khổ sở.',
+    88: 'Đứng đầu, cầm trịch kéo cả nhóm đi.',
+    89: 'Chủ động nối hai bên lại với nhau.',
+  }],
+  ['Liều một chút', {
+    56: 'Chưa chuẩn bị xong đã chạy.',
+    57: 'Lúc nào cũng sát nút, sơ sẩy là hỏng.',
+    77: 'Không được cũng chẳng mất gì, cứ thử.',
+  }],
+].map(([title, d]) => ({ title, ids: Object.keys(d).map(Number), diff: d }));
