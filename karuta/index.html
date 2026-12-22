@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi" data-app="karuta">
+<head>
+  <meta charset="utf-8">
+  <title>Karuta công sở</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Bảo mật: chỉ cho phép tài nguyên của chính ứng dụng; chặn mọi kết nối ra ngoài -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+  <meta name="description" content="Học 150 mẫu câu và từ công sở N1–N2 bằng thẻ karuta: hình, giọng đọc Nhật, lịch ôn theo trí nhớ. Chạy ngoại tuyến.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Karuta">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15161c" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="preload" href="fonts/ja-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/la-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/vi-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main id="view" tabindex="-1"></main>
+  <nav class="tabbar" aria-label="Điều hướng chính"></nav>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><div class="boot"><h1>Cần bật JavaScript</h1><p>Karuta công sở cần JavaScript để chạy.</p></div></noscript>
+</body>
+</html>

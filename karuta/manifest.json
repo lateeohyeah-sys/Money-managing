@@ -1,0 +1,20 @@
+{
+  "name": "Karuta công sở",
+  "short_name": "Karuta",
+  "description": "Học 150 mẫu câu và từ công sở N1–N2 bằng thẻ karuta: hình, giọng đọc Nhật, lịch ôn theo trí nhớ. Chạy ngoại tuyến.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

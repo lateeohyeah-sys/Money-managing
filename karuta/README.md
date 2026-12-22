@@ -1,0 +1,126 @@
+# Karuta công sở (仕事かるた)
+
+App học trọn 150 thẻ trong file PDF "Karuta công sở N1–N2": 50 mẫu câu và 100 từ hay dùng ở công ty Nhật.
+Mỗi thẻ có hình của PDF, câu bốn màu, giọng đọc tiếng Nhật và lịch ôn riêng. Tiếng Việt, làm cho màn hình điện thoại.
+**Không cần đăng nhập, không quảng cáo, không gửi dữ liệu đi đâu.**
+
+Địa chỉ (sau khi đưa lên GitHub Pages): `https://lateeohyeah-sys.github.io/Money-managing/karuta/`
+App nằm chung địa chỉ với Ví Yên, Sổ Tập và Cổ Hoặc Tử, nhưng dữ liệu, bộ nhớ đệm và service worker của từng app hoàn toàn riêng.
+
+---
+
+## 1. Trong app có gì
+
+- **Hôm nay:** một nút cho việc cần làm ngay, và toà nhà 15 tầng × 10 cửa sổ. Mỗi ô là một thẻ, sáng dần theo mức nhớ, đủ 150 ô là xong.
+  Dưới đó là một câu để dùng thử ở công ty hôm nay.
+- **Lượt học** (đi tàu một lượt là vừa): thẻ mới đi theo nhóm năm. Xem hình đoán nghĩa → nghe rồi chạm đúng hình → tự nói ra rồi lật →
+  gặp lại lần cuối trong câu (ghép câu hoặc điền từ). Thẻ ôn xen vào giữa. Quên thì vài thẻ sau hỏi lại, nhớ được mới thôi.
+- **Mỗi lần ôn hỏi một kiểu:** từ hình và nghĩa, chỉ nghe, thay ruột bằng câu khác, nói trọn câu. Tổng cộng 257 câu và cụm từ phụ của PDF đều được dùng tới.
+- **15 câu ghép và 16 tình huống** của PDF tự mở khi đã học đủ thẻ.
+- **Chơi:** ván karuta đua với đồng nghiệp máy (ưu tiên đúng những thẻ sắp quên), 37 nhóm thẻ dễ lẫn đặt cạnh nhau để phân biệt,
+  49 chữ hay đọc sai, và chế độ nghe rảnh tay kiểu Nhật → lặng để tự nhớ → nghĩa.
+- **Thẻ:** tra cả 150 thẻ bằng chữ Nhật, kana, romaji, tiếng Việt có dấu hoặc không dấu, số thẻ. Mỗi thẻ ghi trang trong PDF, có chỗ tự viết mẹo.
+- **Tiến độ:** bao giờ gặp đủ 150 thẻ, mỗi ngày tới tốn mấy phút, thẻ nào hay quên, sao lưu và khôi phục.
+
+### Chọn nhịp
+
+| Mỗi ngày | Thẻ mới | Gặp đủ 150 thẻ | 9/10 số thẻ đã vững |
+|---|---|---|---|
+| khoảng 12 phút | 10 | ngày thứ 15 | ngày thứ 21 |
+| khoảng 16 phút | 15 | ngày thứ 10 | ngày thứ 20 |
+| khoảng 21 phút | 20 | ngày thứ 8 | ngày thứ 18 |
+| khoảng 30 phút | 30 | ngày thứ 5 | ngày thứ 16 |
+
+Đây là kết quả chạy thử bộ lịch ôn với một người học giả lập, không phải lời hứa. Học thật thì app đo tốc độ của bạn và tính lại.
+"Vững" nghĩa là để yên một tuần vẫn nhớ ra khoảng 9 trên 10 lần.
+
+## 2. Vì sao học kiểu này
+
+Trong app: **Tiến độ → Vì sao học kiểu này**, 11 lựa chọn kèm nghiên cứu và đường dẫn (nguồn ở `js/data/khoa-hoc.js`). Tóm tắt:
+
+- **Tự nhớ ra, vào nhiều ngày khác nhau**, thay vì nhìn lại nhiều lần trong một buổi. Lịch ôn dùng FSRS-6, mô hình trí nhớ mở mà Anki đang dùng.
+- **Trộn lại thứ tự của PDF.** PDF xếp mỗi bộ theo ý giống nhau, dễ lẫn khi học cùng lúc. App xếp 15 tầng, mỗi tầng gom các thẻ dùng chung
+  trong một câu nói thật, còn 150 trên 156 cặp dễ lẫn nằm cách nhau từ hai tầng trở lên. Muốn học đúng thứ tự PDF thì đổi trong Cài đặt.
+- **Màu để chỉ chỗ:** giữ nguyên bốn màu chữ của PDF (cùng màu là cùng ý giữa câu Nhật và câu Việt), mảnh câu sáng lên đúng lúc giọng đọc tới.
+  Mỗi bộ có một màu riêng ở cửa sổ và lưng thẻ.
+- **Hình không mách đáp án.** 11 hình của PDF có sẵn chữ Nhật của thẻ. Lúc hỏi, app dùng bản đã xoá chữ, lật xong mới hiện hình gốc.
+- **Trò chơi chỉ để giữ nhịp:** điểm và chức vụ không thay đổi lịch ôn.
+
+## 3. Quyền riêng tư
+
+- Tiến độ nằm trên máy (IndexedDB, cơ sở dữ liệu `karuta`). Content-Security-Policy chặn mọi kết nối ra ngoài và mọi script lạ.
+- Font, hình, giọng đọc nằm sẵn trong app. Đường dẫn tới bài nghiên cứu chỉ mở khi bạn tự bấm.
+- Khi chạy như trang riêng trong Claude thì tiến độ lưu thêm theo tài khoản Claude của người đang xem, không ai khác đọc được.
+- Hình và câu chữ lấy từ file PDF của bạn. Kho mã này công khai thì phần đó cũng công khai.
+
+## 4. Cài lên iPhone
+
+1. Mở **Safari**, vào `https://lateeohyeah-sys.github.io/Money-managing/karuta/`. Trang này cũng chỉ sẵn cách cài.
+2. Bấm **Chia sẻ**. Từ iOS 26, nút này nằm trong nút **•••** ở thanh dưới.
+3. Chọn **Thêm vào MH chính** (không thấy thì kéo xuống hoặc bấm xem thêm), để nguyên các mục khác, bấm **Thêm**.
+4. Mở Karuta từ biểu tượng mới khi đang có Wi-Fi. Hình và giọng đọc (khoảng 10 MB) tự tải về máy.
+   Vào **Tiến độ**, dòng **Học khi mất mạng** ghi "Đã sẵn sàng" là học được trên tàu.
+5. Nếu iPhone đang có Ví Yên bản cũ, trang có thể hiện "Đang mở Karuta công sở…" vài giây rồi tự vào app.
+   Nếu thấy "Chưa mở được Karuta công sở": mở Ví Yên, bấm **Cập nhật**, sau đó mở lại link.
+
+Tiến độ trong Safari và trong app ở màn hình chính nằm ở **hai nơi riêng**. Nên thêm vào màn hình chính rồi mới học.
+Đổi máy: **Tiến độ → Sao lưu và khôi phục → Lưu file tiến độ**, rồi khôi phục trên máy mới. Hai bên cùng có tiến độ thì app gộp lại, thẻ nào học gần hơn thì giữ.
+
+## 5. Sửa nội dung
+
+Dữ liệu nằm trong `js/data/`. Chữ Nhật ghi furigana bằng `{漢字|かな}`; phần cần nhấn nằm giữa hai dấu `*`.
+
+```js
+// the.js — mẫu câu: st và sj là câu Việt, câu Nhật chia mảnh theo màu 1…4 (0 = không màu)
+{ n: 1, k: 'p', jp: '〜', vi: '…', st: [[1, '…'], [0, ', '], [2, '…']], sj: [[1, '…'], [2, '…']], alt: […], tip: '…' }
+// the.js — từ: mn mẹo nhớ, ex câu ví dụ [Nhật, Việt], col cụm hay đi cùng, ant từ ngược lại
+{ n: 71, k: 'w', jp: '{根回|ねまわ}し', vi: '…', mn: '…', ex: ['…', '…'], col: […] }
+```
+
+- `bo.js`: 15 bộ, câu ghép, 16 tình huống. `phan-biet.js`: các nhóm dễ lẫn. `am-doc.js`: âm đọc sai làm bẫy.
+- `lo-trinh.js` do `node karuta/tools/lo-trinh.mjs` xếp ra, đừng sửa tay. `am-thanh.js` do `tools/giong-doc.py` tạo.
+- Đổi câu tiếng Nhật thì phải làm lại giọng đọc: sửa dòng cùng mã trong `tools/giong-doc.json` (cách đọc bằng katakana, dấu `'` ở chỗ hạ giọng),
+  mở [VOICEVOX Engine](https://github.com/VOICEVOX/voicevox_engine) rồi chạy `python3 karuta/tools/giong-doc.py --only <số tầng>`.
+- Dùng chữ Hán mới: chạy lại `tools/make-fonts.mjs` để cắt font (test sẽ báo nếu thiếu chữ).
+
+## 6. Cập nhật phiên bản
+
+Tăng số phiên bản ở **cả hai** nơi: `CACHE` trong `karuta/sw.js` và `APP_VERSION` trong `karuta/js/version.js`.
+File `.js`/`.css`/font mới phải được thêm vào `ASSETS` trong `karuta/sw.js`; nếu quên, test sẽ báo.
+Hình và giọng đọc nằm ở ngăn riêng (`MEDIA` trong `sw.js`, `MEDIA_CACHE` trong `js/media.js`), app có bản mới không phải tải lại.
+Chỉ đổi tên ngăn này khi đã sửa hình hoặc giọng đọc.
+
+## 7. Giới hạn
+
+- Chưa thử trên iPhone thật. Đã kiểm tra tự động trên Chromium giả lập iPhone 13, ở khổ 320 px tới 1280 px, sáng và tối.
+- Giọng đọc là giọng tổng hợp (VOICEVOX:九州そら, VOICEVOX:玄野武宏). Cách đọc và chỗ hạ giọng của 572 đoạn đã được ghi tay và soát lại,
+  nhưng có thể còn chỗ nhấn chưa giống người bản xứ.
+- App tin vào cách bạn tự chấm. Chưa nói ra được mà bấm "Bật ra ngay" thì lịch ôn sẽ sai theo.
+- Phần so sánh các thẻ dễ lẫn, thứ tự 15 tầng và các âm đọc sai làm bẫy là app viết thêm, không có trong PDF.
+
+## 8. Dành cho người biết kỹ thuật
+
+```
+karuta/
+├── index.html, manifest.json, sw.js   Khung trang (data-app="karuta", CSP), manifest, service worker riêng
+├── css/app.css                        Giao diện sáng và tối
+├── img/, audio/                       167 hình WebP lấy từ PDF (`che-…` là bản xoá chữ đáp án), 15 file MP3 (572 đoạn đọc, 26 phút)
+├── fonts/                             Zen Maru Gothic, Yuji Syuku, Be Vietnam Pro đã cắt gọn (SIL OFL, kèm giấy phép)
+├── js/
+│   ├── app.js, main.js     Khởi động, tự gỡ khi Ví Yên bản cũ trả lời thay; chuyển màn hình, báo bản mới
+│   ├── session.js, fsrs.js Ghép lượt học, chấm, lịch ôn FSRS-6 · sim.js dự báo bằng cách chạy thử
+│   ├── state.js, store.js  Tiến độ: làm sạch, gộp hai máy, lưu · backup.js file sao lưu
+│   ├── platform.js         Chỗ duy nhất phân biệt trang web thường và trang trong Claude
+│   ├── audio.js            Cắt từng đoạn từ file của cả tầng, báo mốc để tô sáng, ghép danh sách nghe rảnh tay
+│   ├── views/              Mỗi màn hình một file
+│   └── data/               150 thẻ, 15 bộ, thẻ dễ lẫn, lộ trình, mục lục giọng đọc, nghiên cứu
+├── tools/                  lo-trinh, giong-doc, make-fonts, make-icons, build-artifact
+└── tests/                  data, memory (FSRS, lượt học), state, static + e2e.cjs (Playwright)
+```
+
+- Kiểm thử đơn vị: `npm test` ở thư mục gốc (chạy cả bốn app).
+- Kiểm thử đầu-cuối: `node karuta/tests/e2e.cjs` (khoảng nửa phút; cần `python3`, Playwright + Chromium). Tám phần chạy song song: học trọn lượt đầu,
+  cài đặt trên iPhone, mất mạng, dữ liệu và sao lưu, trò chơi, các khổ màn hình, máy còn Ví Yên 1.2.0 (`git archive 867776c`) và chạy trong Claude.
+  Chạy riêng một phần: `node karuta/tests/e2e.cjs hoc`.
+- Bản chạy như trang riêng trong Claude: `node karuta/tools/build-artifact.mjs <thư mục đích>`. Cùng mã, chỉ khác `index.html`
+  (không CSP, manifest, service worker vì Claude tự lo phần đó).

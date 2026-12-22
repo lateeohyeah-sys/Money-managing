@@ -2,9 +2,9 @@
 // KHÔNG lưu hay gửi dữ liệu tài chính — dữ liệu nằm trong IndexedDB, không đi qua đây.
 // Khi phát hành bản mới: đổi CACHE (và APP_VERSION trong js/version.js).
 
-const CACHE = 'vi-yen-v1.2.1';
+const CACHE = 'vi-yen-v1.2.2';
 // Thư mục của các app con dùng chung địa chỉ: Ví Yên không được trả lời thay cho chúng.
-const SUB_APPS = ['./tap-luyen/', './co-hoac-tu/'];
+const SUB_APPS = ['./tap-luyen/', './co-hoac-tu/', './karuta/'];
 const ASSETS = [
   './',
   './index.html',

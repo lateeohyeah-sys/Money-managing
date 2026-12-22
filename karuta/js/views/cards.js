@@ -1,0 +1,63 @@
+// Tra thẻ: tìm bằng chữ Nhật, kana, romaji hoặc tiếng Việt không dấu; xem theo bộ của PDF hoặc theo việc cần nói.
+import { SETS, SITUATIONS } from '../cards.js';
+import { levelOf } from '../scene.js';
+import { search } from '../search.js';
+import { state } from '../store.js';
+import { h, icon } from '../ui.js';
+import { miniCard } from './report.js';
+
+let tab = 'bo';
+let last = '';
+
+function render(root) {
+  const st = state();
+  const out = h('div', { class: 'cards-out' });
+  const input = h('input', { type: 'search', placeholder: 'Tìm: 根回し, nemawashi, hỏi dò…', 'aria-label': 'Tìm thẻ', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search' });
+  input.value = last;
+  const segs = h(
+    'div',
+    { class: 'segs', role: 'tablist' },
+    [
+      ['bo', 'Theo bộ'],
+      ['viec', 'Cần nói gì?'],
+    ].map(([id, name]) => h('button', { type: 'button', role: 'tab', class: 'seg', 'aria-selected': String(tab === id), onclick: () => ((tab = id), paint()) }, name)),
+  );
+
+  const mark = (n) => h('i', { class: `lv lv${levelOf(st.cards[n])}`, 'aria-hidden': 'true' });
+  const fold2 = (title, sub, nums, color) => {
+    const list = h('div', { class: 'mini-list' });
+    const lit = nums.filter((n) => levelOf(st.cards[n]) === 2).length;
+    const det = h(
+      'details',
+      { class: 'group', style: color ? { '--set': color } : null, ontoggle: () => det.open && !list.children.length && list.append(...nums.map((n) => miniCard(n, mark(n)))) },
+      h('summary', null, h('span', { class: 'group-tx' }, h('b', null, title), sub ? h('small', null, sub) : null), h('span', { class: 'dots', role: 'img', 'aria-label': `${lit} trên ${nums.length} thẻ đã vững` }, nums.map((n) => mark(n))), icon('next', 18)),
+      list,
+    );
+    return det;
+  };
+
+  function paint() {
+    last = input.value;
+    for (const [i, b] of [...segs.children].entries()) b.setAttribute('aria-selected', String((i === 0) === (tab === 'bo')));
+    if (last.trim()) {
+      segs.hidden = true;
+      const hits = search(last);
+      out.replaceChildren(
+        hits.length ? h('p', { class: 'sub' }, `${hits.length} thẻ`) : h('p', { class: 'empty' }, `Không có thẻ nào khớp với "${last.trim()}". Thử gõ kana, romaji hoặc một từ tiếng Việt trong nghĩa.`),
+        h('div', { class: 'mini-list' }, hits.map((n) => miniCard(n, mark(n)))),
+      );
+      return;
+    }
+    segs.hidden = false;
+    out.replaceChildren(
+      ...(tab === 'bo'
+        ? SETS.map((x) => fold2(`${x.n}. ${x.title}`, x.sub, Array.from({ length: 10 }, (_, i) => (x.n - 1) * 10 + i + 1), x.color))
+        : SITUATIONS.map((x) => fold2(x.title, null, x.cards, null))),
+    );
+  }
+  input.addEventListener('input', paint);
+  root.append(h('div', { class: 'page cards' }, h('h1', null, '150 thẻ'), h('label', { class: 'search' }, icon('search', 20), input), segs, out));
+  paint();
+  return null;
+}
+export default { render };
