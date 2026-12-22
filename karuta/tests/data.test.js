@@ -67,7 +67,13 @@ test('câu chia màu: tiếng Nhật và tiếng Việt dùng đúng cùng bộ 
 test('hình: đủ file, có màu nền', () => {
   for (let n = 1; n <= TOTAL; n++) {
     assert.ok(existsSync(join(APP, imgOf(n))), imgOf(n));
-    for (const c of skyOf(n)) assert.match(c, /^#[0-9a-f]{6}$/, `màu thẻ ${n}`);
+    const [top, edges] = skyOf(n);
+    assert.match(top, /^#[0-9a-f]{6}$/, `màu thẻ ${n}`);
+    for (const edge of edges.split('|')) {
+      assert.match(edge, /^#[0-9a-f]{6}( [\d.]+ #[0-9a-f]{6})*$/, `mép hình ${n}`);
+      const at = edge.split(' ').filter((x) => x[0] !== '#').map(Number);
+      assert.ok(at.every((x, i) => x > (at[i - 1] ?? 0) && x < 100), `mốc màu ở mép hình ${n}`);
+    }
   }
   for (const n of WORDY_ART) assert.ok(imgOf(n, true) !== imgOf(n) && existsSync(join(APP, imgOf(n, true))), `thẻ ${n}: thiếu bản hình đã xoá chữ`);
   assert.equal(imgOf(1, true), imgOf(1), 'hình không có chữ thì dùng luôn bản gốc');

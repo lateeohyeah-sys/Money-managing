@@ -46,7 +46,19 @@ export function toneOf(hex) {
 export const picture = (n, { cls = '', lazy = false, asking = false } = {}) =>
   h('img', { class: cls, src: imgOf(n, asking), alt: '', width: 900, height: 600, decoding: 'async', loading: lazy ? 'lazy' : null, draggable: 'false' });
 
-export const sky = (n) => ({ '--sky': skyOf(n)[0], '--land': skyOf(n)[1] });
+/** Các dải màu ở một mép hình (xem data/mau.js) thành một nền chuyển màu sắc nét. */
+const bands = (edge) => {
+  const p = edge.split(' ');
+  const out = [];
+  for (let i = 0, at = 0; i < p.length; at = p[i + 1], i += 2) out.push(`${p[i]} ${at}% ${p[i + 1] ?? 100}%`);
+  return `linear-gradient(${out})`;
+};
+/** --sky: màu trên cùng của hình. --side: nền hai bên, nối tiếp đúng mép trái và mép phải của hình. */
+export const sky = (n) => {
+  const [top, edges] = skyOf(n);
+  const [left, right = left] = edges.split('|');
+  return { '--sky': top, '--side': `${bands(left)} 0 0 / 50.5% 100% no-repeat, ${bands(right)} 100% 0 / 50.5% 100% no-repeat` };
+};
 
 // ---------- Chữ ----------
 

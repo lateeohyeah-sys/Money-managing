@@ -116,7 +116,7 @@ function render(root, { name, arg, go }) {
   function setArt(kids, vars, tone, cls = '') {
     art.replaceChildren(...[kids].flat().filter(Boolean));
     art.className = `run-art ${cls}`;
-    for (const k of ['--sky', '--land']) box.style.setProperty(k, vars[k] || 'var(--ground)');
+    for (const k of ['--sky', '--side']) box.style.setProperty(k, vars[k] || 'var(--ground)');
     box.dataset.tone = tone;
   }
   /** asking: hình không có chữ của đáp án, tới reveal() mới đổi sang hình gốc. */
@@ -450,7 +450,7 @@ function render(root, { name, arg, go }) {
     // Một hoàn cảnh, bốn thẻ dùng được: nhớ lại được mấy câu?
     scene(item) {
       const s = sceneOf(item.id);
-      setArt(h('div', { class: 'strip backs', 'aria-hidden': 'true' }, ['一', '二', '三', '四'].map((t) => h('span', { lang: 'ja', class: 'back brush' }, t))), { '--sky': '#cfd5a4', '--land': '#cfd5a4' }, 'light', 'strip-art');
+      setArt(h('div', { class: 'strip backs', 'aria-hidden': 'true' }, ['一', '二', '三', '四'].map((t) => h('span', { lang: 'ja', class: 'back brush' }, t))), { '--sky': '#cfd5a4', '--side': '#cfd5a4' }, 'light', 'strip-art');
       front(
         [h('p', { class: 'cap' }, 'Cần nói gì?'), h('p', { class: 'big-vi strong' }, s.title), h('p', { class: 'ask' }, 'Bạn đã học bốn thẻ dùng được ở đây. Nói ra từng cái, được bao nhiêu hay bấy nhiêu, rồi lật.')],
         () => {
