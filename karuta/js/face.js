@@ -1,6 +1,6 @@
 // Các mảnh của một thẻ dùng chung cho lúc học, lúc tra và trong trò chơi.
 import * as audio from './audio.js';
-import { SPOILER_ART, card, extras, imgOf, isPattern, setOf, skyOf } from './cards.js';
+import { card, extras, imgOf, isPattern, setOf, skyOf } from './cards.js';
 import { state } from './store.js';
 import { kana, plain } from './text.js';
 import { chunks, h, icon, jp, lightUp, mixed } from './ui.js';
@@ -42,11 +42,11 @@ export function toneOf(hex) {
   return 0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255) < 130 ? 'dark' : 'light';
 }
 
-export const picture = (n, { cls = '', lazy = false } = {}) =>
-  h('img', { class: cls, src: imgOf(n), alt: '', width: 900, height: 600, decoding: 'async', loading: lazy ? 'lazy' : null, draggable: 'false' });
+/** asking: đang hỏi, nên dùng bản hình không có chữ của đáp án. */
+export const picture = (n, { cls = '', lazy = false, asking = false } = {}) =>
+  h('img', { class: cls, src: imgOf(n, asking), alt: '', width: 900, height: 600, decoding: 'async', loading: lazy ? 'lazy' : null, draggable: 'false' });
 
 export const sky = (n) => ({ '--sky': skyOf(n)[0], '--land': skyOf(n)[1] });
-export const spoils = (n) => SPOILER_ART.has(n);
 
 // ---------- Chữ ----------
 

@@ -2,7 +2,7 @@
 import * as audio from '../audio.js';
 import { CARDS, SETS, SITUATIONS, card, comboOf, extras, imgOf, isPattern, sceneOf, shortVi } from '../cards.js';
 import { dayOf } from '../days.js';
-import { extraRow, headword, kindName, memo, notes, oneExtra, picture, sentence, setTag, sky, speak, speaker, spoils, toneOf, viLine } from '../face.js';
+import { extraRow, headword, kindName, memo, notes, oneExtra, picture, sentence, setTag, sky, speak, speaker, toneOf, viLine } from '../face.js';
 import { keepAwake } from '../platform.js';
 import { answer, compose, composePractice, preview, rivals, shuffle } from '../session.js';
 import { dropPractice } from '../state.js';
@@ -119,13 +119,13 @@ function render(root, { name, arg, go }) {
     for (const k of ['--sky', '--land']) box.style.setProperty(k, vars[k] || 'var(--ground)');
     box.dataset.tone = tone;
   }
-  const cardArt = (n, { small = false, cover = false } = {}) => {
+  /** asking: hình không có chữ của đáp án, tới reveal() mới đổi sang hình gốc. */
+  const cardArt = (n, { small = false, asking = false } = {}) => {
     const v = sky(n);
-    const img = picture(n, { cls: 'pic' });
-    setArt([img, cover ? h('span', { class: 'veil' }, 'Hình có sẵn chữ đáp án, lật xong mới hiện') : null], v, toneOf(v['--sky']), `${small ? 'small' : ''} ${cover ? 'covered' : ''}`);
+    setArt(picture(n, { cls: 'pic', asking }), v, toneOf(v['--sky']), small ? 'small' : '');
   };
+  const reveal = () => art.querySelectorAll('img[src*="che-"]').forEach((el) => (el.src = el.getAttribute('src').replace('che-', '')));
   const shrink = () => art.classList.add('small');
-  const reveal = () => art.classList.remove('covered');
 
   const put = (...nodes) => {
     body.replaceChildren(...nodes.flat(5).filter(Boolean));
@@ -161,7 +161,7 @@ function render(root, { name, arg, go }) {
     shownAt = Date.now();
     STEPS[s.q[s.i].k](s.q[s.i]);
     // Hình của vài bước tới tải sẵn, lật là có ngay
-    for (const x of s.q.slice(s.i + 1, s.i + 4)) for (const n of x.n ? [x.n] : x.set || []) new Image().src = imgOf(n);
+    for (const x of s.q.slice(s.i + 1, s.i + 4)) for (const n of x.n ? [x.n] : x.set || []) for (const src of new Set([imgOf(n, true), imgOf(n)])) new Image().src = src;
   }
 
   // ---------- Từng kiểu bước ----------
@@ -232,7 +232,7 @@ function render(root, { name, arg, go }) {
       let now = 0;
       let locked = false;
       const text = h('div', { class: 'call' });
-      const tiles = deck.map((n) => h('button', { type: 'button', class: 'tile', data: { n }, style: sky(n), 'aria-label': shortVi(n), onclick: () => tap(n) }, picture(n), h('span', { class: 'tile-jp' }, jp(card(n).jp))));
+      const tiles = deck.map((n) => h('button', { type: 'button', class: 'tile', data: { n }, style: sky(n), 'aria-label': shortVi(n), onclick: () => tap(n) }, picture(n, { asking: true }), h('span', { class: 'tile-jp' }, jp(card(n).jp))));
       const grid = h('div', { class: `tiles n${deck.length}` }, tiles);
       setArt(null, {}, 'auto', 'none');
       put(h('p', { class: 'cap' }, bySentence ? 'Nghe câu, chạm vào hình của câu đó' : 'Nghe rồi chạm vào hình'), text, grid);
@@ -289,7 +289,7 @@ function render(root, { name, arg, go }) {
     recall(item) {
       const { n, why } = item;
       const c = card(n);
-      cardArt(n, { cover: spoils(n) });
+      cardArt(n, { asking: true });
       const cue = c.cue || plainCue(c.jp);
       const hint = h('button', { type: 'button', class: 'cue', onclick: () => ((hint.textContent = ''), hint.append(h('span', { lang: 'ja', class: 'brush' }, cue)), hint.classList.add('shown'), (hint.disabled = true)) }, 'Gợi ý âm đầu');
       if (why === 'new' && cue) hint.click();
@@ -327,7 +327,7 @@ function render(root, { name, arg, go }) {
     // Đủ cả câu: nhìn câu tiếng Việt, nói trọn câu tiếng Nhật.
     say(item) {
       const { n } = item;
-      cardArt(n, { cover: spoils(n) });
+      cardArt(n, { asking: true });
       front([h('p', { class: 'cap' }, 'Nói cả câu'), viLine(n, 'big-vi'), h('p', { class: 'ask' }, 'Nói trọn câu bằng tiếng Nhật, rồi lật.')], () => {
         reveal();
         shrink();
@@ -345,7 +345,7 @@ function render(root, { name, arg, go }) {
       const x = list[(item.v || 0) % list.length];
       const pat = isPattern(n);
       if (pat) setArt(null, {}, 'auto', 'none');
-      else cardArt(n, { cover: spoils(n) });
+      else cardArt(n, { asking: true });
       const gap = pat && x.jp.includes('*') ? blank(x.jp) : null;
       front(
         [h('p', { class: 'cap' }, x.ant ? 'Từ ngược lại' : pat ? 'Thay ruột' : 'Hay đi với'), h('p', { class: 'big-vi' }, mixed(x.vi)), gap, h('p', { class: 'ask' }, pat ? 'Chỗ trống là khung câu nào? Nói cả câu rồi lật.' : 'Nói cả cụm bằng tiếng Nhật, rồi lật.')],
@@ -371,7 +371,7 @@ function render(root, { name, arg, go }) {
     // Ghép lại câu của mẫu câu vừa học.
     build(item) {
       const c = card(item.n);
-      cardArt(item.n, { small: true });
+      cardArt(item.n, { small: true, asking: true });
       const extra = shuffle(CARDS.filter((x) => x.k === 'p' && x.n !== item.n && !rivals(x.n, item.n))).slice(0, 2);
       puzzle({
         cap: 'Ghép câu',
@@ -387,7 +387,7 @@ function render(root, { name, arg, go }) {
       const b = comboOf(item.id);
       const set = SETS[Number(item.id.slice(1)) - 1];
       const reps = state().more[item.id]?.reps || 0;
-      const strip = h('div', { class: 'strip' }, b.cards.map((n) => picture(n)));
+      const strip = h('div', { class: 'strip' }, b.cards.map((n) => picture(n, { asking: true })));
       const v = sky(b.cards[0]);
       setArt(strip, v, toneOf(v['--sky']), 'strip-art');
       const turn = h('p', { class: 'memo own' }, h('span', { class: 'memo-by' }, 'Tới lượt bạn: '), mixed(b.turn));
@@ -397,6 +397,7 @@ function render(root, { name, arg, go }) {
         return;
       }
       front([h('p', { class: 'cap' }, 'Câu ghép'), sit, h('p', { class: 'big-vi' }, chunks(b.st, 'vi')), h('p', { class: 'ask' }, 'Nói trọn câu bằng tiếng Nhật, rồi lật.')], () => {
+        reveal();
         const line = chunks(b.sj, 'ja', 'line');
         const run = () => speak(item.id, line, b.sj.map((x) => x[1]).join(''));
         line.addEventListener('click', run);
@@ -409,7 +410,7 @@ function render(root, { name, arg, go }) {
     // Điền từ vừa học vào câu.
     cloze(item) {
       const c = card(item.n);
-      cardArt(item.n, { small: true, cover: spoils(item.n) });
+      cardArt(item.n, { small: true, asking: true });
       const near = Object.keys(state().cards).map(Number);
       const words = CARDS.filter((x) => x.k === 'w' && x.n !== item.n && !rivals(x.n, item.n)).map((x) => x.n);
       const pool = shuffle(words.filter((n) => near.includes(n)));
@@ -516,6 +517,7 @@ function render(root, { name, arg, go }) {
       const full = chunks(ja, 'ja', 'line');
       const run = () => speak(clip, full, ja.map((x) => x[1]).join(''));
       full.addEventListener('click', run);
+      reveal();
       audio.sfx('good');
       put(mark(miss === 0), lead, h('div', { class: 'sent' }, h('div', { class: 'head' }, full, speaker(run)), h('p', { class: 'vi' }, chunks(vi, 'vi'))), h('p', { class: 'ask' }, 'Nói theo một lần.'), after);
       const next = () => done({ g: miss === 0 ? 3 : miss === 1 ? 2 : 1 });

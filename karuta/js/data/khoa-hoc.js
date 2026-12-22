@@ -37,7 +37,7 @@ export const SCIENCE = [
   },
   {
     title: 'Hình và mẹo, nhưng luôn kèm việc tự nhớ',
-    text: 'Hình giúp nhớ từ mới, miễn là người học được kiểm tra thay vì chỉ nhìn cho quen mắt. Mẹo nhớ phát huy tác dụng khi đi cùng việc tự nhớ ra. Vì vậy hình có trên mọi thẻ, nhưng thẻ nào hình đã lộ chữ đáp án thì bị che lúc hỏi.',
+    text: 'Hình giúp nhớ từ mới, miễn là người học được kiểm tra thay vì chỉ nhìn cho quen mắt. Mẹo nhớ phát huy tác dụng khi đi cùng việc tự nhớ ra. Vì vậy hình có trên mọi thẻ, còn 11 hình có sẵn chữ đáp án thì lúc hỏi app xoá chữ đó đi.',
     links: [
       ['Carpenter và Olson 2012', 'https://doi.org/10.1037/a0024828'],
       ['Miyatsu và McDaniel 2019', 'https://link.springer.com/10.3758/s13421-019-00936-2'],
@@ -74,7 +74,7 @@ export const SCIENCE = [
 ];
 
 export const CREDITS = [
-  ['Nội dung và hình', 'File PDF "Karuta công sở N1–N2" của bạn. Phần so sánh các thẻ dễ lẫn, cách sắp lộ trình và các âm đọc sai làm bẫy do app viết thêm.'],
+  ['Nội dung và hình', 'File PDF "Karuta công sở N1–N2" của bạn. 11 hình có thêm bản xoá chữ đáp án để dùng lúc hỏi. Phần so sánh các thẻ dễ lẫn, cách sắp lộ trình và các âm đọc sai làm bẫy do app viết thêm.'],
   ['Giọng đọc', 'VOICEVOX:九州そら, VOICEVOX:玄野武宏. Giọng tổng hợp, có thể có chỗ nhấn chưa giống người thật.'],
   ['Font', 'Be Vietnam Pro, Zen Maru Gothic, Yuji Syuku, giấy phép SIL Open Font License.'],
   ['Lịch ôn', 'FSRS-6 của nhóm Open Spaced Repetition, viết lại gọn trong app.'],

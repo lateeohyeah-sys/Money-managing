@@ -1,14 +1,15 @@
 // Nội dung học: đủ 150 thẻ như trong PDF, đúng cách ghi, có hình, có giọng đọc, lộ trình hợp lệ.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARDS, CONFUSABLES, FLOORS, SETS, SITUATIONS, TOTAL, comboOf, extras, floorsBy, imgOf, isPattern, jpOf, mainJp, pdfPage, skyOf } from '../js/cards.js';
+import { CARDS, CONFUSABLES, FLOORS, SETS, SITUATIONS, TOTAL, WORDY_ART, comboOf, extras, floorsBy, imgOf, isPattern, jpOf, mainJp, pdfPage, skyOf } from '../js/cards.js';
 import { READINGS } from '../js/data/am-doc.js';
 import { CLIPS } from '../js/data/am-thanh.js';
 import { CREDITS, SCIENCE } from '../js/data/khoa-hoc.js';
 import { duration, frames, has, join as splice, marksOf, silence } from '../js/audio.js';
+import { mediaList } from '../js/media.js';
 import { RANKS, nextRank, rankAt } from '../js/rank.js';
 import { search } from '../js/search.js';
 import { fold, kana, looseRomaji, parts, plain, romaji, rubyRuns } from '../js/text.js';
@@ -68,6 +69,12 @@ test('hình: đủ file, có màu nền', () => {
     assert.ok(existsSync(join(APP, imgOf(n))), imgOf(n));
     for (const c of skyOf(n)) assert.match(c, /^#[0-9a-f]{6}$/, `màu thẻ ${n}`);
   }
+  for (const n of WORDY_ART) assert.ok(imgOf(n, true) !== imgOf(n) && existsSync(join(APP, imgOf(n, true))), `thẻ ${n}: thiếu bản hình đã xoá chữ`);
+  assert.equal(imgOf(1, true), imgOf(1), 'hình không có chữ thì dùng luôn bản gốc');
+  const say = SCIENCE.map((x) => x.text).join(' ') + CREDITS.join(' ');
+  assert.equal(say.split(`${WORDY_ART.length} hình có`).length, 3, 'phần giải thích ghi đúng số hình đã xoá chữ');
+  const cached = mediaList();
+  for (const f of readdirSync(join(APP, 'img'))) assert.ok(cached.includes(`img/${f}`), `${f} chưa có trong danh sách tải sẵn`);
   for (const f of ['di-xe', 'an-mung', 'nguoi-moi', 'tien-boi', 'dong-khoa', 'truong-phong']) assert.ok(existsSync(join(APP, `img/${f}.webp`)), f);
 });
 

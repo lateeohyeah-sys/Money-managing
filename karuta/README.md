@@ -43,7 +43,7 @@ Trong app: **Tiến độ → Vì sao học kiểu này**, 11 lựa chọn kèm 
   trong một câu nói thật, còn 150 trên 156 cặp dễ lẫn nằm cách nhau từ hai tầng trở lên. Muốn học đúng thứ tự PDF thì đổi trong Cài đặt.
 - **Màu để chỉ chỗ:** giữ nguyên bốn màu chữ của PDF (cùng màu là cùng ý giữa câu Nhật và câu Việt), mảnh câu sáng lên đúng lúc giọng đọc tới.
   Mỗi bộ có một màu riêng ở cửa sổ và lưng thẻ.
-- **Hình che chữ đáp án** được phủ lại lúc hỏi, lật mới thấy.
+- **Hình không mách đáp án.** 11 hình của PDF có sẵn chữ Nhật của thẻ. Lúc hỏi, app dùng bản đã xoá chữ, lật xong mới hiện hình gốc.
 - **Trò chơi chỉ để giữ nhịp:** điểm và chức vụ không thay đổi lịch ôn.
 
 ## 3. Quyền riêng tư
@@ -102,7 +102,7 @@ Chỉ đổi tên ngăn này khi đã sửa hình hoặc giọng đọc.
 karuta/
 ├── index.html, manifest.json, sw.js   Khung trang (data-app="karuta", CSP), manifest, service worker riêng
 ├── css/app.css                        Giao diện sáng và tối
-├── img/, audio/                       156 hình WebP lấy từ PDF, 15 file MP3 (572 đoạn đọc, 26 phút)
+├── img/, audio/                       167 hình WebP lấy từ PDF (`che-…` là bản xoá chữ đáp án), 15 file MP3 (572 đoạn đọc, 26 phút)
 ├── fonts/                             Zen Maru Gothic, Yuji Syuku, Be Vietnam Pro đã cắt gọn (SIL OFL, kèm giấy phép)
 ├── js/
 │   ├── app.js, main.js     Khởi động, tự gỡ khi Ví Yên bản cũ trả lời thay; chuyển màn hình, báo bản mới

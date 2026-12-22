@@ -1,6 +1,6 @@
 // Tải sẵn hình và giọng đọc để dùng được khi mất mạng (chỉ khi chạy như trang web, có service worker).
 // Để riêng một ngăn, không bị tải lại mỗi khi app có bản mới.
-import { TOTAL, imgOf } from './cards.js';
+import { TOTAL, WORDY_ART, imgOf } from './cards.js';
 
 export const MEDIA_CACHE = 'karuta-media-v1';
 const EXTRA = ['di-xe', 'an-mung', 'truong-phong', 'tien-boi', 'dong-khoa', 'nguoi-moi'];
@@ -8,6 +8,7 @@ const EXTRA = ['di-xe', 'an-mung', 'truong-phong', 'tien-boi', 'dong-khoa', 'ngu
 export const mediaList = () => [
   ...EXTRA.map((f) => `img/${f}.webp`),
   ...Array.from({ length: TOTAL }, (_, i) => imgOf(i + 1)),
+  ...WORDY_ART.map((n) => imgOf(n, true)),
   ...Array.from({ length: 15 }, (_, i) => `audio/${String(i + 1).padStart(2, '0')}.mp3`),
 ];
 

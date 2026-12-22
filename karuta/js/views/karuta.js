@@ -73,7 +73,7 @@ function render(root, { go }) {
   const prompt = h('div', { class: 'k-call', 'aria-live': 'polite' });
   const timeBar = h('i');
   const tiles = shuffle(board).map((n) =>
-    h('button', { type: 'button', class: `fuda${byText ? ' text' : ''}`, data: { n }, style: sky(n), 'aria-label': byText ? null : shortVi(n), onpointerdown: (e) => (e.preventDefault(), tap(n)), onclick: (e) => e.detail === 0 && tap(n) }, byText ? jp(card(n).jp) : picture(n), h('span', { class: 'fuda-ans' }, byText ? shortVi(n) : jp(card(n).jp))),
+    h('button', { type: 'button', class: `fuda${byText ? ' text' : ''}`, data: { n }, style: sky(n), 'aria-label': byText ? null : shortVi(n), onpointerdown: (e) => (e.preventDefault(), tap(n)), onclick: (e) => e.detail === 0 && tap(n) }, byText ? jp(card(n).jp) : picture(n, { asking: true }), h('span', { class: 'fuda-ans' }, byText ? shortVi(n) : jp(card(n).jp))),
   );
   const mat = h('div', { class: 'tatami' }, tiles);
   const box = h(

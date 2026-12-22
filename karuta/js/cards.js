@@ -14,7 +14,9 @@ export const setOf = (n) => SETS[Math.ceil(n / 10) - 1];
 export const isPattern = (n) => card(n).k === 'p';
 export const jpOf = (n) => plain(card(n).jp);
 export const shortVi = (n) => card(n).sv || card(n).vi;
-export const imgOf = (n) => `img/${String(n).padStart(3, '0')}.webp`;
+// Hình của PDF có sẵn chữ Nhật của đáp án. Mỗi hình có thêm một bản đã xoá chữ (img/che-…), dùng lúc đang hỏi.
+export const WORDY_ART = [12, 23, 27, 34, 40, 46, 77, 107, 111, 141, 149];
+export const imgOf = (n, asking = false) => `img/${asking && WORDY_ART.includes(n) ? 'che-' : ''}${String(n).padStart(3, '0')}.webp`;
 export const skyOf = (n) => SKY[n - 1];
 /** Trang của thẻ trong file PDF gốc. */
 export const pdfPage = (n) => 7 + 14 * (setOf(n).n - 1) + ((n - 1) % 10);
@@ -31,9 +33,6 @@ export function extras(n) {
   if (c.ant) list.push({ id: `o${n}`, jp: c.ant[0], vi: c.ant[1], ant: true });
   return list;
 }
-
-// Hình có sẵn chữ Nhật của đáp án: lúc hỏi thì che hình, lật xong mới cho xem.
-export const SPOILER_ART = new Set([23, 27, 34, 40, 46, 77, 107, 111, 141, 149]);
 
 /** Tầng theo cách sắp đang chọn: 'mix' = lộ trình trộn, 'pdf' = đúng thứ tự 15 bộ. */
 export function floorsBy(order) {
