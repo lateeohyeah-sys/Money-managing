@@ -45,8 +45,8 @@ function render(root, { go }) {
   const rival = RIVALS[prefs.rival];
   let { mode } = prefs;
   if ((mode === 'tu' || mode === 'cau') && !st.set.sound) mode = 'nghia';
-  // Hai cột trên điện thoại để hình đủ to; màn hình rộng thì bốn cột
-  const size = innerWidth >= 760 ? 12 : innerHeight < 620 ? 6 : innerHeight < 780 ? 8 : 10;
+  // Hai cột trên điện thoại để hình đủ to; màn hình rộng thì bốn cột (điện thoại xoay ngang chỉ đủ hai hàng)
+  const size = innerWidth >= 760 ? (innerHeight < 500 ? 8 : 12) : innerHeight < 620 ? 6 : innerHeight < 780 ? 8 : 10;
   const board = deal(st, day, size, mode, prefs.rival >= 2);
   if (board.length < 6) {
     go('choi', { replace: true });
@@ -95,15 +95,24 @@ function render(root, { go }) {
 
   const tileOf = (n) => mat.querySelector(`[data-n="${n}"]`);
 
-  /** Đọc lá tiếp theo. */
-  function ask(n) {
+  const spoken = (n) => (mode !== 'cau' ? card(n).jp : isPattern(n) ? card(n).sj.map((x) => x[1]).join('') : card(n).ex[0].replace(/\*/g, ''));
+  const say = (n, more) => speak(mode === 'cau' ? `s${n}` : `h${n}`, null, spoken(n), more);
+  /** Đọc lá tiếp theo. begin(): gọi khi người chơi bắt đầu nghe hoặc thấy đề. */
+  function ask(n, begin) {
     const c = card(n);
     if (mode === 'nghia') prompt.replaceChildren(h('p', { class: 'k-vi' }, c.vi));
     else if (mode === 'trong') prompt.replaceChildren(h('p', { lang: 'ja', class: 'jp k-ja' }, c.ex[0].split('*').map((t, k) => (k % 2 ? h('span', { class: 'hole' }) : ruby(t)))));
     else prompt.replaceChildren(speaker(() => say(n)), h('p', { class: 'k-wait' }, mode === 'cau' ? 'Nghe câu…' : 'Nghe…'));
-    if (!byText) say(n);
+    if (byText) return begin();
+    say(n, {
+      onStart: begin,
+      onMute: () => {
+        prompt.replaceChildren(h('p', { lang: 'ja', class: 'jp k-ja' }, ruby(spoken(n)))); // không ra tiếng được thì đọc bằng mắt
+        begin();
+      },
+    });
+    setTimeout(begin, 2500); // tiếng bị chặn: vẫn phải chơi tiếp được, còn nút loa để bấm
   }
-  const say = (n) => speak(mode === 'cau' ? `s${n}` : `h${n}`, null, mode === 'cau' ? (isPattern(n) ? card(n).sj.map((x) => x[1]).join('') : card(n).ex[0]) : card(n).jp);
   /** Đối thủ ra tay sau bao lâu: câu dài thì phải nghe lâu hơn mới biết. */
   function foeTime(n) {
     const extra = mode === 'cau' ? audio.duration(`s${n}`) * 0.55 : mode === 'tu' ? audio.duration(`h${n}`) * 0.5 : mode === 'trong' ? 2200 : 700;
@@ -114,10 +123,14 @@ function render(root, { go }) {
     if (!alive) return;
     i++;
     if (i >= calls.length) return end();
-    const { n, empty } = calls[i];
+    const lot = i;
+    ask(calls[i].n, () => lot === i && lot !== opened && alive && start(calls[i]));
+  }
+  let opened = -1; // lá đang tính giờ: đồng hồ chỉ chạy từ lúc tiếng thật sự phát ra
+  function start({ n, empty }) {
+    opened = i;
     live = true;
     t0 = performance.now();
-    ask(n);
     const ms = empty ? 3400 : foeTime(n);
     timeBar.style.transition = 'none';
     timeBar.style.transform = 'scaleX(1)';
@@ -206,6 +219,10 @@ function render(root, { go }) {
 
   // Như karuta thật: có vài giây nhìn bàn trước khi đọc lá đầu tiên
   (async () => {
+    const pics = [...mat.querySelectorAll('img')];
+    if (pics.some((x) => !x.complete)) prompt.replaceChildren(h('p', { class: 'k-wait' }, 'Đang bày thẻ…'));
+    await Promise.race([Promise.all(pics.map((x) => x.decode().catch(() => {}))), wait(8000)]);
+    if (!alive) return;
     for (let k = byText ? 5 : 4; k > 0; k--) {
       prompt.replaceChildren(h('p', { class: 'k-wait' }, `Nhìn bàn cho kỹ… ${k}`));
       await wait(1000);

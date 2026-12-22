@@ -21,7 +21,7 @@ export async function load() {
   // Không chờ: bản trong Claude có thể tới sau vài giây, lúc đó mới gộp
   cloud((remote) => {
     const other = remote?.json ? cleanState(safeParse(remote.json)) : null;
-    if (other && other.at === st.at) return;
+    if (other && (other.at === st.at || other.at === sentAt)) return; // chính bản mình vừa ghi dội về
     if (other && other.at) {
       const before = JSON.stringify(st);
       const merged = mergeStates(st, other);
@@ -60,16 +60,25 @@ async function writeLocal() {
   }
 }
 
-let sentAt = 0;
+let sentAt = 0; // `at` của bản gửi vào Claude gần nhất
+let cloudDue = 0;
+/** Hẹn ghi vào Claude sau `ms`. Đang có hẹn muộn hơn thì kéo lên, đang có hẹn sớm hơn thì thôi. */
 function queueCloud(ms = 6000) {
-  if (cloudTimer) return;
+  const due = Date.now() + ms;
+  if (cloudTimer) {
+    if (due >= cloudDue) return;
+    clearTimeout(cloudTimer);
+  }
+  cloudDue = due;
   cloudTimer = setTimeout(async () => {
     cloudTimer = null;
     if (!writeCloud || st.at === sentAt) return;
-    const at = st.at;
+    const before = sentAt;
+    sentAt = st.at;
     // Cất nguyên khối dưới dạng chữ: đọc ghi một lần là đủ, không lo khoá là số
-    if (await writeCloud({ json: JSON.stringify(st), at })) sentAt = at;
-    else queueCloud(15000);
+    if (await writeCloud({ json: JSON.stringify(st), at: st.at })) return;
+    sentAt = before;
+    queueCloud(15000);
   }, ms);
 }
 
@@ -83,11 +92,7 @@ export function save() {
 /** Ghi ngay (sắp rời trang, vừa xong một lượt). */
 export function flush() {
   if (timer) writeLocal();
-  if (writeCloud && st.at !== sentAt) {
-    clearTimeout(cloudTimer);
-    cloudTimer = null;
-    queueCloud(0);
-  }
+  if (writeCloud && st.at !== sentAt) queueCloud(0);
 }
 
 /** Thay toàn bộ (khôi phục, học lại từ đầu). */

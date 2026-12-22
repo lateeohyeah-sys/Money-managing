@@ -13,7 +13,7 @@ const walk = (dir) =>
 
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String.fromCodePoint(a + i));
 const ASCII = range(0x20, 0x7e);
-const KANA = [...range(0x3041, 0x3096), ...range(0x30a1, 0x30fa), 'ー', '・', '「', '」', '、', '。', '〜', '々', '…', '？', '！', '（', '）', '：'];
+const KANA = [...range(0x3041, 0x3094), ...range(0x30a1, 0x30fa), 'ー', '・', '「', '」', '、', '。', '〜', '々', '…', '？', '！', '（', '）', '：'];
 
 /** Chữ cho font thân bài (Zen Maru Gothic): mọi chữ Hán, kana, dấu câu Nhật có trong mã nguồn. */
 export function textGlyphs() {

@@ -88,10 +88,12 @@ export function stop() {
 }
 
 /**
- * Phát một câu. opts: { rate, onMark(i): mảnh đang đọc (-1 = hết), onEnd(ok), text: chữ để máy đọc hộ khi thiếu file }
+ * Phát một câu. opts:
+ *  rate · text: chữ để máy đọc hộ khi thiếu file · onMark(i): mảnh đang đọc (-1 = hết)
+ *  onStart(): tiếng vừa cất lên · onMute(): không có cách nào ra tiếng (chưa tải về mà mất mạng)
  * Promise xong khi đọc hết hoặc bị thay bằng câu khác; trả về true nếu đọc trọn câu.
  */
-export async function play(id, { rate = 1, onMark = null, text = '' } = {}) {
+export async function play(id, { rate = 1, onMark = null, onStart = null, onMute = null, text = '' } = {}) {
   stop();
   const me = turn;
   if (!has(id)) return false;
@@ -99,7 +101,10 @@ export async function play(id, { rate = 1, onMark = null, text = '' } = {}) {
   try {
     data = await slice(id);
   } catch {
-    return me === turn ? speak(text, rate) : false;
+    if (me !== turn) return false;
+    const ok = await speak(text, rate, onStart);
+    if (!ok && me === turn) onMute?.();
+    return ok;
   }
   if (me !== turn) return false;
   const a = setSrc([data]);
@@ -134,20 +139,25 @@ export async function play(id, { rate = 1, onMark = null, text = '' } = {}) {
       };
       raf = requestAnimationFrame(tick);
     }
-    a.play().catch(() => me === turn && done(false));
+    a.play().then(
+      () => me === turn && onStart?.(),
+      () => me === turn && done(false),
+    );
   });
 }
 
 /** Thiếu file tiếng (chưa tải về mà mất mạng): nhờ giọng Nhật có sẵn trong máy. */
-function speak(text, rate) {
+function speak(text, rate, onStart) {
   const synth = window.speechSynthesis;
-  if (!synth || !text) return Promise.resolve(false);
+  const voices = synth?.getVoices() || [];
+  const ja = voices.find((x) => x.lang.replace('_', '-').startsWith('ja'));
+  if (!synth || !text || (voices.length && !ja)) return Promise.resolve(false);
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'ja-JP';
     u.rate = rate;
-    const v = synth.getVoices().find((x) => x.lang.replace('_', '-').startsWith('ja'));
-    if (v) u.voice = v;
+    if (ja) u.voice = ja;
+    u.onstart = () => onStart?.();
     u.onend = () => resolve(true);
     u.onerror = () => resolve(false);
     synth.speak(u);
@@ -164,32 +174,45 @@ function speak(text, rate) {
 export async function playlist(list) {
   stop();
   const me = turn;
+  const clips = await Promise.all(list.map((x) => (x.gap ? silence(x.gap) : slice(x.id))));
+  if (me !== turn) return null;
+  const { parts, at, total } = join(clips);
+  return { audio: setSrc(parts), at, total };
+}
+
+/** Nối nhiều đoạn MP3. Trả về các đoạn, giây bắt đầu của từng đoạn và tổng số giây. */
+export function join(clips) {
   const parts = [];
   const at = [];
-  let t = 0;
-  for (const x of list) {
-    at.push(t);
-    if (x.gap) {
-      const s = silence(x.gap);
-      parts.push(s);
-      t += (s.length / 120) * (FRAME_MS / 1000);
-    } else {
-      const b = await slice(x.id);
-      parts.push(b);
-      t += frames(b) * (FRAME_MS / 1000);
-    }
+  let n = 0;
+  for (const clip of clips) {
+    at.push((n * FRAME_MS) / 1000);
+    const b = withoutInfo(clip);
+    parts.push(b);
+    n += frames(b);
   }
-  if (me !== turn) return null;
-  return { audio: setSrc(parts), at, total: t };
+  return { parts, at, total: (n * FRAME_MS) / 1000 };
 }
+
+/**
+ * Bỏ khung "Info" ở đầu: nó ghi độ dài của riêng câu ấy. Để lại thì máy tưởng cả bản ghép chỉ dài bằng câu đầu
+ * tiên rồi dừng sớm.
+ */
+function withoutInfo(b) {
+  const tag = String.fromCharCode(...b.subarray(13, 17));
+  return tag === 'Info' || tag === 'Xing' ? b.subarray(frameSize(b, 0)) : b;
+}
+
+// kbps theo bốn bit trong đầu khung (MPEG-2 lớp III)
+const RATE = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+const frameSize = (b, i) => Math.floor((72 * RATE[b[i + 2] >> 4] * 1000) / 24000) + ((b[i + 2] >> 1) & 1);
 
 /** Đếm khung MP3 trong một đoạn, để biết đúng độ dài khi ghép. */
 export function frames(b) {
-  const RATE = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
   let i = 0;
   let n = 0;
   while (i + 4 <= b.length && b[i] === 0xff) {
-    i += Math.floor((72 * RATE[b[i + 2] >> 4] * 1000) / 24000) + ((b[i + 2] >> 1) & 1);
+    i += frameSize(b, i);
     n++;
   }
   return n;

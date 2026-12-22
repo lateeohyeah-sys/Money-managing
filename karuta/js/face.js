@@ -7,11 +7,11 @@ import { chunks, h, icon, jp, lightUp, mixed } from './ui.js';
 
 // ---------- Tiếng ----------
 
-/** Đọc một câu và tô sáng theo từng mảnh. Tắt tiếng thì thôi. */
-export function speak(id, el = null, text = '') {
+/** Đọc một câu và tô sáng theo từng mảnh. Tắt tiếng thì thôi. more: { onStart, onMute } như audio.play. */
+export function speak(id, el = null, text = '', more = {}) {
   const { set } = state();
   if (!set.sound) return Promise.resolve(false);
-  return audio.play(id, { rate: set.rate, text: kana(text || ''), onMark: el ? (i) => lightUp(el, i) : null });
+  return audio.play(id, { rate: set.rate, text: kana(text || ''), onMark: el ? (i) => lightUp(el, i) : null, ...more });
 }
 
 /** Nút loa. */
@@ -71,8 +71,8 @@ export function sentence(n, { vi = true } = {}) {
   const c = card(n);
   const p = c.k === 'p';
   const line = p ? chunks(c.sj, 'ja', 'line') : jp(c.ex[0], 'line hl');
-  const run = () => speak(`s${n}`, line, p ? c.sj.map((x) => x[1]).join('') : c.ex[0]);
-  tappable(line, run);
+  const run = (more) => speak(`s${n}`, line, p ? c.sj.map((x) => x[1]).join('') : c.ex[0], more);
+  tappable(line, () => run());
   return {
     el: h('div', { class: 'sent' }, line, vi ? viLine(n) : null),
     line,

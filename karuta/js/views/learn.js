@@ -237,12 +237,19 @@ function render(root, { name, arg, go }) {
       setArt(null, {}, 'auto', 'none');
       put(h('p', { class: 'cap' }, bySentence ? 'Nghe câu, chạm vào hình của câu đó' : 'Nghe rồi chạm vào hình'), text, grid);
       foot();
-      const read = () => (bySentence ? sentence(calls[now]).play() : speak(`h${calls[now]}`, null, card(calls[now]).jp));
-      setKeys({ Enter: read, r: read });
-      const call = () => {
+      const showText = () => {
         const n = calls[now];
         const c = card(n);
-        text.replaceChildren(speaker(read), state().set.sound ? h('span', { class: 'call-dots' }, `${now + 1}/${calls.length}`) : jp(bySentence ? (isPattern(n) ? c.sj.map((x) => x[1]).join('') : c.ex[0].replace(/\*/g, '')) : c.jp, 'call-jp'));
+        text.replaceChildren(speaker(read), jp(bySentence ? (isPattern(n) ? c.sj.map((x) => x[1]).join('') : c.ex[0].replace(/\*/g, '')) : c.jp, 'call-jp'));
+      };
+      const read = () => {
+        const more = { onMute: showText }; // không ra tiếng được thì đọc bằng mắt
+        return bySentence ? sentence(calls[now]).play(more) : speak(`h${calls[now]}`, null, card(calls[now]).jp, more);
+      };
+      setKeys({ Enter: read, r: read });
+      const call = () => {
+        if (state().set.sound) text.replaceChildren(speaker(read), h('span', { class: 'call-dots' }, `${now + 1}/${calls.length}`));
+        else showText();
         read();
       };
       async function tap(n) {
@@ -304,7 +311,8 @@ function render(root, { name, arg, go }) {
       const v = sky(n);
       setArt(null, {}, 'auto', 'none');
       const sen = sentence(n);
-      const big = h('button', { type: 'button', class: 'ear', 'aria-label': 'Nghe lại', onclick: () => sen.play() }, icon('sound', 56));
+      const big = h('button', { type: 'button', class: 'ear', 'aria-label': 'Nghe lại', onclick: () => hear() }, icon('sound', 56));
+      const hear = () => sen.play({ onMute: () => big.replaceWith(sentence(n, { vi: false }).el) });
       const silent = !state().set.sound;
       front([h('p', { class: 'cap' }, silent ? 'Đọc câu này, hiểu ngay không?' : 'Nghe câu này, hiểu ngay không?'), silent ? sentence(n, { vi: false }).el : big, h('p', { class: 'ask' }, 'Nói lại ý bằng tiếng Việt trong đầu, rồi lật.')], () => {
         cardArt(n, { small: true });
@@ -313,7 +321,7 @@ function render(root, { name, arg, go }) {
         gradeDock(item);
         sen.play();
       });
-      sen.play();
+      hear();
     },
 
     // Đủ cả câu: nhìn câu tiếng Việt, nói trọn câu tiếng Nhật.

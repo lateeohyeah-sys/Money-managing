@@ -8,7 +8,7 @@ import { CARDS, CONFUSABLES, FLOORS, SETS, SITUATIONS, TOTAL, comboOf, extras, f
 import { READINGS } from '../js/data/am-doc.js';
 import { CLIPS } from '../js/data/am-thanh.js';
 import { CREDITS, SCIENCE } from '../js/data/khoa-hoc.js';
-import { duration, frames, has, marksOf } from '../js/audio.js';
+import { duration, frames, has, join as splice, marksOf, silence } from '../js/audio.js';
 import { RANKS, nextRank, rankAt } from '../js/rank.js';
 import { search } from '../js/search.js';
 import { fold, kana, looseRomaji, parts, plain, romaji, rubyRuns } from '../js/text.js';
@@ -94,6 +94,26 @@ test('giọng đọc: câu nào cũng có, vị trí cắt khớp file, mốc s�
     assert.ok(duration(`h${c.n}`) > 300);
   }
   assert.ok(packs.reduce((a, b) => a + b.length, 0) < 9e6, 'tổng giọng đọc dưới 9 MB');
+});
+
+test('nghe rảnh tay: ghép nhiều câu thành một bản liền, đúng giây bắt đầu của từng câu', () => {
+  const ids = ['h71', 's71', 'h5'];
+  const cut = (id) => {
+    const [p, off, len] = CLIPS[id];
+    return readFileSync(join(APP, `audio/${String(p).padStart(2, '0')}.mp3`)).subarray(off, off + len);
+  };
+  const clips = [cut(ids[0]), silence(1800), cut(ids[1]), silence(900), cut(ids[2])];
+  const { parts, at, total } = splice(clips);
+  assert.ok(clips[0].includes('Info') && !parts.some((b) => Buffer.from(b).includes('Info')), 'không còn khung ghi độ dài riêng của từng câu');
+  const real = [duration(ids[0]), 1800, duration(ids[1]), 900, duration(ids[2])];
+  let t = 0;
+  real.forEach((ms, i) => {
+    assert.ok(Math.abs(at[i] * 1000 - t) < 130 * (i + 1), `đoạn ${i + 1} bắt đầu lúc ${at[i]} giây, mong khoảng ${t / 1000}`);
+    t += ms;
+  });
+  assert.ok(Math.abs(total * 1000 - t) < 500);
+  // Mọi khung cùng một tốc độ bit, nên máy tính được độ dài và tua đúng chỗ
+  assert.equal(parts.reduce((a, b) => a + b.length, 0), Math.round((total / 0.024) * 120));
 });
 
 test('lộ trình trộn: mỗi thẻ một lần, thẻ dễ lẫn cách nhau ít nhất hai tầng, câu ghép nằm trọn trong tầng', () => {
