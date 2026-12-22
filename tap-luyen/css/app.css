@@ -244,6 +244,7 @@ button.row:active, .quick-main:active { background: var(--fill2); }
 .row.paused { opacity: 0.55; }
 .log-row .row-title { font-size: 16px; }
 .log-row .row-value { font: italic 800 17px var(--font-num); color: var(--text); }
+.log-row .row-value small { font: 600 12px var(--font); color: var(--text2); }
 .badge { display: inline-block; font: italic 800 10.5px/1 var(--font-num); letter-spacing: 0.04em; padding: 3px 5px 2px; border-radius: 5px; background: var(--red); color: #fff; vertical-align: 2px; }
 .row-buttons { display: flex; gap: 10px; margin: 14px 0; }
 .row-buttons .btn { flex: 1; }

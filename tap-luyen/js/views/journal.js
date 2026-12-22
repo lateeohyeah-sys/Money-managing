@@ -1,16 +1,63 @@
-// Màn hình "Nhật ký": tiến bộ 8 tuần, kỷ lục, chuỗi tuần đạt, và lịch sử từng ngày.
+// Màn hình "Nhật ký": tiến bộ từng động tác, 8 tuần của hop / HSPU / video, và lịch sử từng ngày.
 
 import { state, actById } from '../store.js';
-import { esc, num, shortDate, dayLabel, addDays } from '../util.js';
+import { esc, num, dec, shortDate, dayLabel, addDays, diffDays } from '../util.js';
+import { I } from '../icons.js';
 import { weekHistory, weekTarget, bestSet, lastTest, streakWeeks, logTotal } from '../plan.js';
 import { isManaged } from '../model.js';
 import { programEnv, programWeekTarget, managedInfo } from '../progstate.js';
 import { weekCtx, topHTML, acStyle, count, emptyState } from './common.js';
-import { logRow } from '../activity.js';
-import { openLogSheet } from '../logsheet.js';
+import { logRows } from '../activity.js';
+import { openLogSheet, openQuickAdd } from '../logsheet.js';
+import { SESSIONS } from '../program.js';
+import { EX } from '../exercises.js';
+import { progressOf, trainedEx, daySessions } from '../trainer-core.js';
+import { thumbHTML } from '../fig/player.js';
+import { sparkline } from '../chart.js';
+import { openExSheet } from '../exsheet.js';
+import { openDaySheet } from '../session.js';
 
 let filter = 'all';
 let days = 30;
+let allMoves = false;
+const FIRST = 8; // số động tác hiện trước khi bấm "Xem tất cả"
+
+// Thứ tự trong danh sách tiến bộ; khởi động, giãn cơ và quay phim không có gì để so
+const ORDER = ['planche', 'push', 'hand', 'break', 'core', 'pull', 'joint'];
+const SKIP = new Set(['fstretch', 'footwork']);
+
+/** Tiến bộ từng động tác: từ buổi đầu tới buổi gần nhất, đường qua các buổi, số tốt nhất. */
+function progressRows() {
+  const rows = trainedEx(state.days)
+    .filter((ex) => ORDER.includes(EX[ex].group) && !SKIP.has(ex))
+    .map((ex) => ({ ex, p: progressOf(ex, state.days) }))
+    .filter((x) => x.p)
+    .sort((a, b) => ORDER.indexOf(EX[a.ex].group) - ORDER.indexOf(EX[b.ex].group) || b.p.points.length - a.p.points.length);
+  if (!rows.length) return '<div class="card prog-empty"><b>Chưa có buổi nào</b><p>Tập bằng nút <b>Tập</b> ở giữa thanh dưới: app tự ghi từng set, rồi vẽ tiến bộ của từng động tác ở đây.</p></div>';
+  const shown = allMoves ? rows : rows.slice(0, FIRST);
+  return `<div class="group prog">${shown
+    .map(({ ex, p }) => {
+      const first = p.points[0];
+      const since = shortDate(first.date);
+      const sub = p.points.length === 1 ? `buổi đầu ${since}` : p.last === first.value ? `${p.points.length} buổi từ ${since}` : `${dec(first.value)} → ${dec(p.last)} ${p.unit} từ ${since}`;
+      return `<button type="button" class="row prog-row" data-ex="${esc(ex)}">${thumbHTML(ex, { cls: 'small' })}
+        <span class="row-main"><span class="row-title">${esc(EX[ex].name)}</span><span class="row-sub">${esc(sub)}</span></span>
+        ${sparkline(p.points.map((x) => x.value), { w: 58 })}
+        <span class="prog-best"><b>${dec(p.best)}</b><small>${esc(p.unit)}</small></span></button>`;
+    })
+    .join('')}</div>${rows.length > FIRST ? `<button type="button" class="btn small block-center" data-act="all-moves">${allMoves ? 'Thu gọn' : `Xem cả ${rows.length} động tác`}</button>` : ''}`;
+}
+
+/** Các buổi đã tập theo phần dẫn: một dòng mỗi buổi, chạm để xem lại từng bài. */
+const trainedRows = (d) =>
+  daySessions(d.work).map((s) => {
+    const name = SESSIONS[s.type]?.name || 'Buổi tập';
+    const pct = s.sets ? Math.round((s.good / s.sets) * 100) : 0;
+    return `<button type="button" class="row log-row" data-day="${d.id}">
+      <span class="s-tile small t-${esc(s.type)}" aria-hidden="true">${esc(SESSIONS[s.type]?.short || '•')}</span>
+      <span class="row-main"><span class="row-title">${esc(name)}</span><span class="row-sub">${s.moves} động tác${s.sets ? ` · đúng dáng ${pct}%` : ''}</span></span>
+      <span class="row-value">${s.sets} <small>set</small></span></button>`;
+  });
 
 const kv = (label, value) => `<div class="kv"><span>${label}</span><b>${value}</b></div>`;
 
@@ -48,6 +95,15 @@ function historyCard(a, ctx, env) {
   </div>`;
 }
 
+/** Câu tóm tắt: số buổi đã tập trong 28 ngày. */
+function headline(today) {
+  const from = addDays(today, -27);
+  const n = state.days.filter((d) => d.id >= from && d.id <= today).reduce((x, d) => x + daySessions(d.work).length, 0);
+  if (n) return `${n} buổi trong 4 tuần qua`;
+  const last = state.logs[state.logs.length - 1];
+  return last ? `Bản ghi gần nhất: ${diffDays(last.date, today) ? dayLabel(last.date, today).toLowerCase() : 'hôm nay'}` : 'Chưa có bản ghi nào';
+}
+
 export function renderJournal(root) {
   const ctx = weekCtx();
   const env = programEnv(ctx.today);
@@ -56,34 +112,31 @@ export function renderJournal(root) {
   const acts = state.activities.filter((a) => a.active || used.has(a.id));
   if (filter !== 'all' && !actById(filter)) filter = 'all';
 
-  // Lịch sử: mọi bản ghi, nhóm theo ngày
+  // Lịch sử, nhóm theo ngày: các buổi đã tập, rồi hop / HSPU / video đã ghi
   const from = addDays(today, -(days - 1));
-  const entries = [];
+  const byDay = new Map();
+  const add = (date, html) => byDay.set(date, [...(byDay.get(date) || []), html]);
   let older = 0;
-  for (const l of state.logs) {
-    if (filter !== 'all' && l.activityId !== filter) continue;
-    const a = actById(l.activityId);
-    if (!a) continue;
-    if (l.date < from) {
-      older++;
-      continue;
+  if (filter === 'all') {
+    for (const d of state.days) {
+      const rows = trainedRows(d);
+      if (!rows.length) continue;
+      if (d.id < from) older++;
+      else rows.forEach((html) => add(d.id, html));
     }
-    entries.push({ date: l.date, at: l.createdAt || '', html: logRow(l, a, today, 'day') });
   }
-  entries.sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : y.at.localeCompare(x.at)));
-  const groups = [];
-  for (const e of entries) {
-    const g = groups[groups.length - 1];
-    if (g && g.date === e.date) g.items.push(e.html);
-    else groups.push({ date: e.date, items: [e.html] });
-  }
+  const mine = state.logs.filter((l) => filter === 'all' || l.activityId === filter);
+  older += mine.filter((l) => l.date < from).length;
+  for (const r of logRows(mine.filter((l) => l.date >= from), today, 'day')) add(r.date, r.html);
+  const groups = [...byDay].map(([date, items]) => ({ date, items })).sort((a, b) => (a.date < b.date ? 1 : -1));
 
   const cards = acts.map((a) => historyCard(a, ctx, env)).join('');
   root.innerHTML = `
     ${topHTML({
       eyebrow: 'Nhật ký',
       title: 'Tiến bộ',
-      sub: `${num(state.logs.length)} bản ghi`,
+      sub: esc(headline(today)),
+      tool: `<button type="button" class="top-btn" data-act="add">${I.plusSm}<span>Ghi</span></button>`,
       body: (() => {
         const chips = [
           ...state.activities
@@ -98,7 +151,8 @@ export function renderJournal(root) {
       })(),
     })}
     <div class="body">
-      <section class="section"><div class="section-head"><h3>8 tuần gần nhất</h3></div>${cards || '<p class="hint">Biểu đồ từng bài sẽ hiện ở đây sau buổi tập đầu tiên.</p>'}</section>
+      <section class="section"><div class="section-head"><h3>Từng động tác</h3><span class="muted small">số tốt nhất</span></div>${progressRows()}</section>
+      ${cards ? `<section class="section"><div class="section-head"><h3>8 tuần gần nhất</h3></div>${cards}</section>` : ''}
       <section class="section">
         <div class="section-head"><h3>Lịch sử</h3></div>
         <div class="chip-row" role="group" aria-label="Lọc theo bài">
@@ -111,7 +165,7 @@ export function renderJournal(root) {
                 .map((g) => `<div class="day-group"><div class="day-head"><span>${esc(dayLabel(g.date, today))}</span><span>${g.items.length} mục</span></div>
                   <div class="group">${g.items.join('')}</div></div>`)
                 .join('')
-            : emptyState('📒', older ? `Không có gì trong ${days} ngày qua` : 'Chưa có bản ghi nào', 'Ghi lại sau mỗi buổi tập bằng nút + ở giữa thanh dưới.')
+            : emptyState('📒', older ? `Không có gì trong ${days} ngày qua` : 'Chưa có bản ghi nào', 'Bấm Tập để app dẫn và tự ghi, hoặc bấm Ghi ở góc trên để ghi tay hop, HSPU, video.')
         }
         ${older ? `<button type="button" class="btn block" data-act="more">Xem thêm 30 ngày</button>` : ''}
       </section>
@@ -131,9 +185,15 @@ export function renderJournal(root) {
       if (log) openLogSheet({ log });
       return;
     }
-    if (e.target.closest('[data-act="more"]')) {
-      days += 30;
-      renderJournal(root);
-    }
+    const dd = e.target.closest('[data-day]');
+    if (dd) return openDaySheet(dd.dataset.day);
+    const ex = e.target.closest('[data-ex]');
+    if (ex) return openExSheet(ex.dataset.ex);
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'add') return openQuickAdd();
+    if (act === 'more') days += 30;
+    else if (act === 'all-moves') allMoves = !allMoves;
+    else return undefined;
+    renderJournal(root);
   };
 }

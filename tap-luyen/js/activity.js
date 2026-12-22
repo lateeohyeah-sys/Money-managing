@@ -13,6 +13,7 @@ import { weekCtx, colorOf, count, unitOf, dayStrip, statusLine, progress, dayOrd
 import { pickNumber } from './numpad.js';
 import { openLogSheet } from './logsheet.js';
 import { openTipsSheet } from './docs.js';
+import { openDaySheet } from './session.js';
 
 const calcLine = ([label, value, cls = '']) =>
   `<div class="calc-line ${cls}"><span>${label}</span><b>${value}</b></div>`;
@@ -33,6 +34,39 @@ export function logRow(l, a, today = todayKey(), mode = 'act') {
     <span class="row-main"><span class="row-title">${title}</span><span class="row-sub">${sub}</span></span>
     ${mode === 'day' && !l.test ? `<span class="row-value">${num(total)}</span>` : ''}
   </button>`;
+}
+
+const fromTrainer = (l) => /^w-\d{4}-\d\d-\d\d-/.test(l.id);
+
+/** Các dòng bản ghi; những set do phần dẫn tập ghi thì gộp mỗi buổi một dòng (chạm để mở ngày đó). */
+export function logRows(list, today = todayKey(), mode = 'act') {
+  const out = [];
+  const sets = new Map();
+  for (const l of list) {
+    const a = actById(l.activityId);
+    if (!a) continue;
+    if (!fromTrainer(l)) {
+      out.push({ date: l.date, at: l.createdAt || '', html: logRow(l, a, today, mode) });
+      continue;
+    }
+    const key = `${l.date}|${a.id}`;
+    if (!sets.has(key)) sets.set(key, { a, date: l.date, at: l.createdAt || '', logs: [] });
+    sets.get(key).logs.push(l);
+  }
+  for (const { a, date, at, logs } of sets.values()) {
+    const reps = logs.sort((x, y) => (x.id.length - y.id.length) || (x.id < y.id ? -1 : 1)).map((l) => l.reps);
+    const total = reps.reduce((n, x) => n + x, 0);
+    const what = `${reps.length} set: ${reps.join(' · ')}`;
+    out.push({
+      date,
+      at,
+      html: `<button type="button" class="row log-row" data-day="${date}" style="--ac:${esc(colorOf(a))}">
+        <span class="row-icon tint">${esc(a.icon)}</span>
+        <span class="row-main"><span class="row-title">${mode === 'day' ? esc(a.name) : count(a, total)}</span><span class="row-sub">${mode === 'day' ? '' : `${esc(dayLabel(date, today))} · `}${what}</span></span>
+        ${mode === 'day' ? `<span class="row-value">${num(total)}</span>` : ''}</button>`,
+    });
+  }
+  return out.sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : y.at.localeCompare(x.at)));
 }
 
 /** Bài theo lịch tập (hop, HSPU): số theo từng buổi trong tuần. */
@@ -58,7 +92,7 @@ function openManagedSheet(a) {
       if (it) where.push(`<div class="calc-line"><span>${esc(WD_SHORT[d.wd])} · ${esc(s.name)}${it.blocked ? `<small class="was">${esc(it.blocked.text)}</small>` : it.optional ? '<small class="was">tùy chọn</small>' : ''}</span><b>${esc(it.dose)}</b></div>`);
     }
   }
-  const entries = state.logs.filter((l) => l.activityId === a.id && l.date >= mon && l.date <= addDays(mon, 6)).map((l) => logRow(l, a, today, 'act'));
+  const entries = logRows(state.logs.filter((l) => l.activityId === a.id && l.date >= mon && l.date <= addDays(mon, 6)), today).map((x) => x.html);
   const s = openSheet({
     title: a.name,
     className: 'sheet-act',
@@ -83,6 +117,12 @@ function openManagedSheet(a) {
       <button type="button" class="btn block" data-act="edit">${I.edit}<span>Sửa tên, biểu tượng, màu</span></button>`,
   });
   s.body.addEventListener('click', (e) => {
+    const dd = e.target.closest('[data-day]');
+    if (dd) {
+      s.close();
+      openDaySheet(dd.dataset.day);
+      return;
+    }
     const lg = e.target.closest('[data-log]');
     if (lg) {
       const log = state.logs.find((l) => l.id === lg.dataset.log);

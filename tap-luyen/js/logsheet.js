@@ -1,4 +1,4 @@
-// Bảng ghi một hiệp tập, ghi nhanh một hiệp, và bảng "Ghi nhanh" của nút +.
+// Bảng ghi một hiệp tập, ghi nhanh một hiệp, và bảng "Ghi nhanh" của nút Ghi trong Nhật ký.
 
 import { actById, saveLog, deleteLog, activeActivities } from './store.js';
 import { openSheet, toast } from './ui.js';
@@ -199,7 +199,7 @@ function shortStatus({ a, plan }) {
   }
 }
 
-/** Nút + ở giữa thanh dưới: chọn bài để ghi. */
+/** Nút Ghi trong Nhật ký: chọn bài để ghi tay. */
 export function openQuickAdd() {
   const ctx = weekCtx();
   const row = (a, sub, per) => `<div class="row quick-row" style="--ac:${esc(colorOf(a))}">

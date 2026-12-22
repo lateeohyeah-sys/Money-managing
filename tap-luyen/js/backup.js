@@ -2,6 +2,9 @@
 
 import { cleanActivity, cleanLog, cleanVideo, cleanSettings, cleanDay, migrate, DATA_VERSION } from './model.js';
 import { logTotal } from './plan.js';
+import { EX } from './exercises.js';
+import { practiceMove } from './moves.js';
+import { partsOf, unitOf, loadText } from './trainer-core.js';
 
 export const BACKUP_APP = 'so-tap';
 // 2: từ Sổ Tập 1.1 — không còn danh sách video riêng (video nghe là bản ghi đếm số lượng).
@@ -123,6 +126,29 @@ export function toCSV(snap) {
     const a = acts.get(l.activityId);
     const sets = a?.kind === 'reps';
     rows.push([l.date, csvCell(a?.name || '', true), sets ? l.reps : '', sets ? l.sets : '', logTotal(l), csvCell(a?.unit || '', true), l.test ? 'Có' : '', csvCell(l.note, true)]);
+  }
+  // Từng set của các buổi đã tập theo phần dẫn, mỗi set một dòng (hop và HSPU đã có ở trên)
+  const logged = new Set(snap.logs.map((l) => l.id));
+  for (const d of snap.days || []) {
+    for (const [key, w] of Object.entries(d.work || {})) {
+      if (w.v.some((_, i) => logged.has(`w-${d.id}-${key.replace(/\./g, '-')}-${i}`))) continue;
+      const ex = w.ex || key.slice(key.lastIndexOf('.') + 1);
+      const m = practiceMove(ex);
+      if (!m || m.mode === 'do') continue;
+      const parts = partsOf(m);
+      const warm = key.split('.')[1] === 'warm';
+      w.v.forEach((v, i) => {
+        const note = [
+          warm ? 'khởi động' : '',
+          `set ${Math.floor(i / parts.length) + 1}`,
+          parts[i % parts.length].label.toLowerCase(),
+          w.load != null ? loadText(ex, w.load) : '',
+          EX[ex].stages && w.stage != null ? EX[ex].stages[w.stage]?.name || '' : '',
+          w.f[i] === 0 ? 'hỏng dáng' : '',
+        ].filter(Boolean).join(', ');
+        rows.push([d.id, csvCell(EX[ex].name, true), v, 1, v, unitOf(m) === 's' ? 'giây' : 'lần', '', csvCell(note, true)]);
+      });
+    }
   }
   rows.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   return '﻿' + [header.join(','), ...rows.map((r) => r.join(','))].join('\r\n');

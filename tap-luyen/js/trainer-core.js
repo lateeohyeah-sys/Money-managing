@@ -3,7 +3,8 @@
 
 import { EX, BEATS, PACE } from './exercises.js';
 import { FIGS } from './fig/figures.js';
-import { SIDES } from './moves.js';
+import { SIDES, practiceMove } from './moves.js';
+import { dec } from './util.js';
 
 /**
  * Cài đặt phần dẫn tập. sound: off | beep | voice. prep: giây vào thế. rest: nghỉ giữa các set giữ tĩnh.
@@ -242,20 +243,17 @@ export function historyOf(ex, days, { before = '9999-12-31', warm = false } = {}
   return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.key < b.key ? -1 : 1));
 }
 
-const dec = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
 export const loadText = (ex, load) => (load == null ? '' : `${dec(load)} ${EX[ex].load?.unit || ''}`.trim());
 
-/** "12 · 12 · 11 lần · 6 kg" — bài từng bên thì tách trái, phải. */
-export function resultText(h, m) {
-  const unit = unitOf(m);
-  const parts = m.side ? 2 : 1;
-  const load = h.load != null ? ` · ${loadText(m.ex, h.load)}` : '';
-  if (parts === 2) {
-    const pick = (i) => h.v.filter((_, k) => k % 2 === i).join(' · ');
-    return `trái ${pick(0)} | phải ${pick(1) || '—'} ${unit}${load}`;
-  }
-  return `${h.v.join(' · ')} ${unit}${load}`;
+/** Các dòng kết quả của một buổi: một dòng, hoặc hai dòng trái / phải nếu tập từng bên. */
+export function resultLines(h, m) {
+  const list = (v) => v.join(' · ') || '—';
+  if (!m.side) return [`${list(h.v)} ${unitOf(m)}`];
+  return [`trái ${list(h.v.filter((_, k) => k % 2 === 0))}`, `phải ${list(h.v.filter((_, k) => k % 2 === 1))} ${unitOf(m)}`];
 }
+
+/** "12 · 12 · 11 lần · 6 kg" — bài từng bên thì tách trái, phải. */
+export const resultText = (h, m) => `${resultLines(h, m).join(' | ')}${h.load != null ? ` · ${loadText(m.ex, h.load)}` : ''}`;
 
 /**
  * Gợi ý cho lần này từ lần trước: { load, up, stageUp, text }.
@@ -338,6 +336,72 @@ export function testFromWork(it, work) {
     else if (w.v.length >= m.sets) out[m.field] = w.v.every((x, i) => x >= m.sec[1] && w.f[i] !== 0);
   }
   return out;
+}
+
+// ---------- Tiến bộ ----------
+
+/** Cổng test ứng với từng động tác: vạch mục tiêu trên biểu đồ. */
+const GATE_LINE = {
+  tuck_para: { value: 5, label: 'cổng 1: 5 s' },
+  tuck_floor: { value: 5, label: 'cổng 2: 5 s' },
+  adv_tuck: { value: 3, label: 'cổng 3: 3 s' },
+};
+
+/**
+ * Một động tác qua các buổi, cũ trước mới sau: { unit, zero, goal, points: [{ date, value, text }], best, last }.
+ * Bài có tạ hoặc độ nghiêng thì theo kg, cm; bài khác theo giây hoặc số lần tốt nhất của lượt đúng dáng.
+ * null nếu chưa có buổi nào.
+ */
+export function progressOf(ex, days) {
+  const m = practiceMove(ex);
+  const hist = historyOf(ex, days);
+  if (!hist.length || !m || m.mode === 'time' || m.mode === 'do') return null;
+  const loaded = !!EX[ex].load && hist.some((h) => h.load != null);
+  const byDay = new Map();
+  for (const h of hist) {
+    const value = loaded ? h.load : Math.max(0, ...h.v.filter((_, i) => h.f[i] !== 0));
+    if (value == null) continue;
+    const old = byDay.get(h.date);
+    if (!old || value > old.value) byDay.set(h.date, { date: h.date, value, text: resultText(h, m) });
+  }
+  const points = [...byDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+  if (!points.length) return null;
+  const values = points.map((p) => p.value);
+  return {
+    unit: loaded ? EX[ex].load.unit : unitOf(m),
+    zero: !loaded,
+    goal: GATE_LINE[ex] || null,
+    points,
+    best: Math.max(...values),
+    last: values[values.length - 1],
+  };
+}
+
+/** Các động tác đã có kết quả (không tính khởi động), theo thứ tự trong thư viện. */
+export function trainedEx(days) {
+  const seen = new Set();
+  for (const d of days)
+    for (const [key, w] of Object.entries(d.work || {})) if (key.split('.')[1] !== 'warm' && w.v.some((x) => x > 0)) seen.add(w.ex || exOfKey(key));
+  return Object.keys(EX).filter((id) => seen.has(id));
+}
+
+/** Các buổi đã tập theo phần dẫn trong một ngày: [{ type, sets, good, moves }]. */
+export function daySessions(work) {
+  const out = new Map();
+  for (const [key, w] of Object.entries(work || {})) {
+    const type = key.split('.')[0];
+    const m = practiceMove(w.ex || exOfKey(key));
+    const s = out.get(type) || { type, sets: 0, good: 0, moves: 0 };
+    out.set(type, s);
+    s.moves++;
+    if (!m || m.mode === 'time' || m.mode === 'do') continue;
+    w.v.forEach((x, i) => {
+      if (!x) return;
+      s.sets++;
+      if (w.f[i] !== 0) s.good++;
+    });
+  }
+  return [...out.values()];
 }
 
 // ---------- Tổng kết ----------

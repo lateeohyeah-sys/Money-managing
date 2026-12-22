@@ -54,6 +54,8 @@ export const maxKey = (a, b) => (a > b ? a : b);
 // ---------- Định dạng số ----------
 const nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 export const num = (n) => nf.format(Math.round(Number(n) || 0));
+/** Số có phần lẻ, dấu phẩy kiểu Việt Nam: 6,5 */
+export const dec = (n) => String(Math.round((Number(n) || 0) * 100) / 100).replace('.', ',');
 
 export function pct(ratio, digits = 0) {
   if (!Number.isFinite(ratio)) return '—';

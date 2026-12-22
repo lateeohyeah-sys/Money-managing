@@ -8,7 +8,7 @@ import { doseText, parseDose, hold, reps } from '../js/moves.js';
 import { addDays } from '../js/util.js';
 import {
   DEFAULT_PREFS, buildSteps, estimateMinutes, partsOf, needOf, phasesOf, beatAt, repSeconds,
-  nextStep, itemProgress, pushSet, fixSet, popSet, clearItem, historyOf, resultText, suggest, advise,
+  nextStep, itemProgress, pushSet, fixSet, popSet, clearItem, historyOf, resultText, resultLines, progressOf, trainedEx, daySessions, suggest, advise,
   testFromWork, sessionStats, moveDone, loadText, easierOf, resumeStep, outsideSets, tickedByHand,
 } from '../js/trainer-core.js';
 
@@ -195,6 +195,7 @@ test('lần trước và gợi ý tăng tải', () => {
   const h = historyOf('row', days, { before: '2026-12-28' });
   assert.deepEqual(h.map((x) => x.date), ['2026-12-26', '2026-12-21']);
   assert.equal(resultText(h[1], row), 'trái 12 · 12 · 11 | phải 12 · 11 · 10 lần · 6 kg');
+  assert.deepEqual(resultLines(h[1], row), ['trái 12 · 12 · 11', 'phải 12 · 11 · 10 lần']);
   const up = suggest(row, h);
   assert.deepEqual([up.load, up.up], [7, true]);
   assert.match(up.text, /thêm 1 kg/);
@@ -270,4 +271,37 @@ test('tổng kết buổi: số lượt, tỉ lệ đúng dáng, kỷ lục mớ
   const st = sessionStats(s.items, w, before, '2026-12-28');
   assert.deepEqual([st.sets, st.good, st.holdSec], [4, 3, 9]);
   assert.deepEqual(st.bests.map((b) => b.text), ['Tuck planche trên para: 4 s (trước 3 s)', 'Row ba lô một tay: 7 kg (trước 6 kg)']);
+});
+
+test('tiến bộ từng động tác: số tốt nhất đúng dáng mỗi buổi, bài có tạ thì theo kg, khởi động không tính', () => {
+  const days = [
+    { id: '2026-12-26', work: { 'C.main.tuck_para': { v: [4, 6, 5], f: [1, 0, 1] }, 'C.row.row': { v: [12, 12], f: [1, 1], load: 6 } } },
+    { id: '2026-12-21', work: { 'A.warm.tuck_para': { v: [9], f: [1] }, 'A.main.tuck_para': { v: [3, 3], f: [1, 1] }, 'A.row.row': { v: [12, 11], f: [1, 1], load: 5.5 } } },
+    { id: '2026-12-23', work: { 'B.warm.lean': { v: [10], f: [1] } } },
+  ];
+  const p = progressOf('tuck_para', days);
+  assert.deepEqual(p.points.map((x) => [x.date, x.value]), [['2026-12-21', 3], ['2026-12-26', 5]]); // set 6 giây hỏng dáng: không tính
+  assert.equal(p.unit, 's');
+  assert.equal(p.best, 5);
+  assert.equal(p.last, 5);
+  assert.equal(p.zero, true);
+  assert.equal(p.goal.value, 5);
+  const r = progressOf('row', days);
+  assert.deepEqual([r.unit, r.zero, r.points.map((x) => x.value)], ['kg', false, [5.5, 6]]);
+  assert.equal(progressOf('lean', days), null); // chỉ mới khởi động
+  assert.equal(progressOf('film', days), null);
+  assert.deepEqual(trainedEx(days), ['tuck_para', 'row']);
+});
+
+test('các buổi trong một ngày: số set, số set đúng dáng, không đếm bài theo phút và set bằng 0', () => {
+  const work = {
+    'C.warm.wrist_rock': { v: [240], f: [1] },
+    'C.main.tuck_para': { v: [3, 0, 4], f: [1, 1, 0] },
+    'BM.hop.hop2': { v: [3, 3], f: [1, 1] },
+  };
+  assert.deepEqual(daySessions(work), [
+    { type: 'C', sets: 2, good: 1, moves: 2 },
+    { type: 'BM', sets: 2, good: 2, moves: 1 },
+  ]);
+  assert.deepEqual(daySessions(undefined), []);
 });

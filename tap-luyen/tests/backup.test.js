@@ -227,14 +227,28 @@ test('xuất CSV: sắp theo ngày, chống chèn công thức, có BOM cho Exce
   assert.equal(csv.charCodeAt(0), 0xfeff);
   const lines = csv.slice(1).split('\r\n');
   assert.equal(lines[0], 'Ngày,Bài,Mỗi hiệp,Số hiệp,Tổng,Đơn vị,Kiểm tra mức,Ghi chú');
-  assert.equal(lines.length, 4);
+  assert.equal(lines.length, 1 + 3 + 9); // 3 bản ghi, 9 set của buổi 19/12
   assert.deepEqual(
-    lines.slice(1).map((l) => l.slice(0, 10)),
-    ['2026-12-10', '2026-12-11', '2026-12-11'],
+    lines.slice(1, 5).map((l) => l.slice(0, 10)),
+    ['2026-12-10', '2026-12-11', '2026-12-11', '2026-12-19'],
   );
   assert.ok(lines.includes('2026-12-10,Handstand hop,5,1,5,cái,Có,Kiểm tra'));
   assert.ok(lines.includes(`2026-12-11,Handstand hop,3,4,12,cái,,"'=HYPERLINK(""x"")"`));
   assert.ok(lines.includes('2026-12-11,Video nghe,,,2,video,,')); // đếm số lượng: không có cột hiệp
+});
+
+test('xuất CSV: mỗi set của phần dẫn tập một dòng, có bên, tạ, bậc; set hop không bị ghi hai lần', () => {
+  const s = sample();
+  s.days[0].work = { ...WORK, 'C.warm.scap_push': { v: [10], f: [1] }, 'BM.hop.hop2': { v: [0, 3], f: [1, 1] } };
+  s.logs.push({ id: 'w-2026-12-19-BM-hop-hop2-1', activityId: 'hop', date: '2026-12-19', reps: 3, sets: 1, note: '', test: false, createdAt: '2026-12-19T09:00:00.000Z' });
+  const r = validateBackup(roundtrip(s));
+  const lines = toCSV(r.data).slice(1).split('\r\n');
+  assert.ok(lines.includes('2026-12-19,Tuck planche trên para,4,1,4,giây,,"set 2, hỏng dáng"'), lines.join('\n'));
+  assert.ok(lines.includes('2026-12-19,Row ba lô một tay,12,1,12,lần,,"set 1, bên trái, 6,5 kg"'));
+  assert.ok(lines.includes('2026-12-19,Row ba lô một tay,10,1,10,lần,,"set 2, bên phải, 6,5 kg"'));
+  assert.ok(lines.some((l) => /^2026-12-19,L-sit trên para,12,1,12,giây,,"set 1, .+"$/.test(l)), 'L-sit có tên bậc');
+  assert.ok(lines.includes('2026-12-19,Scap push-up,10,1,10,lần,,"khởi động, set 1"'));
+  assert.deepEqual(lines.filter((l) => /hop/i.test(l) && l.startsWith('2026-12-19')), ['2026-12-19,Handstand hop,3,1,3,cái,,']);
 });
 
 test('link video (bản 1.0): chỉ http/https', () => {

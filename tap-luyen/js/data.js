@@ -20,7 +20,7 @@ export async function backupNow() {
 }
 
 export async function exportCSV() {
-  if (!state.logs.length) return toast('Chưa có dữ liệu để xuất');
+  if (!state.logs.length && !state.days.some((d) => Object.keys(d.work || {}).length)) return toast('Chưa có dữ liệu để xuất');
   const r = await saveFile(`so-tap-nhat-ky-${todayKey()}.csv`, toCSV(snapshot()), 'text/csv');
   if (r !== 'cancelled') toast('Đã xuất CSV (mở được bằng Numbers / Excel)');
 }

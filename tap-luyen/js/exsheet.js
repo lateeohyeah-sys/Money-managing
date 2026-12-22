@@ -7,7 +7,8 @@ import { I } from './icons.js';
 import { openSheet } from './ui.js';
 import { EX, GROUPS, gearOf } from './exercises.js';
 import { practiceMove } from './moves.js';
-import { historyOf, resultText } from './trainer-core.js';
+import { historyOf, resultLines, loadText, progressOf } from './trainer-core.js';
+import { mountTrend } from './chart.js';
 import { mountFigure, thumbHTML } from './fig/player.js';
 import { refLinks } from './docs.js';
 import { openPractice, isTraining } from './trainer.js';
@@ -52,12 +53,18 @@ function stagesHTML(id) {
       .join('')}</div>`;
 }
 
-function historyHTML(id) {
+/** Kết quả các buổi trước: biểu đồ (từ buổi thứ hai) và danh sách mọi buổi, buổi cũ gập lại. */
+function historyHTML(id, prog) {
   const m = practiceMove(id);
-  const list = historyOf(id, state.days).slice(0, 8);
-  if (!list.length) return '';
+  const lines = historyOf(id, state.days).map((h) => {
+    const sets = resultLines(h, m).map((t) => `<span class="nb">${esc(t)}</span>`).join(' ');
+    return `<div class="calc-line hist-line"><span>${esc(shortDate(h.date))}</span><b>${h.load != null ? `${esc(loadText(id, h.load))}<small>${sets}</small>` : sets}</b></div>`;
+  });
+  if (!lines.length) return '';
+  const more = lines.slice(6);
   return `<h4 class="group-title">Bạn đã tập</h4>
-    <div class="group calc">${list.map((h) => `<div class="calc-line"><span>${esc(shortDate(h.date))}</span><b>${esc(resultText(h, m))}</b></div>`).join('')}</div>`;
+    <div class="group">${prog && prog.points.length > 1 ? '<div class="ch-box" data-bind="chart"></div>' : ''}
+      <div class="calc">${lines.slice(0, 6).join('')}${more.length ? `<details class="calc-more"><summary>${more.length} buổi trước nữa</summary>${more.join('')}</details>` : ''}</div></div>`;
 }
 
 /** Mở bảng chi tiết. frame: khung hình hiện đầu tiên. */
@@ -101,7 +108,10 @@ export function openExSheet(id, { frame = null } = {}) {
   fig = mountFigure(s.body.querySelector('[data-bind="fig"]'), id, { frame: frame ?? staged });
   const live = s.body.querySelector('[data-bind="live"]');
   const render = () => {
-    live.innerHTML = stagesHTML(id) + historyHTML(id);
+    const prog = progressOf(id, state.days);
+    live.innerHTML = stagesHTML(id) + historyHTML(id, prog);
+    const box = live.querySelector('[data-bind="chart"]');
+    if (box) mountTrend(box, prog);
   };
   render();
   unsub = subscribe(render);

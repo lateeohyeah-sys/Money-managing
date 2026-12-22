@@ -97,3 +97,43 @@
 .pref-row { padding-left: 0; padding-right: 0; }
 .pref-row .row-sub { white-space: normal; }
 .prefs > .hint { padding: 0 0 12px; }
+
+/* ---------- Tiến bộ: đường nhỏ trong danh sách, biểu đồ lớn trong bảng chi tiết ---------- */
+:root { --line: #e3171e; }
+:root[data-resolved-theme='dark'] { --line: #ff5a5f; }
+.prog-row { min-height: 66px; padding-left: 10px; gap: 11px; }
+.prog-row + .prog-row::before { left: 81px; }
+.prog-row .row-title { font-size: 15.5px; font-weight: 600; line-height: 1.25; }
+.prog-row .row-sub { white-space: normal; line-height: 1.3; }
+.prog-best { flex: none; min-width: 46px; text-align: right; }
+.prog-best b { font: italic 800 21px/1 var(--font-num); }
+.prog-best small { margin-left: 2px; font-size: 12px; font-weight: 600; color: var(--text2); }
+.prog-empty b { font-size: 16px; }
+.prog-empty p { margin-top: 4px; font-size: 14.5px; line-height: 1.45; color: var(--text2); }
+.prog-empty p b { font-size: inherit; color: var(--text); }
+.spark { flex: none; display: block; overflow: visible; }
+.spark path { fill: none; stroke: var(--text3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.spark circle { fill: var(--line); stroke: var(--card); stroke-width: 2; }
+.ch-box { padding: 12px 14px 4px; border-bottom: 0.5px solid var(--sep); }
+.ch-read { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 21px; font-size: 15px; line-height: 1.4; }
+.ch-read b { font-weight: 650; }
+.ch-read span { flex: none; font-size: 13px; color: var(--text2); }
+.chart { display: block; max-width: 100%; touch-action: pan-y; outline: none; -webkit-user-select: none; user-select: none; }
+.chart:focus-visible { outline: 2px solid var(--line); outline-offset: 2px; border-radius: 6px; }
+.ch-grid { stroke: var(--sep); stroke-width: 1; }
+.ch-goal { stroke: var(--text2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.ch-cross { stroke: var(--text3); stroke-width: 1; }
+.ch-area { fill: var(--line); opacity: 0.1; }
+.ch-line { fill: none; stroke: var(--line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ch-dot { fill: var(--line); stroke: var(--card); stroke-width: 2; }
+.sheet .ch-dot { stroke: var(--card-s); }
+.ch-t { fill: var(--text2); font: 500 11px/1 var(--font); font-variant-numeric: tabular-nums; }
+.ch-t.strong { font-weight: 650; }
+.ch-v { fill: var(--text); font: italic 800 14px/1 var(--font-num); }
+.calc-more { border-top: 0.5px solid var(--sep); }
+.calc-more summary { padding: 11px 0; font-size: 14.5px; font-weight: 600; color: var(--red-text); cursor: pointer; }
+@media (max-width: 360px) { .prog-row .spark { display: none; } }
+.hist-line .nb { white-space: nowrap; }
+.hist-line b { font-weight: 650; }
+.hist-line b small { display: block; margin-top: 1px; font-size: 13px; font-weight: 500; color: var(--text2); }
+.hist-line b small .nb + .nb { margin-left: 8px; }

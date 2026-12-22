@@ -182,7 +182,7 @@ async function upgrade(videos) {
   state.settings.dataVersion = DATA_VERSION;
   state.settings.program = program;
   state.settings.weekStart = 1;
-  const head = from < 4 ? 'Đã lên Sổ Tập 2.0: lịch tập 12 tuần, hop và HSPU theo từng buổi' : 'Đã cập nhật';
+  const head = from < 4 ? 'Đã lên Sổ Tập 3.0: lịch tập 12 tuần, hop và HSPU theo từng buổi' : 'Đã cập nhật';
   upgradeNotice = from < 4 || parts.length ? [head, ...parts].join(' · ') : null;
 }
 
