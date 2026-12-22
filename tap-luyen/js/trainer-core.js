@@ -5,11 +5,16 @@ import { EX, BEATS, PACE } from './exercises.js';
 import { FIGS } from './fig/figures.js';
 import { SIDES } from './moves.js';
 
-/** Cài đặt phần dẫn tập. sound: off | beep | voice. prep: giây vào thế. auto: tự sang set sau. */
-export const DEFAULT_PREFS = { sound: 'beep', prep: 5, auto: true, rest: 120, tempo: true };
+/**
+ * Cài đặt phần dẫn tập. sound: off | beep | voice. prep: giây vào thế. rest: nghỉ giữa các set giữ tĩnh.
+ * auto: off = set nào cũng chờ bấm; set = tự sang set sau, bài mới thì chờ bấm; all = tự chạy cả buổi.
+ * tempo: đếm nhịp từng lần cho các bài đếm lần.
+ */
+export const DEFAULT_PREFS = { sound: 'beep', prep: 5, auto: 'set', rest: 120, tempo: true };
 export const SOUNDS = ['off', 'beep', 'voice'];
 export const PREPS = [3, 5, 8, 10];
 export const RESTS = [120, 150, 180];
+export const AUTOS = ['off', 'set', 'all'];
 
 /** Bài có bậc (hollow, L-sit, mở vai, HSPU, hand hop). */
 export const STAGED = Object.keys(EX).filter((id) => EX[id].stages);
@@ -136,12 +141,40 @@ export const doneSets = (work, m) => Math.min(needOf(m), work?.[m.id]?.v.length 
 export const moveDone = (work, m) => doneSets(work, m) >= needOf(m);
 export const stepDone = (work, st) => (work?.[st.move.id]?.v.length || 0) > st.n;
 
-/** Bước chưa làm đầu tiên kể từ `from`; hết thì vòng lại từ đầu; -1 nếu xong hết. */
-export function nextStep(steps, work, from = 0) {
-  for (let i = from; i < steps.length; i++) if (!stepDone(work, steps[i])) return i;
-  for (let i = 0; i < Math.min(from, steps.length); i++) if (!stepDone(work, steps[i])) return i;
+/**
+ * Bước chưa làm đầu tiên kể từ `from`; hết thì vòng lại từ đầu; -1 nếu xong hết.
+ * passed(bước): coi như xong vì lý do khác (đã tích tay, đã ghi bằng nút +3, đang bỏ qua…).
+ */
+export function nextStep(steps, work, from = 0, passed = () => false) {
+  const open = (st) => !stepDone(work, st) && !passed(st);
+  for (let i = from; i < steps.length; i++) if (open(steps[i])) return i;
+  for (let i = 0; i < Math.min(from, steps.length); i++) if (open(steps[i])) return i;
   return -1;
 }
+
+/** Bắt đầu lại buổi đang dở: bước chưa làm đầu tiên sau bước cuối cùng đã làm (không quay lại bài đã bỏ qua). */
+export function resumeStep(steps, work, passed) {
+  let last = -1;
+  steps.forEach((st, i) => {
+    if (stepDone(work, st)) last = i;
+  });
+  return nextStep(steps, work, last + 1, passed);
+}
+
+/** Số set hop / HSPU đã ghi ngoài phần dẫn tập (nút +3 ở Hôm nay), để dẫn tập đếm tiếp từ đó. */
+export function outsideSets(it, work) {
+  const m = it.counter && (it.moves || []).find((x) => x.act === it.counter.act);
+  if (!m) return 0;
+  const mine = (work?.[m.id]?.v || []).reduce((n, x) => n + x, 0);
+  return Math.max(0, Math.floor(((it.count || 0) - mine) / it.counter.perSet));
+}
+
+/** Bài đã tích bằng tay khi chưa đủ set: phần dẫn tập không bắt làm lại. */
+export const tickedByHand = (it, work, checks = []) => {
+  if (!checks.includes(it.id)) return false;
+  const p = itemProgress(it, work);
+  return p.done < p.need;
+};
 
 /** Tiến độ của một bài: { done, need } theo số lượt (mỗi bên một lượt), không tính phần "nếu còn sức". */
 export function itemProgress(it, work) {
@@ -162,14 +195,15 @@ export function pushSet(work, m, value, good = true, extra = {}) {
   return { ...(work || {}), [m.id]: rec };
 }
 
-/** Sửa lượt cuối cùng (số giây / lần, hoặc đúng dáng hay không). */
-export function fixSet(work, m, { value, good } = {}) {
+/** Sửa một lượt (mặc định lượt cuối): số giây / lần, hoặc đúng dáng hay không. */
+export function fixSet(work, m, { value, good, at } = {}) {
   const prev = work?.[m.id];
-  if (!prev?.v.length) return work;
+  const i = at ?? (prev?.v.length || 0) - 1;
+  if (!prev || i < 0 || i >= prev.v.length) return work;
   const v = [...prev.v];
   const f = [...prev.f];
-  if (value != null) v[v.length - 1] = Math.max(0, Math.round(value));
-  if (good != null) f[f.length - 1] = good ? 1 : 0;
+  if (value != null) v[i] = Math.max(0, Math.round(value));
+  if (good != null) f[i] = good ? 1 : 0;
   return { ...work, [m.id]: { ...prev, v, f } };
 }
 

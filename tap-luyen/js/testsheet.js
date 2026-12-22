@@ -38,11 +38,13 @@ function fieldsFor(kind, level) {
 
 const titleOf = (kind, level) => (kind === 'entry' ? 'Test đầu vào' : kind === 'gate' ? (level > 3 ? 'Test định kỳ' : `Test cổng ${level}`) : 'Kiểm tra giữa khối');
 
-export function openProgramTest(k = todayKey()) {
+/** prefill: kết quả đo trong lúc dẫn tập, điền sẵn (số lớn hơn số đã ghi thì lấy). */
+export function openProgramTest(k = todayKey(), { prefill = null } = {}) {
   const prog = state.settings.program;
   let date = isValidKey(k) && k <= todayKey() ? k : todayKey();
   const prev = dayRec(date)?.test || null;
   const vals = { ...(prev || {}) };
+  for (const [key, v] of Object.entries(prefill || {})) vals[key] = typeof v === 'number' ? Math.max(v, vals[key] ?? 0) : v || vals[key] === true;
   let variant = prev?.nowVariant || prog.nowVariant || 'touch';
 
   const s = openSheet({ title: 'Ghi kết quả test', className: 'sheet-test', body: '<div data-bind="body"></div>' });

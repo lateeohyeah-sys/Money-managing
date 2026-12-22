@@ -599,7 +599,9 @@ export function renderFrame(def, fr, o = {}) {
     const pts = Array.from({ length: 40 }, (_, i) => px(V((def.floorX || 0) + R * Math.cos((i * Math.PI) / 20), 0, R * Math.sin((i * Math.PI) / 20))));
     ground = `<path d="${pathOf(pts)}" fill="${T.floor}" opacity=".75"/>`;
   }
-  const marks = o.marks === false ? [] : (fr.marks || []).filter((m) => (o.marks === 'main' ? m.main || m.mini : !m.mini));
+  let marks = o.marks === false ? [] : (fr.marks || []).filter((m) => (o.marks === 'main' ? m.main || m.mini : !m.mini));
+  // Hình hiện nhỏ (lúc đang tập): chữ trên nhãn to hơn để đứng xa vẫn đọc được
+  if (o.ls) marks = marks.map((m) => ({ ...m, size: Math.round((m.size || 13) * o.ls) }));
   const ctx = { W, H, boxes, uid };
   const under = marks.filter((m) => m.k === 'glow').map((m) => paintMark(m, J, view, T, ctx)).join('');
   const over = marks.filter((m) => m.k !== 'glow').map((m) => paintMark(m, J, view, T, ctx)).join('');

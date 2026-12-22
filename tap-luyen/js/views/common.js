@@ -4,9 +4,11 @@ import { state, activeActivities, actColor } from '../store.js';
 import { esc, num, todayKey, weekday, WD_SHORT, WD_FULL } from '../util.js';
 import { weekRange, weekDays, dayTotals, planWeek, setsText } from '../plan.js';
 import { isManaged } from '../model.js';
+import { I } from '../icons.js';
 
 export const nav = {
   go: (_tab) => {},
+  back: () => {},
 };
 
 export const isDark = () => document.documentElement.dataset.resolvedTheme === 'dark';
@@ -96,13 +98,13 @@ export function progress(pct, color, cls = '') {
   return `<div class="progress ${cls}"><span style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%;background:${esc(color)}"></span></div>`;
 }
 
-/** Phần đầu màu đỏ của mỗi màn hình. */
-export function topHTML({ eyebrow = '', title, sub = '', right = '', body = '', cls = '' }) {
+/** Phần đầu màu đỏ của mỗi màn hình. tool: nút thêm bên cạnh nút Cài đặt. */
+export function topHTML({ eyebrow = '', title, sub = '', right = '', body = '', cls = '', tool = '' }) {
   return `<header class="top ${cls}">
     <div class="top-in">
+      <div class="top-line"><p class="eyebrow">${eyebrow}</p>${tool}<button type="button" class="top-ic" data-go="settings" aria-label="Cài đặt">${I.settings}</button></div>
       <div class="top-row">
         <div class="top-text">
-          ${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ''}
           <h1 class="title">${title}</h1>
           ${sub ? `<p class="top-sub">${sub}</p>` : ''}
         </div>

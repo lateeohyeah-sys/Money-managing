@@ -2,8 +2,9 @@
 
 import { STORES, getAll, write } from './db.js';
 import { uid, todayKey } from './util.js';
-import { cleanActivity, cleanLog, cleanVideo, cleanSettings, cleanDay, cleanProgram, migrate, DATA_VERSION } from './model.js';
+import { cleanActivity, cleanLog, cleanVideo, cleanSettings, cleanDay, cleanProgram, cleanPrefs, cleanStages, migrate, DATA_VERSION } from './model.js';
 import { defaultProgram } from './program.js';
+import { DEFAULT_PREFS } from './trainer-core.js';
 
 // Màu cho từng bài: đỏ – đen – hồng – đỏ sẫm là chính, thêm vài màu dễ phân biệt cho bài tự thêm.
 export const ACT_COLORS = ['#e3171e', '#1c1c1e', '#ff8c8c', '#8a0f1a', '#f08a00', '#2f6fdf', '#0f9d76', '#8e8e93'];
@@ -16,11 +17,14 @@ export const DEFAULT_SETTINGS = {
   lastBackupAt: null,
   welcomeDismissed: false,
   installHintDismissed: false,
-  welcome2Dismissed: false, // thẻ chào Sổ Tập 2.0 (riêng từng máy)
+  welcome2Dismissed: false, // thẻ chào Sổ Tập 2.0 và 3.0 (riêng từng máy)
+  welcome3Dismissed: false,
   seeded: false,
   createdAt: null,
   dataVersion: 1,
   program: null, // lịch tập (xem program.js): ngày bắt đầu, giờ các buổi, giờ trong ngày…
+  trainer: { ...DEFAULT_PREFS }, // phần dẫn tập (xem trainer-core.js)
+  stages: {}, // bậc đang tập của các bài có bậc
 };
 
 /**
@@ -109,10 +113,14 @@ function must(r) {
 
 export async function load() {
   const [activities, logs, videos, settingsRows, days] = await Promise.all(STORES.map((s) => getAll(s)));
-  Object.assign(state, { activities, logs, days: days.map((d) => cleanDay(d).value).filter(Boolean) });
+  // Kết quả từng set hỏng thì bỏ riêng phần đó, không mất cả ngày
+  const readDay = (d) => cleanDay(d).value || cleanDay({ ...d, work: null }).value;
+  Object.assign(state, { activities, logs, days: days.map(readDay).filter(Boolean) });
   const settings = { ...DEFAULT_SETTINGS };
   for (const row of settingsRows) settings[row.key] = row.value;
   settings.program = cleanProgram(settings.program);
+  settings.trainer = cleanPrefs(settings.trainer);
+  settings.stages = cleanStages(settings.stages);
   state.settings = settings;
   if (!settings.seeded) await seed();
   else if (settings.dataVersion < DATA_VERSION) await upgrade(videos);
@@ -207,6 +215,19 @@ export async function deleteLog(id) {
   return log;
 }
 
+/** Ghi và xoá nhiều bản ghi trong một giao dịch (dùng khi dẫn tập ghi từng set hop / HSPU). */
+export async function applyLogs({ put = [], del = [] }) {
+  const logs = put.map((l) => must(cleanLog(l, maps().act)));
+  const gone = del.filter((id) => state.logs.some((l) => l.id === id));
+  if (!logs.length && !gone.length) return;
+  await write([...logs.map((value) => ({ store: 'logs', op: 'put', value })), ...gone.map((key) => ({ store: 'logs', op: 'delete', key }))]);
+  const out = new Set(gone);
+  state.logs = state.logs.filter((l) => !out.has(l.id));
+  logs.forEach((l) => upsert(state.logs, l));
+  sortAll();
+  emit('log');
+}
+
 // ---------- Bài tập ----------
 
 export async function saveActivity(input) {
@@ -255,12 +276,25 @@ export async function setProgram(patch) {
 
 export const dayRec = (k) => maps().day.get(k) || null;
 
-const isEmptyDay = (r) => !r.checks.length && r.pain == null && !r.sleepShort && !r.quick && !Object.keys(r.rpe).length && !r.test && !r.note;
+const isEmptyDay = (r) =>
+  !r.checks.length && !Object.keys(r.work).length && r.pain == null && !r.sleepShort && !r.quick && !Object.keys(r.rpe).length && !r.test && !r.note;
 
-/** Ghi phần thay đổi của một ngày (gộp với bản ghi đang có). Bản ghi trống thì xoá cho gọn. */
-export async function saveDay(k, patch) {
+let dayQueue = Promise.resolve();
+
+/**
+ * Ghi phần thay đổi của một ngày (gộp với bản ghi đang có). Bản ghi trống thì xoá cho gọn.
+ * patch: phần thay đổi, hoặc hàm (bản ghi hiện tại) → phần thay đổi. Các lần ghi xếp hàng, không ghi đè nhau.
+ */
+export function saveDay(k, patch) {
+  const job = dayQueue.then(() => putDay(k, patch));
+  dayQueue = job.catch(() => {});
+  return job;
+}
+
+async function putDay(k, patch) {
   const prev = dayRec(k) || { id: k };
-  const rec = must(cleanDay({ ...prev, ...patch, id: k, updatedAt: new Date().toISOString() }));
+  const change = typeof patch === 'function' ? patch(prev) : patch;
+  const rec = must(cleanDay({ ...prev, ...change, id: k, updatedAt: new Date().toISOString() }));
   if (isEmptyDay(rec)) {
     await write([{ store: 'days', op: 'delete', key: k }]);
     state.days = state.days.filter((d) => d.id !== k);
@@ -274,10 +308,12 @@ export async function saveDay(k, patch) {
 
 /** Tích / bỏ tích một bài trong buổi. */
 export function toggleCheck(k, itemId, on) {
-  const cur = new Set(dayRec(k)?.checks || []);
-  if (on) cur.add(itemId);
-  else cur.delete(itemId);
-  return saveDay(k, { checks: [...cur] });
+  return saveDay(k, (r) => {
+    const cur = new Set(r.checks || []);
+    if (on) cur.add(itemId);
+    else cur.delete(itemId);
+    return { checks: [...cur] };
+  });
 }
 
 // ---------- Toàn bộ dữ liệu ----------
@@ -300,8 +336,11 @@ export async function replaceAll(data) {
     weekStart: 1,
     installHintDismissed: state.settings.installHintDismissed,
     welcome2Dismissed: state.settings.welcome2Dismissed,
+    welcome3Dismissed: state.settings.welcome3Dismissed,
   };
   settings.program = settings.program || state.settings.program || defaultProgram(todayKey());
+  settings.trainer = settings.trainer || cleanPrefs(state.settings.trainer);
+  settings.stages = settings.stages || cleanStages(state.settings.stages);
   settings.createdAt = settings.createdAt || new Date().toISOString();
   for (const [key, value] of Object.entries(settings)) ops.push({ store: 'settings', op: 'put', value: { key, value } });
   await write(ops);

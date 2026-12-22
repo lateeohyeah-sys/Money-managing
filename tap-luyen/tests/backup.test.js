@@ -1,9 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildBackup, validateBackup, parseBackupText, toCSV } from '../js/backup.js';
+import { cleanWork, cleanPrefs, cleanStages } from '../js/model.js';
 import { safeLink, cleanMultiline } from '../js/util.js';
 
-// Dữ liệu dạng mới (Sổ Tập 2.0, bản sao lưu version 3).
+// Dữ liệu dạng mới (Sổ Tập 3.0, bản sao lưu version 4).
+const TRAINER = { sound: 'voice', prep: 8, auto: 'all', rest: 150, tempo: false };
+const WORK = {
+  'C.test.tuck_para': { v: [3, 4], f: [1, 0] },
+  'C.row.row': { v: [12, 12, 11, 10], f: [1, 1, 1, 1], load: 6.5 },
+  'C.core.lsit': { v: [12, 0, 9], f: [1, 1, 1], stage: 1, ex: 'lsit' },
+};
 const PROGRAM = {
   start: '2026-12-21',
   schedule: { A: { day: 1, time: '18:40' }, B: { day: 3, time: '18:40' }, BL: { day: 4, time: '18:40' }, C: { day: 6, time: '09:30' }, BM: { day: 6, time: '16:00' } },
@@ -23,10 +30,10 @@ function sample() {
       { id: 'l3', activityId: 'video', date: '2026-12-11', reps: 2, sets: 7, note: '', test: true, createdAt: '2026-12-11T20:00:00.000Z' },
     ],
     days: [
-      { id: '2026-12-19', checks: ['C.warm', 'C.test', 'C.warm'], pain: 1, sleepShort: false, quick: false, rpe: { C: 8 }, test: { kind: 'entry', level: 1, tuckPara: 2, nowMax: 16, nowVariant: 'chair', hspu: 2, pppu: 8, note: '' }, note: '', updatedAt: '2026-12-19T10:00:00.000Z' },
+      { id: '2026-12-19', checks: ['C.warm', 'C.test', 'C.warm'], work: WORK, pain: 1, sleepShort: false, quick: false, rpe: { C: 8 }, test: { kind: 'entry', level: 1, tuckPara: 2, nowMax: 16, nowVariant: 'chair', hspu: 2, pppu: 8, note: '' }, note: '', updatedAt: '2026-12-19T10:00:00.000Z' },
       { id: '2026-12-21', checks: ['A.warm'], pain: null, sleepShort: true, quick: true, rpe: {}, test: null, note: 'mệt', updatedAt: '2026-12-21T20:00:00.000Z' },
     ],
-    settings: { weekStart: 1, theme: 'dark', lastBackupAt: null, welcomeDismissed: true, createdAt: '2026-12-10T00:00:00.000Z', installHintDismissed: true, seeded: true, dataVersion: 2, program: PROGRAM },
+    settings: { weekStart: 1, theme: 'dark', lastBackupAt: null, welcomeDismissed: true, createdAt: '2026-12-10T00:00:00.000Z', installHintDismissed: true, seeded: true, dataVersion: 2, program: PROGRAM, trainer: TRAINER, stages: { hollow: 1, lsit: 9, la: 2 } },
   };
 }
 
@@ -66,7 +73,7 @@ const roundtrip = (snap) => JSON.parse(JSON.stringify(buildBackup(snap)));
 
 test('sao lưu rồi khôi phục giữ nguyên dữ liệu (đã làm sạch)', () => {
   const b = roundtrip(sample());
-  assert.equal(b.version, 3);
+  assert.equal(b.version, 4);
   assert.deepEqual(Object.keys(b.data).sort(), ['activities', 'days', 'logs', 'settings']); // không còn danh sách video
   assert.equal(b.dataVersion, 4);
   const r = validateBackup(b);
@@ -76,6 +83,7 @@ test('sao lưu rồi khôi phục giữ nguyên dữ liệu (đã làm sạch)',
   assert.deepEqual(days[0].checks, ['C.warm', 'C.test']); // bỏ trùng
   assert.deepEqual(days[0].test, { kind: 'entry', level: 1, tuckPara: 2, nowMax: 16, hspu: 2, pppu: 8, nowVariant: 'chair', note: '' });
   assert.deepEqual([days[1].sleepShort, days[1].quick, days[1].note], [true, true, 'mệt']);
+  assert.deepEqual([days[0].work, days[1].work], [WORK, {}]); // kết quả từng set
   assert.equal(activities.length, 2);
   assert.deepEqual(activities[0].days, [1, 3, 5, 6]); // sắp xếp, bỏ trùng
   assert.equal(activities[0].color, '#e3171e');
@@ -89,7 +97,7 @@ test('sao lưu rồi khôi phục giữ nguyên dữ liệu (đã làm sạch)',
   assert.equal(logs[1].sets, 1); // lần kiểm tra luôn là 1 hiệp
   assert.deepEqual([logs[2].reps, logs[2].sets, logs[2].test], [2, 1, false]); // đếm số lượng: không có hiệp, không kiểm tra
   // cờ riêng của từng máy không nằm trong bản sao lưu; lịch tập thì có
-  assert.deepEqual(settings, { weekStart: 1, theme: 'dark', lastBackupAt: null, welcomeDismissed: true, createdAt: '2026-12-10T00:00:00.000Z', program: PROGRAM });
+  assert.deepEqual(settings, { weekStart: 1, theme: 'dark', lastBackupAt: null, welcomeDismissed: true, createdAt: '2026-12-10T00:00:00.000Z', program: PROGRAM, trainer: TRAINER, stages: { hollow: 1 } }); // bậc không có thì bỏ
   assert.deepEqual(
     { ...r.summary, exportedAt: null },
     { exportedAt: null, activities: 2, logs: 3, days: 2, from: '2026-12-10', to: '2026-12-11', upgraded: false },
@@ -138,8 +146,8 @@ test('từ chối file không phải của Sổ Tập', () => {
   assert.match(viYen.errors[0], /Ví Yên/);
   assert.equal(validateBackup({ app: 'khac', version: 1, data: {} }).ok, false);
   const b = roundtrip(sample());
-  assert.equal(validateBackup({ ...b, version: 4 }).ok, false);
-  assert.match(validateBackup({ ...b, version: 4 }).errors[0], /phiên bản mới hơn/);
+  assert.equal(validateBackup({ ...b, version: 5 }).ok, false);
+  assert.match(validateBackup({ ...b, version: 5 }).errors[0], /phiên bản mới hơn/);
   assert.equal(validateBackup({ ...b, data: { ...b.data, days: undefined } }).ok, false); // bản 3 phải có danh sách ngày
   assert.equal(validateBackup({ ...b, version: '2' }).ok, false);
   assert.equal(validateBackup({ ...b, version: 0 }).ok, false);
@@ -171,6 +179,10 @@ test('từ chối dữ liệu hỏng, báo rõ dòng nào', () => {
     [(d) => (d.days[0].test = { kind: 'gate', tuckPara: -1 }), /Ngày #1: số test/],
     [(d) => (d.days[0].test = { kind: 'xyz' }), /Ngày #1: loại test/],
     [(d) => (d.days[1].id = d.days[0].id), /Ngày #2: trùng mã/],
+    [(d) => (d.days[0].work = [1]), /Ngày #1: kết quả từng set/],
+    [(d) => (d.days[0].work['C.row.row'].v = [12, -1]), /Ngày #1: số của từng set không hợp lệ \(C\.row\.row\)/],
+    [(d) => (d.days[0].work['C.row.row'].v = '12'), /Ngày #1: kết quả từng set/],
+    [(d) => (d.days[0].work['<b>'] = { v: [1] }), /Ngày #1: mã động tác/],
   ];
   for (const [mutate, re] of cases) {
     const r = bad(mutate);
@@ -284,6 +296,39 @@ test('bản sao lưu của 1.2 (version 2, dạng 3): khôi phục được, hop
   assert.equal(r.data.activities[0].weeklyTarget, 0);
   assert.deepEqual(r.data.days, []);
   assert.equal(r.data.settings.program, null); // giữ lịch đang dùng trên máy khi khôi phục
+});
+
+test('bản sao lưu của 2.0 (version 3, chưa có kết quả từng set): khôi phục được, giữ dấu tích và test', () => {
+  const b = roundtrip(sample());
+  b.version = 3;
+  for (const d of b.data.days) delete d.work;
+  delete b.data.settings.trainer;
+  delete b.data.settings.stages;
+  const r = validateBackup(b);
+  assert.equal(r.ok, true, r.errors?.join('\n'));
+  assert.equal(r.summary.upgraded, false);
+  assert.deepEqual(r.data.days.map((d) => d.work), [{}, {}]);
+  assert.deepEqual(r.data.days[0].checks, ['C.warm', 'C.test']);
+  assert.equal(r.data.days[0].test.nowMax, 16);
+  assert.deepEqual([r.data.settings.trainer, r.data.settings.stages], [null, null]); // giữ cài đặt đang dùng trên máy
+});
+
+test('kết quả từng set, cài đặt dẫn tập và bậc được làm sạch', () => {
+  assert.deepEqual(cleanWork(null).value, {});
+  const w = cleanWork({
+    'A.next.tuck_para': { v: [3, 2], f: [1], load: 'x', stage: 12, ex: 'Hack<', other: 1 },
+    'A.row.row': { v: [10], f: [0], load: 6.126 },
+    'A.trong.lean': { v: [] },
+  }).value;
+  assert.deepEqual(w, { 'A.next.tuck_para': { v: [3, 2], f: [1, 1] }, 'A.row.row': { v: [10], f: [0], load: 6.13 } });
+  for (const key of ['__proto__', 'constructor', 'A', 'A..b', '1.a.b', `A.${'x'.repeat(60)}`]) {
+    assert.ok(cleanWork(JSON.parse(`{"${key}":{"v":[1]}}`)).error, key);
+  }
+  assert.equal(cleanWork({ 'A.a.b': { v: Array(500).fill(1) } }).value['A.a.b'].v.length, 60);
+  assert.deepEqual(cleanPrefs(null), { sound: 'beep', prep: 5, auto: 'set', rest: 120, tempo: true });
+  assert.deepEqual(cleanPrefs({ sound: 'loa', prep: 8, auto: true, rest: 150, tempo: false }), { sound: 'beep', prep: 8, auto: 'set', rest: 150, tempo: false });
+  assert.deepEqual(cleanStages({ hollow: 2, lsit: 3, hop2: '1', row: 1 }), { hollow: 2 });
+  assert.deepEqual(cleanStages('x'), {});
 });
 
 test('lịch tập trong cài đặt được làm sạch', async () => {

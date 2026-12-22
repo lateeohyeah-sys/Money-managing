@@ -43,5 +43,12 @@ export const I = {
   bulb: svg('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.1 1.4 1.1 2.2h5c0-.8.3-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>', { size: 20 }),
   minus: svg('<path d="M5 12h14"/>', { size: 20, sw: 2.6 }),
   plusSm: svg('<path d="M12 5v14M5 12h14"/>', { size: 20, sw: 2.6 }),
+  play: svg('<path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/>', { size: 20, sw: 1.6 }),
+  stop: svg('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>', { size: 20 }),
+  more: svg('<circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/>', { size: 22, sw: 0 }),
+  skip: svg('<path d="M5 5l9 7-9 7z" fill="currentColor"/><path d="M18 5v14"/>', { size: 20, sw: 2.2 }),
+  undo: svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', { size: 20 }),
+  sound: svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', { size: 20 }),
+  figure: svg('<circle cx="17.5" cy="7" r="2"/><path d="M4 20l4-9 7-1.5M8 11l4 3.5L10 18M4 20h16"/>', { size: 24 }),
   gauge: svg('<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/><circle cx="12" cy="18" r="1.2" fill="currentColor"/>', { size: 20 }),
 };

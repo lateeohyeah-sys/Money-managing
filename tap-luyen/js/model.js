@@ -4,6 +4,8 @@
 import { cleanText, cleanMultiline, isValidKey, safeLink, weekday } from './util.js';
 import { STEP_KEYS, videoDoneDate } from './plan.js';
 import { SESSION_KEYS, TEST_NUMS, TEST_BOOLS, NOW_VARIANTS, DEFAULT_SCHEDULE, DEFAULT_TIMES, isTime, mondayOf } from './program.js';
+import { EX } from './exercises.js';
+import { DEFAULT_PREFS, SOUNDS, PREPS, RESTS, AUTOS, STAGED } from './trainer-core.js';
 
 // reps: ghi theo hiệp (số cái × số hiệp). count: chỉ đếm số lượng (vd. số video đã nghe).
 // Bản 1.0 có loại 'video' (mỗi video một mục, 4 bước) — nay được đọc thành 'count'.
@@ -143,7 +145,32 @@ export function cleanSettings(s) {
     welcomeDismissed: o.welcomeDismissed === true,
     createdAt: isIso(o.createdAt) ? o.createdAt : null,
     program: cleanProgram(o.program),
+    trainer: isObj(o.trainer) ? cleanPrefs(o.trainer) : null, // null: bản sao lưu cũ, giữ cài đặt đang dùng trên máy
+    stages: isObj(o.stages) ? cleanStages(o.stages) : null,
   };
+}
+
+/** Cài đặt phần dẫn tập (âm thanh, giây vào thế, tự chạy, nghỉ, nhịp). Giá trị lạ → mặc định. */
+export function cleanPrefs(p) {
+  const o = isObj(p) ? p : {};
+  const pick = (k, list) => (list.includes(o[k]) ? o[k] : DEFAULT_PREFS[k]);
+  return {
+    sound: pick('sound', SOUNDS),
+    prep: pick('prep', PREPS),
+    auto: pick('auto', AUTOS),
+    rest: pick('rest', RESTS),
+    tempo: pick('tempo', [true, false]),
+  };
+}
+
+/** Bậc đang tập của các bài có bậc: { hollow: 1, … }. Bỏ mã lạ và bậc không có. */
+export function cleanStages(s) {
+  const out = {};
+  for (const id of STAGED) {
+    const v = isObj(s) ? s[id] : null;
+    if (isInt(v, 0, EX[id].stages.length - 1)) out[id] = v;
+  }
+  return out;
 }
 
 // ---------- Lịch tập ----------
@@ -170,7 +197,33 @@ export function cleanTest(t) {
   return { value: out };
 }
 
-/** Bản ghi một ngày: bài đã tích, đau khuỷu sáng nay, ngủ ít, bản 30 phút, gắng sức, test. */
+const WORK_LIMIT = { moves: 80, sets: 60, value: 9999, load: 300 };
+
+/**
+ * Kết quả từng set của một ngày: { 'A.next.tuck_para': { v: [3, 3, 2], f: [1, 1, 0], load?, stage?, ex? } }
+ *  v: số giây hoặc số lần của từng lượt (0 = bỏ lượt đó); f: đúng dáng (1) hay hỏng dáng (0);
+ *  load: kg hoặc cm; stage: bậc; ex: bản đã đổi sang (khi đổi bản dễ hơn).
+ */
+export function cleanWork(w) {
+  if (w == null) return { value: {} };
+  if (!isObj(w)) return { error: 'kết quả từng set không hợp lệ' };
+  const out = {};
+  for (const [key, r] of Object.entries(w).slice(0, WORK_LIMIT.moves)) {
+    if (key.length > 60 || !/^[A-Za-z][A-Za-z0-9]{0,9}(\.[A-Za-z0-9_-]{1,24}){1,3}$/.test(key)) return { error: 'mã động tác không hợp lệ' };
+    if (!isObj(r) || !Array.isArray(r.v)) return { error: `kết quả từng set không hợp lệ (${key})` };
+    const v = r.v.slice(0, WORK_LIMIT.sets);
+    if (!v.every((x) => isInt(x, 0, WORK_LIMIT.value))) return { error: `số của từng set không hợp lệ (${key})` };
+    if (!v.length) continue;
+    const rec = { v, f: v.map((_, i) => (Array.isArray(r.f) && r.f[i] === 0 ? 0 : 1)) };
+    if (typeof r.load === 'number' && r.load >= 0 && r.load <= WORK_LIMIT.load) rec.load = Math.round(r.load * 100) / 100;
+    if (isInt(r.stage, 0, 9)) rec.stage = r.stage;
+    if (typeof r.ex === 'string' && /^[a-z0-9_]{1,24}$/.test(r.ex)) rec.ex = r.ex;
+    out[key] = rec;
+  }
+  return { value: out };
+}
+
+/** Bản ghi một ngày: bài đã tích, kết quả từng set, đau khuỷu sáng nay, ngủ ít, bản 30 phút, gắng sức, test. */
 export function cleanDay(r) {
   if (!isObj(r) || !isValidKey(r.id)) return { error: 'ngày không hợp lệ' };
   if (r.checks != null && !Array.isArray(r.checks)) return { error: 'danh sách bài đã tập không hợp lệ' };
@@ -191,11 +244,14 @@ export function cleanDay(r) {
     if (ct.error) return ct;
     test = ct.value;
   }
+  const work = cleanWork(r.work);
+  if (work.error) return work;
   if (r.note != null && typeof r.note !== 'string') return { error: 'ghi chú không hợp lệ' };
   return {
     value: {
       id: r.id,
       checks,
+      work: work.value,
       pain: r.pain ?? null,
       sleepShort: r.sleepShort === true,
       quick: r.quick === true,

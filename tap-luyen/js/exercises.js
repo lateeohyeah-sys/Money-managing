@@ -5,7 +5,7 @@
 // angles: [bộ phận, con số, cách tự kiểm, số đo để kiểm thử ("tên@khung", bỏ trống nếu không đo được)]
 // wrong:  [lỗi, cách sửa]
 // stages: các bậc của cùng một động tác (frame: khung hình của bậc đó)
-// load:   thứ tăng dần theo buổi (kg hoặc cm), xem trainer-core.js
+// load:   thứ tăng dần theo buổi (kg hoặc cm), xem trainer-core.js; from: mức gợi ý cho lần đầu
 
 export const GROUPS = {
   warm: { name: 'Khởi động', icon: '🔥' },
@@ -165,6 +165,7 @@ export const EX = {
     harder: ['straddle_lean'],
     stop: 'Đau mặt trong khuỷu là bớt nghiêng ngay.',
     load: {
+      from: 20,
       unit: 'cm',
       step: 2,
       label: 'Vai vượt cổ tay',
@@ -196,7 +197,7 @@ export const EX = {
     feel: 'Như planche lean, thêm lưng dưới và mông bên chân nhấc.',
     easier: ['lean'],
     harder: ['adv_toe'],
-    load: { unit: 'cm', step: 2, label: 'Vai vượt cổ tay', top: 20 },
+    load: { from: 15, unit: 'cm', step: 2, label: 'Vai vượt cổ tay', top: 20 },
     why: 'Bài lean của khối 2: giống lean nhưng chân nhẹ dần, sát với planche thật hơn.',
     ref: ['gmb_planche'],
   },
@@ -447,7 +448,7 @@ export const EX = {
     feel: 'Vai trước, mông và lưng dưới.',
     easier: ['tuck_floor', 'straddle_lean'],
     harder: ['adv_tuck'],
-    load: { unit: 'cm', step: 2, label: 'Vai vượt cổ tay', top: 20 },
+    load: { from: 20, unit: 'cm', step: 2, label: 'Vai vượt cổ tay', top: 20 },
     why: 'Giữ đúng hình advanced tuck được lâu, trước khi bỏ chân.',
     ref: ['gmb_planche', 'gb_adv'],
   },
@@ -476,7 +477,7 @@ export const EX = {
     ],
     feel: 'Vai trước và ngực trên, không phải khuỷu.',
     harder: ['pppu_para'],
-    load: { unit: 'cm', step: 3, label: 'Vai vượt cổ tay', top: 8, how: 'Đo như planche lean: băng keo ở mũi chân khi vai ngay trên cổ tay là vạch 0, nhích chân lên bao nhiêu cm thì vai vượt chừng ấy.' },
+    load: { from: 20, unit: 'cm', step: 3, label: 'Vai vượt cổ tay', top: 8, how: 'Đo như planche lean: băng keo ở mũi chân khi vai ngay trên cổ tay là vạch 0, nhích chân lên bao nhiêu cm thì vai vượt chừng ấy.' },
     why: 'Xây sức đẩy tay cong song song với tay thẳng, để khuỷu không phải gánh một mình.',
     ref: ['mc_pppu', 'caliverse_pppu', 'gb_elbow'],
   },
@@ -501,7 +502,7 @@ export const EX = {
     ],
     feel: 'Vai trước, ngực trên.',
     easier: ['pppu'],
-    load: { unit: 'cm', step: 3, label: 'Vai vượt cổ tay', top: 8 },
+    load: { from: 25, unit: 'cm', step: 3, label: 'Vai vượt cổ tay', top: 8 },
     why: 'Para cho cổ tay thẳng nên nghiêng được sâu hơn, gần planche thật hơn.',
     ref: ['mc_pppu', 'gmb_parallettes'],
   },
@@ -606,7 +607,7 @@ export const EX = {
     ],
     feel: 'Lưng giữa và dưới nách, không phải bắp tay.',
     harder: ['inv_row'],
-    load: { unit: 'kg', step: 1, label: 'Ba lô nặng', top: 12, how: 'Chai nước 1 L nặng 1 kg, 2 L nặng 2 kg. Chọn mức mà lần 10–12 thấy khó.' },
+    load: { from: 6, unit: 'kg', step: 1, label: 'Ba lô nặng', top: 12, how: 'Chai nước 1 L nặng 1 kg, 2 L nặng 2 kg. Chọn mức mà lần 10–12 thấy khó.' },
     why: 'Planche chỉ đẩy. Không kéo đủ thì vai lệch ra trước và dễ đau.',
     ref: ['bb_row', 'tg_row', 'nfpt_row'],
   },
@@ -766,7 +767,7 @@ export const EX = {
       ['Thả rơi', 'Đếm đủ ba giây khi hạ.'],
     ],
     feel: 'Bắp tay, không nhói ở khuỷu.',
-    load: { unit: 'kg', step: 0.5, label: 'Nặng', top: 15 },
+    load: { from: 3, unit: 'kg', step: 0.5, label: 'Nặng', top: 15 },
     why: 'Bắp tay giữ khuỷu không bị duỗi quá trong mọi thế tay thẳng. Bạn từng đau mặt trong khuỷu nên bài này là bắt buộc.',
     ref: ['gb_elbow', 'bohm2015'],
   },
@@ -782,7 +783,7 @@ export const EX = {
     steps: ['Cầm chai nước dọc như cầm búa.', 'Khuỷu sát sườn, cuộn lên trong 1 giây.', 'Hạ đều 3 giây.'],
     wrong: [['Xoay cổ tay khi lên', 'Giữ ngón cái chỉ lên suốt.']],
     feel: 'Mặt ngoài bắp tay và cẳng tay.',
-    load: { unit: 'kg', step: 0.5, label: 'Nặng', top: 15 },
+    load: { from: 1.5, unit: 'kg', step: 0.5, label: 'Nặng', top: 15 },
     why: 'Khoẻ nhóm cơ đỡ khuỷu ở phía ngoài, bổ sung cho curl thường.',
     ref: ['gb_elbow'],
   },
@@ -798,7 +799,7 @@ export const EX = {
     steps: ['Ngồi, cẳng tay tựa đùi, lòng tay ngửa cầm chai nước.', 'Cuộn cổ tay lên hết cỡ trong 1 giây.', 'Hạ 3 giây tới khi thấy căng nhẹ.'],
     wrong: [['Nhấc cẳng tay lên', 'Dùng tay kia giữ cẳng tay, giảm nặng.']],
     feel: 'Mặt trong cẳng tay nóng dần.',
-    load: { unit: 'kg', step: 0.5, label: 'Nặng', top: 15 },
+    load: { from: 1.5, unit: 'kg', step: 0.5, label: 'Nặng', top: 15 },
     why: 'Các gân gấp cổ tay bám vào mặt trong khuỷu, đúng chỗ bạn từng đau. Tập nhẹ, hạ chậm giúp chỗ đó chịu tải tốt hơn; bằng chứng còn ít nên giữ mức nhẹ.',
     ref: ['pmc_medial', 'medial_review'],
   },
@@ -814,7 +815,7 @@ export const EX = {
     steps: ['Ngồi, cẳng tay tựa đùi, lòng tay úp cầm chai nước.', 'Nhấc mu bàn tay lên trong 1 giây.', 'Hạ 3 giây.'],
     wrong: [['Nặng quá, phải giật', 'Bài này yếu hơn wrist curl: dùng khoảng một nửa.']],
     feel: 'Mặt ngoài cẳng tay.',
-    load: { unit: 'kg', step: 0.5, label: 'Nặng', top: 15 },
+    load: { from: 1, unit: 'kg', step: 0.5, label: 'Nặng', top: 15 },
     why: 'Cân lại phần gấp cổ tay vốn đã làm việc nhiều khi chống tay.',
     ref: ['gmb_wrists'],
   },
@@ -837,7 +838,7 @@ export const EX = {
       ['Ngả người ra sau', 'Giảm nặng, giữ thân đứng yên.'],
     ],
     feel: 'Sau vai, chỗ bả vai. Nhẹ thôi.',
-    load: { unit: 'kg', step: 0.25, label: 'Nặng', top: 15 },
+    load: { from: 0.5, unit: 'kg', step: 0.25, label: 'Nặng', top: 15 },
     why: 'Planche và HSPU kéo vai xoay vào trong. Bài này giữ khớp vai cân lại.',
     ref: ['pm_er1', 'pm_er2'],
   },
@@ -1145,6 +1146,34 @@ export const BEATS = {
   rwcurl: { say: ['Lên', 'Hạ'] },
   er: { say: ['Xoay lên', 'Hạ'], mid: 'Giữ' },
 };
+
+/** Đồ cần có cho từng động tác, để xem trước buổi phải mang gì. */
+const GEAR_NAMES = {
+  para: 'Parallettes',
+  mat: 'Thảm',
+  tape: 'Băng keo',
+  chair: 'Ghế chắc',
+  pack: 'Ba lô nặng',
+  bottle: 'Chai nước 0,5–1 L',
+  wall: 'Chỗ có tường',
+  stand: 'Chỗ dựng điện thoại',
+  low: 'Bục thấp hoặc chồng sách',
+  bar: 'Xà thấp (鉄棒)',
+};
+const GEAR = {
+  scap_dep: ['para'], lean: ['tape'], straddle_lean: ['tape'], lean_mark: ['tape'],
+  frog: ['para'], frog_lift: ['para'], tuck_para: ['para', 'mat'], tuck_touch: ['para', 'mat'], tuck_chair: ['para', 'chair'], tuck_spot: ['para', 'mat'],
+  tuck_floor: ['mat'], tuck_floor_touch: ['mat'], adv_tuck: ['para', 'mat'], adv_toe: ['low'],
+  pppu: ['tape'], pppu_para: ['para'], pike: ['chair'], hspu: ['mat', 'wall'], hspu_neg: ['mat', 'wall'],
+  row: ['pack', 'chair'], inv_row: ['bar'], ytw: ['mat'], hollow: ['mat'], lsit: ['para'],
+  curl: ['pack'], hammer: ['bottle'], wcurl: ['bottle'], rwcurl: ['bottle'], er: ['bottle'],
+  hs_open: ['wall'], hs_shrug: ['wall'], wall1: ['wall'], hop2: ['mat'], hop: ['mat'], flare: ['mat'], press: ['mat'], fall_planche: ['mat'], film: ['stand'],
+};
+/** Tên đồ cần có của một động tác, hoặc gộp của nhiều động tác (không trùng, đúng thứ tự danh sách trên). */
+export function gearOf(...ids) {
+  const need = new Set(ids.flat().flatMap((id) => GEAR[id] || []));
+  return Object.keys(GEAR_NAMES).filter((g) => need.has(g)).map((g) => GEAR_NAMES[g]);
+}
 
 /** Số giây ước lượng cho một lần của bài không đếm nhịp. */
 export const PACE = { hspu: 5, hop2: 1.2, hop: 1.2, hs_shrug: 3, flare: 5, press: 9 };

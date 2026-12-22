@@ -1,0 +1,99 @@
+/* Hình minh hoạ, mấu chốt, bảng góc, thư viện động tác */
+
+/* ---------- Hình ---------- */
+.figv { display: block; }
+.figv-stage { width: 100%; overflow: hidden; border-radius: 16px; background: var(--fig-bg); }
+.figv-stage svg { display: block; width: 100%; height: 100%; }
+:root { --fig-bg: #ffffff; --thumb-bg: #f1f0f0; }
+:root[data-resolved-theme='dark'] { --fig-bg: #1a1a1d; --thumb-bg: #26262a; }
+.figv-chips { display: flex; gap: 7px; overflow-x: auto; margin: 8px -16px 0; padding: 1px 16px 4px; scrollbar-width: none; }
+.figv-chips::-webkit-scrollbar { display: none; }
+.figv-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border: 0; border-radius: 16px;
+  background: var(--fill); color: var(--text); font-size: 13.5px; font-weight: 600; white-space: nowrap;
+}
+.figv-chip.bad { color: var(--red-text); }
+.figv-chip.bad::before { content: '✕'; font-size: 11px; font-weight: 800; }
+.figv-chip.on { background: var(--text); color: var(--bg); }
+.figv-chip.bad.on { background: var(--red); color: #fff; }
+.fig-thumb { display: block; flex: none; width: 76px; height: 57px; border-radius: 10px; background: var(--thumb-bg); object-fit: cover; }
+.fig-thumb.small { width: 60px; height: 45px; border-radius: 8px; }
+
+/* ---------- Mấu chốt ---------- */
+.key-box { position: relative; padding: 12px 14px 13px 18px; margin: 0 0 14px; border-radius: 14px; background: var(--red-tint); overflow: hidden; }
+.key-box::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--red); }
+.key-box b { display: block; margin-bottom: 3px; font: italic 800 12.5px/1.2 var(--font-num); letter-spacing: 0.06em; text-transform: uppercase; color: var(--red-text); }
+.key-box p { font-size: 16.5px; line-height: 1.4; font-weight: 600; }
+.key-box.slim { padding: 9px 12px 10px 16px; }
+.key-box.slim p { font-size: 15px; font-weight: 500; }
+
+/* ---------- Bảng góc ---------- */
+.angle-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 14px; }
+.angle-row + .angle-row::before { content: ''; position: absolute; top: 0; left: 14px; right: 0; border-top: 0.5px solid var(--sep); }
+.angle-row > span { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.angle-row b { font-size: 15.5px; font-weight: 600; }
+.angle-row small { font-size: 13px; line-height: 1.35; color: var(--text2); }
+.angle-row i { flex: none; max-width: 46%; text-align: right; font: italic 800 20px/1.1 var(--font-num); color: var(--red-text); font-variant-numeric: tabular-nums; }
+.angles { margin-bottom: 16px; }
+
+/* ---------- Cách làm, lỗi ---------- */
+.ex-steps { margin: 0 0 18px; padding: 0; list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 9px; }
+.ex-steps li { counter-increment: s; position: relative; padding-left: 34px; font-size: 15.5px; line-height: 1.42; }
+.ex-steps li::before {
+  content: counter(s); position: absolute; left: 0; top: -1px; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center;
+  background: var(--red); color: #fff; font: italic 800 13px/1 var(--font-num);
+}
+.ex-wrong { margin: 0 0 18px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.ex-wrong li { display: flex; flex-direction: column; gap: 2px; padding-left: 26px; position: relative; font-size: 15px; line-height: 1.4; }
+.ex-wrong li::before { content: '✕'; position: absolute; left: 3px; top: 0; font-weight: 800; color: var(--red-text); }
+.ex-wrong b { font-weight: 650; }
+.ex-wrong span { color: var(--text2); }
+.ex-text { padding: 0 2px 16px; font-size: 15px; line-height: 1.45; }
+.ex-name { font: italic 800 24px/1.2 var(--font-num); text-transform: uppercase; letter-spacing: -0.01em; margin: 14px 2px 12px; }
+.ex-stop { margin: 0 0 18px; }
+.sheet-ex .group-title { padding: 4px 2px 8px; }
+.sheet-ex .hint.pad { padding: 0 2px 16px; margin-top: -8px; }
+.sheet-ex .sheet-body { padding-bottom: 0; }
+.sheet-ex .sheet-actions {
+  position: sticky; bottom: 0; z-index: 2; margin: 0 -16px; padding: 10px 16px calc(12px + var(--safe-b));
+  background: var(--sheet); box-shadow: 0 -12px 16px -14px rgba(0, 0, 0, 0.35);
+}
+.stage-row.on { background: var(--red-tint); }
+.stage-no { flex: none; width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; background: var(--fill); font: italic 800 14px/1 var(--font-num); }
+.stage-row.on .stage-no { background: var(--red); color: #fff; }
+
+/* ---------- Thẻ động tác ---------- */
+.ex-cards { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.ex-card {
+  display: flex; align-items: center; gap: 13px; width: 100%; padding: 9px 12px 9px 9px; border: 0; border-radius: 16px;
+  background: var(--card); color: inherit; text-align: left; box-shadow: var(--shadow);
+}
+.sheet .ex-card { background: var(--card-s); }
+.ex-card:active { transform: scale(0.99); }
+.ex-card .fig-thumb { width: 92px; height: 69px; border-radius: 11px; }
+.ex-card-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ex-card-t b { font-size: 15.5px; font-weight: 650; line-height: 1.25; }
+.ex-card-t small { font-size: 13px; line-height: 1.35; color: var(--text2); }
+
+/* ---------- Tab Động tác ---------- */
+.lib-search { position: relative; margin-top: 14px; }
+.lib-search .ic { position: absolute; left: 13px; top: 13px; color: rgba(255, 255, 255, 0.85); }
+.lib-search input {
+  width: 100%; height: 44px; border: 0; border-radius: 14px; padding: 0 14px 0 40px; font-size: 16px; color: #fff;
+  background: rgba(255, 255, 255, 0.18); outline: none; -webkit-appearance: none; appearance: none;
+}
+.lib-search input::placeholder { color: rgba(255, 255, 255, 0.75); }
+.lib-search input:focus { background: rgba(255, 255, 255, 0.26); }
+.lib-groups { position: sticky; top: var(--safe-t); z-index: 5; margin: 0 -16px 6px; padding: 10px 16px; background: var(--bg); }
+.lib-group { scroll-margin-top: calc(var(--safe-t) + 60px); }
+.lib-group h3 { font: italic 800 19px/1.2 var(--font-num); text-transform: uppercase; margin: 14px 2px 10px; }
+.lib-now { display: inline-block; margin-left: 6px; padding: 2px 6px; border-radius: 6px; background: var(--red-tint2); color: var(--red-text); font-size: 11px; font-weight: 700; vertical-align: 1px; }
+
+/* ---------- Cài đặt phần dẫn tập ---------- */
+.prefs { padding: 4px 14px 6px; }
+.pref { padding: 11px 0 12px; border-bottom: 0.5px solid var(--sep); }
+.pref-label { display: block; font-size: 15.5px; margin-bottom: 8px; }
+.pref .hint { margin-top: 7px; }
+.pref-row { padding-left: 0; padding-right: 0; }
+.pref-row .row-sub { white-space: normal; }
+.prefs > .hint { padding: 0 0 12px; }

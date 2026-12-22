@@ -7,17 +7,20 @@ import { todayKey, esc } from './util.js';
 import { applyTheme } from './theme.js';
 import { renderToday } from './views/today.js';
 import { renderSchedule, resetSchedule } from './views/schedule.js';
+import { renderMoves } from './views/moves.js';
 import { renderJournal } from './views/journal.js';
 import { renderSettings } from './views/settings.js';
 import { nav } from './views/common.js';
-import { openQuickAdd } from './logsheet.js';
+import { startTraining } from './session.js';
+import { isTraining } from './trainer.js';
 
-const VIEWS = { today: renderToday, plan: renderSchedule, journal: renderJournal, settings: renderSettings };
+const VIEWS = { today: renderToday, plan: renderSchedule, moves: renderMoves, journal: renderJournal, settings: renderSettings };
 // Địa chỉ của bản 1.x (#week, #tips) vẫn mở được
 const ALIASES = { week: 'today', tips: 'plan' };
 const dirty = new Set(Object.keys(VIEWS));
 const scrollPos = {};
 let current = null;
+let before = 'today'; // tab mở trước khi vào Cài đặt
 let lastDay = todayKey();
 
 const viewEl = (tab) => document.getElementById(`view-${tab}`);
@@ -41,6 +44,7 @@ function show(tab) {
   }
   if (current && current !== tab) scrollPos[current] = window.scrollY;
   const changed = current !== tab;
+  if (changed && current && current !== 'settings') before = current;
   current = tab;
   for (const k of Object.keys(VIEWS)) viewEl(k).hidden = k !== tab;
   document.querySelectorAll('.tab[data-tab]').forEach((b) => {
@@ -68,9 +72,12 @@ nav.go = (tab) => {
   show(tab);
 };
 
+nav.back = () => show(before);
+
 function markAllDirty() {
   for (const k of Object.keys(VIEWS)) dirty.add(k);
-  if (current) renderView(current);
+  // Đang dẫn tập thì màn hình phía sau không ai thấy: chờ đóng rồi vẽ lại một lần
+  if (current && !isTraining()) renderView(current);
 }
 
 function checkNewDay() {
@@ -139,7 +146,13 @@ async function start() {
       else show(b.dataset.tab);
     }),
   );
-  document.getElementById('fab').addEventListener('click', () => openQuickAdd());
+  document.getElementById('train').addEventListener('click', () => startTraining());
+  document.getElementById('app').addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go]')?.dataset.go;
+    if (go === 'back') nav.back();
+    else if (go) nav.go(go);
+  });
+  document.addEventListener('trainer-closed', () => markAllDirty());
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       const sheets = document.querySelectorAll('.sheet-wrap.open');

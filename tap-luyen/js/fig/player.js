@@ -48,10 +48,11 @@ const STEP = 1 / 24; // chia mỗi đoạn chuyển động thành 24 bước, n
  * Gắn hình `id` vào phần tử host.
  *  frame: số khung | 'play' (chạy chuyển động) — mặc định khung đúng
  *  chips: hiện các nút chọn khung; tempo: [giây mỗi đoạn] thay cho nhịp mặc định của hình
- *  only: chỉ dùng các khung này (vd. bậc đang tập)
- * Trả về { show(i), play(), stop(), refresh(), destroy(), get mode }
+ *  tap: chạm vào hình để chạy / dừng chuyển động
+ *  compact: hình hiện nhỏ, chỉ giữ nhãn chính và phóng chữ lên chừng này lần
+ * Trả về { show(i), play(), at(giây), stop(), refresh(), destroy(), get mode }
  */
-export function mountFigure(host, id, { frame = null, chips = true, tempo = null, cls = '' } = {}) {
+export function mountFigure(host, id, { frame = null, chips = true, tempo = null, cls = '', tap = true, compact = 0 } = {}) {
   const def = FIGS[id];
   const uid = `p${++serial}`;
   const size = def.size || [360, 270];
@@ -89,7 +90,8 @@ export function mountFigure(host, id, { frame = null, chips = true, tempo = null
     const key = `f${i}`;
     if (!cache.has(key)) {
       const fr = def.frames[i];
-      cache.set(key, renderFrame(def, fr, { theme, uid, view: viewOf(fr), title: `${def.title}: ${fr.label}` }).svg);
+      const small = compact ? { marks: 'main', ls: compact, badge: false } : {};
+      cache.set(key, renderFrame(def, fr, { theme, uid, view: viewOf(fr), title: `${def.title}: ${fr.label}`, ...small }).svg);
     }
     return cache.get(key);
   };
@@ -102,23 +104,20 @@ export function mountFigure(host, id, { frame = null, chips = true, tempo = null
       const B = def.frames[b];
       const J = betweenJoints(A, B, q * STEP);
       const src = (B.marks || []).some((m) => m.main) ? B : A;
-      cache.set(key, renderFrame(def, { ...B, marks: src.marks, ok: undefined }, { theme, uid, view: viewOf(A), J, marks: 'main', title: def.title }).svg);
+      cache.set(key, renderFrame(def, { ...B, marks: src.marks, ok: undefined }, { theme, uid, view: viewOf(A), J, marks: 'main', ls: compact, title: def.title }).svg);
     }
     return cache.get(key);
   };
 
-  function tick(now) {
-    if (dead || mode !== 'play') return;
-    raf = requestAnimationFrame(tick);
-    if (!host.isConnected) return destroy();
-    if (document.hidden) return;
-    if (!t0) t0 = now;
-    const { path, sec, hold } = def.anim;
-    const segs = path.length - 1;
-    const S = Array.from({ length: segs }, (_, i) => tempo?.[i] ?? sec[i] ?? 1);
-    const H = Array.from({ length: segs + 1 }, (_, i) => hold?.[i] ?? 0);
-    const total = S.reduce((n, x) => n + x, 0) + H.reduce((n, x) => n + x, 0);
-    let t = ((now - t0) / 1000) % total;
+  const { path = [], sec = [], hold = [] } = def.anim || {};
+  const segs = Math.max(0, path.length - 1);
+  const S = Array.from({ length: segs }, (_, i) => tempo?.[i] ?? sec[i] ?? 1);
+  const H = Array.from({ length: segs + 1 }, (_, i) => hold[i] ?? 0);
+  const total = S.reduce((n, x) => n + x, 0) + H.reduce((n, x) => n + x, 0);
+
+  /** Vẽ chuyển động ở giây thứ t (lặp lại sau mỗi lần). */
+  function paintAt(seconds) {
+    let t = ((seconds % total) + total) % total;
     for (let i = 0; i <= segs; i++) {
       if (t < H[i]) return paint(still(path[i]));
       t -= H[i];
@@ -129,13 +128,22 @@ export function mountFigure(host, id, { frame = null, chips = true, tempo = null
     paint(still(path[segs]));
   }
 
+  function tick(now) {
+    if (dead || mode !== 'play') return;
+    raf = requestAnimationFrame(tick);
+    if (!host.isConnected) return destroy();
+    if (document.hidden) return;
+    if (!t0) t0 = now;
+    paintAt((now - t0) / 1000);
+  }
+
   function sync() {
     cancelAnimationFrame(raf);
     if (mode === 'play') {
       t0 = 0;
-      paint(still(def.anim.path[0]));
+      paint(still(path[0]));
       raf = requestAnimationFrame(tick);
-    } else paint(still(mode));
+    } else if (mode !== 'at') paint(still(mode));
     host.querySelectorAll('[data-fig]').forEach((b) => b.classList.toggle('on', mode !== 'play' && Number(b.dataset.fig) === mode));
     host.querySelector('[data-fig-play]')?.classList.toggle('on', mode === 'play');
   }
@@ -156,7 +164,7 @@ export function mountFigure(host, id, { frame = null, chips = true, tempo = null
     host.removeEventListener('click', onClick);
     cache.clear();
   }
-  host.addEventListener('click', onClick);
+  if (tap) host.addEventListener('click', onClick);
   sync();
   return {
     show(i) {
@@ -168,8 +176,17 @@ export function mountFigure(host, id, { frame = null, chips = true, tempo = null
       mode = 'play';
       sync();
     },
+    /** Vẽ đúng giây thứ t của chuyển động, theo đồng hồ của nơi gọi (dẫn tập). Bài không có chuyển động thì bỏ qua. */
+    at(t) {
+      if (!canPlay || dead) return;
+      if (mode !== 'at') {
+        mode = 'at';
+        sync();
+      }
+      paintAt(t);
+    },
     stop() {
-      if (mode === 'play') {
+      if (mode === 'play' || mode === 'at') {
         mode = bestFrame(id);
         sync();
       }
@@ -183,6 +200,8 @@ export function mountFigure(host, id, { frame = null, chips = true, tempo = null
       sync();
     },
     destroy,
+    /** Số giây hình đứng yên trước khi bắt đầu chuyển động. */
+    lead: H[0] || 0,
     get mode() {
       return mode;
     },

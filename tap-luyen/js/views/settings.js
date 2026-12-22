@@ -1,4 +1,4 @@
-// Màn hình Cài đặt: lịch tập, bài & mục tiêu tuần, giao diện, sao lưu / khôi phục / xoá.
+// Màn hình Cài đặt: lịch tập, cách dẫn tập, bài & mục tiêu tuần, giao diện, sao lưu / khôi phục / xoá.
 
 import { state, setSettings } from '../store.js';
 import { esc, num, todayKey, diffDays, WD_SHORT, fullDate } from '../util.js';
@@ -14,6 +14,7 @@ import { backupNow, restore, exportCSV, wipe } from '../data.js';
 import { openEditActivity, openAddActivity } from '../activity.js';
 import { openPrivacySheet } from '../docs.js';
 import { acStyle, count, dayOrder } from './common.js';
+import { prefsHTML, handlePrefClick, handlePrefChange } from '../trainerprefs.js';
 
 const row = (icon, color, title, { sub = '', value = '', act = '', danger = false, chevron = true } = {}) => `
   <button type="button" class="row" data-act="${act}">
@@ -47,7 +48,9 @@ export function renderSettings(root) {
     .join('');
 
   root.innerHTML = `
-    <header class="top compact"><div class="top-in"><h1 class="title">Cài đặt</h1></div></header>
+    <header class="top compact"><div class="top-in">
+      <button type="button" class="top-back" data-go="back">${I.back}<span>Xong</span></button>
+      <h1 class="title">Cài đặt</h1></div></header>
     <div class="body">
       <h4 class="group-title">Lịch tập</h4>
       <div class="group">
@@ -56,6 +59,9 @@ export function renderSettings(root) {
         ${row(I.moon, '#8a0f1a', 'Giờ trong ngày', { sub: esc(`Dậy ${t.wake} · tàu ${t.leave} (${t.commute} phút) · làm ${t.workStart}–${t.workEnd} · ngủ ${t.bed}`), act: 'times' })}
         ${row(I.target, '#8e8e93', 'Mức hiện tại (khối 1)', { sub: esc(NOW_VARIANTS[prog.nowVariant] || ''), act: 'variant' })}
       </div>
+
+      <h4 class="group-title">Dẫn tập</h4>
+      ${prefsHTML()}
 
       <h4 class="group-title">Bài & mục tiêu tuần</h4>
       <div class="group">
@@ -100,7 +106,9 @@ export function renderSettings(root) {
     if (el) el.textContent = e?.usage != null ? `${(e.usage / 1024 / 1024).toFixed(1)} MB` : '—';
   });
 
+  root.onchange = (e) => handlePrefChange(e);
   root.onclick = async (e) => {
+    if (handlePrefClick(e)) return;
     const th = e.target.closest('[data-theme-opt]');
     if (th) {
       await setSettings({ theme: th.dataset.themeOpt });

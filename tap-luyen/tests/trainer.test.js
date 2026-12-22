@@ -9,7 +9,7 @@ import { addDays } from '../js/util.js';
 import {
   DEFAULT_PREFS, buildSteps, estimateMinutes, partsOf, needOf, phasesOf, beatAt, repSeconds,
   nextStep, itemProgress, pushSet, fixSet, popSet, clearItem, historyOf, resultText, suggest, advise,
-  testFromWork, sessionStats, moveDone, loadText, easierOf,
+  testFromWork, sessionStats, moveDone, loadText, easierOf, resumeStep, outsideSets, tickedByHand,
 } from '../js/trainer-core.js';
 
 const TODAY = '2026-12-18';
@@ -159,6 +159,32 @@ test('ghi, sửa, bỏ từng lượt; tìm bước tiếp theo', () => {
   let all = {};
   for (const x of st) all = pushSet(all, x.move, 1);
   assert.equal(nextStep(st, all), -1);
+  // Sửa một lượt ở giữa; lượt không có thì giữ nguyên
+  assert.deepEqual(fixSet(w, m, { at: 1, value: 7, good: false })[m.id], { v: [3, 7, 3, 3, 3, 3], f: [1, 0, 1, 1, 1, 1] });
+  assert.equal(fixSet(w, m, { at: 9, value: 7 }), w);
+});
+
+test('tập tiếp buổi đang dở: không quay lại bài đã bỏ qua, tôn trọng bài tích tay và set ghi ngoài', () => {
+  const s = sess(START, 'A');
+  const st = buildSteps(open(s));
+  const primer = s.items.find((x) => x.key === 'primer');
+  const next = s.items.find((x) => x.key === 'next');
+  // Bỏ khởi động, đang ở set 3 của mức tiếp
+  let w = pushSet(pushSet({}, next.moves[0], 3), next.moves[0], 3);
+  const i = resumeStep(st, w);
+  assert.deepEqual([st[i].move.ex, st[i].set], ['tuck_para', 2]);
+  // Coi như xong (đã tích tay): bỏ qua các bước của bài đó
+  assert.equal(st[nextStep(st, {}, 0, (x) => x.item === 'A.warm')].item, 'A.primer');
+  assert.equal(tickedByHand(primer, {}, ['A.primer']), true);
+  assert.equal(tickedByHand(primer, {}, []), false);
+  for (let n = 0; n < 3; n++) w = pushSet(w, primer.moves[0], 3);
+  assert.equal(tickedByHand(primer, w, ['A.primer']), false); // đủ set rồi thì dấu tích là của phần dẫn tập
+  // Hop: đã bấm +3 hai lần ở Hôm nay, trong phần dẫn tập ghi thêm một set 3 cái
+  const hop = sess('2026-12-26', 'BM').items.find((x) => x.key === 'hop');
+  assert.equal(outsideSets({ ...hop, count: 6 }, {}), 2);
+  assert.equal(outsideSets({ ...hop, count: 9 }, pushSet({}, hop.moves[0], 3)), 2);
+  assert.equal(outsideSets({ ...hop, count: 0 }, pushSet({}, hop.moves[0], 3)), 0);
+  assert.equal(outsideSets(next, w), 0);
 });
 
 test('lần trước và gợi ý tăng tải', () => {

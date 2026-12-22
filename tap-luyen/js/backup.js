@@ -6,8 +6,9 @@ import { logTotal } from './plan.js';
 export const BACKUP_APP = 'so-tap';
 // 2: từ Sổ Tập 1.1 — không còn danh sách video riêng (video nghe là bản ghi đếm số lượng).
 // 3: từ Sổ Tập 2.0 — thêm danh sách ngày (bài đã tích, đau khuỷu, test) và lịch tập trong cài đặt.
-// Bản sao lưu 1 và 2 vẫn khôi phục được: được chuyển sang dạng mới khi kiểm tra.
-export const BACKUP_VERSION = 3;
+// 4: từ Sổ Tập 3.0 — mỗi ngày có thêm kết quả từng set; cài đặt có thêm phần dẫn tập và bậc đang tập.
+// Bản sao lưu 1, 2 và 3 vẫn khôi phục được: được chuyển sang dạng mới khi kiểm tra.
+export const BACKUP_VERSION = 4;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const LIMITS = { activities: 100, logs: 200000, videos: 20000, days: 20000 };
 const NAMES = { activities: 'bài tập', logs: 'bản ghi', videos: 'video', days: 'ngày' };

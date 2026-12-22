@@ -1,12 +1,13 @@
-// Màn hình "Hôm nay": buổi tập hôm nay theo đúng thứ tự, check-in khuỷu buổi sáng, tiếng Nhật,
-// lịch trong ngày và cả tuần.
+// Màn hình "Hôm nay": buổi sắp tập với nút bắt đầu, check-in khuỷu buổi sáng, các bài theo đúng thứ tự,
+// tiếng Nhật, lịch trong ngày và cả tuần.
 
 import { state, setSettings, dayRec, toggleCheck, actById } from '../store.js';
 import { esc, num, weekday, WD_FULL, WD_SHORT, shortDate, diffDays, addDays, fullDate, todayKey } from '../util.js';
 import { I } from '../icons.js';
 import { LEVELS, gateAt, timeline, dayAlerts, mondayOf, FINAL_GOAL } from '../program.js';
 import { programEnv, dayView, weekView, dayCounts, programWeekTarget } from '../progstate.js';
-import { sessionHTML, tileHTML, checkinHTML, alertsHTML, timelineHTML, handleDayClick, handleDayChange, openDaySheet } from '../session.js';
+import { sessionHTML, tileHTML, startCardHTML, sessionToTrain, nextTraining, checkinHTML, alertsHTML, timelineHTML, handleDayClick, handleDayChange, openDaySheet } from '../session.js';
+import { openExSheet } from '../exsheet.js';
 import { weekCtx, topHTML, ring, dayStrip, statusLine, progress, colorOf, acStyle, count, leftText, isStandalone, nav, startKey } from './common.js';
 import { quickLog, openLogSheet } from '../logsheet.js';
 import { openActivitySheet } from '../activity.js';
@@ -26,15 +27,6 @@ function eyebrow(day) {
   if (p.override === 'off') return `Tuần tạm nghỉ · ${range(p.monday)}`;
   const block = day.level > 3 ? 'Sau 12 tuần' : LEVELS[day.level].name;
   return `${block} · tuần ${p.wib}/4${p.deload ? ' · giảm tải' : ''} · ${range(p.monday)}`;
-}
-
-function nextTraining(today, env) {
-  for (let i = 1; i <= 14; i++) {
-    const k = addDays(today, i);
-    const d = dayView(k, env);
-    if (d.sessions.length) return { k, d };
-  }
-  return null;
 }
 
 /** Bài chia theo tuần (video nghe, bài tự thêm) hôm nay: giữ dạng dòng có nút +. */
@@ -154,12 +146,16 @@ function gateCard(day, env, today) {
 function banners() {
   const out = [];
   const st = state.settings;
-  if (!st.welcome2Dismissed) {
+  if (!st.welcome3Dismissed) {
     out.push(`<div class="card welcome">
-      <h3>Sổ Tập 2.0: lịch tập</h3>
-      <p>Mở app là thấy buổi hôm nay: đúng thứ tự bài, liều của tuần, giờ tập theo giờ đi làm.</p>
-      <p class="muted small">Hand hop nay theo buổi breaking (T5 tùy chọn, T7 chính) và HSPU ở buổi B, để khuỷu kịp hồi khi tập planche. Bản ghi cũ vẫn còn trong Nhật ký. Đổi giờ, ngày bắt đầu trong Cài đặt.</p>
-      <div class="row-buttons"><button type="button" class="btn primary" data-act="welcome-ok">Bắt đầu</button><button type="button" class="btn" data-act="go-plan">Xem lịch</button></div>
+      <h3>Sổ Tập 3.0: bấm là tập</h3>
+      <ul>
+        <li>Bấm <b>Bắt đầu tập</b>: app dẫn từng set, đếm giây giữ, đếm nhịp, đếm giờ nghỉ và tự ghi lại.</li>
+        <li>Bài nào cũng có hình, mấu chốt và góc cần đạt. Chạm vào hình để xem kỹ, hoặc mở tab <b>Động tác</b>.</li>
+        <li>Lần sau app nhắc lần trước được bao nhiêu và khi nào nên tăng.</li>
+      </ul>
+      <p class="muted small">Cài đặt chuyển lên nút bánh răng ở góc trên. Ghi tay hop, HSPU, video: nút + trong Nhật ký. Dữ liệu cũ còn nguyên.</p>
+      <div class="row-buttons"><button type="button" class="btn primary" data-act="welcome-ok">Đã hiểu</button><button type="button" class="btn" data-act="welcome-moves">Xem động tác</button></div>
     </div>`);
   }
   const n = state.logs.length + state.days.length;
@@ -209,6 +205,7 @@ export function renderToday(root) {
       ${nx ? `<span class="muted">Buổi tới: ${esc(WD_FULL[nx.d.wd].toLowerCase())} ${esc(shortDate(nx.k))} — ${esc(nx.d.sessions.map((s) => `${s.name} ${s.time}`).join(', '))}</span>` : ''}</div>`;
   }
 
+  const next = sessionToTrain(day);
   const video = ctx.items.filter((i) => i.a.tips === 'listen');
   const others = ctx.items.filter((i) => i.a.tips !== 'listen');
   const anki = (rec?.checks || []).includes('JP.anki');
@@ -224,8 +221,7 @@ export function renderToday(root) {
       title: WD_FULL[weekday(today)],
       sub: esc(sub),
       right: ring(total ? done / total : 0, 'cả tuần'),
-      body: `<p class="today-cap">Hôm nay</p>
-        <div class="today-list">${day.sessions.map(sessionRow).join('')}${quotaToday.map(quotaRow).join('')}${
+      body: `<div class="today-list">${day.sessions.map((s) => (s === next ? startCardHTML(s, day) : sessionRow(s))).join('')}${quotaToday.map(quotaRow).join('')}${
           !day.sessions.length && !quotaToday.length ? `<div class="rest-card"><b>${day.kind === 'off' ? 'Tạm nghỉ' : 'Nghỉ'}</b>Không chống tay hôm nay.</div>` : ''
         }</div>`,
     })}
@@ -235,7 +231,7 @@ export function renderToday(root) {
       ${gateCard(day, env, today)}
       ${checkinHTML(today, { open: checkinOpen })}
       ${alertsHTML(dayAlerts(today, env, day))}
-      ${day.sessions.map((s) => sessionHTML(s, day)).join('')}
+      ${day.sessions.map((s) => sessionHTML(s, day, { train: s === next ? '' : 'Bắt đầu tập' })).join('')}
       ${restCard}
       ${video.length ? `<section class="section"><div class="section-head"><h3>Tiếng Nhật</h3></div>
         ${video.map((it) => weekCard(it, ctx)).join('')}
@@ -267,9 +263,12 @@ export function renderToday(root) {
     if (op) return openActivitySheet(op.dataset.open);
     const dd = e.target.closest('[data-day]');
     if (dd) return openDaySheet(dd.dataset.day);
+    const ex = e.target.closest('[data-ex]');
+    if (ex) return openExSheet(ex.dataset.ex);
     const act = e.target.closest('[data-act]')?.dataset.act;
-    if (act === 'welcome-ok') return setSettings({ welcome2Dismissed: true, welcomeDismissed: true });
-    if (act === 'go-plan') return setSettings({ welcome2Dismissed: true }).then(() => nav.go('plan'));
+    if (act === 'welcome-ok') return setSettings({ welcome3Dismissed: true });
+    if (act === 'welcome-moves') return setSettings({ welcome3Dismissed: true }).then(() => nav.go('moves'));
+    if (act === 'go-plan') return nav.go('plan');
     if (act === 'start-date') return nav.go('settings');
     if (act === 'backup') return backupNow();
     if (act === 'install-x') return setSettings({ installHintDismissed: true });

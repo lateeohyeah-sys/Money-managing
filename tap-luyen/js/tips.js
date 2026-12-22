@@ -72,8 +72,8 @@ export const TIPS = {
       ], true],
       ['Bài sửa', [
         'Frog → tuck lift: từ frog trên para, lean tới đến khi gối nhẹ rời tay, giữ 1–3 s.',
-        'Tuck mũi chân chạm nhẹ (#33), tuck chân kê ghế, hoặc bạn đỡ nhẹ dưới hông (bớt dần lực đỡ).',
-        'Học cuộn hông và đẩy vai: hollow body (#52) và cat–cow ở tư thế chống tay.',
+        'Tuck một mũi chân chạm nhẹ, tuck mũi chân kê ghế, hoặc bạn đỡ nhẹ dưới hông (bớt dần lực đỡ).',
+        'Học cuộn hông và đẩy vai: hollow body và cat–cow ở tư thế chống tay.',
       ]],
       ['Đo cho đúng', [
         'Giữ 3 s đúng dáng có giá trị hơn 10 s sai dáng.',
@@ -110,7 +110,7 @@ export const TIPS = {
       ['Trong lịch tập', [
         'Mỗi hiệp 3 cái, nghỉ 60–90 giây. Bấm +3 ở bài Hand hop của buổi để ghi.',
         'Breaking nhẹ: khoảng 6 hiệp (tối đa 10 phút), chỉ khi khuỷu sáng đó ≤ 2/10.',
-        'Breaking chính: khoảng 10–12 hiệp (15–20 phút), thêm wall hold 1 tay (#13) 3 × 10–15 s mỗi tay để trụ lâu hơn.',
+        'Breaking chính: khoảng 10–12 hiệp (15–20 phút), thêm trụ một tay tựa tường 3 × 10–15 s mỗi tay để trụ lâu hơn.',
         'Tuần giảm tải: buổi nhẹ không hop; buổi chính sau test cũng không hop để sáng hôm sau đo khuỷu cho chính xác.',
         'Khuỷu trên 3/10 thì dừng hop hôm đó.',
       ]],

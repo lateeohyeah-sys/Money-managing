@@ -6,7 +6,7 @@
 //  - chỉ xoá bộ nhớ đệm có tiền tố của mình ('so-tap-'), không đụng của Ví Yên;
 //  - chỉ đọc từ bộ nhớ đệm của mình (không dùng caches.match chung cho cả trang web).
 
-const CACHE = 'so-tap-v2.0.2';
+const CACHE = 'so-tap-v3.0.0';
 const PREFIX = 'so-tap-';
 const SCOPE = new URL('./', self.location).pathname;
 const ASSETS = [
@@ -14,6 +14,8 @@ const ASSETS = [
   './index.html',
   './manifest.json',
   './css/app.css',
+  './css/moves.css',
+  './css/trainer.css',
   './js/activity.js',
   './js/app.js',
   './js/backup.js',
@@ -21,12 +23,13 @@ const ASSETS = [
   './js/db.js',
   './js/docs.js',
   './js/editors.js',
+  './js/exercises.js',
+  './js/exsheet.js',
   './js/fig/body.js',
   './js/fig/figures.js',
   './js/fig/paint.js',
-  './js/fig/stage.js',
-  './js/exercises.js',
   './js/fig/player.js',
+  './js/fig/stage.js',
   './js/fig/vec.js',
   './js/icons.js',
   './js/logsheet.js',
@@ -38,19 +41,24 @@ const ASSETS = [
   './js/program.js',
   './js/progstate.js',
   './js/session.js',
+  './js/sound.js',
   './js/store.js',
   './js/testsheet.js',
   './js/theme.js',
   './js/tips.js',
   './js/trainer-core.js',
+  './js/trainer.js',
+  './js/trainerprefs.js',
   './js/ui.js',
   './js/util.js',
   './js/version.js',
   './js/views/common.js',
   './js/views/journal.js',
+  './js/views/moves.js',
   './js/views/schedule.js',
   './js/views/settings.js',
   './js/views/today.js',
+  './js/worklog.js',
   './icons/favicon.svg',
   './icons/icon-180.png',
   './icons/icon-192.png',
