@@ -25,6 +25,8 @@ const ASSETS = [
   './js/fig/figures.js',
   './js/fig/paint.js',
   './js/fig/stage.js',
+  './js/exercises.js',
+  './js/fig/player.js',
   './js/fig/vec.js',
   './js/icons.js',
   './js/logsheet.js',

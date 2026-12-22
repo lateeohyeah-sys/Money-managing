@@ -550,13 +550,28 @@ export function fitView(def, size) {
   return { cam, k, px: (p) => [mx + (cam.x(p) - cx) * k, my + dy - (cam.y(p) - cy) * k] };
 }
 
+const sizeOf = (def) => def.size || [360, 270];
+
+/** Vùng nhìn của một khung. Hình có chuyển động thì mọi khung dùng chung một vùng để không nhảy hình. */
+export function frameView(def, fr, size = sizeOf(def)) {
+  if (def.anim && !fr.view) return fitView(def, size);
+  return fitView({ ...def, view: fr.view || def.view, frames: [fr], box: fr.box || def.box }, size);
+}
+
+/** Hình nhỏ cho danh sách: chỉ người và dụng cụ, không nhãn, canh vừa khung nhỏ. */
+export function renderThumb(def, fr, { theme = 'light', size = [112, 84], uid = 't', box = null } = {}) {
+  const crop = box || fr.box || def.box;
+  const view = fitView({ ...def, view: fr.view || def.view, frames: [fr], box: crop, pad: { t: 7, r: 7, b: 8, l: 7 }, maxK: crop ? 3 : 1.1 }, size);
+  return renderFrame(def, fr, { theme, size, view, marks: false, badge: false, uid }).svg;
+}
+
 /**
  * Vẽ một khung thành chuỗi SVG.
  * o: { theme, size, marks: true|false|'main', uid, J, view, cls, title }
  * Trả về { svg, boxes, J, view }
  */
 export function renderFrame(def, fr, o = {}) {
-  const size = o.size || def.size || [360, 270];
+  const size = o.size || sizeOf(def);
   const [W, H] = size;
   const T = THEME[o.theme === 'dark' ? 'dark' : 'light'];
   const J = o.J || frameJoints(fr);

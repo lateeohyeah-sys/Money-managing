@@ -4,7 +4,7 @@
 // Người mẫu cao 170 cm. Tỉ lệ đoạn cơ thể theo Drillis & Contini (Winter), khối lượng và trọng tâm từng đoạn theo
 // de Leva 1996 (nam). Người khác dài ngắn khác nhau nên góc thật lệch vài độ: hình là đích, video ngang là thước đo.
 
-import { V, add, sub, mul, dot, cross, len, dist, norm, along, comb, mid, rot, angle, pitchOf, perp, sin, cos, RAD } from './vec.js';
+import { V, add, sub, mul, dot, cross, len, norm, along, comb, mid, rot, angle, pitchOf, perp, sin, cos, RAD } from './vec.js';
 
 export const DIM = {
   upper: 31.6, // vai → khuỷu
@@ -389,7 +389,22 @@ export const ME = {
   /** Trọng tâm lệch khỏi chỗ chống (cm, theo phương trước–sau). 0 là cân bằng. */
   balance: (J) => J.com[0] - J.cop[0],
   thighPitch: (J, i = 0) => pitchOf(J.H[i], J.K[i]),
-  legPitch: (J, i = 0) => pitchOf(J.H[i], J.A[i]),
+  /** Góc mở vai đo trong mặt phẳng nhìn ngang, như khi đo trên video quay ngang. */
+  open: (J, i = 0) => {
+    const a = sub(J.W[i], J.S[i]);
+    const b = sub(J.H[i], J.S[i]);
+    return angle(V(a[0], a[1], 0), V(b[0], b[1], 0));
+  },
+  /** Hai chân dang bao nhiêu độ. */
+  legs: (J) => angle(sub(J.K[0], J.P), sub(J.K[1], J.P)),
+  /** Chân cao bao nhiêu độ so với mặt sàn. */
+  leg: (J, i = 0) => pitchOf(J.H[i], J.A[i]),
+  /** Cẳng tay so với mặt sàn phía trước ngón tay (90 = thẳng đứng). */
+  wrist: (J, i = 0) => angle(sub(J.S[i], J.W[i]), V(1, 0, 0)),
+  /** Gót bàn tay nhấc khỏi sàn bao nhiêu độ. */
+  palm: (J, i = 0) => J.hand[i].tilt || 0,
+  /** Góc giữa cẳng tay và bàn tay (180 = thẳng). */
+  whand: (J, i = 0) => angle(sub(J.E[i], J.W[i]), J.hand[i].d),
 };
 
 // ---------- Giải ràng buộc ----------
@@ -478,4 +493,3 @@ export function lerpPose(a, b, t) {
   return t < 0.5 ? a : b;
 }
 
-export { dist, angle, pitchOf };

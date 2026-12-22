@@ -57,7 +57,7 @@ function hollow(label, o, text, extra = {}, leg = 0) {
   return {
     label,
     pose: { tr: 171, bend: [14, 26], prot: 2, neck: -14, sh: 160, ab: 6, el: 0, pro: 90, curl: 0, hip: 40, kn: 0, hab: 1, an: 60, ...o, at: {} },
-    rules: [['at.y', (J) => spineAt(J, 10).p[1] - 9.6], ...(leg ? [['hip', (J) => ME.legPitch(J) - leg]] : [])],
+    rules: [['at.y', (J) => spineAt(J, 10).p[1] - 9.6], ...(leg ? [['hip', (J) => ME.leg(J) - leg]] : [])],
     marks: [
       extra.k ? { text, main: true, ...extra } : { k: 'tilt', v: 'H', a: 'fwd', b: 'A', r: 62, ref: 96, text, main: true, at: [112, -15] },
       { k: 'note', p: (J) => V(spineAt(J, 12).p[0], 0.5, 0), text: 'lưng dưới ép sát sàn', color: 'ok', at: [34, 19] },
@@ -145,6 +145,7 @@ function wristFrames(pro) {
 
 const HS = { tr: -90, bend: [2, 4], elev: 6, prot: 0, neck: 8, lean: 0, el: 0, hip: 0, kn: 0, hab: 1, an: 62, pole: [-1, 0, 0.3] };
 const HOP_UP = [BAL, STACK];
+const SHRUG = [['tr', fx(0, 'toe', -12.6)], ['lean', offLine]];
 const HOP = { ...HS, elev: [4, 0], sh: [0, 24], ab: [0, 62], pro: 90, curl: 0.2, hip: [8, -10], hab: [16, 22], kn: [12, 4], hands: { only: 'R', kind: 'floor', x: 0, z: 6, turn: 0 } };
 
 const INV = { tr: 158, bend: [2, 4], neck: 6, elev: -1, hip: 0, kn: 0, hab: 3, an: 6, hands: { kind: 'bar', x: 0, y: 92, half: 23 }, pole: [0.5, -1, 0.35] };
@@ -320,7 +321,7 @@ export const FIGS = {
         label: 'Hai chân chạm',
         pose: { ...LINE, lean: 25, hab: 42, hands: FLOOR },
         rules: [['tr', fp(0, 'toe', 1.4)]],
-        marks: [{ k: 'ang', v: 'P', a: 'KR', b: 'KL', r: 40, text: 'hai chân dang {v5}°', main: true, val: 84, at: [-40, 74] }, { k: 'note', p: 'SR', text: 'vai vượt đầu ngón tay', at: [20, -60] }],
+        marks: [{ k: 'ang', v: 'P', a: 'KR', b: 'KL', r: 40, text: 'hai chân dang {v5}°', main: true, at: [-40, 74] }, { k: 'note', p: 'SR', text: 'vai vượt đầu ngón tay', at: [-86, -48] }],
       },
       {
         label: 'Nhấc 1 chân',
@@ -376,6 +377,37 @@ export const FIGS = {
       },
     ],
     anim: { path: [0, 1, 2, 0], sec: [1.2, 0.8, 1.4], hold: [0.5, 0.3, 2] },
+  },
+
+  fall_planche: {
+    title: 'Đổ ra trước: thả chân',
+    size: [360, 280],
+    pad: PAD,
+    props: [pPara],
+    frames: [
+      {
+        label: '1. Nghiêng quá',
+        pose: { ...TUCK, hands: PARA, lean: 34, tr: -8 },
+        rules: [],
+        marks: [mCom({ bad: true, text: 'trọng tâm vượt\nqua bàn tay', at: [-104, 26] }), { k: 'arrow', from: 'Hd', d: [26, 34], shift: [16, 4], bad: true, text: 'sắp đổ', at: [20, 20] }],
+      },
+      {
+        label: 'Đúng: thả chân xuống ngay',
+        ok: true,
+        tag: 'Đúng: thả chân',
+        pose: { ...TUCK, hands: PARA, lean: 10, hab: 9, hip: 104, kn: 112, an: 30, bend: [30, 26], tr: 12, elev: 0, prot: 3 },
+        rules: [['tr', (J) => J.H[0][1] - 46], ['kn', fp(0, 'toe', 1.4)]],
+        marks: [{ k: 'note', p: 'T', text: 'hai chân\nchạm sàn', main: true, at: [-74, -16] }, mElbow({ text: 'tay vẫn thẳng', at: [80, 4] })],
+      },
+      {
+        label: 'Sai: co khuỷu cố giữ',
+        ok: false,
+        tag: 'Sai: co khuỷu',
+        pose: { ...TUCK, hands: PARA, lean: 44, tr: -18, el: 96, elev: 2, prot: 0, neck: 30, pole: [-1, 0.3, 0.3] },
+        rules: [],
+        marks: [{ k: 'note', p: 'E', text: 'khuỷu sụp', bad: true, at: [-76, 30] }, { k: 'note', p: 'Hd', text: 'mặt đập xuống sàn', bad: true, at: [-4, 52] }],
+      },
+    ],
   },
 
   // ================= Đẩy =================
@@ -462,13 +494,13 @@ export const FIGS = {
         label: 'Vai trên tay',
         pose: { ...QUAD, lean: 0, hands: { ...FLOOR0, half: 17 } },
         rules: QUAD_RULES,
-        marks: [{ k: 'ang', v: 'W', a: 'S', b: 'F', r: 26, text: 'góc cổ tay {v}°', main: true, at: [74, -36] }],
+        marks: [{ k: 'ang', v: 'W', a: 'S', b: 'fwd', r: 26, ref: 50, text: 'góc cổ tay {v5}°', main: true, at: [74, -36] }],
       },
       {
         label: 'Dồn tới',
         pose: { ...QUAD, lean: 24, hands: { ...FLOOR0, half: 17 } },
         rules: QUAD_RULES,
-        marks: [{ k: 'ang', v: 'W', a: 'S', b: 'F', r: 26, text: 'gập còn {v5}°', main: true, at: [80, -24] }, { k: 'arrow', from: 'S', d: [36, 0], shift: [16, 18], text: 'dồn tới', at: [10, 20] }, { k: 'note', p: 'W', text: 'gót tay dính sàn', at: [-70, 22] }],
+        marks: [{ k: 'ang', v: 'W', a: 'S', b: 'fwd', r: 26, ref: 50, text: 'gập còn {v5}°', main: true, at: [80, -24] }, { k: 'arrow', from: 'S', d: [36, 0], shift: [16, 18], text: 'dồn tới', at: [10, 20] }, { k: 'note', p: 'W', text: 'gót tay dính sàn', at: [-70, 22] }],
       },
     ],
     anim: { path: [0, 1, 0], sec: [1.5, 1.5], hold: [0.2, 0.5] },
@@ -524,7 +556,7 @@ export const FIGS = {
         ok: false,
         tag: 'Sai: hở lưng',
         pose: { tr: 176, bend: [-52, 34], prot: 0, neck: -10, sh: 176, ab: 6, el: 0, pro: 90, curl: 0, hip: 6, kn: 0, hab: 1, an: 60, at: {} },
-        rules: [['at.y', (J) => J.H[0][1] - 9.4], ['hip', (J) => ME.legPitch(J) - 12]],
+        rules: [['at.y', (J) => J.H[0][1] - 9.4], ['hip', (J) => ME.leg(J) - 12]],
         marks: [{ k: 'dim', a: (J) => V(spineAt(J, 21).p[0], 0, 0), b: (J) => add(spineAt(J, 21).p, V(0, -8.6, 0)), axis: 'y', off: 0, bad: true, text: 'lưng hở: nâng chân lên', at: [-6, 24] }],
       },
     ],
@@ -616,7 +648,7 @@ export const FIGS = {
     frames: [
       lsit('Bậc 1: tuck L-sit', { hip: 122, kn: 140, an: 6 }, [{ k: 'note', p: 'K', text: 'kéo gối sát ngực', at: [56, -30], main: true }, { k: 'note', p: 'G', text: 'chân không chạm sàn', at: [84, 22] }]),
       lsit('Bậc 2: duỗi 1 chân', { hip: [84, 122], kn: [0, 140], an: [55, 6] }, [{ k: 'note', p: 'A', text: 'chân duỗi ngang sàn,\nđổi chân mỗi hiệp', at: [-6, -52], main: true }]),
-      lsit('Bậc 3: L-sit', { hip: 88, kn: 0 }, [{ k: 'ang', v: 'H', a: 'S', b: 'K', r: 28, text: 'hông gập {v5}°', main: true, at: [84, -44] }], [['hip', (J) => ME.legPitch(J)], ['tr', (J) => ME.level(J) - 88]]),
+      lsit('Bậc 3: L-sit', { hip: 88, kn: 0 }, [{ k: 'ang', v: 'H', a: 'S', b: 'K', r: 28, text: 'hông gập {v5}°', main: true, at: [84, -44] }], [['hip', (J) => ME.leg(J)], ['tr', (J) => ME.level(J) - 88]]),
       {
         label: 'Sai: vai nhún, tay cong',
         ok: false,
@@ -702,6 +734,57 @@ export const FIGS = {
         marks: [{ k: 'ang', v: 'S', a: 'W', b: 'H', plane: true, r: 26, text: 'góc vai chỉ {v5}°', bad: true, at: [84, -6] }, { k: 'note', p: (J) => spineAt(J, 14).p, text: 'cong lưng bù vào', bad: true, at: [74, -10] }],
       },
     ],
+  },
+  hs_shrug: {
+    title: 'Nhún vai áp ngực tường',
+    size: [360, 380],
+    pad: { t: 30, l: 40, r: 60, b: 26 },
+    props: [{ t: 'wall', x: -14, dir: -1, h: 225 }],
+    frames: [
+      {
+        label: '1. Vai lún xuống',
+        pose: { ...HS, lean: -3, elev: -1, neck: 6, bend: [6, 2], hip: 2, hands: { ...FLOOR0, half: 18 } },
+        rules: SHRUG,
+        marks: [mElbow({ text: 'khuỷu luôn thẳng', at: [96, 0] }), { k: 'note', p: 'S', text: 'vai lún, xa tai', at: [92, -26] }],
+      },
+      {
+        label: '2. Đẩy vai lên tai',
+        pose: { ...HS, lean: -3, elev: 7, neck: 6, bend: [6, 2], hip: 2, hands: { ...FLOOR0, half: 18 } },
+        rules: SHRUG,
+        marks: [mElbow({ text: 'khuỷu luôn thẳng', at: [96, 0] }), { k: 'arrow', from: 'H', d: [0, -44], shift: [30, 20], text: 'cả người cao\nlên 5–8 cm', at: [54, 4], main: true }, { k: 'note', p: 'S', text: 'vai sát tai', at: [88, -26], color: 'ok' }],
+      },
+    ],
+    anim: { path: [0, 1, 0], sec: [0.8, 1.2], hold: [0.3, 0.8] },
+  },
+  hop2: {
+    title: 'Hand hop hai tay',
+    size: [360, 390],
+    pad: { t: 40, l: 60, r: 60, b: 30 },
+    frames: [
+      {
+        label: '1. Chìm vai nhẹ',
+        pose: { ...HS, elev: 1, hands: { ...FLOOR0, half: 18 } },
+        rules: HOP_UP,
+        marks: [mElbow({ text: 'khuỷu khoá {v5}°', at: [90, 6] }), { k: 'note', p: 'S', text: 'vai lún 2–3 cm', at: [92, -20] }, { k: 'note', p: 'P', text: 'siết bụng, siết mông\ntrước khi nảy', at: [-98, -10] }],
+      },
+      {
+        label: '2. Bật bằng vai',
+        ok: true,
+        tag: 'Đúng',
+        pose: { ...HS, elev: 7, hands: { ...FLOOR0, half: 18, lift: 3 } },
+        rules: HOP_UP,
+        marks: [{ k: 'ang', v: 'S', a: 'W', b: 'H', plane: true, r: 28, text: 'vai mở {v5}°', main: true, at: [92, -14] }, { k: 'line', pts: ['W', 'S', 'H', 'A'], color: 'ok', text: 'tay – vai – hông –\nchân một đường', on: 2, at: [-102, 0] }, { k: 'dim', a: (J) => V(J.W[0][0], 0, 0), b: (J) => V(J.W[0][0], 3, 0), axis: 'y', off: 34, text: 'cao 1–3 cm', at: [48, -6] }],
+      },
+      {
+        label: 'Sai: hông bật ra sau',
+        ok: false,
+        tag: 'Sai: hông bật ra sau',
+        pose: { ...HS, elev: 1, neck: 34, bend: [-4, 6], hip: 34, el: 16, lean: 4, pole: [-0.8, 0.1, 0.6], hands: { ...FLOOR0, half: 18 } },
+        rules: [BAL, ['tr', (J) => ME.shoulder(J) - 150]],
+        marks: [{ k: 'arrow', from: 'P', d: [44, 0], shift: [16, -4], bad: true, text: 'hông bật ra sau', at: [40, -22] }, { k: 'note', p: 'E', text: 'khuỷu cong', bad: true, at: [84, 6] }, { k: 'note', p: 'S', text: 'vai gập lại', bad: true, at: [-74, -10] }],
+      },
+    ],
+    anim: { path: [0, 1, 0], sec: [0.35, 0.35], hold: [0.5, 0.15] },
   },
   hop: {
     title: 'Hand hop một tay',
@@ -945,3 +1028,38 @@ function hspuFrames(neg = false) {
   ];
 }
 
+/**
+ * Khung và vùng cắt dùng làm hình nhỏ trong danh sách: chọn khung nói lên động tác rõ nhất, người đứng hoặc
+ * trồng chuối thì cắt gần phần tay – vai. Bài không có ở đây dùng khung "đúng" đầu tiên, thấy trọn người.
+ */
+const UPSIDE = [-60, 60, -4, 104];
+const STAND = [-56, 64, 78, 178];
+export const THUMB = {
+  lean: { f: 1 },
+  frog_lift: { f: 2 },
+  straddle_lean: { f: 1 },
+  pppu: { f: 1 },
+  pppu_para: { f: 1 },
+  scap_push: { f: 1 },
+  pike: { f: 1 },
+  hspu: { f: 1, box: UPSIDE },
+  hspu_neg: { f: 1, box: UPSIDE },
+  wrist_rock: { f: 1 },
+  wrist_palm: { f: 1 },
+  scap_dep: { f: 1 },
+  hollow: { f: 2 },
+  catcow: { f: 1 },
+  row: { f: 1 },
+  compress: { f: 1 },
+  lsit: { f: 2 },
+  curl: { f: 1, box: STAND },
+  hammer: { f: 1, box: STAND },
+  wcurl: { f: 1 },
+  rwcurl: { f: 1 },
+  inv_row: { f: 1 },
+  hs_open: { f: 0, box: UPSIDE },
+  hs_shrug: { f: 1, box: UPSIDE },
+  hop2: { f: 1, box: UPSIDE },
+  hop: { f: 1, box: UPSIDE },
+  footwork: { f: 1 },
+};
