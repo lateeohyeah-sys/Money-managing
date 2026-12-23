@@ -156,11 +156,12 @@ function run(o) {
   }
   const once = (key) => !fired.has(key) && !!fired.add(key);
 
-  function toReady(idx, rest = 0) {
+  /** wait: bạn vừa bấm "Khoan đã" hoặc vừa quay lại app, nên chờ bấm chứ không tự chạy tiếp. */
+  function toReady(idx, rest = 0, wait = false) {
     i = idx;
     const st = steps[i];
     seen.add(st.move.id);
-    go('ready', prefs().auto === 'all' && prev ? Math.max(rest, 15) : rest);
+    go('ready', prefs().auto === 'all' && prev && !wait ? Math.max(rest, 15) : rest);
     const e = EX[exOf(st.move)];
     say(`${rest ? `Nghỉ ${spokenRest(rest)}. Bài tiếp theo: ` : ''}${e.name}. ${spoken(e.short)}.`);
   }
@@ -737,7 +738,7 @@ function run(o) {
       case 'now':
         return toWork();
       case 'back':
-        return toReady(i);
+        return toReady(i, 0, true);
       case 'finish-do':
         return finish(1);
       case 'stop': {
@@ -826,7 +827,7 @@ function run(o) {
       return;
     }
     if (broken) {
-      toReady(i);
+      toReady(i, 0, true);
       toast('Bạn vừa rời app nên đồng hồ dừng. Làm lại set này nhé');
     } else tick();
   }

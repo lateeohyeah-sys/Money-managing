@@ -4,6 +4,7 @@
 //  lich      cài mới Thứ sáu 18/12/2026, đi qua tuần 0, tuần 1, cổng test 1 (16–18/1/2027), tạm nghỉ tuần,
 //            sửa giờ, nhật ký, sao lưu / khôi phục, ngoại tuyến
 //  dan-tap   dẫn tập từng set: vào thế, giữ, đếm nhịp, nghỉ, sửa kết quả, đổi bản, tập tiếp, tổng kết
+//  tu-chay   ba kiểu chuyển set: chờ bấm, tự sang set, tự chạy hết cả buổi không chạm máy
 //  thu-vien  45 động tác: hình, mấu chốt, bảng góc; tìm kiếm; tập thử
 //  vi-yen    Ví Yên bản cũ (git f537568 = 1.0.1) + Sổ Tập hiện tại: máy còn service worker cũ của Ví Yên,
 //            vốn trả lời thay cho cả thư mục tap-luyen/
@@ -730,6 +731,63 @@ part('dan-tap', 'Dẫn tập từng set', async ({ ok, log, browser }) => {
 
   ok(errors.length === 0, `Không có lỗi JavaScript${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   ok(external.length === 0, `Không có yêu cầu mạng ra ngoài${external.length ? `: ${external.join(', ')}` : ''}`);
+  await ctx.close();
+});
+
+part('tu-chay', 'Dẫn tập: chờ bấm, tự sang set, tự chạy hết', async ({ ok, log, browser }) => {
+  const { ctx, page, errors, h } = await freshInstall(browser);
+  const { settle, top, txt, closeSheet, goTo } = h;
+  const phase = () => page.getAttribute('.tr', 'data-phase');
+  const waitPhase = (p) => page.waitForFunction((x) => document.querySelector('.tr')?.dataset.phase === x, p, { timeout: 8000 });
+  const skip = (s) => page.clock.fastForward(Math.round(s * 1000));
+  const setAuto = async (v) => {
+    await page.locator('[data-tr="menu"]').click();
+    await settle();
+    await top().locator(`[data-pref="auto"][data-v="${v}"]`).click();
+    await settle();
+    await closeSheet();
+  };
+  await page.locator('[data-act="welcome-ok"]').click();
+  await page.locator('[data-act="install-x"]').click();
+  await goTo('2026-12-21T18:41:00');
+  await page.locator('#sess-A [data-short="1"]').click();
+  await settle();
+  await page.locator('.go-btn').click();
+  await page.waitForSelector('.tr.open');
+
+  log('1. "Chờ bấm": hết giờ nghỉ thì đứng chờ');
+  await setAuto('off');
+  await page.locator('.tr-title').click();
+  await settle();
+  await top().locator('[data-item="A.next"]').click();
+  await waitPhase('ready');
+  await page.locator('[data-tr="start"]').click();
+  await skip(5.1);
+  await waitPhase('work');
+  await skip(3.2);
+  await waitPhase('rest');
+  await skip(125);
+  await page.waitForFunction(() => document.querySelector('.tr')?.classList.contains('over'));
+  ok((await phase()) === 'rest' && (await txt('.tr-ring small')) === 'Hết giờ nghỉ' && (await txt('.tr-ring [data-t]')).startsWith('+0:0'), 'Hết giờ nghỉ: báo và chờ bấm, đếm giờ quá');
+
+  log('2. "Tự chạy hết": bấm Khoan đã thì chờ, không tự chạy tiếp');
+  await setAuto('all');
+  await waitPhase('prep');
+  await page.locator('[data-tr="back"]').click();
+  await waitPhase('ready');
+  await skip(60);
+  await settle();
+  ok((await phase()) === 'ready' && (await page.locator('.tr-wait').count()) === 0, 'Khoan đã: đứng yên cho tới khi bấm');
+
+  log('3. "Tự chạy hết": đặt máy xuống, buổi tự đi tới tổng kết');
+  await page.locator('[data-tr="start"]').click();
+  let sec = 0;
+  for (; sec < 3000 && (await phase()) !== 'done'; sec++) await skip(1);
+  ok(sec < 3000, `Tự đi hết buổi sau ${Math.round(sec / 60)} phút, không chạm máy`);
+  await settle();
+  const d = (await readDB(page)).day['2026-12-21'];
+  ok(['A.next', 'A.now'].every((x) => d.checks.includes(x)) && Object.values(d.work).every((w) => w.v.every((x) => x > 0)), `Đủ set, tự tích (${Object.values(d.work).reduce((n, w) => n + w.v.length, 0)} lượt)`);
+  ok(errors.length === 0, `Không có lỗi JavaScript${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await ctx.close();
 });
 
