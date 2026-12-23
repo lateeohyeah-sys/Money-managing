@@ -9,6 +9,8 @@ export class Checker {
     const ord = Uint32Array.from(D.keys()).sort((a, b) => D[a] - D[b] || T[a] - T[b] || I[a] - I[b]), pick = (X, C) => C.from(ord, k => X[k]);
     const c = { trip: pick(T, Uint32Array), i: pick(I, Uint8Array), dep: pick(D, Int16Array), arr: pick(A, Int16Array) }; this.day.set(bit, c); return c;
   }
+  // bản soi gương (t' = 3000 − t), để kiểm tra kiểu "đến trước giờ…"
+  mirror(bit) { const k = 'r' + bit; if (this.day.has(k)) return this.day.get(k); const c = this.conns(bit), n = c.dep.length, ord = Uint32Array.from({ length: n }, (_, i) => i).sort((a, b) => c.arr[b] - c.arr[a] || c.trip[a] - c.trip[b] || c.i[b] - c.i[a]), r = { trip: Uint32Array.from(ord, i => c.trip[i]), i: Uint8Array.from(ord, i => c.i[i]), dep: Int16Array.from(ord, i => 3000 - c.arr[i]), arr: Int16Array.from(ord, i => 3000 - c.dep[i]) }; this.day.set(k, r); return r; }
   /* giờ đến sớm nhất: A, E là Map nút → {min} (đi bộ từ điểm xuất phát / tới điểm đến), foot là bảng đổi tàu */
   earliest(bit, A, E, foot, t0, limit = 32000) {
     const { net, tt } = this, c = this.conns(bit), ready = new Int32Array(net.nNodes).fill(1e6), on = new Map(); let best = 1e6;

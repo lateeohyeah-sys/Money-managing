@@ -45,6 +45,8 @@ export class Network {
     if (this._wl && this._wlMax === max) return this._wl;
     const L = Array.from({ length: this.nSta }, () => []);
     for (let s = 0; s < this.nSta; s++) for (const o of this.around(this.sLat[s], this.sLon[s], max)) if (o.sta !== s && this.cx[o.sta] !== this.cx[s]) L[s].push([o.sta, meters(this.sLat[s], this.sLon[s], this.sLat[o.sta], this.sLon[o.sta])]);
+    // đi được chiều này thì đi được chiều kia (khoảng cách tới lối ra gần nhất của mỗi ga khác nhau nên phải ghép hai chiều)
+    const have = L.map(x => new Set(x.map(y => y[0]))); L.forEach((x, s) => { for (const [o, m] of [...x]) if (!have[o].has(s)) { have[o].add(s); L[o].push([s, m]); } });
     this._wl = L; this._wlMax = max; return L;
   }
   staName(s) { return this.meta.ja[s]; }

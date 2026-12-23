@@ -3,12 +3,13 @@
 import { FLIP } from './timetable.js';
 import { DETOUR, kmh, meters } from './network.js';
 import { serviceDay, serviceTime, addDays } from './calendar.js';
+import { NOFARE } from './fares.js';
 
 export const DEFAULTS = {
   speedKmh: 4.5, buffer: 1, stationMin: 2, maxWalk: 1000, maxLink: 800, paid: false, kind: 0,
   prefY: false, yMaxMin: 15, yMaxYen: 200, vot: 25, perTransfer: 100, walkYen: 10, safety: 5, pass: null,
 };
-const END = 1620; // 27:00 — sau giờ này không còn tàu nào của ngày khai thác
+const CATS = ['fastest', 'cheapest', 'balanced'], END = 1620; // 27:00 — sau giờ này không còn tàu nào của ngày khai thác
 
 export class Planner {
   constructor({ net, tt, fares, router }) {
@@ -117,7 +118,7 @@ export class Planner {
   }
   rideLines(r) { const S = new Set(); for (const l of this.tt.desc[this.tt.pk.desc[r.id]]) { const d = this.tt.desc[this.tt.pk.desc[r.id]], k = d.indexOf(l), end = k + 1 < d.length ? d[k + 1].i0 : 255; if (l.i0 < r.j && end > r.i) S.add(l.line); } return S; }
   // điểm "cân bằng": tiền vé + thời gian + số lần đổi + đi bộ, tất cả quy ra yên
-  score(j, mode, o) { const wait = mode.rev ? mode.t - j.depart : j.arrive - mode.t; return j.yen + o.vot * wait + o.perTransfer * j.transfers + o.walkYen * j.walkMin; }
+  score(j, mode, o) { const wait = mode.rev ? mode.t - j.depart : j.arrive - mode.t; return j.yen + NOFARE * j.fare.missing.length + o.vot * wait + o.perTransfer * j.transfers + o.walkYen * j.walkMin; }
 
   context(q) {
     const o = this.opts(q.opts); this.setPass(o.pass);
@@ -126,7 +127,8 @@ export class Planner {
     return { o, sd, day, foot, A: this.access(q.from, o), E: this.access(q.to, o), from: q.from, to: q.to };
   }
   vec(M) { const a = new Float32Array(this.net.nNodes).fill(Infinity); for (const [v, x] of M) a[v] = x.min; return a; }
-  list(M) { return [...M].map(([v, x]) => [v, x.min]); }
+  far(M) { const a = new Float32Array(this.net.nNodes); for (const [v, x] of M) a[v] = x.m; return a; }
+  list(M) { return [...M].map(([v, x]) => [v, x.min, x.m]); }
 
   /* q: {from:{lat,lon}|{sta}, to, date (ngày khai thác), t (phút, có thể ≥1440), rev (đến trước t?), opts} */
   plan(q) {
@@ -141,39 +143,55 @@ export class Planner {
     const cand = new Map(), add = (legs, dd) => { const pairs = legs.map(l => [dd.nodes[dd.pOff[l.p] + l.i], dd.nodes[dd.pOff[l.p] + l.j]]); const pp = rev ? pairs.reverse().map(([a, b]) => [b, a]) : pairs; const key = pp.map(p => p.join('-')).join('|'); if (cand.has(key)) return cand.get(key); const j = this.assemble(ctx, pp, mode); if (j) { j.score = this.score(j, mode, o); if (!cand.has(j.key)) cand.set(j.key, j); } return j; };
     let prevT = 30000; r1.tgt.forEach(([t, v], k) => { if (t < prevT && t < 30000) { prevT = t; add(R.unwind(r1, k + 1, v), d); } });
     // khoảng thời gian chấp nhận thêm để đổi lấy giá rẻ hơn
-    const slack = Math.max(45, Math.min(150, Math.round((g - t0) * .75 + 30))), Tmax = g + slack, back = R.fastest(d._r ? d._r : d.reverse(), foot, this.list(D), FLIP - Tmax, this.vec(S), { rounds: 8 });
-    const latest = new Int16Array(net.nNodes); for (let v = 0; v < net.nNodes; v++) { const m = Math.min(back.best[v], back.ready[v]); latest[v] = m < 30000 ? FLIP - m : -1; }
-    const cxOf = M => new Set([...M.keys()].map(v => net.cx[net.sta[v >> 1]])), LB = R.fareBound(cxOf(D), R.cxLinks(o.maxLink), 6000, o.kind);
-    let lb = Infinity; for (const c of cxOf(S)) lb = Math.min(lb, LB.D[0].get(c) ?? Infinity);
-    const fast0 = [...cand.values()].reduce((m, j) => Math.min(m, j.yen), Infinity), base = Math.max(lb + 40, fast0);
-    let budget = base + (o.prefY ? o.yMaxYen : 0), mc = null; res.stats = { lb, budget };
-    for (let tries = 0; tries < 4; tries++) {
-      mc = R.fares(d, foot, src, t0, dst, latest, LB, budget, { rounds: 7, kind: o.kind, isY: o.prefY ? l => l === this.Y : null });
-      if (mc.dest.length || !Number.isFinite(lb)) break; budget = budget * 1.35 + 60;
-    }
-    const front = []; mc.dest.sort((a, b) => a[1] - b[1] || a[0] - b[0] || a[2] - b[2]);
-    for (const x of mc.dest) { if (front.length > 90) break; if (!front.some(y => y[0] <= x[0] && y[1] <= x[1] && y[2] <= x[2] && (!o.prefY || y[4] >= 1 || x[4] < 1))) front.push(x); }
-    for (const x of front) add(mc.unwind(x[3]), d);
+    const slack = Math.max(45, Math.min(150, Math.round((g - t0) * .75 + 30))), Tmax = g + slack, none = new Float32Array(net.nNodes).fill(Infinity), D0 = this.list(D);
+    // giờ muộn nhất phải có mặt ở từng nút để tới đích không quá T: dò ngược tới tận giờ xuất phát, không dừng sớm khi đã chạm điểm đi
+    const until = T => { const b = R.fastest(d._r ? d._r : d.reverse(), foot, D0, FLIP - T, none, { rounds: 8, bound: FLIP - t0 + 1 }), N = net.nNodes, L = new Int16Array(N), a = new Uint8Array(N).fill(99), q = new Uint8Array(N).fill(99); for (let v = 0; v < N; v++) { const m = Math.min(b.best[v], b.ready[v]); L[v] = m < 30000 ? FLIP - m : -1; }
+      for (let r = b.R.length - 1; r >= 0; r--) { const { rdT, arT } = b.R[r]; for (let v = 0; v < N; v++) { if (rdT[v] < 30000) a[v] = r; if (arT && arT[v] < 30000) q[v] = r; } } return { t: L, a, q }; };
+    const cxOf = M => new Set([...M.keys()].map(v => net.cx[net.sta[v >> 1]])), full = j => j.yen + NOFARE * j.fare.missing.length, cheapest = () => Math.min(...[...cand.values()].map(full)), cap = cheapest();
+    const extra = this.fr.margin(new Set([...A.keys(), ...E.keys()].map(v => this.fr.netOf[v >> 1]))), top = Math.max(...[...cand.values()].map(j => j.score - o.vot * (g - t0)));
+    let latest = until(Tmax); // ga nào tới sớm nhất cũng đã quá giờ muộn nhất thì không thể nằm trên đường đi
+    const f1 = R.fastest(d, foot, src, t0, none, { rounds: 8, bound: Tmax + 1 }), ok = new Uint8Array(net.nNodes); for (let v = 0; v < net.nNodes; v++) ok[v] = Math.min(f1.best[v], f1.ready[v]) <= latest.t[v] ? 1 : 0;
+    const LB = R.fareBound(cxOf(D), R.cxLinks(o.maxLink), Math.max(top, cap) + extra + o.yMaxYen + 1, o.kind, ok); let lb = Infinity; for (const c of cxOf(S)) lb = Math.min(lb, LB.B[0][c]);
+    const st = res.stats = { lb, labels: 0, runs: 0, cut: false };
+    const run = (budget, x) => { const m = R.fares(d, foot, src, t0, dst, latest, LB, budget, { rounds: 7, kind: o.kind, maxLabels: 150000, ...x }); st.labels += m.labels; st.runs++; st.cut ||= m.cut; return m; };
+    const take = (m, y) => { // chỉ dựng lại những hành trình không thua hành trình khác về cả giờ, tiền và số lần đổi
+      const front = []; m.dest.sort((a, b) => a[1] - b[1] || a[0] - b[0] || a[2] - b[2]);
+      for (const x of m.dest) { if (front.length > 90) break; if (!front.some(z => z[0] <= x[0] && z[1] <= x[1] && z[2] <= x[2] && (!y || z[4] >= x[4]))) front.push(x); }
+      for (const x of front) add(m.unwind(x[3]), d);
+    };
+    // 1. Rẻ nhất: dò nhanh để có một giá tốt, rồi dò chắc chắn với trần là giá đó. Quá nhiều nhánh thì dừng (st.cut = true).
+    take(run(cap, { loose: true, tighten: true })); take(run(cheapest(), { tighten: true })); if (extra) take(run(cheapest() + extra, { loose: true }));
+    // 2. Cân bằng: chỉ dò những nhánh còn có thể đạt điểm không kém điểm tốt nhất đang có, xét theo từng mốc giờ tới nơi.
+    { const max = Math.min(...[...cand.values()].map(j => j.score)), last = Math.min(Tmax, t0 + Math.floor((max - cheapest()) / o.vot)), n = Math.max(1, Math.min(6, last - g)), by = [], keep = latest; let from = g;
+      for (let i = 1; i <= n && from <= last; i++) { const T = i === n ? last : g + Math.floor((last - g) * i / n); if (T < from) continue; by.push({ ...until(T), cost: from - t0 }); from = T + 1; }
+      latest = by[by.length - 1] || latest; take(run(max + 5 - o.vot * (g - t0), { score: { vot: o.vot, per: o.perTransfer, max: max + 5, by, walk: o.walkYen / kmh(o.speedKmh), out: this.far(D) } })); latest = keep; }
+    // 3. Ưu tiên Yūrakuchō: gom thêm các đường có đi tuyến này trong giới hạn chấp nhận được.
+    if (o.prefY) { const b = this.bests([...cand.values()], mode); if (Object.values(b).some(j => !j.useY)) take(run(Math.max(...Object.values(b).map(full)) + o.yMaxYen, { isY: l => l === this.Y, loose: true }), true); }
     const all = [...cand.values()]; if (!all.length) { res.reason = 'no-service'; return res; }
-    res.stats = { ...res.stats, labels: mc.labels, cut: mc.cut, cand: all.length, ms: Date.now() - T0 };
+    st.cand = all.length; st.ms = Date.now() - T0;
     this.choose(res, all, mode, o); res.ok = true;
-    const seen = new Map(); for (const c of ['fastest', 'cheapest', 'balanced']) { const j = res[c].j; if (!seen.has(j)) { this.deadline(ctx, j, mode); this.more(ctx, j); seen.set(j, 1); } }
+    const seen = new Map(); for (const c of CATS) { const j = res[c].j; if (!seen.has(j)) { this.deadline(ctx, j, mode); this.more(ctx, j); seen.set(j, 1); } }
     res.lastAny = this.lastAny(ctx); res.ctx = ctx; res.stats.msAll = Date.now() - T0;
     return res;
   }
   walkOnly(a, b, o) { const net = this.net, la = a.lat ?? net.sLat[a.sta], lo = a.lon ?? net.sLon[a.sta], m = Math.round(meters(la, lo, b.lat ?? net.sLat[b.sta], b.lon ?? net.sLon[b.sta]) * DETOUR); return { m, min: Math.ceil(m / kmh(o.speedKmh)) }; }
 
+  // thứ tự so sánh của từng loại; bằng nhau hết thì theo mã hành trình để lần nào cũng ra cùng một kết quả
+  orders(mode) {
+    const time = j => mode.rev ? -j.depart : j.arrive, tie = (a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+    return { time, fastest: (a, b) => time(a) - time(b) || a.score - b.score || tie(a, b), cheapest: (a, b) => a.yen - b.yen || time(a) - time(b) || a.transfers - b.transfers || tie(a, b), balanced: (a, b) => a.score - b.score || a.transfers - b.transfers || tie(a, b) };
+  }
+  pool(all, c) { const k = c === 'fastest' ? all : all.filter(j => !j.fare.missing.length); return k.length ? k : all; }
+  bests(all, mode) { const O = this.orders(mode), out = {}; for (const c of CATS) out[c] = this.pool(all, c).reduce((a, b) => O[c](a, b) <= 0 ? a : b); return out; }
   choose(res, all, mode, o) {
-    const time = j => mode.rev ? -j.depart : j.arrive;
-    const order = { fastest: (a, b) => time(a) - time(b) || a.score - b.score, cheapest: (a, b) => a.yen - b.yen || time(a) - time(b) || a.transfers - b.transfers, balanced: (a, b) => a.score - b.score || a.transfers - b.transfers };
-    const tie = (a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
-    const known = all.filter(j => !j.fare.missing.length), pool = c => c === 'cheapest' && known.length ? known : all;
-    for (const c of ['fastest', 'cheapest', 'balanced']) {
-      const s = [...pool(c)].sort((a, b) => order[c](a, b) || tie(a, b)), best = s[0]; let j = best, pref = null;
+    const O = this.orders(mode), B = this.bests(all, mode);
+    for (const c of CATS) {
+      const best = B[c]; let j = best, pref = null;
       if (o.prefY) {
-        const y = s.find(x => x.useY && (x === best || !this.needless(x, best)));
-        if (!y) pref = { state: s.some(x => x.useY) ? 'shared' : 'none' }; // shared: đi tàu Fukutoshin chung đường với Yūrakuchō
-        else { const dt = time(y) - time(best), dy = y.yen - best.yen; if (y === best) pref = { state: 'same' }; else if (dt <= o.yMaxMin && dy <= o.yMaxYen) { j = y; pref = { state: 'used', dt, dy, base: this.brief(best) }; } else pref = { state: 'skip', dt, dy, y: this.brief(y) }; }
+        const Ys = this.pool(all, c).filter(x => x.useY).sort(O[c]), ok = Ys.filter(x => x === best || !this.needless(x, best)), D = x => ({ dt: O.time(x) - O.time(best), dd: x.dur - best.dur, dy: x.yen - best.yen });
+        if (best.useY) pref = { state: 'same' };
+        else if (!ok.length) pref = { state: Ys.length ? 'shared' : 'none' }; // shared: đi tàu Fukutoshin chung đường với Yūrakuchō
+        else { const y = ok.find(x => { const d = D(x); return d.dt <= o.yMaxMin && d.dy <= o.yMaxYen; }); if (y) { j = y; pref = { state: 'used', ...D(y), base: this.brief(best) }; } else pref = { state: 'skip', ...D(ok[0]), y: this.brief(ok[0]) }; }
       }
       res[c] = { j, pref };
     }

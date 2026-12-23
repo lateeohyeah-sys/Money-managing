@@ -76,27 +76,45 @@ export class Router {
     return legs.reverse();
   }
 
-  /* Cận dưới tiền vé từ mỗi khu ga / mỗi (mạng, ga vé) tới đích, bỏ qua giờ tàu. Dijkstra tĩnh.
-     free: các khu ga nối bộ được tới đích. */
-  fareBound(freeCx, links, limit, kind) {
-    const fr = this.fr, net = this.net, X = fr.nets.map(n => new Float32Array(n.n).fill(Infinity)), D = [new Map(), new Map(), new Map()], h = new Heap();
-    const push = (c, m, v) => { if (v <= limit && v < (D[m].get(c) ?? Infinity)) { D[m].set(c, v); h.push(v, c * 3 + m); } };
-    for (const c of freeCx) push(c, 0, 0);
-    const F = [], done = new Set();
+  /* Cận dưới tiền vé tới đích, bỏ qua giờ tàu (Dijkstra tĩnh đi lùi từ đích).
+     B[m][khu ga]: sắp lên tàu; W[m][khu ga]: vừa xuống tàu, còn được đi bộ một đoạn; X[u][mạng][ga vé]: đang trong mạng, vào từ ga đó.
+     m: phần vé vừa trả là của Metro (1) / Toei (2) / hãng khác (0), hoặc đã giảm 70 yên Metro ⇄ Toei rồi (3). u: đã giảm rồi (1) hay chưa (0).
+     ok[nút]: nút còn kịp ghé qua (tới được sớm hơn giờ muộn nhất); ga nào không kịp thì bỏ khỏi đồ thị.
+     Không cho đi bộ hai đoạn liền nhau: nếu cho, cả trung tâm Tokyo thành "miễn phí" và cận dưới vô dụng. */
+  fareBound(freeCx, links, limit, kind, ok = null) {
+    const fr = this.fr, nC = this._nC ||= this.net.cx.reduce((a, b) => Math.max(a, b), 0) + 1, { M, T } = fr, h = new Heap();
+    const X = [0, 1].map(() => fr.nets.map(n => new Float32Array(n.n).fill(Infinity))), S = Array.from({ length: 8 }, () => new Float32Array(nC).fill(Infinity)); // m*2 + (0: B, 1: W)
+    const push = (c, s, v) => { if (v < 0) v = 0; if (v <= limit && v < S[s][c]) { S[s][c] = v; h.push(v, c * 8 + s); } };
+    for (const c of freeCx) for (let m = 0; m < 4; m++) push(c, m * 2 + 1, 0);
+    // ga vé dùng được: để trống = mọi ga
+    let use = null; if (ok) { use = fr.nets.map(n => new Uint8Array(n.n)); for (let s = 0; s < this.net.nStops; s++) if ((ok[s * 2] || ok[s * 2 + 1]) && fr.netOf[s] >= 0) use[fr.netOf[s]][fr.nodeOf[s]] = 1; }
+    const F = [];
     while (h.size) {
-      const s = h.pop(), K = h.lastKey, c = (s / 3) | 0, m = s % 3; if (K > D[m].get(c) || done.has(s)) continue; done.add(s);
-      for (const [n, x] of fr.cxNodes.get(c) || []) {
-        if (m === 1 && n !== fr.M || m === 2 && n !== fr.T) continue;
-        const f = F[n] ||= fr.matrix(n, kind), sz = fr.nets[n].n, d = X[n];
-        for (let y = 0, q = x * sz; y < sz; y++, q++) {
-          if (y === x) { if (K < d[y]) d[y] = K; continue; }
-          const v = K + f[q]; if (v >= d[y] || v > limit) continue; d[y] = v;
-          for (const cc of fr.nodeCx[n][y]) { push(cc, 0, v); if (f[q] > 0) { if (n === fr.T) push(cc, 1, v - 70); else if (n === fr.M) push(cc, 2, v - 70); } }
+      const q = h.pop(), K = h.lastKey, c = q >> 3, s = q & 7, m = s >> 1; if (K > S[s][c]) continue;
+      if (!(s & 1)) { push(c, s + 1, K); if (!m) { push(c, 2, K); push(c, 4, K); } for (const d of links.get(c) || []) push(d, s + 1, K); continue; }
+      for (const [n, y] of fr.cxNodes.get(c) || []) {
+        if (use && !use[n][y]) continue; const free = !!(fr.pass && fr.pass.get(n)), paid = m === 3 || m === (n === M ? 1 : n === T ? 2 : 0); if (!paid && !free) continue;
+        const f = F[n] ||= fr.matrix(n, kind), sz = fr.nets[n].n, d = X[m === 3 ? 1 : 0][n], less = m === 3 ? (n === T ? 2 : n === M ? 4 : 0) : 0;
+        if (paid && K > 0) for (const [b] of fr.cxNodes.get(c)) { const L = fr.mate[n].get(b); if (L) for (const [x, y2] of L) { const p = f[y * sz + x], v = K + p - y2; if (x === y || !(p > 0) || v > limit || use && !use[n][x]) continue; if (v < d[x]) d[x] = v; for (const a of fr.nodeCx[n][x]) { push(a, m === 3 ? 6 : 0, v); if (less) push(a, less, v - 70); } } } // còn phần vé sau của hãng kia → có thể được giảm giá cặp hãng
+        for (let x = 0, q = y * sz; x < sz; x++, q++) {
+          const p = f[q], v = K + p; if (x === y || v > limit || use && !use[n][x]) continue;
+          if (p > 0) { if (!paid) continue; if (v < d[x]) d[x] = v; else if (!free) continue; for (const a of fr.nodeCx[n][x]) { push(a, m === 3 ? 6 : 0, v); if (less) push(a, less, v - 70); } }
+          else { if (v < d[x]) d[x] = v; for (const a of fr.nodeCx[n][x]) push(a, m * 2, v); }
         }
       }
-      if (m === 0) for (const cc of links.get(c) || []) push(cc, 0, K);
     }
-    return { X, D };
+    return { X, use, B: [S[0], S[2], S[4], S[6]], W: [S[1], S[3], S[5], S[7]] };
+  }
+  /* Vào mạng n từ ga a thì đắt hơn vào từ ga b nhiều nhất bao nhiêu? Chỉ xét những ga ra còn dùng được cho người vào từ b
+     (nằm trong vùng kịp giờ và chưa vượt trần tiền). Tính dần, nhớ lại trong một lần dò. */
+  diffs(F, sz, LB, budget) {
+    const fr = this.fr, out = [], list = [], pool = this._dp ||= [], V = [];
+    const exit = n => out[n] ||= Float32Array.from({ length: sz[n] }, (_, z) => { let b = Infinity; if (!LB.use || LB.use[n][z]) for (const c of fr.nodeCx[n][z]) b = Math.min(b, LB.W[0][c], LB.W[1][c], LB.W[2][c], LB.W[3][c]); return b; });
+    return (n, a, b) => {
+      const k = sz[n], v = V[n] ||= (pool[n] ||= new Float32Array(k * k)).fill(NaN), i = a * k + b; let r = v[i]; if (r === r) return r; r = -Infinity;
+      const f = F[n], L = (list[n] ||= new Map()); let Z = L.get(b); if (!Z) { const e = exit(n), q = []; for (let z = 0; z < k; z++) if (z !== b && f[b * k + z] + e[z] <= budget) q.push(z); L.set(b, Z = Int16Array.from(q)); }
+      for (let x = 0; x < Z.length; x++) { const z = Z[x], d = f[a * k + z] - f[b * k + z]; if (d > r) r = d; } return v[i] = r;
+    };
   }
   // khu ga ↔ khu ga đi bộ được
   cxLinks(maxLink) {
@@ -105,87 +123,98 @@ export class Router {
     this._cl = M; this._clMax = maxLink; return M;
   }
 
-  /* McRAPTOR theo tiền. latest: giờ muộn nhất còn kịp tại mỗi nút (từ RAPTOR lùi) để cắt nhánh.
-     LB: kết quả fareBound; budget: trần tiền; wantY: phân biệt nhãn đã đi tuyến ưu tiên (isY(line)). */
-  fares(day, foot, src, t0, dst, latest, LB, budget, { rounds = 7, kind = 0, isY = null, maxLabels = 400000 } = {}) {
-    const fr = this.fr, net = this.net, N = this.N, F = fr.nets.map((_, i) => fr.matrix(i, kind)), sz = fr.nets.map(n => n.n);
-    const { netOf, nodeOf } = fr, cx = net.cx, sta = net.sta, D0 = LB.D[0], DM = LB.D[1], DT = LB.D[2], LX = LB.X;
-    // bể nhãn
-    const lt = [], lf = [], ln = [], le = [], lg = [], lh = [], ll = [], lp = [], lk = [], lv = [], l1 = [], l2 = [];
-    const mk = (t, f, n, e, g, hh, L, par, kindOf, v, a, b) => { lt.push(t); lf.push(f); ln.push(n); le.push(e); lg.push(g); lh.push(hh); ll.push(L); lp.push(par); lk.push(kindOf); lv.push(v); l1.push(a); l2.push(b); return lt.length - 1; };
-    const A = new Array(N), Q = new Array(N), dest = []; let mark = new Map();
-    // g: bit0 đã đi tuyến ưu tiên; bit1-2: phần vé có trả tiền ngay trước đó là của Metro (1) / Toei (2) / hãng khác (0); bit3 đã giảm 70 yên
-    const pairOff = (g, n) => !(g & 8) && ((g >> 1 & 3) === 1 && n === fr.T || (g >> 1 & 3) === 2 && n === fr.M) ? 70 : 0;
-    const shut = (f, n, e, nd, g) => { // rời mạng n ở ga vé nd → [tiền đã đóng, cờ mới]
-      if (n < 0) return [f, g]; const x = F[n][e * sz[n] + nd]; if (!(x > 0)) return [f, g];
-      const o = pairOff(g, n); return [f + x - o, (g & 9) | (o ? 8 : 0) | (n === fr.M ? 2 : n === fr.T ? 4 : 0)];
+  /* McRAPTOR theo tiền: mọi hành trình không quá `rounds` chuyến, tới đích trước giờ cho phép, giá không quá `budget`.
+     LB: kết quả fareBound; isY(line): tuyến ưu tiên.
+     latest = {t: giờ muộn nhất còn kịp, a: số chuyến ít nhất còn phải đi khi vừa xuống tàu ở nút đó, q: … khi sắp lên tàu}.
+     score {vot, per, max, by, walk, out}: chỉ giữ nhánh còn có thể đạt điểm "cân bằng" ≤ max; quãng đi bộ (walk yên mỗi mét) được cộng vào tiền của nhánh, out[nút] = mét đi bộ từ nút tới đích; by = các mốc giờ tới đích tăng dần {t, a, q, cost: số phút tối thiểu nếu tới trong mốc đó}.
+     Một nhánh chỉ bị bỏ khi nhánh khác không tệ hơn nó ở MỌI cách đi tiếp (xem beats), nên giá rẻ nhất tìm được là rẻ nhất thật.
+     tighten: chỉ cần giá rẻ nhất, nên tới được đích lần nào thì hạ trần tiền xuống giá đó.
+     loose: so sánh gọn hơn (giờ, giá nếu ra ngay, cận dưới) – nhanh, dùng để gom thêm ứng viên cho ưu tiên Yūrakuchō. */
+  fares(day, foot, src, t0, dst, need, LB, budget, { rounds = 7, kind = 0, isY = null, maxLabels = 400000, score = null, loose = false, tighten = false } = {}) {
+    const { t: latest, a: needA, q: needQ } = need, fr = this.fr, net = this.net, N = this.N, F = fr.nets.map((_, i) => fr.matrix(i, kind)), F0 = fr.nets.map((_, i) => fr.pass && fr.pass.get(i) ? fr.plain(i, kind) : F[i]), sz = fr.nets.map(n => n.n), DF = this.diffs(F, sz, LB, budget);
+    const { netOf, nodeOf, M: nM, T: nT, most, pairAt } = fr, cx = net.cx, sta = net.sta, { B: LBb, X: [X0, X1] } = LB;
+    // bể nhãn: giờ, tiền đã đóng, mạng đang ở trong, ga vé đã vào, cờ, phần vé trước (để giảm giá cặp hãng), giá nếu ra ngay, cận dưới, cha, loại, nút, 2 số phụ
+    const lt = [], lf = [], ln = [], le = [], lg = [], lw = [], lh = [], ll = [], lp = [], lk = [], lv = [], l1 = [], l2 = [];
+    const mk = (t, f, n, e, g, w, hh, L, par, kindOf, v, a, b) => { lt.push(t); lf.push(f); ln.push(n); le.push(e); lg.push(g); lw.push(w); lh.push(hh); ll.push(L); lp.push(par); lk.push(kindOf); lv.push(v); l1.push(a); l2.push(b); return lt.length - 1; };
+    const A = new Array(N), Q = new Array(N), dest = []; let mark = new Map(), over = Infinity;
+    // cờ g: bit0 đã đi tuyến ưu tiên; bit1-2: phần vé có trả tiền ngay trước đó là của Metro (1) / Toei (2) / hãng khác (0); bit3 đã giảm 70 yên
+    // w: (mạng*1000 + ga vào + 1) của phần vé có trả tiền ngay trước đó nếu nó có thể được giảm giá cặp hãng, 0 nếu không
+    const pairOff = (g, n) => !(g & 8) && ((g >> 1 & 3) === 1 && n === nT || (g >> 1 & 3) === 2 && n === nM) ? 70 : 0;
+    const wMost = w => w ? most[Math.floor((w - 1) / 1000)][(w - 1) % 1000] : 0;
+    const cut2 = (w, n, nd) => { let b = 0; for (const [m, B, y] of pairAt[Math.floor((w - 1) / 1000)].get((w - 1) % 1000)) if (m === n && y > b && B.has(nd)) b = y; return b; };
+    const here = (f, n, e, nd, g, w) => { if (n < 0) return f; const q = e * sz[n] + nd, x = F[n][q]; return x > 0 ? f + x - pairOff(g, n) - (w && F0[n][q] === x ? cut2(w, n, nd) : 0) : f; };
+    let sf = 0, sg = 0, sw = 0; // kết quả của shut: rời mạng n ở ga vé nd → tiền đã đóng, cờ, phần vé trước
+    const shut = (f, n, e, nd, g, w) => {
+      sf = f; sg = g; sw = w; if (n < 0) return; const q = e * sz[n] + nd, x = F[n][q]; if (!(x > 0)) return; const o = pairOff(g, n), own = F0[n][q] === x;
+      sf = f + x - o - (w && own ? cut2(w, n, nd) : 0); sg = (g & 9) | (o ? 8 : 0) | (n === nM ? 2 : n === nT ? 4 : 0); sw = own && most[n][e] ? n * 1000 + e + 1 : 0;
     };
-    const here = (f, n, e, nd, g) => { if (n < 0) return f; const x = F[n][e * sz[n] + nd]; return x > 0 ? f + x - pairOff(g, n) : f; };
-    const lbOpen = (f, n, e, g, c) => n < 0 ? f + (D0.get(c) ?? Infinity) : f + LX[n][e] - pairOff(g, n);
-    const dom = (bag, t, hh, L, g) => { for (const x of bag) if (lt[x] <= t && lh[x] <= hh && ll[x] <= L && (lg[x] & 1) >= (g & 1)) return true; return false; };
-    const put = (bag, x) => { let w = 0; for (const y of bag) if (!(lt[x] <= lt[y] && lh[x] <= lh[y] && ll[x] <= ll[y] && (lg[x] & 1) >= (lg[y] & 1))) bag[w++] = y; bag.length = w; bag.push(x); };
-    const lbClosed = (c, last, used) => { const a = D0.get(c) ?? Infinity; if (used || !last) return a; return Math.min(a, (last === 1 ? DM : DT).get(c) ?? Infinity); };
-    for (const [v, m] of src) {
-      const t = t0 + m, L = D0.get(cx[sta[v >> 1]]) ?? Infinity; if (t > latest[v] || L > budget) continue;
-      const bag = Q[v] ||= []; if (dom(bag, t, 0, L, 0)) continue; const x = mk(t, 0, -1, -1, 0, 0, L, -1, 0, v, 0, 0); put(bag, x); (mark.get(v) || mark.set(v, []).get(v)).push(x);
+    const wAt = (w, n) => { let b = 0; if (w) for (const [m, , y] of pairAt[Math.floor((w - 1) / 1000)].get((w - 1) % 1000)) if (m === n && y > b) b = y; return b; }; // giảm nhiều nhất nếu phần vé kế tiếp thuộc mạng n
+    const wCx = (w, c) => { let b = 0; if (w) for (const [n] of fr.cxNodes.get(c) || []) b = Math.max(b, wAt(w, n)); return b; };
+    const lbShut = (f, g, w, c) => { const b = LBb[g & 8 ? 3 : g >> 1 & 3][c]; return b > 0 ? f + b - wCx(w, c) : f; };
+    const lbOpen = (f, n, e, g, w) => (g & 8 ? f + X1[n][e] : pairOff(g, n) ? Math.min(f + X0[n][e], f - 70 + X1[n][e]) : f + X0[n][e]) - wAt(w, n);
+    // y có thể còn được giảm giá mà x thì không?
+    const pen = (gx, wx, gy, wy, n) => (wy && wy !== wx ? wMost(wy) : 0) + (gy & 8 ? 0 : gx & 8 ? 70 : (n < 0 || n === nM || n === nT) && (gy >> 1 & 3) && (gx >> 1 & 3) !== (gy >> 1 & 3) ? 70 : 0);
+    // cùng chỗ, x tới không muộn hơn y: đi tiếp kiểu gì thì x cũng không đắt hơn y?
+    const beats = loose ? (fx, nx, ex, gx, wx, hx, Lx, fy, ny, ey, gy, wy, hy, Ly) => (gx & 1) >= (gy & 1) && hx <= hy && Lx <= Ly
+      : (fx, nx, ex, gx, wx, hx, Lx, fy, ny, ey, gy, wy) => {
+        if ((gx & 1) < (gy & 1)) return false;
+        if (ny < 0) return (nx < 0 ? fx + pen(gx, wx, gy, wy, -1) : hx + wMost(wy) + (gy & 8 ? 0 : 70)) <= fy;
+        return nx === ny && fx + pen(gx, wx, gy, wy, nx) + (ex === ey ? 0 : DF(nx, ex, ey) + most[nx][ey]) <= fy;
+      };
+    const dom = (bag, t, f, n, e, g, w, hh, L) => { for (const x of bag) if (lt[x] <= t && beats(lf[x], ln[x], le[x], lg[x], lw[x], lh[x], ll[x], f, n, e, g, w, hh, L)) return true; return false; };
+    const put = (bag, x) => { let k = 0; const t = lt[x]; for (const y of bag) if (!(t <= lt[y] && beats(lf[x], ln[x], le[x], lg[x], lw[x], lh[x], ll[x], lf[y], ln[y], le[y], lg[y], lw[y], lh[y], ll[y]))) bag[k++] = y; bag.length = k; bag.push(x); };
+    const later = (v, x) => { (mark.get(v) || mark.set(v, []).get(v)).push(x); };
+    const tooMuch = L => { if (L <= budget) return false; if (L < over) over = L; return true; };
+    // cận dưới của điểm: với từng mốc giờ tới đích còn kịp, tính thời gian ít nhất + số chuyến ít nhất. x: số chuyến đã đi; on: sắp lên tàu (true) hay vừa xuống (false)
+    const low = score ? (L, t, v, x, on) => { for (const b of score.by) if (t <= b.t[v] && L + score.vot * b.cost + score.per * (x + (on ? b.q : b.a)[v] - 1) <= score.max) return false; return true; } : () => false;
+    const wy = score ? score.walk : 0;
+    for (const [v, m, far] of src) {
+      const t = t0 + m, f = wy * far, L = f + LBb[0][cx[sta[v >> 1]]]; if (t > latest[v] || tooMuch(L) || low(L, t, v, 0, true)) continue;
+      const bag = Q[v] ||= []; if (dom(bag, t, f, -1, -1, 0, 0, f, L)) continue; const x = mk(t, f, -1, -1, 0, 0, f, L, -1, 0, v, 0, 0); put(bag, x); later(v, x);
     }
     const first = new Uint8Array(day.P).fill(255); let cut = false;
-    for (let k = 1; k <= rounds && mark.size; k++) {
+    for (let k = 1; k <= rounds && mark.size && !cut; k++) {
       const q = [], fresh = new Map();
       for (const v of mark.keys()) for (let x = day.nOff[v]; x < day.nOff[v + 1]; x++) { const p = day.nPat[x], i = day.nPos[x]; if (first[p] === 255) q.push(p); if (i < first[p]) first[p] = i; }
       for (const p of q) {
-        const n = day.len[p], o = day.pOff[p], base = day.base[p], i0 = first[p]; first[p] = 255; if (!day.trips(p)) continue;
-        let B = []; // nhãn trên tàu: [chuyến, F, mạng, ga vào, cờ, cận dưới, nhãn cha, vị trí lên]
+        const n = day.len[p], o = day.pOff[p], base = day.base[p], i0 = first[p]; first[p] = 255; if (!day.trips(p) || cut) continue;
+        let B = []; // người trên tàu: [chuyến, tiền đã đóng, mạng, ga vào, cờ, phần vé trước, cận dưới, nhãn cha, vị trí lên]
         for (let i = i0; i < n; i++) {
-          const v = day.nodes[o + i], s = v >> 1, nt = netOf[s], nd = nodeOf[s], c = cx[sta[s]];
-          for (const r of B) {
-            // đổi hãng ngay trên tàu ở ga giáp ranh
-            if (r[2] !== nt) { // ga giáp ranh lặp lại với tên của hãng sau: đóng vé hãng trước tại đúng ga này
-              const prevS = day.nodes[o + i - 1] >> 1; [r[1], r[4]] = shut(r[1], r[2], r[3], nodeOf[prevS], r[4]);
-              r[2] = nt; r[3] = nd; r[5] = lbOpen(r[1], nt, nd, r[4], c);
-            }
+          const v = day.nodes[o + i], s = v >> 1, nt = netOf[s], nd = nodeOf[s];
+          for (const r of B) if (r[2] !== nt) { // đổi hãng ngay trên tàu ở ga giáp ranh: đóng vé hãng trước tại đúng ga này
+            shut(r[1], r[2], r[3], nodeOf[day.nodes[o + i - 1] >> 1], r[4], r[5]); r[1] = sf; r[4] = sg; r[5] = sw; r[2] = nt; r[3] = nd; r[6] = lbOpen(sf, nt, nd, sg, sw);
           }
           if (B.length) {
             const bag = A[v] ||= [];
             for (const r of B) {
-              const t = day.arr[base + r[0] * n + i]; if (t > latest[v] || r[5] > budget || sta[day.nodes[o + r[7]] >> 1] === sta[s] || (nt >= 0 && r[3] === nd)) continue;
-              const hh = here(r[1], nt, r[3], nd, r[4]);
-              if (dom(bag, t, hh, r[5], r[4])) continue;
-              const x = mk(t, r[1], nt, r[3], r[4], hh, r[5], r[6], 1, v, p * 65536 + r[0], r[7] * 256 + i); put(bag, x); (fresh.get(v) || fresh.set(v, []).get(v)).push(x);
-              const e = dst[v]; if (e < Infinity && hh <= budget) dest.push([t + e, hh, k, x]);
+              const t = day.arr[base + r[0] * n + i]; if (t > latest[v] || k + needA[v] > rounds || sta[day.nodes[o + r[8]] >> 1] === sta[s] || r[3] === nd || tooMuch(r[6]) || low(r[6], t, v, k, false)) continue;
+              const hh = here(r[1], nt, r[3], nd, r[4], r[5]); if (dom(bag, t, r[1], nt, r[3], r[4], r[5], hh, r[6])) continue;
+              const x = mk(t, r[1], nt, r[3], r[4], r[5], hh, r[6], r[7], 1, v, p * 65536 + r[0], r[8] * 256 + i); put(bag, x); (fresh.get(v) || fresh.set(v, []).get(v)).push(x);
+              const e = dst[v]; if (e < Infinity && hh <= budget) { dest.push([t + e, wy ? hh + wy * score.out[v] : hh, k, x, r[4] & 1]); if (tighten) budget = hh; }
             }
           }
           const rd = mark.get(v);
           if (rd && i < n - 1) for (const x of rd) {
-            if (lk[x] < 0) continue; const trip = day.first(p, i, lt[x]); if (trip < 0) continue;
-            let f = lf[x], net2 = ln[x], e = le[x], g = lg[x];
-            if (net2 < 0) { net2 = nt; e = nd; }
-            if (isY && isY(net.line[s])) g |= 1;
-            const L = lbOpen(f, nt, e, g, c); if (L > budget) continue;
-            const hh = here(f, nt, e, nd, g); let bad = false;
-            for (const r of B) if (r[0] <= trip && r[5] <= L && here(r[1], r[2], r[3], nd, r[4]) <= hh && (r[4] & 1) >= (g & 1)) { bad = true; break; }
-            if (bad) continue;
-            B = B.filter(r => !(trip <= r[0] && L <= r[5] && hh <= here(r[1], r[2], r[3], nd, r[4]) && (g & 1) >= (r[4] & 1)));
-            B.push([trip, f, net2, e, g, L, x, i]);
+            const trip = day.first(p, i, lt[x]); if (trip < 0) continue; let f = lf[x], e = le[x], g = lg[x]; const w = lw[x]; if (ln[x] < 0) e = nd; if (isY && isY(net.line[s])) g |= 1;
+            const L = lbOpen(f, nt, e, g, w); if (tooMuch(L) || low(L, day.dep[base + trip * n + i], v, k - 1, true)) continue; const hh = loose ? here(f, nt, e, nd, g, w) : 0; let bad = false;
+            for (const r of B) if (r[0] <= trip && beats(r[1], r[2], r[3], r[4], r[5], loose ? here(r[1], nt, r[3], nd, r[4], r[5]) : 0, r[6], f, nt, e, g, w, hh, L)) { bad = true; break; }
+            if (bad) continue; B = B.filter(r => !(trip <= r[0] && beats(f, nt, e, g, w, hh, L, r[1], r[2], r[3], r[4], r[5], loose ? here(r[1], nt, r[3], nd, r[4], r[5]) : 0, r[6]))); B.push([trip, f, nt, e, g, w, L, x, i]);
           }
         }
+        if (lt.length > maxLabels) cut = true;
       }
-      mark = new Map(); if (lt.length > maxLabels) { cut = true; break; }
-      for (const [u, xs] of fresh) for (const x of xs) {
-        const nu = ln[x], su = u >> 1, du = nodeOf[su], t1 = lt[x], g1 = lg[x], [hcl, gcl] = shut(lf[x], nu, le[x], du, g1);
-        if (!A[u].includes(x)) continue; // đã bị nhãn khác vượt
+      mark = new Map(); if (cut) break;
+      for (const [u, xs] of fresh) { const alive = new Set(A[u]); for (const x of xs) {
+        if (!alive.has(x)) continue; const nu = ln[x], su = u >> 1, du = nodeOf[su], t1 = lt[x], cu = cx[sta[su]]; shut(lf[x], nu, le[x], du, lg[x], lw[x]); const cf = sf, cg = sg, cw = sw;
         for (let j = foot.off[u]; j < foot.off[u + 1]; j++) {
-          const v = foot.to[j], t = t1 + foot.min[j]; if (t > latest[v]) continue; const sv = v >> 1, c = cx[sta[sv]];
-          const cont = nu >= 0 && netOf[sv] === nu && (nodeOf[sv] === du || foot.kind[j] < 3 && c === cx[sta[su]] && (sta[sv] === sta[su] || fr.same[nu].has(du * 1000 + nodeOf[sv])) || fr.same[nu].has(du * 1000 + nodeOf[sv]));
-          let f, n2, e, g, hh, L;
-          if (cont) { f = lf[x]; n2 = nu; e = le[x]; g = g1; hh = here(f, nu, e, nodeOf[sv], g); L = ll[x]; }
-          else { f = hcl; n2 = -1; e = -1; g = gcl; hh = f; L = f + lbClosed(c, (g >> 1) & 3, g & 8); }
-          if (L > budget) continue; const bag = Q[v] ||= []; if (dom(bag, t, hh, L, g)) continue;
-          const y = mk(t, f, n2, e, g, hh, L, x, 2, v, j, 0); put(bag, y); (mark.get(v) || mark.set(v, []).get(v)).push(y);
+          const v = foot.to[j], t = t1 + foot.min[j]; if (t > latest[v] || k + needQ[v] > rounds) continue; const sv = v >> 1, c = cx[sta[sv]];
+          const cont = nu >= 0 && netOf[sv] === nu && (nodeOf[sv] === du || foot.kind[j] < 3 && c === cu && (sta[sv] === sta[su] || fr.same[nu].has(du * 1000 + nodeOf[sv])) || fr.same[nu].has(du * 1000 + nodeOf[sv]));
+          const f = (cont ? lf[x] : cf) + wy * foot.m[j], n2 = cont ? nu : -1, e = cont ? le[x] : -1, g = cont ? lg[x] : cg, w = cont ? lw[x] : cw, L = cont ? lbOpen(f, nu, e, g, w) : lbShut(f, g, w, c); if (tooMuch(L) || low(L, t, v, k, true)) continue;
+          const bag = Q[v] ||= [], hh = cont ? here(f, nu, e, nodeOf[sv], g, w) : f; if (dom(bag, t, f, n2, e, g, w, hh, L)) continue; const y = mk(t, f, n2, e, g, w, hh, L, x, 2, v, j, 0); put(bag, y); later(v, y);
         }
-      }
-      for (const [v, xs] of mark) { const b = Q[v]; const w = xs.filter(x => b.includes(x)); if (w.length) mark.set(v, w); else mark.delete(v); }
+      } }
+      for (const [v, xs] of mark) { const b = new Set(Q[v]), w = xs.filter(x => b.has(x)); if (w.length) mark.set(v, w); else mark.delete(v); }
     }
-    return { dest, labels: lt.length, cut, unwind: x => { const legs = []; while (x >= 0) { if (lk[x] === 1) { const par = lp[x], a = l1[x], b = l2[x]; const p = Math.floor(a / 65536), i = b >> 8; legs.push({ p, trip: a % 65536, i, j: b & 255, from: day.nodes[day.pOff[p] + i], to: lv[x] }); x = par; } else x = lp[x]; } return legs.reverse(); } };
+    return { dest, labels: lt.length, cut, over, unwind: x => { const legs = []; while (x >= 0) { if (lk[x] === 1) { const a = l1[x], b = l2[x], p = Math.floor(a / 65536), i = b >> 8; legs.push({ p, trip: a % 65536, i, j: b & 255, from: day.nodes[day.pOff[p] + i], to: lv[x] }); } x = lp[x]; } return legs.reverse(); } };
   }
 }

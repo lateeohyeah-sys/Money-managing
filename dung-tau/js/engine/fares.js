@@ -1,6 +1,8 @@
 // Giá vé lúc chạy: tra bảng mọi cặp ga đã tính sẵn (data/fares.bin.gz), cộng luật đổi hãng và vé tháng.
 // Không có bảng giá → NaN và cờ "missing"; không bao giờ đoán.
 
+export const NOFARE = 20000;
+
 export class Fares {
   constructor(pk, net) {
     this.pk = pk; const m = pk.meta; this.ic = pk.ic;
@@ -17,9 +19,17 @@ export class Fares {
     this.M = this.ix.get('TokyoMetro'); this.T = this.ix.get('Toei');
     this.flat = m.discounts.filter(d => d.kind === 'flat');
     this.disc = m.discounts.filter(d => d.kind === 'pair').map(d => ({ a: this.ix.get(d.a), A: new Set(d.A), b: this.ix.get(d.b), B: new Set(d.B), yen: d.yen, src: d.src }));
+    // giảm giá cặp hãng, xếp sẵn cho thuật toán dò: ga vào của phần vé trước → [mạng sau, tập ga ra, số yên]; most = giảm nhiều nhất có thể
+    this.pairAt = this.nets.map(() => new Map()); this.most = this.nets.map(n => new Float32Array(n.n)); this.mate = this.nets.map(() => new Map()); // mate[n]: mạng kia → các ga của n được giảm khi đi tiếp bằng mạng kia
+    const add = (n, x, v) => { (this.pairAt[n].get(x) || this.pairAt[n].set(x, []).get(x)).push(v); if (v[2] > this.most[n][x]) this.most[n][x] = v[2]; const M = this.mate[n].get(v[0]) || this.mate[n].set(v[0], new Map()).get(v[0]); M.set(x, Math.max(M.get(x) || 0, v[2])); };
+    for (const d of this.disc) { for (const x of d.A) add(d.a, x, [d.b, d.B, d.yen]); for (const x of d.B) add(d.b, x, [d.a, d.A, d.yen]); }
     this.hok = m.discounts.find(d => d.kind === 'hokusoToei'); this.chi = m.discounts.find(d => d.kind === 'chihara');
   }
   raw(n, a, b) { if (a === b) return 0; const v = this.ic[this.nets[n].off + (a > b ? a * (a - 1) / 2 + b : b * (b - 1) / 2 + a)]; return v === 65535 ? NaN : v; }
+  // hai luật giảm riêng (Hokusō–Toei 40 yên, Chihara–Keisei tới 80 yên) không nằm trong thuật toán dò: dò dư ra bấy nhiêu rồi tính giá thật
+  margin(nets) { return this.chi && nets.has(this.ix.get('KeiseiChihara')) ? 80 : this.hok && nets.has(this.ix.get('Hokuso')) ? this.hok.yen : 0; }
+  // mạng chưa có bảng giá nào (WataraseKeikoku, Moka): thuật toán coi như rất đắt để chỉ đi khi không còn đường khác; màn hình báo "chưa có giá"
+  none(n) { const N = this.nets[n]; return N.none ??= N.n > 1 && this.ic.subarray(N.off, N.off + N.n * (N.n - 1) / 2).every(v => v === 65535); }
   // giá giữa hai ga vé cùng mạng; kind 0 = IC, 1 = vé giấy
   fare(n, a, b, kind = 0) {
     if (a === b) return 0;
@@ -47,16 +57,17 @@ export class Fares {
   // cận dưới cho thuật toán: coi vùng vé tháng là miễn phí
   matrix(n, kind = 0) {
     const N = this.nets[n], k = N.n, Z = this.pass && this.pass.get(n), key = kind;
-    if (!Z && N._m && N._m[key]) return N._m[key];
-    const F = new Float32Array(k * k); let i = N.off;
-    for (let b = 1; b < k; b++) for (let a = 0; a < b; a++, i++) { let v = this.ic[i]; v = v === 65535 ? Infinity : kind ? (N.ex.get(i - N.off) ?? N.t[v]) : v; F[a * k + b] = F[b * k + a] = v; }
+    if (!Z && N._m && N._m[key]) return N._m[key]; if (Z && this._z?.Z === Z && this._z.key === key) return this._z.F;
+    const F = new Float32Array(k * k), gap = this.none(n) ? NOFARE : Infinity; let i = N.off;
+    for (let b = 1; b < k; b++) for (let a = 0; a < b; a++, i++) { let v = this.ic[i]; v = v === 65535 ? gap : kind ? (N.ex.get(i - N.off) ?? N.t[v]) : v; F[a * k + b] = F[b * k + a] = v; }
     if (!Z) { (N._m ||= [])[key] = F; return F; }
     const z = [...Z], m = new Float32Array(k).fill(Infinity);
     for (let a = 0; a < k; a++) for (const y of z) { const v = F[a * k + y]; if (v < m[a]) m[a] = v; }
     for (const y of z) m[y] = 0;
     for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) { const v = m[a] + m[b]; if (v < F[a * k + b]) F[a * k + b] = v; }
-    return F;
+    this._z = { Z, key, F }; return F;
   }
+  plain(n, kind = 0) { const p = this.pass; this.pass = null; try { return this.matrix(n, kind); } finally { this.pass = p; } }
   /* Giá thật của cả hành trình.
      parts: [{net, a, b, on:[ga vé đi qua]}] theo thứ tự; hai phần liền nhau cùng mạng đã được gộp nếu đi liền không ra khỏi hệ thống.
      Trả {yen, parts:[{…, yen, pass}], discounts:[{yen, why}], missing:[tên mạng]} */
