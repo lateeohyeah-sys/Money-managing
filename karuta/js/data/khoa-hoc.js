@@ -75,7 +75,7 @@ export const SCIENCE = [
 
 export const CREDITS = [
   ['Nội dung và hình', 'File PDF "Karuta công sở N1–N2" của bạn. 11 hình có thêm bản xoá chữ đáp án để dùng lúc hỏi. Phần so sánh các thẻ dễ lẫn, cách sắp lộ trình và các âm đọc sai làm bẫy do app viết thêm.'],
-  ['Giọng đọc', 'VOICEVOX:九州そら, VOICEVOX:玄野武宏. Giọng tổng hợp, có thể có chỗ nhấn chưa giống người thật.'],
+  ['Giọng đọc', 'VOICEVOX:玄野武宏, VOICEVOX:No.7, VOICEVOX:猫使アル. Giọng tổng hợp, có thể có chỗ nhấn chưa giống người thật.'],
   ['Font', 'Be Vietnam Pro, Zen Maru Gothic, Yuji Syuku, giấy phép SIL Open Font License.'],
   ['Lịch ôn', 'FSRS-6 của nhóm Open Spaced Repetition, viết lại gọn trong app.'],
 ];

@@ -1,7 +1,7 @@
 # Karuta công sở (仕事かるた)
 
 App học trọn 150 thẻ trong file PDF "Karuta công sở N1–N2": 50 mẫu câu và 100 từ hay dùng ở công ty Nhật.
-Mỗi thẻ có hình của PDF, câu bốn màu, giọng đọc tiếng Nhật và lịch ôn riêng. Tiếng Việt, làm cho màn hình điện thoại.
+Mỗi thẻ có hình của PDF, câu bốn màu, giọng nam và giọng nữ đọc từ, đọc cả câu mẫu, và lịch ôn riêng. Tiếng Việt, làm cho màn hình điện thoại.
 **Không cần đăng nhập, không quảng cáo, không gửi dữ liệu đi đâu.**
 
 Địa chỉ (sau khi đưa lên GitHub Pages): `https://lateeohyeah-sys.github.io/Money-managing/karuta/`
@@ -48,7 +48,7 @@ Trong app: **Tiến độ → Vì sao học kiểu này**, 11 lựa chọn kèm 
 
 ## 3. Quyền riêng tư
 
-- Tiến độ nằm trên máy (IndexedDB, cơ sở dữ liệu `karuta`). Content-Security-Policy chặn mọi kết nối ra ngoài và mọi script lạ.
+- Tiến độ nằm trên máy, cất hai nơi phòng khi một nơi hỏng (IndexedDB `karuta` và localStorage `karuta-tien-do`). Content-Security-Policy chặn mọi kết nối ra ngoài và mọi script lạ.
 - Font, hình, giọng đọc nằm sẵn trong app. Đường dẫn tới bài nghiên cứu chỉ mở khi bạn tự bấm.
 - Khi chạy như trang riêng trong Claude thì tiến độ lưu thêm theo tài khoản Claude của người đang xem, không ai khác đọc được.
 - Hình và câu chữ lấy từ file PDF của bạn. Kho mã này công khai thì phần đó cũng công khai.
@@ -81,6 +81,7 @@ Dữ liệu nằm trong `js/data/`. Chữ Nhật ghi furigana bằng `{漢字|�
 - `lo-trinh.js` do `node karuta/tools/lo-trinh.mjs` xếp ra, đừng sửa tay. `am-thanh.js` do `tools/giong-doc.py` tạo.
 - Đổi câu tiếng Nhật thì phải làm lại giọng đọc: sửa dòng cùng mã trong `tools/giong-doc.json` (cách đọc bằng katakana, dấu `'` ở chỗ hạ giọng),
   mở [VOICEVOX Engine](https://github.com/VOICEVOX/voicevox_engine) rồi chạy `python3 karuta/tools/giong-doc.py --only <số tầng>`.
+  Muốn đổi người đọc thì sửa `voice` và `SPEED` trong file đó rồi làm lại cả 15 tầng, nhớ sửa phần ghi nguồn trong `js/data/khoa-hoc.js`.
 - Dùng chữ Hán mới: chạy lại `tools/make-fonts.mjs` để cắt font (test sẽ báo nếu thiếu chữ).
 
 ## 6. Cập nhật phiên bản
@@ -88,13 +89,15 @@ Dữ liệu nằm trong `js/data/`. Chữ Nhật ghi furigana bằng `{漢字|�
 Tăng số phiên bản ở **cả hai** nơi: `CACHE` trong `karuta/sw.js` và `APP_VERSION` trong `karuta/js/version.js`.
 File `.js`/`.css`/font mới phải được thêm vào `ASSETS` trong `karuta/sw.js`; nếu quên, test sẽ báo.
 Hình và giọng đọc nằm ở ngăn riêng (`MEDIA` trong `sw.js`, `MEDIA_CACHE` trong `js/media.js`), app có bản mới không phải tải lại.
-Chỉ đổi tên ngăn này khi đã sửa hình hoặc giọng đọc.
+File tiếng mang mã nội dung trong tên, nên đọc lại tầng nào thì máy tự tải tầng đó và bỏ file cũ.
+Chỉ đổi tên ngăn này khi sửa một hình mà giữ nguyên tên file.
 
 ## 7. Giới hạn
 
-- Chưa thử trên iPhone thật. Đã kiểm tra tự động trên Chromium giả lập iPhone 13, ở khổ 320 px tới 1280 px, sáng và tối.
-- Giọng đọc là giọng tổng hợp (VOICEVOX:九州そら, VOICEVOX:玄野武宏). Cách đọc và chỗ hạ giọng của 572 đoạn đã được ghi tay và soát lại,
-  nhưng có thể còn chỗ nhấn chưa giống người bản xứ.
+- Kiểm thử tự động chạy trên Chromium giả lập iPhone 13, ở khổ 320 px tới 1280 px, sáng và tối, không phải trên iPhone thật.
+- Giọng đọc là giọng tổng hợp (VOICEVOX:玄野武宏, VOICEVOX:No.7, VOICEVOX:猫使アル). Hai giọng nữ được chọn từ 35 giọng bằng máy chấm độ tự nhiên
+  (UTMOS). Cách đọc và chỗ hạ giọng của 572 đoạn đã được ghi tay và soát lại, nhưng có thể còn chỗ nhấn chưa giống người bản xứ.
+- Giọng No.7 miễn phí cho cá nhân dùng phi thương mại và phải ghi nguồn. Muốn bán app thì phải xin phép [No.7製作委員会](https://voiceseven.com/) hoặc đổi giọng.
 - App tin vào cách bạn tự chấm. Chưa nói ra được mà bấm "Bật ra ngay" thì lịch ôn sẽ sai theo.
 - Phần so sánh các thẻ dễ lẫn, thứ tự 15 tầng và các âm đọc sai làm bẫy là app viết thêm, không có trong PDF.
 
@@ -104,7 +107,7 @@ Chỉ đổi tên ngăn này khi đã sửa hình hoặc giọng đọc.
 karuta/
 ├── index.html, manifest.json, sw.js   Khung trang (data-app="karuta", CSP), manifest, service worker riêng
 ├── css/app.css                        Giao diện sáng và tối
-├── img/, audio/                       167 hình WebP lấy từ PDF (`che-…` là bản xoá chữ đáp án), 15 file MP3 (572 đoạn đọc, 26 phút)
+├── img/, audio/                       167 hình WebP lấy từ PDF (`che-…` là bản xoá chữ đáp án), 15 file MP3 (572 đoạn đọc, 25 phút)
 ├── fonts/                             Zen Maru Gothic, Yuji Syuku, Be Vietnam Pro đã cắt gọn (SIL OFL, kèm giấy phép)
 ├── js/
 │   ├── app.js, main.js     Khởi động, tự gỡ khi Ví Yên bản cũ trả lời thay; chuyển màn hình, báo bản mới
@@ -119,8 +122,9 @@ karuta/
 ```
 
 - Kiểm thử đơn vị: `npm test` ở thư mục gốc (chạy cả bốn app).
-- Kiểm thử đầu-cuối: `node karuta/tests/e2e.cjs` (khoảng nửa phút; cần `python3`, Playwright + Chromium). Tám phần chạy song song: học trọn lượt đầu,
-  cài đặt trên iPhone, mất mạng, dữ liệu và sao lưu, trò chơi, các khổ màn hình, máy còn Ví Yên 1.2.0 (`git archive 867776c`) và chạy trong Claude.
+- Kiểm thử đầu-cuối: `node karuta/tests/e2e.cjs` (khoảng nửa phút; cần `python3`, Playwright + Chromium). Mười một phần chạy song song: học trọn lượt đầu,
+  cài đặt trên iPhone, loa đọc câu, mất mạng, dữ liệu và sao lưu, kho dữ liệu bị rớt giữa chừng, trò chơi, các khổ màn hình, máy còn Ví Yên 1.2.0 (`git archive 867776c`),
+  máy đang có Karuta 1.0.0 (`b032872`) lên bản mới, và chạy trong Claude.
   Chạy riêng một phần: `node karuta/tests/e2e.cjs hoc`.
 - Bản chạy như trang riêng trong Claude: `node karuta/tools/build-artifact.mjs <thư mục đích>`. Cùng mã, chỉ khác `index.html`
   (không CSP, manifest, service worker vì Claude tự lo phần đó).

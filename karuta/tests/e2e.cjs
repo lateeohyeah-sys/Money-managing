@@ -4,14 +4,18 @@
 // Các phần chạy song song, mỗi phần một "điện thoại" riêng:
 //  hoc       mở lần đầu, chọn nhịp, học trọn lượt 5 thẻ, quay lại một bước, nghỉ giữa chừng, tải lại trang;
 //  cai-dat   mở bằng Safari trên iPhone thì chỉ cách cài trước; mở từ biểu tượng thì vào học luôn;
+//  loa       thẻ nào cũng có loa đọc cả câu, bấm là nghe đúng câu đó; đang tắt tiếng thì mời bật lại;
 //  offline   tải sẵn hình và giọng đọc, mất mạng vẫn ôn và nghe được;
 //  du-lieu   tìm thẻ, tự viết mẹo, luyện riêng, sao lưu, học lại từ đầu, khôi phục;
+//  kho       kho dữ liệu của máy rớt giữa chừng, kẹt, hay trang đóng ngay lúc đang ghi: tiến độ vẫn còn;
 //  choi      chơi trọn một ván karuta, phân biệt, bẫy âm đọc, nghe rảnh tay;
 //  man-hinh  mọi màn hình ở máy nhỏ, máy lớn, sáng, tối: không tràn ngang, không lỗi; mọi kiểu bước học đủ hình;
 //  vi-yen    máy còn Ví Yên bản cũ (mặc định git 867776c = 1.2.0, chưa biết thư mục karuta/), rồi bản hiện tại
 //            được phát hành lên cùng địa chỉ: mở thẳng Karuta hay mở Ví Yên trước đều phải vào được;
+//  nang-cap  máy đã cài Karuta bản cũ (mặc định git b032872 = 1.0.0): lên bản này còn nguyên tiến độ, chỉ tải lại
+//            phần tiếng đã đổi, không lẫn tiếng cũ với mục lục mới;
 //  claude    chạy trong Claude (window.claude giả): lưu theo tài khoản, mở máy khác thấy lại tiến độ.
-// Biến môi trường: OLD_VI_YEN (mã git của Ví Yên bản cũ), SHOTS (thư mục lưu ảnh chụp, tuỳ chọn).
+// Biến môi trường: OLD_VI_YEN, OLD_KARUTA (mã git của bản cũ), SHOTS (thư mục lưu ảnh chụp, tuỳ chọn).
 
 const { chromium, devices } = require('playwright');
 const { spawn, execSync } = require('child_process');
@@ -22,6 +26,7 @@ const net = require('net');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const OLD_VI_YEN = process.env.OLD_VI_YEN || '867776c';
+const OLD_KARUTA = process.env.OLD_KARUTA || 'b032872';
 const SHOTS = process.env.SHOTS || '';
 const SUB = 'Money-managing/';
 const versionOf = (dir) => fs.readFileSync(path.join(ROOT, dir, 'js', 'version.js'), 'utf8').match(/APP_VERSION = '([^']+)'/)[1];
@@ -203,7 +208,7 @@ const PARTS = {
     ok((await saved(page)).set.pace === 20, 'Chọn được nhịp 20 thẻ mỗi ngày');
     await page.click('.start .btn');
     await page.waitForSelector('.run[data-step="intro"]');
-    ok(await page.evaluate(() => performance.getEntriesByType('resource').some((r) => /audio\/01\.mp3/.test(r.name)) || new Promise((r) => setTimeout(() => r(performance.getEntriesByType('resource').some((x) => /audio\/01\.mp3/.test(x.name))), 1500))), 'Giọng đọc của tầng 1 được tải');
+    ok(await page.evaluate(() => performance.getEntriesByType('resource').some((r) => /audio\/01-/.test(r.name)) || new Promise((r) => setTimeout(() => r(performance.getEntriesByType('resource').some((x) => /audio\/01-/.test(x.name))), 1500))), 'Giọng đọc của tầng 1 được tải');
 
     // Lật thẻ đầu: câu được đọc và sáng dần theo giọng
     await page.click('.dock .btn');
@@ -271,6 +276,50 @@ const PARTS = {
     await goto(q.page, '#tien-do', '.rows');
     ok(!(await q.page.$('.row:has-text("Cài lên màn hình chính")')), 'Đã cài thì không nhắc nữa');
     p.errors.push(...q.errors);
+    return p;
+  },
+
+  async loa({ ok, browser, origin }) {
+    const p = await phone(browser, origin);
+    const { page } = p;
+    await page.goto(`${origin}${SUB}karuta/`);
+    await home(page);
+    const silent = await page.evaluate(async () => {
+      const [{ sentence, extraRow }, { CARDS, extras }] = await Promise.all([import('./js/face.js'), import('./js/cards.js')]);
+      return CARDS.filter((c) => !sentence(c.n).el.querySelector(':scope > .say-btn') || extras(c.n).some((x) => !extraRow(x).querySelector('svg'))).map((c) => c.n);
+    });
+    ok(!silent.length, `Cả 150 thẻ có loa đọc cả câu, câu phụ nào cũng có dấu loa${silent.length ? `, thiếu ở ${silent}` : ''}`);
+    // Mỗi đoạn đọc một cỡ khác nhau: ghi lại cỡ của đoạn vừa phát là biết đúng câu nào được đọc
+    await page.evaluate(() => {
+      window.heard = 0;
+      const make = URL.createObjectURL;
+      URL.createObjectURL = (b) => ((window.heard = b.size), make.call(URL, b));
+    });
+    const plays = (id) => until(page, async (id) => (await import('./js/data/am-thanh.js')).CLIPS[id][2] === window.heard, id, 4000).then(() => true, () => false);
+    for (const [n, extra] of [[10, 'a10_0'], [62, 'c62_0']]) {
+      await page.evaluate(async (n) => void (await import('./js/views/card.js')).openCard(n), n);
+      await page.click('.detail .sent [aria-label="Nghe cả câu"]');
+      const lit = await page.waitForSelector('.detail .sent .reading .on', { timeout: 4000 }).then(() => true, () => false);
+      ok((await plays(`s${n}`)) && lit, `Thẻ ${n}: bấm loa cạnh câu thì nghe đúng câu mẫu, chữ sáng theo giọng`);
+      await page.click('.detail .head [aria-label="Nghe lại"]');
+      const word = await plays(`h${n}`);
+      await page.click('.detail .extra');
+      ok(word && (await plays(extra)), `Thẻ ${n}: loa trên vẫn đọc từ, chạm câu phụ thì đọc câu phụ`);
+      if (n === 10) await shot(page, 'loa-the');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.detail', { state: 'detached' });
+    }
+    // Đang tắt tiếng mà bấm loa: nói rõ vì sao im, bật lại được ngay tại chỗ
+    await page.evaluate(async () => void ((await import('./js/store.js')).state().set.sound = false));
+    await page.click('.start .btn');
+    await page.waitForSelector('.run[data-step="intro"]');
+    await page.click('.dock .btn');
+    await page.evaluate(() => (window.heard = 0));
+    await page.click('.sent [aria-label="Nghe cả câu"]');
+    ok(/đang tắt/.test(await page.textContent('#toast')) && !(await page.evaluate(() => window.heard)), 'Đang tắt tiếng: bấm loa thì được báo, máy không tự kêu');
+    await page.click('#toast button');
+    const n = (await saved(page)).session.q[0].n;
+    ok((await plays(`s${n}`)) && (await saved(page)).set.sound && !!(await page.$('[aria-label="Tắt giọng đọc"]')), 'Bấm Bật và nghe: câu được đọc, nút loa trên góc cũng bật');
     return p;
   },
 
@@ -374,6 +423,71 @@ const PARTS = {
     await page.reload();
     await page.waitForSelector('.progress');
     ok((await page.getAttribute('html', 'data-theme')) === 'dark' && (await page.evaluate(() => document.documentElement.classList.contains('no-furi'))), 'Cài đặt còn sau khi mở lại');
+    return p;
+  },
+
+  async kho({ ok, browser, origin }) {
+    const p = await phone(browser, origin, {
+      serviceWorkers: 'block',
+      init: () => {
+        // Kho kẹt: hỏi mà không bao giờ có trả lời
+        if (sessionStorage.getItem('kho') === 'ket') IDBFactory.prototype.open = () => ({});
+      },
+    });
+    const { page } = p;
+    const learnt = () => page.evaluate(async () => Object.keys((await import('./js/store.js')).state().cards).length);
+    const inDb = () => page.evaluate(() => new Promise((done) => (indexedDB.open('karuta', 1).onsuccess = (e) => (e.target.result.transaction('kv').objectStore('kv').get('tien-do').onsuccess = (g) => done(Object.keys(g.target.result?.cards || {}).length)))));
+    const learnOne = async () => {
+      const n = await learnt();
+      while ((await learnt()) === n) await doStep(page);
+      return n + 1;
+    };
+    await page.goto(`${origin}${SUB}karuta/`);
+    await home(page);
+    await goto(page, '#hoc', '.run');
+    let n = await learnOne();
+    await page.waitForTimeout(400);
+    // Rớt một lần: app tự nối lại
+    await page.evaluate(() => {
+      const real = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function () {
+        IDBDatabase.prototype.transaction = real;
+        throw new DOMException('Connection to Indexed Database server lost', 'UnknownError');
+      };
+    });
+    n = await learnOne();
+    await page.waitForTimeout(400);
+    ok((await inDb()) === n, 'Kho dữ liệu rớt kết nối một lần: app nối lại và ghi tiếp');
+    // Rớt hẳn tới lúc tắt app
+    await page.evaluate(() => {
+      IDBDatabase.prototype.transaction = () => {
+        throw new DOMException('Connection to Indexed Database server lost', 'UnknownError');
+      };
+    });
+    n = await learnOne();
+    await page.waitForTimeout(400);
+    await page.reload();
+    await page.waitForSelector('.run');
+    await page.waitForTimeout(200);
+    ok((await learnt()) === n && (await inDb()) === n, `Kho rớt hẳn giữa buổi học: lần mở sau vẫn còn đủ ${n} thẻ, hai nơi khớp lại`);
+    // Đóng trang ngay sau khi chấm, chưa kịp ghi
+    n = await learnOne();
+    await page.reload();
+    await page.waitForSelector('.run');
+    ok((await learnt()) === n, 'Đóng app ngay sau khi chấm thẻ: thẻ đó vẫn được lưu');
+    // Kho kẹt lúc mở app
+    await page.evaluate(() => sessionStorage.setItem('kho', 'ket'));
+    await page.reload();
+    await page.waitForSelector('.run', { timeout: 6000 });
+    ok((await learnt()) === n, 'Kho kẹt lúc mở app: vẫn vào được, tiến độ còn nguyên');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.waitForSelector('.slow', { timeout: 8000 });
+    ok((await learnt()) === 0 && !(await page.evaluate(() => localStorage.getItem('karuta-tien-do'))), 'Kẹt mà không có bản dự phòng: app nói rõ và chờ, không ghi đè tiến độ trống');
+    await page.evaluate(() => sessionStorage.clear());
+    await page.reload();
+    await page.waitForSelector('.run');
+    ok((await learnt()) === n, 'Hết kẹt thì mở lại thấy đủ tiến độ');
     return p;
   },
 
@@ -493,6 +607,8 @@ const PARTS = {
             const look = (key, when) => {
               const art = v.querySelector('.run-art');
               if (art.offsetHeight > 0 && !art.querySelector('img, .back')) bad.push(`${key} ${when}: trống ${art.offsetHeight} px`);
+              if ([...v.querySelectorAll('.sent')].some((x) => !x.querySelector(':scope > .say-btn')?.offsetWidth)) bad.push(`${key} ${when}: câu thiếu loa`);
+              if ([...v.querySelectorAll('.say-btn')].some((x) => x.offsetWidth < 44 || x.offsetHeight < 44)) bad.push(`${key} ${when}: loa quá nhỏ để bấm`);
               if (document.documentElement.scrollWidth > innerWidth || v.querySelector('.run-body').scrollWidth > v.querySelector('.run-body').clientWidth) bad.push(`${key} ${when}: tràn ngang`);
             };
             for (const [key, it] of kinds) {
@@ -508,7 +624,7 @@ const PARTS = {
             }
             return { bad, kinds: [...kinds.keys()] };
           });
-          ok(!steps.bad.length && steps.kinds.length >= 10, `${steps.kinds.length} kiểu bước (${steps.kinds.join(', ')}): chỗ để hình không trống${steps.bad.length ? `: ${steps.bad.join('; ')}` : ''}`);
+          ok(!steps.bad.length && steps.kinds.length >= 10, `${steps.kinds.length} kiểu bước (${steps.kinds.join(', ')}): chỗ để hình không trống, câu nào cũng có loa${steps.bad.length ? `: ${steps.bad.join('; ')}` : ''}`);
           ok(r.n > 90 && r.worst < 0.6, `Furigana dài nằm giữa chữ ở cả ${r.n} chỗ (lệch nhiều nhất ${r.worst.toFixed(1)} px)`);
         }
         all.errors.push(...p.errors);
@@ -574,6 +690,83 @@ const PARTS = {
     b.errors.push(...a.errors);
     await a.ctx.close();
     return b;
+  },
+
+  async 'nang-cap'({ ok, browser, tmp, note }) {
+    const site = path.join(tmp, 'site-karuta-cu', 'Money-managing');
+    try {
+      archive(OLD_KARUTA, site);
+    } catch (e) {
+      note(`bỏ qua: không lấy được Karuta bản ${OLD_KARUTA} (${String(e.message).split('\n')[0]})`);
+      return null;
+    }
+    const origin = await serve(path.dirname(site));
+    const p = await phone(browser, origin, { init: () => Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true }) });
+    const { page } = p;
+    const ready = () => page.waitForFunction(() => /Đã sẵn sàng/.test(document.querySelector('.row.status')?.textContent), null, { timeout: 45000 });
+    const cached = () => page.evaluate(async () => (await (await caches.open('karuta-media-v1')).keys()).map((r) => new URL(r.url).pathname.split('/karuta/')[1]).sort());
+    await page.goto(`${origin}${SUB}karuta/`);
+    await home(page);
+    await seed(page, 4);
+    // Từ lần mở thứ hai, như app đã cài trên máy
+    await until(page, () => !!navigator.serviceWorker.controller, null, 20000);
+    await page.goto(`${origin}${SUB}karuta/?tu=man-hinh-chinh#tien-do`);
+    await page.waitForSelector('.row.status');
+    await ready();
+    const [st0, media0] = [await saved(page), await cached()];
+    // Phát hành: thư mục trên máy chủ thành đúng bản mới, file tiếng cũ không còn
+    fs.rmSync(path.join(site, 'karuta'), { recursive: true, force: true });
+    copyProject(ROOT, site);
+    const asked = [];
+    page.on('request', (r) => asked.push(r.url().split('/karuta/')[1] || ''));
+    await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+    await page.waitForSelector('#toast:not([hidden]) button', { timeout: 20000 });
+    asked.length = 0;
+    await Promise.all([page.waitForEvent('load', { timeout: 20000 }), page.click('#toast button')]);
+    await page.waitForSelector('.row.status');
+    ok((await page.evaluate(async () => (await import('./js/version.js')).APP_VERSION)) === VERSION && !(await page.evaluate(() => caches.keys())).some((k) => /^karuta-v/.test(k) && k !== `karuta-v${VERSION}`), `Bấm Cập nhật: từ bản cũ (${OLD_KARUTA}) lên ${VERSION}`);
+    const st1 = await saved(page);
+    ok(Object.keys(st1.cards).length > 10 && JSON.stringify(st1.cards) === JSON.stringify(st0.cards) && JSON.stringify(st1.set) === JSON.stringify(st0.set), `Tiến độ ${Object.keys(st1.cards).length} thẻ và cài đặt còn nguyên`);
+    await ready();
+    const [media1, want] = [await cached(), await page.evaluate(async () => (await import('./js/media.js')).mediaList().sort())];
+    ok(JSON.stringify(media1) === JSON.stringify(want), `Ngăn hình và tiếng đúng ${want.length} file của bản mới, không còn file cũ`);
+    const again = asked.filter((u) => /^(img|audio)\//.test(u) && media0.includes(u));
+    const fresh = want.filter((u) => !media0.includes(u));
+    ok(!again.filter((u) => u.startsWith('audio/')).length, `Chỉ tải ${fresh.length} file mới`);
+    // Từng file tiếng trong máy đúng là file mà mục lục mới cần
+    const wrong = await page.evaluate(async () => {
+      const [{ PACKS }, { packUrl }, cache] = await Promise.all([import('./js/data/am-thanh.js'), import('./js/audio.js'), caches.open('karuta-media-v1')]);
+      const bad = [];
+      for (const [i, name] of PACKS.entries()) {
+        const res = await cache.match(new URL(packUrl(i + 1), location.href));
+        const sum = res && new Uint8Array(await crypto.subtle.digest('SHA-256', await res.arrayBuffer()));
+        if (!sum || !name.endsWith([...sum.slice(0, 4)].map((x) => x.toString(16).padStart(2, '0')).join(''))) bad.push(name);
+      }
+      return bad;
+    });
+    ok(!wrong.length, `Tiếng trong máy khớp mục lục mới${wrong.length ? `, sai ${wrong}` : ''}`);
+    await p.ctx.setOffline(true);
+    await page.goto(`${origin}${SUB}karuta/`);
+    await home(page);
+    ok((await page.evaluate(async () => (await import('./js/audio.js')).play('s10'))) === true, 'Lên bản mới xong, mất mạng vẫn nghe được');
+
+    // Cài xong để mở liền tới lúc có bản sau, chưa tắt lần nào: bấm Cập nhật cũng phải lên ngay
+    const q = await phone(browser, origin);
+    await q.page.goto(`${origin}${SUB}karuta/`);
+    await home(q.page);
+    await until(q.page, () => !!navigator.serviceWorker.controller, null, 20000);
+    for (const f of ['sw.js', 'js/version.js']) {
+      const at = path.join(site, 'karuta', f);
+      fs.writeFileSync(at, fs.readFileSync(at, 'utf8').replace(VERSION, '99.0.0'));
+    }
+    await q.page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+    await q.page.waitForSelector('#toast:not([hidden]) button', { timeout: 20000 });
+    const reloaded = await Promise.all([q.page.waitForEvent('load', { timeout: 8000 }), q.page.click('#toast button')]).then(() => true, () => false);
+    ok(reloaded && (await q.page.evaluate(async () => (await import('./js/version.js')).APP_VERSION)) === '99.0.0', 'Mở liền từ lúc cài tới lúc có bản sau: bấm Cập nhật cũng lên ngay');
+    p.errors.push(...q.errors);
+    p.external.push(...q.external);
+    await q.ctx.close();
+    return p;
   },
 
   async claude({ ok, browser, origin }) {

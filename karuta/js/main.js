@@ -102,7 +102,10 @@ export async function boot() {
   document.querySelector('.tabbar').append(
     ...TABS.map(([id, name, ic]) => h('button', { type: 'button', class: 'tab', data: { tab: id }, onclick: () => go(id) }, icon(ic, 25), h('span', null, name))),
   );
+  // Kho dữ liệu của máy có lúc không trả lời: nói rõ thay vì để màn hình trống
+  const slow = setTimeout(() => document.getElementById('view').replaceChildren(h('p', { class: 'slow' }, 'Đang đọc tiến độ đã lưu… Chờ lâu quá thì tắt hẳn app rồi mở lại.')), 4000);
   await load();
+  clearTimeout(slow);
   startStore();
   watchFrame();
   applySettings();
@@ -128,13 +131,15 @@ export async function boot() {
 async function registerWorker() {
   if (!('serviceWorker' in navigator)) return;
   try {
-    const had = !!navigator.serviceWorker.controller;
+    // Lần đầu có service worker là lúc vừa cài xong, trang đang mở vẫn đúng bản này. Từ lần đổi sau mới là lên bản mới.
+    let had = !!navigator.serviceWorker.controller;
     let reloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (had && !reloading) {
         reloading = true;
         location.reload();
       }
+      had = true;
     });
     const reg = await navigator.serviceWorker.register('sw.js');
     const offer = () => reg.waiting && navigator.serviceWorker.controller && toast('Đã có bản mới của Karuta công sở.', { label: 'Cập nhật', run: () => reg.waiting.postMessage('skipWaiting') });
