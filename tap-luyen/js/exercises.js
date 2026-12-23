@@ -1055,7 +1055,11 @@ export const EX = {
     group: 'break',
     key: 'Trọng lượng ở chân, tay chỉ chạm sàn giữ nhịp. Buổi nhẹ là để thở và chơi nhạc, không phải để dồn tay.',
     short: 'Trọng lượng ở chân, tay chạm nhẹ',
-    angles: [['Tay chống', 'dưới 30% người', 'nhấc tay lên được bất cứ lúc nào']],
+    angles: [
+      ['Tay chống', 'chạm nhẹ', 'nhấc tay lên được bất cứ lúc nào'],
+      ['Vai', 'trên tay chống', 'hông thấp mà không ngồi hẳn xuống gót'],
+      ['Gối', 'luôn chùng', 'đi trên nửa bàn chân trước, không đứng cứng gối'],
+    ],
     steps: ['Toprock 2–3 bài nhạc cho nóng người.', 'Footwork chậm, sạch: 6-step, CC, kickout.', 'Ghép thành round ngắn, thở đều.'],
     wrong: [['Quá đà sang power, freeze', 'Để dành cho buổi breaking chính.']],
     feel: 'Đùi, bắp chân, nhịp thở.',
