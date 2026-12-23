@@ -77,7 +77,7 @@ Không nguồn mở nào có giờ tàu cho các ga này. App không bịa: tìm
 | JR東日本 ⇄ JR東海 (熱海, 国府津, 東京…) | Đi liền từ vùng JR East sang JR Central: app cộng giá hai công ty, giá thật tính liền một mạch theo km | JR East, JR Central | chưa có bộ giá liên công ty để kiểm chứng; app ghi là giá gần đúng | có một phần |
 | 熱海, 国府津 | Quẹt Suica/PASMO vào ở vùng Suica rồi ra ở vùng TOICA (Numazu, Gotemba…): chỉ một số cặp ga được phép. App cảnh báo và tính theo vé giấy, không liệt kê từng cặp được phép | JR East, JR Central | danh sách cặp ga được phép chỉ có dạng cho người đọc | có một phần |
 | わたらせ渓谷鐵道, 真岡鐵道 | Không có bảng giá theo km dùng được: app để trống giá, không đoán | わたらせ渓谷鐵道, 真岡鐵道 | chưa tìm được bảng giá theo km trong nguồn cho dùng lại | chưa có |
-| Kantō | Phút đi bộ đổi tàu là ước tính theo khoảng cách và loại đổi tàu, không phải số đo của hãng | từng hãng | không nguồn mở nào có số phút đổi tàu cho cả vùng | có một phần |
+| Kantō | Phút đổi tàu: ga lớn dùng số người ta đã đi và ghi lại, nơi khác ước tính theo khoảng cách và số tầng giữa hai sân; không phải số đo của hãng | từng hãng | không nguồn mở nào có số phút đổi tàu cho cả vùng | có một phần |
 | Kantō | Lối ra có đánh số chỉ có ở những ga mà Mini Tokyo 3D ghi lại | từng hãng | dữ liệu mở về lối ra chưa phủ hết các ga | có một phần |
 
 ## Tuyến có giờ tàu cũ

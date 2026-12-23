@@ -437,8 +437,8 @@ time { white-space: nowrap; }
 .mapview { display: flex; flex-direction: column; height: calc(100vh - var(--top) - 8px); height: calc(100dvh - var(--top) - 8px); margin-bottom: calc(-28px - var(--bottom)); }
 .mapwrap { position: relative; flex: 1; min-height: 240px; margin: 0 -14px; }
 .mapwrap > .mapbox { position: absolute; inset: 0; width: 100%; height: 100%; }
-.cross { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -92%); color: var(--no); pointer-events: none; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .4)); }
-.cross .ic { fill: #fff; }
+.xhair { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -92%); color: var(--no); pointer-events: none; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .4)); }
+.xhair .ic { fill: #fff; }
 .mapinfo { padding: 12px 0 calc(var(--bottom) + 12px); max-height: 42vh; overflow: auto; }
 .mapinfo > * + * { margin-top: 10px; }
 .mapinfo.slim:empty { display: none; }

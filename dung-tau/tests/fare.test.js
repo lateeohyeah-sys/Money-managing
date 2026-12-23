@@ -31,7 +31,8 @@ test('thiếu bảng giá thì nói thiếu, không đoán (真岡鐵道)', () =
 test('ưu tiên Yūrakuchō: dùng khi hợp lý, nói rõ tốn thêm bao nhiêu; không hợp lý thì thôi và giải thích', () => {
   const base = go(Y + 'ChikatetsuNarimasu', '東京', { opts: { pass: PASS } }), on = go(Y + 'ChikatetsuNarimasu', '東京', { opts: { pass: PASS, prefY: true } }); assert.ok(cat(on, 'fastest').useY); assert.equal(base.pick.fastest.pref ?? null, null);
   const p = on.pick.fastest.pref; assert.ok(['same', 'used'].includes(p.state), p.state); if (p.state === 'used') { assert.equal(p.dt, cat(on, 'fastest').arrive - cat(base, 'fastest').arrive); assert.ok(p.dt <= 15 && p.dy <= 200); }
-  const far = go('池袋', '東京', { opts: { prefY: true } }); assert.equal(cat(far, 'fastest').useY, false); assert.equal(far.pick.fastest.pref.state, 'skip'); assert.ok(far.pick.fastest.pref.dt > 0);
+  const far = go('上野', '横浜', { opts: { prefY: true } }), q = far.pick.fastest.pref; assert.equal(cat(far, 'fastest').useY, false); assert.equal(q.state, 'skip'); assert.ok(q.dt > 15 || q.dy > 200, 'bỏ qua thì phải vì vượt giới hạn');
+  const mid = go('池袋', '東京', { opts: { prefY: true } }).pick.fastest.pref; assert.equal(mid.state === 'used', mid.dt <= 15 && mid.dy <= 200, JSON.stringify(mid));
   for (const q of questions(25, 12)) { const x = { from: { id: core.stopId(q.a) }, to: { id: core.stopId(q.b) }, date: q.date, min: q.t, mode: 'depart' }, A = core.plan({ ...x, opts: {} }), B = core.plan({ ...x, opts: { prefY: true } }); assert.equal(A.ok, B.ok); if (A.ok) assert.ok(cat(B, 'fastest').arrive - cat(A, 'fastest').arrive <= 15, 'vòng quá 15 phút'); }
 });
 

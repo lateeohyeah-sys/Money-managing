@@ -16,6 +16,7 @@ for (const [s, pass, rev] of [[21, 0, 0], [22, 1, 0], [23, 0, 1], [24, 1, 1]]) f
 const got = {}, work = async () => { for (let j; (j = Q.shift());) { const t = Date.now(); try { (got[j[0]] ||= []).push(await j[1]()); console.error(j[0], 'xong', ((Date.now() - t) / 1000).toFixed(0) + ' s'); } catch (e) { console.error('LỖI', j[0], e.message); process.exitCode = 1; } } };
 await Promise.all([work(), work(), work()]); // 3 việc một lúc, chừa 1 nhân
 Object.assign(full, { measured: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10) }, Object.fromEntries(Object.entries(got).map(([k, L]) => [k, L.length === 1 ? L[0] : L])));
+full.changes = old(here('../pipeline/facts/change_check.json')); // do pipeline/change_times.py --check chấm lúc dựng gói mạng lưới
 fs.writeFileSync(FULL, JSON.stringify(full, null, 1) + '\n');
 const F = full, q = { measured: F.measured }, arr = x => (Array.isArray(x) ? x : [x]);
 if (F.fares) { const use = Object.entries(F.fares).filter(([k, r]) => r.pairs && k !== 'MIR' && !r.cross); const n = use.reduce((a, [, r]) => a + r.pairs, 0), ok = use.reduce((a, [, r]) => a + r.ic, 0); q.fares = { pct: Math.floor(1e4 * ok / n) / 100, pairs: n, nets: use.length }; }

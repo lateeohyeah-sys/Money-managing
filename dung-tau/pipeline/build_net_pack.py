@@ -7,6 +7,7 @@ from lib import mt3d as M, pack
 from lib import db as dbm
 from lib.paths import DATA, FACTS, WORK, OVERTURE
 from facts.operators import OPS
+import change_times
 
 LOOPS = {'JR-East.Yamanote'}
 FLAG = {'S': 1, 'X': 2, 'P': 4}
@@ -74,20 +75,18 @@ def main():
                 for n in r[1]: db.execute('INSERT INTO platform(stop_id,number,direction,toward,note,area,came_from,source_id,source_ref) VALUES (?,?,?,?,?,?,?,?,?)', (s[0], n, str(d), json.dumps(r[2]), r[3], r[5] if len(r) > 5 else None, json.dumps(r[6]) if len(r) > 6 and r[6] else None, 'jawiki' if w else 'osm', (W['art'].get(s[0]) or '') + '@' + str((W['rev'].get(W['art'].get(s[0]) or '') or [''])[0]) if w else None))
             for n in o: db.execute('INSERT INTO platform(stop_id,number,direction,toward,note,source_id,source_ref) VALUES (?,?,?,?,?,?,?)', (s[0], n, str(d), None, None, 'osm', None))
             db.execute('INSERT INTO platform_choice VALUES (?,?,?,?)', (s[0], str(d), json.dumps(sorted(pnums[(s[0], d)], key=nk)), ['conflict', 'single', 'agree'][st]))
-    # --- thời gian đổi tàu trong cùng khu ga (ước tính: khoảng cách giữa hai chỗ đỗ + cầu thang + cổng soát vé)
+    # --- thời gian đổi tàu trong cùng khu ga: số người ta đã đi nếu có, không thì ước tính từ chỗ đỗ thật (change_times.py)
     cx = defaultdict(list)
     for i, s in enumerate(stops): cx[stations[s[2]][5]].append(i)
     isl = {k: {tuple(x) for x in v} for k, v in O['islands'].items()}
     def dist(a, b):
         return (((stops[a][6]-stops[b][6])*91000)**2 + ((stops[a][5]-stops[b][5])*111000)**2)**.5
-    xf = []; near = []; db.execute('DELETE FROM transfer')
+    near = []; db.execute('DELETE FROM transfer')
+    ids = [s[0] for s in stops]; T = change_times.table({s[0]: (s[5], s[6], s[2]) for s in stops}, [(ids[a], ids[b]) for v in cx.values() for a in v for b in v if a != b], change_times.numbers(db))
+    xf = [(sti[a], sti[b], m) for (a, b), (m, _, _) in T.items()]; db.executemany('INSERT INTO transfer VALUES (?,?,?,?,?)', [(a, b, m, d, k) for (a, b), (m, d, k) in T.items()])
     for v in cx.values():
         for a in v:
             for b in v:
-                if a != b:
-                    A, B = stops[a], stops[b]; d = dist(a, b) * 1.4; same = A[2] == B[2]; op = M.op_of(A[0]) == M.op_of(B[0])
-                    m = (2 if op and same else 3) + d / 65
-                    m = min(int(m + .5), 25); xf.append((a, b, m)); db.execute('INSERT INTO transfer VALUES (?,?,?,?,?)', (A[0], B[0], m, int(d), 'complex'))
                 if stops[a][2] != stops[b][2]: continue
                 for x in (0, 1):                     # chung sân hoặc chung thềm: đổi tại chỗ
                     for y in (0, 1):

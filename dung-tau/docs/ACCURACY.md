@@ -13,12 +13,12 @@
 | Giờ tàu, đúng từng phút | Bảng giờ tại ga do Toei công bố qua ODPT | 116.658 giờ | 99,3% |
 | Loại tàu nào dừng ga nào | Bảng 停車駅 trên Wikipedia tiếng Nhật, 83 loại tàu | 1.894 ô | 99,15% |
 | Đường nhanh nhất; giờ muộn nhất phải đi để kịp giờ hẹn | Máy tìm đường thứ hai, viết riêng, thuật toán khác | 1.200 câu hỏi | 1.200 / 1.200 |
-| Chuyến cuối trong ngày | như trên | 1.128 câu hỏi | 1.128 / 1.128 |
+| Chuyến cuối trong ngày | như trên | 1.130 câu hỏi | 1.130 / 1.130 |
 | "Rẻ nhất" đúng là rẻ nhất | Vét cạn mọi hành trình trong khung giờ | 240 câu hỏi | 240 / 240 |
-| "Cân bằng" đúng là điểm tốt nhất | như trên | 226 câu hỏi | 226 / 226 |
+| "Cân bằng" đúng là điểm tốt nhất | như trên | 227 câu hỏi | 227 / 227 |
 | Gõ tên thì đúng nơi nằm trong 3 dòng đầu | Tên lấy ngẫu nhiên từ dữ liệu; nơi nổi tiếng kiểm toạ độ với 国土地理院 | 3.669 lần gõ | 99,6% |
 
-Câu hỏi được rút ngẫu nhiên từ mọi ga, mọi loại ngày, 5:00 đến 23:20, có hạt giống nên chạy lại ra đúng những câu đó (hai phép vét cạn dừng sau 50 giây mỗi lượt nên số câu làm kịp có thể khác). Tính một câu mất 53 ms (nửa số câu), 99% số câu dưới 363 ms trên máy dựng. Điện thoại chậm hơn; chưa đo trên máy thật.
+Câu hỏi được rút ngẫu nhiên từ mọi ga, mọi loại ngày, 5:00 đến 23:20, có hạt giống nên chạy lại ra đúng những câu đó (hai phép vét cạn dừng sau 50 giây mỗi lượt nên số câu làm kịp có thể khác). Tính một câu mất 49 ms (nửa số câu), 99% số câu dưới 302 ms trên máy dựng. Điện thoại chậm hơn; chưa đo trên máy thật.
 
 ## Giá vé
 
@@ -69,6 +69,14 @@ Ngày thường có 603.538 lượt tàu rời ga. 97,1% có số sân. Trong t�
 
 Các hãng có dưới 90% lượt tàu có số sân: 銚子電気鉄道 0%, 山万 0%, 真岡鐵道 3%, 上信電鉄 9,8%, ひたちなか海浜鉄道 16%, 上毛電気鉄道 20,9%, わたらせ渓谷鐵道 21,4%, いすみ鉄道 27,6%, 江ノ島電鉄 32,2%, 流鉄 40%, 芝山鉄道 50%, 富士山麓電気鉄道 53,5%, 伊豆箱根鉄道 59,6%, 鹿島臨海鉄道 64,2%, 小湊鐵道 70,4%, 湘南モノレール 71,5%, 秩父鉄道 78,5%, JR東海 78,7%, 伊豆急行 81,2%, 小田急箱根 85,1%, 関東鉄道 87,1%.
 
+## Phút đổi tàu
+
+Không hãng nào công bố số này ở dạng mở, nên app dùng 151 dòng do người đi thật ghi lại ở 52 khu ga lớn (nguồn từng dòng: `pipeline/facts/change_ref.py`), còn lại ước tính theo khoảng cách và số tầng giữa hai sân.
+
+Chấm công thức ước tính bằng cách bỏ lần lượt từng khu ga ra khỏi phép tìm hệ số rồi đoán chính khu ga đó: lệch trung bình 1,1 phút, 89,9% lệch không quá 2 phút, 2,5% đoán thiếu hơn 2,5 phút. Cách tính cũ của bản 1.0.0: lệch trung bình 2,1 phút, 57,9% trong vòng 2 phút.
+
+Số tham khảo là của người đi quen, dùng thang bộ hoặc thang cuốn. App cộng thêm phần dư mặc định 1 phút cho mỗi lần đổi.
+
 ## Tìm địa điểm
 
 | Cách gõ | Lần gõ | Đứng đầu | Trong 3 dòng đầu |
@@ -89,7 +97,6 @@ Phép đo này cho biết app tìm ra những nơi **có trong dữ liệu**. N�
 
 - **Giờ tàu của các hãng ngoài Toei:** không có nguồn mở thứ hai để so. App dựa vào Mini Tokyo 3D, ghi ngày sửa cuối của từng tuyến và gắn cảnh báo cho tuyến có giờ cũ (danh sách ở [COVERAGE.md](COVERAGE.md)).
 - **Tàu chạy thực tế:** trễ, ngưng chạy, đổi sân phút chót. App chỉ biết bảng giờ.
-- **Phút đổi tàu:** ước tính theo khoảng cách và loại đổi tàu, chưa có số đo của hãng để so.
 - **Vé liền tuyến JR–Metro–JR và JR East–JR Central:** app cộng giá từng hãng, giá thật có thể khác.
 - **Lối ra:** lấy theo Mini Tokyo 3D, chưa kiểm từng cửa.
 - **Dùng thật ngoài ga:** mọi kết quả ở đây chạy trên máy tính và iPhone giả lập, chưa có người cầm app đi thử.

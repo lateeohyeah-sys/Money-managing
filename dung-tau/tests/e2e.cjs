@@ -7,6 +7,7 @@
 //  noi       tìm quán, địa chỉ, loại địa điểm, tiếng Việt, vị trí hiện tại, chọn trên bản đồ, yêu thích;
 //  offline   service worker thật: mất mạng vẫn mở, tìm đường, xem bản đồ; tải sẵn địa điểm rồi tìm quán khi mất mạng;
 //  cai-dat   vé tháng, tuỳ chọn, ngôn ngữ, xoá dữ liệu, dữ liệu hỏng, thẻ cách cài lên màn hình chính;
+//  doi-tau   đường có đổi tàu cùng sân (ga 御茶ノ水): xem chi tiết rồi đi từng bước, không khối nào đè lên khối khác;
 //  man-hinh  mọi màn hình ở máy nhỏ, máy lớn, sáng, tối, ba thứ tiếng: không tràn ngang, đủ tương phản, nút đủ to;
 //  vi-yen    máy còn Ví Yên bản cũ (mặc định git c879401 = 1.2.2, chưa biết thư mục dung-tau/), rồi bản hiện tại được
 //            phát hành lên cùng địa chỉ: mở thẳng Đúng Tàu hay mở Ví Yên trước đều phải vào được.
@@ -80,7 +81,7 @@ const PARTS = {
     const KM = { id: 'JR-East.JobanLocal.Kameari', ja: '亀有', en: 'Kameari' }, SJ = { id: 'JR-East.Yamanote.Shinjuku', ja: '新宿', en: 'Shinjuku' }, note = async (a, b) => { await page.goto('about:blank'); await page.goto(`${p.base}#/kq?q=${Q(a, b, 'depart', '2027-01-08', 480)}`); await page.waitForSelector('.route'); const out = []; for (let i = 0; i < await page.locator('.route').count(); i++) { await page.locator('.route .more').nth(i).click(); await page.waitForSelector('.det .tl'); const t = await text(page, '.det'); out.push([(t.match(/JR東日本 [^\n]* → /g) || []).length, /giá thật có thể thấp hơn/.test(t)]); await page.goBack(); await page.waitForSelector('.route'); } return out; };
     const th = await note(KM, SJ), no2 = await note(N, I); ok(th.some(x => x[1]) && !no2.some(x => x[1]), `JR → Metro → JR có ghi chú giá vé: ${th.filter(x => x[1]).length}/${th.length} đường; đường chỉ đi Metro thì không`);
     // chặng nhiều lần đổi tàu: mỗi chặng đều có hai khung
-    await page.goto(`${p.base}#/kq?q=${Q(N, { id: 'Enoden.Enoshima.EnoshimaEnoden', ja: '江ノ島', en: 'Enoshima' })}`); await page.waitForSelector('.route, .empty'); if (await page.locator('.route').count()) { await page.locator('.route .more').first().click(); await page.waitForSelector('.panel.yes'); const nr = await page.locator('.tl .ride, .tl .rd').count(), ny = await page.locator('.panel.yes').count(); ok(ny >= 2, `Đường nhiều chặng: ${ny} khung LÊN TÀU NÀY cho ${nr || ny} chặng, ${await page.locator('.change').count()} lần đổi tàu`); }
+    await page.goto(`${p.base}#/kq?q=${Q(N, { id: 'Enoden.Enoden.Enoshima', ja: '江ノ島', en: 'Enoshima' })}`); await page.waitForSelector('.route'); await page.locator('.route .more').first().click(); await page.waitForSelector('.panel.yes'); const nr = await page.locator('.tl .ride, .tl .rd').count(), ny = await page.locator('.panel.yes').count(); ok(ny >= 2, `Đường nhiều chặng: ${ny} khung LÊN TÀU NÀY cho ${nr || ny} chặng, ${await page.locator('.change').count()} lần đổi tàu`);
     return p;
   },
 
@@ -137,6 +138,20 @@ const PARTS = {
     await page.goto(`${p.base}#/dulieu`); await page.waitForSelector('.cov', { state: 'attached' }); ok(/99/.test(await text(page, '.about')) && await page.locator('.cov li').count() === 179, 'Trang dữ liệu: đủ 179 tuyến, có số đo độ đúng');
     await page.evaluate(() => localStorage.setItem('dung-tau.v1', '{"lang":5,"pass":{"segs":"x"},"fav":{"a":1},"net":null}')); await page.goto('about:blank'); await page.goto(p.base); await home(page); ok(await page.locator('.pass').isVisible(), 'Dữ liệu trên máy hỏng: app vẫn mở với mặc định'); await page.evaluate(() => localStorage.setItem('dung-tau.v1', '{{{')); await page.goto('about:blank'); await page.goto(p.base); await home(page); ok(true, 'Dữ liệu không đọc được: vẫn mở');
     const q = await phone(browser, origin); await q.ctx.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'standalone', { get: () => false, configurable: true }); Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5, configurable: true }); }); await q.page.goto(q.base); await home(q.page); ok(await q.page.locator('.install').isVisible() && /màn hình/i.test(await text(q.page, '.install')), 'Mở bằng Safari trên iPhone: chỉ cách đưa ra màn hình chính'); await shot(q.page, 'cai'); const r = await phone(browser, origin); await r.ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true })); await r.page.goto(r.base); await home(r.page); ok(!(await r.page.locator('.install').isVisible()), 'Mở từ biểu tượng: không nhắc cài nữa'); p.errors.push(...q.errors, ...r.errors); await q.ctx.close(); await r.ctx.close(); return p;
+  },
+
+  async 'doi-tau'({ ok, browser, origin }) {
+    const all = { errors: [], external: [] }, bad = [], how = new Set(); let n = 0; const over = page => page.evaluate(() => { // hai khối cạnh nhau trong cùng một khung mà đè lên nhau, hoặc khối lệch ra ngoài khung chứa nó
+      const out = [], name = e => `${e.tagName.toLowerCase()}.${String(e.className?.baseVal ?? e.className).trim().replace(/ +/g, '.')}`, box = e => e.getBoundingClientRect();
+      for (const p of document.querySelectorAll('#view, #view *')) { if (p.closest('svg, [aria-hidden=true], .vh')) continue; const L = [...p.children].filter(e => { const s = getComputedStyle(e), r = box(e); return r.width > 1 && r.height > 1 && s.display !== 'inline' && !['fixed', 'sticky'].includes(s.position) && !e.closest('svg, [aria-hidden=true], .vh'); });
+        for (let i = 1; i < L.length; i++) { const a = box(L[i - 1]), b = box(L[i]); if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) out.push(`${name(L[i - 1])} đè ${name(L[i])}`); } }
+      return out; });
+    await Promise.all(['vi', 'ja', 'en'].map(async lang => { for (const width of [320, 390]) {
+      const p = await phone(browser, origin, { viewport: { width, height: 740 }, store: { lang } }), { page } = p, look = async at => { n++; if (!(await noOverflowX(page))) bad.push(`${at}: tràn ngang`); bad.push(...(await over(page)).map(x => `${at}: ${x}`)); };
+      await page.goto(`${p.base}#/kq?q=${Q(N, { id: 'JR-East.Keiyo.Maihama', ja: '舞浜', en: 'Maihama' }, 'depart', '2027-01-08', 480)}`); await page.waitForSelector('.route'); await page.locator('.route .more').first().click(); await page.waitForSelector('.panel.yes'); (await page.evaluate(() => [...document.querySelectorAll('.change')].map(e => e.className.split(' ')[1]))).forEach(x => how.add(x)); await look(`${lang}/${width} chi tiết`); if (lang === 'vi') await shot(page, `doi-tau-${width}`, true);
+      await page.click('.acts .btn.pri'); await page.waitForSelector('.bmf'); for (let i = 0; i < 20; i++) { await look(`${lang}/${width} bước ${i + 1}`); if (lang === 'vi' && width === 390 && await page.locator('.bmc.cross').count()) await shot(page, 'doi-tau-o-ga'); if (await page.locator('.bmc.done').count()) break; await page.click('.bmf .btn.pri'); await page.waitForTimeout(80); }
+      all.errors.push(...p.errors); all.external.push(...p.external); await p.ctx.close(); } }));
+    ok(how.has('cross') && how.has('move'), `Đường thử có đủ kiểu đổi tàu: ${[...how].join(', ')}`); ok(!bad.length, `${n} lượt xem đường có đổi tàu: không khối nào đè lên nhau${bad.length ? `: ${[...new Set(bad)].slice(0, 10).join(' | ')}` : ''}`); return all;
   },
 
   async 'man-hinh'({ ok, browser, origin }) {
