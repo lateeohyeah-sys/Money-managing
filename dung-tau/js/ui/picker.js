@@ -9,7 +9,8 @@ import { back, go } from '../nav.js';
 import { locate, refPoint } from '../geo.js';
 
 const ICON = { restaurant: 'pin', city: 'map', town: 'map', addr: 'pin', point: 'pin' };
-export function choose(w, p) { const { kind, ...x } = p; app.form[w] = x.id ? { id: x.id, ja: x.ja, en: x.en, lat: x.lat, lon: x.lon } : { name: x.name || t('point'), lat: x.lat, lon: x.lon, city: x.city || '', here: x.here }; recentPlace(app.form[w]); back(); }
+/** Nhận nơi đã chọn rồi về màn hình trước; chọn trên bản đồ (mở từ ô tìm) thì lùi hai bước. */
+export function choose(w, p, steps) { const { kind, ...x } = p; app.form[w] = x.id ? { id: x.id, ja: x.ja, en: x.en, lat: x.lat, lon: x.lon } : { name: x.name || t('point'), lat: x.lat, lon: x.lon, city: x.city || '', here: x.here }; recentPlace(app.form[w]); back(steps); }
 
 /** Một dòng kết quả. */
 export function placeRow(p, onpick, extra) {
@@ -36,7 +37,7 @@ export function picker(el, { w = 'to' }) {
     const L = r.list || r; const kids = [];
     if (r.cat?.need) kids.push(h('p', { class: 'hint' }, t('needArea', { c: text })));
     if (L.length) kids.push(h('ul', { class: 'plain results' }, L.map(p => placeRow(p, pick)))); else if (full) kids.push(h('p', { class: 'hint' }, t('noResult')), h('button', { class: 'btn', onclick: () => go('bando', { w }) }, icon('map', 18), t('pickMap')));
-    if (r.missed) kids.push(h('p', { class: 'hint' }, t('missedShard'))); if (!full) kids.push(spinner(t('searching'))); put(out, ...kids);
+    if (r.missed) kids.push(h('p', { class: 'hint' }, t('missedShard'))); if (!full) kids.push(spinner(t('searching'))); put(out, ...kids); out.dataset.q = full ? text : '';
   };
   const run = async () => {
     const text = input.value.trim(), k = ++seq; clearTimeout(timer); wipeQ.hidden = !input.value; if (!text) { start(); return; }

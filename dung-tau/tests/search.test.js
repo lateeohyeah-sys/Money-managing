@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { core } from './kit.mjs';
+import { load, loadSearch } from './load.mjs';
 
 const HOME = { lat: 35.7746, lon: 139.6327, limit: 8, online: false }, UENO = { ...HOME, lat: 35.7138, lon: 139.7773 };
 const find = async (q, ctx = HOME) => (await core.find(q, ctx)).list, top = async (q, ctx) => (await find(q, ctx))[0];
@@ -40,6 +41,12 @@ test('chuỗi cửa hàng: chi nhánh gần trước; thêm tên khu thì ra đ�
 
 test('địa chỉ tới 丁目 tìm được không cần mạng, viết số kiểu nào cũng được', async () => {
   for (const q of ['東京都板橋区成増1丁目', '板橋区成増一丁目', '板橋区成増１丁目', '成増1-1']) { const x = (await find(q)).slice(0, 3).find(y => /成増/.test(y.name || y.ja || '')); assert.ok(x, q); assert.ok(Math.hypot((x.lat - 35.777) * 111, (x.lon - 139.632) * 90) < 1.6, q); }
+});
+
+test('tra địa chỉ qua mạng: kết quả khớp lên đầu, kết quả lạc đề xuống dưới, máy tra lỗi thì vẫn có kết quả trên máy', async () => {
+  const S = loadSearch(await load()), item = (title, lon, lat) => ({ geometry: { coordinates: [lon, lat], type: 'Point' }, properties: { title } }), ask = (q, R) => S.find(q, { ...HOME, online: true, fetchJson: async u => { assert.match(u, /^https:\/\/msearch\.gsi\.go\.jp\/address-search\/AddressSearch\?q=/); if (R instanceof Error) throw R; return R; } });
+  const ok = await ask('東京都千代田区九段南1-6', [item('東京都千代田区九段南一丁目６番', 139.7528, 35.6938)]); assert.equal(ok.list[0].name, '千代田区九段南一丁目6番');
+  const off = await ask('板橋区成増3丁目', [item('東京都千代田区九段南一丁目６番', 139.7528, 35.6938)]); assert.match(off.list[0].name, /成増/); const err = await ask('板橋区成増3丁目', new Error('mất mạng')); assert.match(err.list[0].name, /成増/);
 });
 
 test('chữ vô nghĩa thì trả lời không có, không bịa', async () => { assert.equal((await find('qzxwvkjhqq')).length, 0); assert.equal((await find('   ')).length, 0); });

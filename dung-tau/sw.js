@@ -103,7 +103,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   const poi = url.pathname.slice(SCOPE.length).startsWith('data/poi/');
-  if (poi && req.cache === 'reload') return; // js/offline.js đang tải sẵn và tự cất
+  if (poi && url.search) return; // js/offline.js đang tải sẵn (địa chỉ có thêm ?tai) và tự cất
   const name = poi ? POI : CACHE;
   event.respondWith(
     fromCache(name, req).then(

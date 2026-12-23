@@ -132,7 +132,8 @@ test('cài đặt đủ tệp rồi chạy được khi mất mạng, địa đi
 
 test('tệp lỗi không bị lưu lại; tải sẵn địa điểm thì service worker không cất trùng', async () => {
   const sw = mine(); await sw.request(`${HERE}data/poi/s/khong-co.bin.gz`); assert.equal(sw.stores.get(POI_CACHE)?.map.size || 0, 0);
-  assert.equal((await sw.request(`${HERE}data/poi/s/001.bin.gz`, { cache: 'reload' })).handled, false);
+  assert.equal((await sw.request(`${HERE}data/poi/s/001.bin.gz?tai`, { cache: 'reload' })).handled, false); assert.match(read('js/offline.js'), /\?tai`/);
+  assert.equal((await sw.request(`${HERE}data/poi/s/001.bin.gz`, { cache: 'reload' })).handled, true, 'trang tải lại kiểu bỏ qua bộ nhớ đệm: vẫn phải đọc mảnh đã lưu');
 });
 
 test('lên bản mới: xoá bản cũ của mình, giữ địa điểm đã lưu, không đụng tới app khác', async () => {

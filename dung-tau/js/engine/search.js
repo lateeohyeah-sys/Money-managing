@@ -180,7 +180,9 @@ export class Search {
   async gsi(t, ctx, isAddr) {
     try {
       const R = await ctx.fetchJson(GSI + encodeURIComponent(t)); const KT = /^(東京都|神奈川県|埼玉県|千葉県|茨城県|栃木県|群馬県|静岡県|山梨県)/, out = [];
-      for (const f of (R || []).slice(0, 200)) { const [lon, lat] = f.geometry.coordinates, name = f.properties.title; if (!KT.test(name) && !(lat > 34.6 && lat < 37.2 && lon > 138.4 && lon < 141)) continue; const num = /[０-９\d]/.test(name); out.push({ kind: 'addr', name: name.normalize('NFKC').replace(/^東京都/, ''), lat, lon, cat: 'addr', src: 'gsi', base: 60, score: (isAddr ? 104 : 58) + (num ? 4 : 0) - out.length * 1.5 }); if (out.length > 7) break; }
+      // máy tra trả về cả nơi chỉ giống một phần: phần chữ (bỏ tỉnh, số nhà) không khớp thì xếp xuống dưới
+      const core = s => key(s.normalize('NFKC').replace(KT, '').replace(/[〇一二三四五六七八九十]+(?=丁目)/g, '').replace(/丁目|番地|番|号|[\d\s\-−ー‐–の]+/g, '')), want = core(t), fit = s => { const a = core(s); return !!a && !!want && (a.includes(want) || want.includes(a)); };
+      for (const f of (R || []).slice(0, 200)) { const [lon, lat] = f.geometry.coordinates, name = f.properties.title; if (!KT.test(name) && !(lat > 34.6 && lat < 37.2 && lon > 138.4 && lon < 141)) continue; const num = /[０-９\d]/.test(name); out.push({ kind: 'addr', name: name.normalize('NFKC').replace(/^東京都/, ''), lat, lon, cat: 'addr', src: 'gsi', base: 60, score: (!fit(name) ? 24 : isAddr ? 104 : 58) + (num ? 4 : 0) - out.length * 1.5 }); if (out.length > 7) break; }
       return out;
     } catch { return []; }
   }

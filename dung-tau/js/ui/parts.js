@@ -10,8 +10,8 @@ export function until(date, min) { const n = tokyoNow(); return abs(date, min) -
 export const nowIn = date => { const n = tokyoNow(); return abs(n.date, n.min) - abs(date, 0); };
 export const soon = m => m > -1 && m < 24 * 60;
 
-/** Chữ đen hay trắng trên nền màu của tuyến. */
-export function ink(c) { const v = i => { const x = parseInt(c.slice(i, i + 2), 16) / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }; return .2126 * v(1) + .7152 * v(3) + .0722 * v(5) > .36 ? '#111' : '#fff'; }
+/** Chữ đen hay trắng trên nền màu của tuyến: trắng khi tương phản còn từ 3 trở lên. */
+export function ink(c) { const v = i => { const x = parseInt(c.slice(i, i + 2), 16) / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }; return .2126 * v(1) + .7152 * v(3) + .0722 * v(5) > .3 ? '#111' : '#fff'; }
 const ROUND = new Set(['TokyoMetro', 'Toei', 'YokohamaMunicipal']);
 
 /** Ký hiệu ga: vòng tròn (Metro, Toei) hoặc ô vuông bo góc, viền màu tuyến: "Y 13". */
