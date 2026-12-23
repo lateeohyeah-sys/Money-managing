@@ -64,7 +64,7 @@ export class Fares {
     const out = [], ds = [], missing = [];
     for (const p of parts) {
       const r = this.withPass(p.net, p.a, p.b, kind, p.on); if (Number.isNaN(r.yen)) { missing.push(this.nets[p.net].id); r.yen = 0; }
-      out.push({ ...p, ...r, full: this.fare(p.net, p.a, p.b, kind) });
+      out.push({ ...p, a0: p.a, b0: p.b, ...r, full: this.fare(p.net, p.a, p.b, kind) });
     }
     let sum = out.reduce((s, p) => s + p.yen, 0);
     const seq = out.filter(p => p.yen > 0);

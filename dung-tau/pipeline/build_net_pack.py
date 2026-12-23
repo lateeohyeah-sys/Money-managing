@@ -5,6 +5,7 @@ from collections import defaultdict, Counter
 import numpy as np
 from lib import mt3d as M, pack
 from lib.paths import DATA, FACTS, WORK, OVERTURE
+from facts.operators import OPS
 
 LOOPS = {'JR-East.Yamanote'}
 FLAG = {'S': 1, 'X': 2, 'P': 4}
@@ -24,7 +25,9 @@ def prefectures(pts):
 
 def main():
     t0 = time.time(); db = sqlite3.connect(os.path.join(WORK, 'dungtau.sqlite')); q = lambda s: db.execute(s).fetchall()
-    ops = q('SELECT id,name_ja,name_en FROM operator ORDER BY rowid'); opi = {o[0]: i for i, o in enumerate(ops)}
+    for k, (ja, en) in OPS.items(): db.execute('UPDATE operator SET name_ja=?, name_en=? WHERE id=?', (ja, en, k))
+    ops = q('SELECT id,name_ja,name_en FROM operator WHERE id IN (SELECT operator_id FROM line) ORDER BY rowid'); opi = {o[0]: i for i, o in enumerate(ops)}   # nguồn có cả hãng bay, bỏ
+    assert not {o[0] for o in ops} - set(OPS), {o[0] for o in ops} - set(OPS)
     stops = q('SELECT id,line_id,station_id,seq,code,lat,lon,alias_of FROM stop ORDER BY rowid'); sti = {s[0]: i for i, s in enumerate(stops)}
     lines = q('SELECT id,operator_id,name_ja,name_en,color,dir_asc,dir_desc,timetable_updated FROM line ORDER BY rowid'); lni = {l[0]: i for i, l in enumerate(lines)}
     stations = q('SELECT id,name_ja,name_en,lat,lon,complex_id FROM station ORDER BY id'); assert [s[0] for s in stations] == list(range(len(stations)))

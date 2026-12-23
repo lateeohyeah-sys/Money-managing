@@ -16,3 +16,10 @@ def write(path, meta, arrays):
         with gzip.GzipFile(filename='', mode='wb', fileobj=f, compresslevel=9, mtime=0) as g:
             g.write(raw)
     return len(raw)
+
+save = write
+def load(path):
+    raw = gzip.open(path).read(); n = int.from_bytes(raw[:4], 'little'); h = json.loads(raw[4:4+n]); inv = {v: k for k, v in NAME.items()}
+    out = {'meta': h['meta']}
+    for k, t, off, ln in h['arrays']: out[k] = np.frombuffer(raw, '<' + inv[t], ln, 4 + n + off)
+    return out

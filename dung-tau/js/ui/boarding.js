@@ -1,0 +1,56 @@
+// Chế độ ở ga: chữ to, chỉ những gì cần cho bước đang làm — chờ ở sân nào, tìm chữ gì trên bảng, xuống ở đâu.
+import { h, icon, ja, toast } from './dom.js';
+import { t, dur, latin, metersText } from '../i18n.js';
+import { dec, enc, getPlan } from '../state.js';
+import { call } from '../rpc.js';
+import { destText, hm, iconBtn, lineTag, num, place, spinner, typeTag, until, ink } from './parts.js';
+import { changeText, pickRoute, whyText } from './detail.js';
+import { back, go } from '../nav.js';
+
+let lock = null;
+const awake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch { lock = null; } };
+
+function steps(R) {
+  const out = []; if (R.access.m) out.push({ k: 'walk', x: R.access, first: true }); let n = -1;
+  for (const s of R.segs) if (s.kind === 'ride') { n++; out.push({ k: 'board', s, n }, { k: 'ride', s, n }); } else out.push({ k: 'change', s });
+  if (R.egress.m) out.push({ k: 'walk', x: R.egress }); out.push({ k: 'done' }); return out;
+}
+export function boarding(el, { q: raw, k = '*', s: si = '0' }) {
+  const q = dec(raw || ''); if (!q) { go('', {}, true); return null; } let dead = false, timer = 0, i = 0, p = null, R = null, L = [], nr = 0; const eq = encodeURIComponent(raw);
+  const main = h('div', { class: 'bm' }, spinner(t('calc'))); el.append(main); document.documentElement.classList.add('station'); awake();
+  const vis = () => { if (!document.hidden) { awake(); draw(); } }; document.addEventListener('visibilitychange', vis);
+  const move = d => { i = Math.min(L.length - 1, Math.max(0, i + d)); history.replaceState(history.state, '', location.hash.replace(/&s=\d+|$/, '') + `&s=${i}`); scrollTo(0, 0); draw(); };
+  const foot = (label, fn, extra) => h('footer', { class: 'bmf' }, i > 0 ? iconBtn('back', t('back'), () => move(-1)) : null, extra, h('button', { class: 'btn pri big', onclick: fn }, label, icon('next')));
+  const head = (label, st) => h('header', { class: 'bmh' }, h('div', { class: 'grow' }, h('small', null, label), st ? h('span', { class: 'bms' }, num(st.s.code, st.c, st.op), ja(st.s.ja), latin(st.s) ? h('small', null, latin(st.s)) : null) : null), iconBtn('close', t('close'), back));
+  const prog = () => h('div', { class: 'prog', 'aria-hidden': 'true' }, L.map((x, j) => h('i', { class: (j < i ? 'done' : j === i ? 'cur' : '') + ' ' + x.k, style: x.s?.line ? { '--c': x.s.line.color } : null })));
+  const replan = from => h('button', { class: 'link', onclick: () => go('kq', { q: enc({ from, to: q.to, mode: 'now' }) }) }, icon('search', 18), t('bmReplan'));
+
+  async function draw() {
+    if (dead || !R) return; const x = L[i], kids = [prog()];
+    if (x.k === 'board') {
+      const s = x.s, b = await call('board', p.id, nr, x.n, { from: Math.max(s.dep - 240, Math.min(s.dep - 6, nowMin())), span: 75, limit: 60 }); if (dead || L[i] !== x) return;
+      const P = s.platform, c = s.line.color, dests = []; for (const g of b?.valid || []) if (g.next.length || !b.valid.some(z => z.next.length)) { const o = dests.find(z => z.dest.ja === g.dest.ja); if (o) o.types.push(g.type); else dests.push({ dest: g.dest, types: [g.type] }); }
+      const rows = (b?.board || []).filter(r => until(p.date, r.dep) >= -1), your = rows.findIndex(r => r.ok && r.dep >= s.dep), bad = (b?.invalid || []).filter(g => g.next.length).slice(0, 5);
+      kids.push(head(t('bmWait'), { s: s.from, c, op: s.line.op }), h('div', { class: 'bmline' }, lineTag(s.line)),
+        h('section', { class: 'bmp', style: { '--c': c, '--i': ink(c) } }, P?.nums.length ? [h('small', null, t('bmPlat')), h('b', null, P.nums.join('・')), h('span', null, P.nums.length > 1 ? t('platAsk') : P.status === 2 ? t('platOk') : P.status === 1 ? t('platOne') : t('platConflict'))] : [icon('board', 34), h('span', { class: 'askp' }, t('platAsk'))]),
+        h('section', { class: 'panel yes xl' }, h('h3', null, icon('check'), t('boardThese')), h('p', { class: 'hint' }, t('bmTake')), h('ul', { class: 'dests' }, dests.slice(0, 6).map(d => h('li', null, destText(d.dest), h('span', { class: 'tys' }, d.types.slice(0, 4).map(typeTag))))), s.through.length ? h('p', { class: 'stay' }, icon('stay', 20), h('span', null, t('stayText', { at: s.through[0].at.ja, line: s.through[0].line.ja + ' ', type: s.through[0].type.ja }))) : null),
+        bad.length ? h('section', { class: 'panel no xl' }, h('h3', null, icon('no'), t('dontBoard')), h('ul', { class: 'tgs' }, bad.map(g => h('li', { class: 'tg' }, h('div', { class: 'tgm' }, destText(g.dest), typeTag(g.type)), h('p', { class: 'why' }, whyText(g, b.to)))))) : null,
+        h('section', { class: 'card' }, h('h2', null, t('bmNext')), h('p', { class: 'hint' }, t('bmSched')), h('ul', { class: 'live' }, rows.slice(0, 14).map((r, j) => { const m = until(p.date, r.dep); return h('li', { class: (r.ok ? 'ok' : 'bad') + (j === your ? ' mine' : '') }, h('span', { class: 'mk' }, icon(r.ok ? 'check' : 'no', 20), h('small', { class: 'vh' }, t(r.ok ? 'okTrain' : 'noTrain'))), h('b', null, hm(r.dep)), h('span', { class: 'grow' }, destText(r.dest), typeTag(r.type), j === your ? h('em', null, t('firstDep')) : r.ok ? null : h('small', { class: 'why' }, whyText(r, b.to))), h('span', { class: 'cd' }, m <= 0 ? t('bmNow') : t('bmIn', { n: m }), r.ok ? h('small', null, t('bmAt', { t: hm(r.arr) })) : null)); })), h('p', { class: 'hint' }, t('bmMissed'))),
+        h('p', { class: 'center' }, replan({ id: null, ...(await id(s.from.sta)) })), foot(t('bmOn'), () => move(1)));
+    } else if (x.k === 'ride') {
+      const s = x.s, end = s.lines[s.lines.length - 1] || s.line, now = nowMin(), prev = s.stops[s.stops.length - 2], left = s.stops.filter((z, j) => j && z.arr >= now).length, m = until(p.date, s.arr);
+      kids.push(head(t('bmStep', { a: x.n + 1, b: L.filter(z => z.k === 'ride').length })), h('section', { class: 'bmo', style: { '--c': end.color } }, h('small', null, t('bmGetOff')), h('div', { class: 'bmn' }, num(s.to.code, end.color, end.op), h('div', null, ja(s.to.ja), latin(s.to) ? h('small', null, latin(s.to)) : null)), h('p', null, h('b', null, t('bmAt', { t: hm(s.arr) })), m >= 0 && m < 240 ? ` · ${t('bmIn', { n: m })}` : '', left ? ` · ${t('stopsLeft', { n: left })}` : ''), s.arrPlatform?.nums.length ? h('p', { class: 'hint' }, t('arrPlat', { n: s.arrPlatform.nums.join('・') })) : null, prev && s.stops.length > 2 ? h('p', null, t('bmAfter', { s: prev.ja })) : null),
+        s.through.map(z => h('div', { class: 'stay big' }, icon('stay'), h('div', null, h('b', null, t('stay')), h('p', null, t('stayText', { at: z.at.ja, line: z.line.ja + ' ', type: z.type.ja }))))),
+        h('section', { class: 'card' }, h('ol', { class: 'ride-stops', style: { '--c': s.line.color } }, s.stops.map((z, j) => h('li', { class: (z.dep < now && j < s.stops.length - 1 ? 'past' : '') + (j === s.stops.length - 1 ? ' target' : '') }, h('time', null, hm(j ? z.arr : z.dep)), h('i'), h('span', { class: 'grow' }, ja(z.ja), latin(z) ? h('small', null, latin(z)) : null), z.skip ? h('small', { class: 'skip' }, t('passes', { n: z.skip })) : null)))), foot(t('bmOff'), () => move(1)));
+    } else if (x.k === 'change') {
+      const s = x.s, nx = L[i + 1]?.s; kids.push(head(t('bmWalk'), nx ? { s: s.to, c: nx.line.color, op: nx.line.op } : null), h('section', { class: 'bmc ' + s.how }, icon(s.how === 'out' ? 'walk' : 'swap', 48), h('b', null, changeText(s)), h('p', null, t('chMin', { n: s.need, w: s.wait }), s.m ? ` · ${metersText(s.m)}` : ''), s.gate && s.how === 'move' ? h('p', null, t('gate')) : null),
+        nx ? h('section', { class: 'card nextup' }, lineTag(nx.line), nx.platform?.nums.length ? h('p', { class: 'np' }, t('platform', { n: nx.platform.nums.join('・') })) : h('p', { class: 'hint' }, t('platAsk')), h('p', null, h('b', null, hm(nx.dep)), ' ', destText(nx.dest), ' ', typeTag(nx.type))) : null, foot(t('bmHere'), () => move(1)));
+    } else if (x.k === 'walk') {
+      const a = x.x, label = x.first ? t('walkTo', { s: a.sta.ja }) : t('walkFrom', { s: a.sta.ja }); kids.push(head(label), h('section', { class: 'bmc out' }, icon('walk', 48), h('b', null, x.first ? h('span', null, ja(a.sta.ja)) : place(q.to)), h('p', null, `${metersText(a.m)} · ${dur(a.min)}`), a.exit ? h('p', { class: 'exit big' }, t('exit', { n: a.exit.label })) : null), x.first ? h('p', { class: 'center' }, t('dlLeave'), ' ', h('b', null, hm(R.depart))) : null, h('p', { class: 'center' }, h('button', { class: 'btn', onclick: () => go('bando', { q: eq, k: R.key }) }, icon('map', 20), t('map'))), foot(x.first ? t('bmHere') : t('ok'), () => move(1)));
+    } else kids.push(head(''), h('section', { class: 'bmc done' }, icon('check', 64), h('b', null, t('bmDone')), h('p', null, place(q.to))), h('footer', { class: 'bmf' }, iconBtn('back', t('back'), () => move(-1)), h('button', { class: 'btn pri big', onclick: () => go('', {}) }, t('bmEnd'))));
+    const y = scrollY; main.replaceChildren(...kids.flat(5).filter(Boolean)); scrollTo(0, y);
+  }
+  const nowMin = () => { const m = -until(p.date, 0); return m; }, ids = new Map(), id = async s => { if (!ids.has(s)) { const x = await call('station', s); ids.set(s, { id: x.id, ja: x.ja, en: x.en }); } return ids.get(s); };
+  getPlan(q).then(x => { if (dead) return; p = x; nr = pickRoute(p, k); if (nr < 0) { toast(p.ok ? t('reopen') : t('noService')); go('kq', { q: eq }, true); return; } R = p.routes[nr]; L = steps(R); i = Math.min(L.length - 1, +si || 0); draw(); timer = setInterval(() => { if (!document.hidden) draw(); }, 20000); }).catch(e => { if (!dead) main.replaceChildren(h('p', { class: 'hint' }, String(e.message || e)), h('button', { class: 'btn', onclick: back }, t('back'))); });
+  return () => { dead = true; clearInterval(timer); document.removeEventListener('visibilitychange', vis); document.documentElement.classList.remove('station'); lock?.release?.().catch(() => 0); lock = null; };
+}
