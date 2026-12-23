@@ -41,7 +41,7 @@ Câu hỏi gồm điểm đi, điểm đến, ngày giờ và cài đặt. Cùng
    - Đoạn 和光市–池袋, tàu Fukutoshin chạy chung đường với Yurakucho nên cũng tính là đúng ý bạn. Tàu Tobu Tojo thì không.
    - Không chọn đường phải quay đầu, vòng lại ga cũ, hay thêm một lần đổi chỉ để ngồi Yurakucho một hai ga.
    - Thẻ kết quả luôn nói tốn thêm bao nhiêu. Khi cả ba loại đều không qua Yurakucho mà vẫn có đường qua đó đáng xem, app đưa thêm một thẻ ở mục "Cách khác".
-6. **Đi bộ dài.** Đoạn đi bộ ngoài đường từ 600 m trở lên (đổi được trong Cài đặt) bị bỏ ra ngoài khi còn đường khác, kể cả đường đó nhanh hay rẻ hơn. Nếu nó sớm hơn 10 phút hoặc rẻ hơn 100 yên trở lên và cả chuyến đi bộ không quá 1,5 km, app nhắc ở mục "Cách khác" với nhãn "Phải đi bộ dài". Nếu chỉ còn đường đó, app chọn nó và nói rõ. Đoạn đi bộ trong nhà ga không tính vào đây.
+6. **Đi bộ dài.** Đoạn đi bộ ngoài đường từ 600 m trở lên (đổi được trong Cài đặt) bị bỏ ra ngoài khi còn đường khác, kể cả đường đó nhanh hay rẻ hơn. Nếu nó sớm hơn 10 phút hoặc rẻ hơn 100 yên trở lên và cả chuyến đi bộ không quá 1,5 km, app nhắc ở mục "Cách khác" với nhãn "Phải đi bộ dài". Nếu chỉ còn đường đó, app chọn nó và nói rõ. Đoạn từ nhà ra ga và từ ga tới nơi cũng theo quy tắc này: có ga cách dưới 600 m thì không dùng ga xa hơn, trừ ga trong vé tháng hoặc trên tuyến đang ưu tiên. Đoạn đi bộ trong nhà ga không tính vào đây.
 7. **Vé tháng** là một dãy ga đi 0 yen. Đi quá đoạn đó thì chỉ trả phần ngoài.
 8. **Quay đầu trong cùng một hãng** (đi quá rồi quay lại) không được tính thành hai vé rẻ. App bỏ các đường như vậy khi tìm đường rẻ, và nếu vẫn phải dùng thì báo số tiền cao hơn trong hai cách tính.
 9. **Giờ muộn nhất phải đi** tìm chuyến cuối cùng trong ngày còn tới được nơi, rồi trừ phần dự phòng bạn đặt.
