@@ -876,6 +876,8 @@ body.modal-open .toast.show { transform: translate(-50%, 0); }
 .item-thumb i { position: absolute; right: 4px; bottom: 4px; padding: 2px 6px; border-radius: 8px; background: rgba(20, 20, 22, 0.72); color: #fff; font: italic 800 11px/1.2 var(--font-num); }
 .item.done .item-pic, .item.blocked .item-pic { opacity: 0.45; }
 .item-sub.going { color: var(--ok); font-weight: 650; }
+.item-sub.got { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.item-hero-dose.long { font-size: 20px; }
 .item-main .item-count { margin-top: 2px; }
 .item-add { margin: 0 6px 0 0; }
 .item-train { margin: 2px 0 14px; }
@@ -887,4 +889,6 @@ body.modal-open .toast.show { transform: translate(-50%, 0); }
 @media (max-width: 360px) {
   .go-lead .fig-thumb { width: 92px; height: 69px; }
   .item-pic .fig-thumb { width: 60px; height: 45px; }
+  .row-buttons { gap: 8px; }
+  .row-buttons .btn { padding: 0 8px; font-size: 15px; gap: 5px; }
 }

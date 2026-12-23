@@ -37,16 +37,30 @@ export function itemThumb(it) {
   return `<span class="item-thumb">${thumbHTML(m.ex, { frame: m.light ? null : frameOf(m) })}${more > 0 ? `<i>+${more}</i>` : ''}</span>`;
 }
 
+/** Kết quả đã tập của một bài trên một dòng: từng set nếu bài chỉ có một động tác, không thì tổng số set. */
+function itemResult(it, work) {
+  const ran = it.moves.filter((m) => !m.light && !['time', 'do'].includes(m.mode) && work?.[m.id]?.v.some((x) => x > 0));
+  if (!ran.length) return '';
+  if (ran.length > 1) return `${ran.reduce((n, m) => n + work[m.id].v.length, 0)} set`;
+  const m = ran[0];
+  const w = work[m.id];
+  const ex = w.ex || m.ex;
+  return `${ex !== m.ex ? `${EX[ex].name} ` : ''}${T.resultText(w, { ...m, ex })}`;
+}
+
 function itemHTML(it, n, ro, work) {
   const a = it.counter ? actById(it.counter.act) : null;
   const counter = !!(it.counter && a && a.active);
   const cls = ['item', it.done ? 'done' : '', it.blocked ? 'blocked' : '', it.optional ? 'optional' : ''].filter(Boolean).join(' ');
   const p = T.itemProgress(it, work);
+  const got = it.done && !counter ? itemResult(it, work) : ''; // hop, HSPU đã có số đếm riêng
   const sub = it.blocked
     ? `<span class="item-warn">${esc(it.blocked.text)}</span>`
     : p.done && !it.done
       ? `<span class="item-sub going">Đã tập ${p.done}/${p.need} set</span>`
-      : it.rest
+      : got
+        ? `<span class="item-sub got">Đã tập ${esc(got)}</span>`
+        : it.rest && !it.done
         ? `<span class="item-sub">${esc(it.rest)}</span>`
         : '';
   return `<div class="${cls}">
@@ -325,7 +339,7 @@ export function openItemSheet(k, id) {
     box.innerHTML = `
       <div class="item-hero ${it.done ? 'done' : ''}">
         <h3>${esc(it.title)}</h3>
-        <p class="item-hero-dose">${esc(it.dose)}</p>
+        <p class="item-hero-dose ${it.dose.length > 20 ? 'long' : ''}">${esc(it.dose)}</p>
         ${it.rest ? `<p class="muted">${esc(it.rest)}</p>` : ''}
         ${it.blocked ? `<div class="note">${I.warn}<span>${esc(it.blocked.text)}</span></div>` : ''}
       </div>

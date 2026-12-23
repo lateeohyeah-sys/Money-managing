@@ -154,7 +154,7 @@ function banners() {
         <li>Bài nào cũng có hình, mấu chốt và góc cần đạt. Chạm vào hình để xem kỹ, hoặc mở tab <b>Động tác</b>.</li>
         <li>Lần sau app nhắc lần trước được bao nhiêu và khi nào nên tăng.</li>
       </ul>
-      <p class="muted small">Cài đặt chuyển lên nút bánh răng ở góc trên. Ghi tay hop, HSPU, video: nút + trong Nhật ký. Dữ liệu cũ còn nguyên.</p>
+      <p class="muted small">Cài đặt chuyển lên nút bánh răng ở góc trên. Ghi tay hop, HSPU, video: nút Ghi trong Nhật ký. Dữ liệu cũ còn nguyên.</p>
       <div class="row-buttons"><button type="button" class="btn primary" data-act="welcome-ok">Đã hiểu</button><button type="button" class="btn" data-act="welcome-moves">Xem động tác</button></div>
     </div>`);
   }

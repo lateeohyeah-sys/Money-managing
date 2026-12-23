@@ -444,7 +444,7 @@ function protect(type, deload) {
 
 function lean(type, ctx, idx) {
   const L = LEVELS[ctx.level];
-  return item(type, 'lean', `Lean · ${L.lean.name}`, LEAN_DOSE[idx], {
+  return item(type, 'lean', L.lean.name, LEAN_DOSE[idx], {
     rest: REST_HOLD,
     moves: M.leanMoves(ctx.level, LEAN_DOSE[idx], idx === 3),
     lines: [L.lean.cue, idx === 3 ? 'Nghiêng vừa, không giữ khó.' : 'Chọn độ lean sâu nhất giữ được khoảng 25–30 s.', 'Đẩy sàn ra xa, vai xa tai, cuộn hông.'],
@@ -583,7 +583,7 @@ function buildSession(type, ctx, prog) {
       items = [
         warm('B', 'full'),
         lean('B', ctx, 3),
-        item('B', 'wrist', 'Bài cổ tay', 'wrist curl + reverse 2 × 15', { moves: M.wristMoves(), lines: ['Wrist curl và reverse wrist curl với chai nước.'] }),
+        item('B', 'wrist', 'Bài cổ tay', '2 × 15 mỗi động tác', { moves: M.wristMoves(), lines: ['Wrist curl và reverse wrist curl với chai nước.'] }),
         item('B', 'hollow', 'Hollow body', '2 × 20 s', { moves: M.hollowMoves(2, 20), lines: [HOLLOW] }),
         stretch('B'),
       ];
