@@ -25,6 +25,12 @@ export class Network {
     this.xOff = off; const at = off.slice(); this.xTo = new Uint16Array(pk.xA.length); this.xMin = new Uint8Array(pk.xA.length);
     for (let i = 0; i < pk.xA.length; i++) { const k = at[pk.xA[i]]++; this.xTo[k] = pk.xB[i]; this.xMin[k] = pk.xM[i]; }
     this.near = new Map(); for (let i = 0; i < pk.nA.length; i++) this.near.set(pk.nA[i] * 65536 + pk.nB[i], pk.nK[i]);
+    // hai số sân nằm ở hai mép của cùng một thềm (chỉ khi nguồn nói vậy)
+    this.island = (stop, x, y) => !!m.isl[stop]?.some(p => p.includes(String(x)) && p.includes(String(y)));
+    // khu sân của từng nút (地下ホーム, 京葉地下ホーム…), '' nếu nguồn không chia khu
+    this.area = v => m.plat[v]?.[1].find(r => r[4])?.[4] || '';
+    // hai ga×tuyến nằm đúng một chỗ trong nguồn (chung sân được); khác chỗ thì trùng số sân cũng là sân khác
+    this.sameSpot = (a, b) => a === b || meters(pk.pLat[a], pk.pLon[a], pk.pLat[b], pk.pLon[b]) < 10;
     // lưới ga theo toạ độ (ô ~1,1 km)
     this.grid = new Map(); for (let i = 0; i < this.nSta; i++) { const k = this.cell(this.sLat[i], this.sLon[i]); (this.grid.get(k) || this.grid.set(k, []).get(k)).push(i); }
     this.exits = Array.from({ length: this.nSta }, () => []); for (let i = 0; i < pk.eSta.length; i++) this.exits[pk.eSta[i]].push({ label: m.exits[i], lat: pk.eLat[i], lon: pk.eLon[i] });

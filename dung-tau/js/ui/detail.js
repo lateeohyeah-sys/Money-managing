@@ -4,7 +4,7 @@ import { t, yen, dur, dateText, latin, metersText } from '../i18n.js';
 import { S, samePlace, set, slim } from '../store.js';
 import { dec, getPlan } from '../state.js';
 import { call } from '../rpc.js';
-import { bar, destText, hm, iconBtn, lineTag, num, place, plat, spinner, staName, typeTag, until } from './parts.js';
+import { arrText, platText, bar, destText, hm, iconBtn, lineTag, num, nums, place, plat, spinner, staName, typeTag, until } from './parts.js';
 import { deadline, fareText, passNote, strip } from './results.js';
 import { back, go } from '../nav.js';
 
@@ -16,11 +16,14 @@ export function whyText(g, to) {
 /** Tìm đường đang xem trong kết quả; '*' = nhanh nhất. */
 export const pickRoute = (p, k) => (!p.ok ? -1 : k === '*' ? p.pick.fastest.route : p.routes.findIndex(r => r.key === k));
 
+const asText = g => (g.as ? (g.as.type ? t('asType', { line: g.as.line.ja, type: g.as.type.ja }) : t('asLine', { line: g.as.line.ja })) : '');
+/** Tàu tách đôi giữa đường: phải ngồi đúng toa. */
+export const splitNote = (s, big) => (s.split ? h('p', { class: 'warnline split' + (big ? ' big' : '') }, icon('warn', 18), h('span', null, t('splitText', { at: s.split.at.ja, to: s.split.end.ja }))) : null);
 function group(g, to, ok, ownPlat) {
   const other = g.plats.length && ownPlat && !g.plats.some(x => ownPlat.includes(x));
   return h('li', { class: 'tg' }, h('div', { class: 'tgm' }, destText(g.dest), typeTag(g.type), g.own ? h('em', null, t('firstDep')) : null),
-    ok ? null : h('p', { class: 'why' }, whyText(g, to)),
-    h('p', { class: 'tgt' }, g.next.length ? t('next', { l: g.next.slice(0, 4).map(hm).join(' · ') }) : t('times', { a: hm(g.first), b: hm(g.last) }), ' · ', t('allDay', { n: g.count }), other ? h('b', null, ' · ', t('platform', { n: g.plats.join('・') })) : null));
+    ok ? null : h('p', { class: 'why' }, whyText(g, to)), g.as ? h('p', { class: 'tgt' }, asText(g)) : null, g.mixed ? h('p', { class: 'warnline' }, icon('warn', 16), h('span', null, t(ok ? 'mixYes' : 'mixNo', { to: to.ja }))) : null,
+    h('p', { class: 'tgt' + (g.mixed ? ' strong' : '') }, g.next.length ? t('next', { l: g.next.slice(0, g.mixed ? 5 : 4).map(hm).join(' · ') }) : t('times', { a: hm(g.first), b: hm(g.last) }), ' · ', t('allDay', { n: g.count }), other ? h('b', null, ' · ', platText(g.plats)) : null));
 }
 /** Hai bảng xanh/đỏ của một chặng. */
 export function boards(b, limit = 4) {
@@ -41,11 +44,11 @@ function ride(p, i, k, s, tl) {
     h('ol', null, s.stops.map((x, j) => h('li', { class: j === 0 || j === s.stops.length - 1 ? 'end' : '' }, h('time', null, hm(j ? x.arr : x.dep)), h('span', { class: 'grow' }, ja(x.ja), latin(x) ? h('small', null, latin(x)) : null), x.skip ? h('small', { class: 'skip' }, t('passes', { n: x.skip })) : null, x.code ? h('small', { class: 'code' }, x.code) : null))));
   tl.append(h('li', { class: 'ride card', style: { '--c': s.line.color } },
     h('div', { class: 'node' }, h('time', null, hm(s.dep)), num(s.from.code, s.line.color, op) || h('i', { class: 'dot' }), h('button', { class: 'stabtn', onclick: () => call('station', s.from.sta).then(x => go('gio', { id: x.id })) }, staName(s.from))),
-    h('div', { class: 'rideinfo' }, h('div', { class: 'rl1' }, lineTag(s.line)), h('div', { class: 'rl2' }, typeTag(s.type), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), destText(s.dest)), plat(s.platform, { full: true }), s.dir && !s.dest.loop ? h('p', { class: 'hint' }, t('dirFor'), ' ', ja(s.dir.ja)) : null, box, stops,
+    h('div', { class: 'rideinfo' }, h('div', { class: 'rl1' }, lineTag(s.line)), h('div', { class: 'rl2' }, typeTag(s.type), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), destText(s.dest)), plat(s.platform, { full: true }), s.dir && !s.dest.loop && !/^[上下]り$/.test(s.dir.ja) ? h('p', { class: 'hint' }, t('dirFor'), ' ', ja(s.dir.ja)) : null, splitNote(s), box, stops,
       s.through.map(x => h('div', { class: 'stay' }, icon('stay', 20), h('div', null, h('b', null, t('stay')), h('p', null, t('stayText', { at: x.at.ja, line: x.line.ja + ' ', type: x.type.ja })))))),
-    h('div', { class: 'node off' }, h('time', null, hm(s.arr)), num(s.to.code, end.color, end.op) || h('i', { class: 'dot' }), h('div', null, h('small', { class: 'goff' }, t('getOff')), staName(s.to), s.arrPlatform?.nums.length ? h('small', { class: 'hint' }, t('arrPlat', { n: s.arrPlatform.nums.join('・') })) : null))));
+    h('div', { class: 'node off' }, h('time', null, hm(s.arr)), num(s.to.code, end.color, end.op) || h('i', { class: 'dot' }), h('div', null, h('small', { class: 'goff' }, t('getOff')), staName(s.to), s.arrPlatform?.nums.length ? h('small', { class: 'hint' }, arrText(s.arrPlatform.nums)) : null))));
 }
-export function changeText(s) { return s.how === 'same' ? t('chSame') : s.how === 'cross' ? t('chCross') : s.how === 'out' ? t('chOut', { to: s.to.ja }) : t('chMove'); }
+export function changeText(s) { return s.how === 'same' ? t('chSame') : s.how === 'cross' ? t('chCross') : s.how === 'near' ? t('chNear') : s.how === 'out' ? t('chOut', { to: s.to.ja }) : t('chMove'); }
 
 function dl(R, p) {
   const L = R.last; if (!L) return h('section', { class: 'card' }, h('h2', null, t('deadline')), h('p', { class: 'warnline' }, t('routeOver')));
@@ -69,7 +72,7 @@ function dataCard(R, p) {
 export function detail(el, { q: raw, k }) {
   const q = dec(raw || ''); if (!q) { go('', {}, true); return null; } let dead = false; const eq = encodeURIComponent(raw), body = h('div', { class: 'dbody' }, spinner(t('calc')));
   const star = iconBtn('star', t('saveRoute'), () => { const on = S.saved.some(x => samePlace(x.from, q.from) && samePlace(x.to, q.to)); set({ saved: on ? S.saved.filter(x => !(samePlace(x.from, q.from) && samePlace(x.to, q.to))) : [...S.saved, { from: slim(q.from), to: slim(q.to) }].slice(-20) }); star.classList.toggle('on', !on); toast(on ? t('unsaveRoute') : t('saved')); }, S.saved.some(x => samePlace(x.from, q.from) && samePlace(x.to, q.to)) ? 'on' : '');
-  const share = R => async () => { const s = [`${place(q.from)} → ${place(q.to)}`, `${hm(R.depart)} → ${hm(R.arrive)} · ${yen(R.yen)}`, ...R.segs.filter(x => x.kind === 'ride').map(x => `${hm(x.dep)} ${x.from.ja}${x.platform?.nums.length ? ` ${x.platform.nums.join('・')}番線` : ''} ${x.line.ja} ${x.type.ja} ${x.dest.ja}${x.dest.loop ? '' : '行き'} → ${hm(x.arr)} ${x.to.ja}`)].join('\n'); try { if (navigator.share) await navigator.share({ text: s, url: location.href }); else { await navigator.clipboard.writeText(s + '\n' + location.href); toast(t('copied')); } } catch { /* người dùng đóng hộp chia sẻ */ } };
+  const share = R => async () => { const s = [`${place(q.from)} → ${place(q.to)}`, `${hm(R.depart)} → ${hm(R.arrive)} · ${yen(R.yen)}`, ...R.segs.filter(x => x.kind === 'ride').map(x => `${hm(x.dep)} ${x.from.ja}${x.platform?.nums.length ? ` ${nums(x.platform.nums)}番線` : ''} ${x.line.ja} ${x.type.ja} ${x.dest.ja}${x.dest.loop ? '' : '行き'} → ${hm(x.arr)} ${x.to.ja}`)].join('\n'); try { if (navigator.share) await navigator.share({ text: s, url: location.href }); else { await navigator.clipboard.writeText(s + '\n' + location.href); toast(t('copied')); } } catch { /* người dùng đóng hộp chia sẻ */ } };
   el.append(h('div', { class: 'det' }, bar(t('timeline'), back, star), body));
   getPlan(q).then(p => {
     if (dead) return; const i = pickRoute(p, k); if (i < 0) { toast(t('reopen')); go('kq', { q: eq }, true); return; }

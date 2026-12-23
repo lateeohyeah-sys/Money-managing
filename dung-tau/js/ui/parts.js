@@ -1,6 +1,6 @@
 // Những mảnh giao diện dùng ở nhiều màn hình: huy hiệu tuyến, tên ga, số sân, giờ.
 import { h, put, icon, ja } from './dom.js';
-import { t, latin, typeName, typeJa, metersText, dur } from '../i18n.js';
+import { t, getLang, latin, typeName, typeJa, metersText, dur } from '../i18n.js';
 import { hm, tokyoNow } from '../engine/calendar.js';
 export { hm };
 
@@ -29,10 +29,22 @@ export function staName(s, cls = '') { return h('span', { class: 'sta ' + cls },
 export function destText(d) { return h('span', { class: 'dest' }, ja(d.ja), latin(d) ? h('small', null, latin(d)) : null); }
 
 /** Số sân kèm mức chắc chắn. Không có dữ liệu thì nhắc nhìn bảng ở ga, không đoán. */
+/** [1,2,3,4] → "1–4"; [3,5] → "3・5". */
+export const nums = a => (a.length > 2 && a.every((x, i) => !i || +x === +a[i - 1] + 1) ? `${a[0]}–${a[a.length - 1]}` : a.join('・'));
+// ga nhỏ và xe điện: nguồn chỉ ghi "sân phía nam", không có số
+const SIDE = { 東: 'sdE', 西: 'sdW', 南: 'sdS', 北: 'sdN' }, side = a => a.length > 0 && a.every(x => /^[東西南北]側$/.test(x)), gloss = a => a.map(x => t(SIDE[x[0]])).join(' / ');
+export const platText = a => (a.some(x => /ホーム$/.test(x)) ? (getLang() === 'ja' ? a.join('・') : t('platform', { n: a.join('・') })) : side(a) ? t('platSide', { n: a.join('・'), g: gloss(a) }) : t('platform', { n: nums(a) }));
+export const arrText = a => (side(a) ? t('arrSide', { n: a.join('・'), g: gloss(a) }) : t('arrPlat', { n: nums(a) }));
+export const sideText = a => (side(a) && getLang() !== 'ja' ? gloss(a) : '');
+/** Khu sân: giữ chữ Nhật như biển chỉ đường, thêm nghĩa trong ngoặc. */
+export function area(a) {
+  if (!a || getLang() === 'ja') return a || ''; const b = a.match(/地下(\d)階|B(\d)F/), f = a.match(/(\d)階/);
+  const x = b ? t('arB', { n: b[1] || b[2] }) : f ? t('arF', { n: f[1] }) : /地下/.test(a) ? t('arU') : /高架/.test(a) ? t('arE') : /地上|地平/.test(a) ? t('arG') : ''; return x ? `${a} (${x})` : a;
+}
 export function plat(p, opt = {}) {
   if (!p || !p.nums.length) return h('span', { class: 'plat ask' }, icon('board', 18), h('span', null, t('platAsk')));
-  const st = p.status === 2 ? 'ok' : p.status === 1 ? 'one' : 'bad', note = p.nums.length > 1 || st !== 'ok' ? (st === 'bad' ? t('platConflict') : p.nums.length > 1 ? t('platAsk') : t('platOne')) : opt.full ? t('platOk') : '';
-  return h('span', { class: 'plat ' + st }, h('b', null, t('platform', { n: p.nums.join('・') })), p.alt?.length ? h('small', null, t('platAlt', { n: p.alt.join('・') })) : null, note && !opt.bare ? h('small', null, note) : null);
+  const st = p.status === 2 ? 'ok' : p.status === 1 ? 'one' : 'bad', note = p.nums.length > 1 || st !== 'ok' ? (st === 'bad' ? t('platConflict') : p.island ? t('platIsl') : p.nums.length > 1 ? t('platAsk') : t('platOne')) : opt.full ? t('platOk') : '';
+  return h('span', { class: 'plat ' + st }, h('b', null, platText(p.nums)), p.area && opt.full ? h('small', { class: 'area' }, area(p.area)) : null, p.alt?.length ? h('small', null, t('platAlt', { n: nums(p.alt) })) : null, note && !opt.bare ? h('small', null, note) : null);
 }
 export const passed = m => (m < 0 ? t('gone') : t('left', { d: dur(m) }));
 export const place = p => (p.id ? p.ja : p.name || t('point'));

@@ -29,6 +29,16 @@ const line = c => ({ type: 'Feature', properties: {}, geometry: { type: 'LineStr
 // nhãn vẽ bằng thẻ HTML để chữ Nhật hiện được cả khi không có bộ chữ của bản đồ
 const pin = (text, cls, sub) => h('div', { class: 'mk ' + cls }, h('i'), text ? h('span', { lang: 'ja' }, text, sub ? h('small', null, sub) : null) : null);
 
+// nhãn không đè lên nhau: thử lần lượt bên phải, trái, dưới, trên; hết chỗ thì chỉ để lại chấm tròn
+function tidy(map, marks) {
+  const W = map.getContainer().clientWidth, used = [];
+  for (const { el, at } of marks) {
+    const s = el.querySelector('span'), p = map.project(at), w = s.offsetWidth, k = s.offsetHeight, side = [['', 12, -k / 2], ['lf', -12 - w, -k / 2], ['dn', -w / 2, 12], ['up', -w / 2, -12 - k]].find(([, x, y]) => {
+      const r = [p.x + x, p.y + y, p.x + x + w, p.y + y + k]; if (r[0] < 2 || r[2] > W - 2 || used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1])) return false; used.push(r); return true; });
+    el.classList.remove('lf', 'dn', 'up'); if (side?.[0]) el.classList.add(side[0]); s.style.visibility = side ? '' : 'hidden';
+  }
+}
+
 async function make(box, opt) {
   const [m, [st, net]] = await Promise.all([load(), style()]); const map = new m.Map({ container: box, style: st, attributionControl: false, dragRotate: false, pitchWithRotate: false, maxZoom: 18, minZoom: 6, maxBounds: [[137.2, 33.6], [142.2, 38]], ...opt });
   map.touchZoomRotate.disableRotation(); map.addControl(new m.AttributionControl({ compact: true, customAttribution: net ? '' : '© Mini Tokyo 3D' }), 'bottom-left'); map.addControl(new m.NavigationControl({ showCompass: false }), 'bottom-right');
@@ -56,11 +66,11 @@ async function osrm(a, b) { // đường đi bộ thật, chỉ khi người dù
 function routeView(el, raw, key) {
   const q = dec(raw || ''); if (!q) { go('', {}, true); return null; } let dead = false, map = null; const box = h('div', { class: 'mapbox' }, spinner(t('loading'))), info = h('div', { class: 'mapinfo slim' }); el.append(h('div', { class: 'mapview' }, bar(t('map'), back), h('div', { class: 'mapwrap' }, box), info));
   (async () => {
-    const p = await getPlan(q), i = pickRoute(p, key); if (dead) return; if (i < 0) { go('kq', { q: encodeURIComponent(raw) }, true); return; } const R = p.routes[i], tr = await call('track', p.id, i); put(box); const r = await make(box, { center: tr.rides[0].coords[0], zoom: 11 }); if (dead) { r.map.remove(); return; } map = r.map; const { m } = r, B = new m.LngLatBounds(); await rails(map, true);
-    tr.rides.forEach((x, k) => { map.addSource('r' + k, { type: 'geojson', data: line(x.coords) }); map.addLayer({ id: 'c' + k, type: 'line', source: 'r' + k, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': dark() ? '#000' : '#fff', 'line-width': 10 } }); map.addLayer({ id: 'l' + k, type: 'line', source: 'r' + k, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': x.color, 'line-width': 6 } }); x.coords.forEach(c => B.extend(c)); x.stops.forEach((s, j) => new m.Marker({ element: pin(j === 0 || j === x.stops.length - 1 ? s.ja : '', j === 0 || j === x.stops.length - 1 ? 'end' : 'mid', j === 0 ? hm(R.segs.filter(z => z.kind === 'ride')[k].dep) : j === x.stops.length - 1 ? hm(R.segs.filter(z => z.kind === 'ride')[k].arr) : ''), anchor: 'left', offset: [-6, 0] }).setLngLat(s.at).addTo(map)); });
+    const p = await getPlan(q), i = pickRoute(p, key); if (dead) return; if (i < 0) { go('kq', { q: encodeURIComponent(raw) }, true); return; } const R = p.routes[i], tr = await call('track', p.id, i); put(box); const r = await make(box, { center: tr.rides[0].coords[0], zoom: 11 }); if (dead) { r.map.remove(); return; } map = r.map; const { m } = r, B = new m.LngLatBounds(), marks = [], mark = (e, at, first) => { new m.Marker({ element: e, anchor: 'center' }).setLngLat(at).addTo(map); if (e.querySelector('span')) marks[first ? 'unshift' : 'push']({ el: e, at }); }; await rails(map, true);
+    tr.rides.forEach((x, k) => { map.addSource('r' + k, { type: 'geojson', data: line(x.coords) }); map.addLayer({ id: 'c' + k, type: 'line', source: 'r' + k, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': dark() ? '#000' : '#fff', 'line-width': 10 } }); map.addLayer({ id: 'l' + k, type: 'line', source: 'r' + k, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': x.color, 'line-width': 6 } }); x.coords.forEach(c => B.extend(c)); x.stops.forEach((s, j) => mark(pin(j === 0 || j === x.stops.length - 1 ? s.ja : '', j === 0 || j === x.stops.length - 1 ? 'end' : 'mid', j === 0 ? hm(R.segs.filter(z => z.kind === 'ride')[k].dep) : j === x.stops.length - 1 ? hm(R.segs.filter(z => z.kind === 'ride')[k].arr) : ''), s.at)); });
     const walks = []; for (const [k, f] of tr.foot.entries()) { B.extend(f.a); B.extend(f.b); map.addSource('w' + k, { type: 'geojson', data: line([f.a, f.b]) }); map.addLayer({ id: 'w' + k, type: 'line', source: 'w' + k, layout: { 'line-cap': 'round' }, paint: { 'line-color': '#3b82f6', 'line-width': 5, 'line-dasharray': [.2, 1.8] } }); osrm(f.a, f.b).then(x => { if (!x || dead) return; map.getSource('w' + k)?.setData(line([f.a, ...x.coords, f.b])); walks[k] = x.m; const total = walks.reduce((s, z) => s + (z || 0), 0); put(info, h('p', null, icon('walk', 18), ` ${metersText(total)} · ${dur(Math.ceil(total / (S.speedKmh * 1000 / 60)))} `, h('small', { class: 'hint' }, t('osrm')))); }); }
-    for (const [pt, c] of [[q.from, 'from'], [q.to, 'to']]) if (Number.isFinite(pt.lat) && !pt.id) { new m.Marker({ element: pin(pt.here ? t('here') : pt.name, c), anchor: 'left', offset: [-8, 0] }).setLngLat([pt.lon, pt.lat]).addTo(map); B.extend([pt.lon, pt.lat]); }
-    map.fitBounds(B, { padding: { top: 50, bottom: 60, left: 40, right: 90 }, maxZoom: 15.5, duration: 0 });
+    for (const [pt, c] of [[q.from, 'from'], [q.to, 'to']]) if (Number.isFinite(pt.lat) && !pt.id) { mark(pin(pt.here ? t('here') : pt.name, c), [pt.lon, pt.lat], true); B.extend([pt.lon, pt.lat]); }
+    map.fitBounds(B, { padding: { top: 50, bottom: 60, left: 50, right: 70 }, maxZoom: 15.5, duration: 0 }); tidy(map, marks); map.on('moveend', () => tidy(map, marks));
   })().catch(() => { if (!dead) put(box, h('p', { class: 'hint center' }, t('mapFail'))); });
   return () => { dead = true; map?.remove(); };
 }

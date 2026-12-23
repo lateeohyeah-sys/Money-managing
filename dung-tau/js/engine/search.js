@@ -26,7 +26,7 @@ export class Search {
     this.trips = T; this.live = T.map(x => (x > 0 ? 1 : 0));
     this.st = Array.from({ length: net.nSta }, (_, s) => {
       const ja = net.meta.ja[s], en = net.meta.en[s], ka = net.meta.kana[s], w = en.split(/[-\s('"·・]+/).filter(Boolean).map(roma), suf = []; for (let i = 1; i < w.length; i++) suf.push(w.slice(i).join(''));
-      return { ja: key(ja), ka: key(ka), ro: roma(en), rk: roma(kanaRoma(ka)), suf, codes: net.staStops[s].map(x => net.meta.codes[x].toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean), imp: Math.min(14, Math.log2(T[s] + 1) * 1.25) };
+      return { ja: key(ja), ka: key(ka), rw: plain(en).replace(/[^a-z0-9]/g, ''), ro: roma(en), rk: roma(kanaRoma(ka)), suf, codes: net.staStops[s].map(x => net.meta.codes[x].toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean), imp: Math.min(14, Math.log2(T[s] + 1) * 1.25) };
     });
     this.byJa = new Map(); this.st.forEach((x, s) => { for (const k of new Set([x.ja, x.ja.replace(/^(地下鉄|京成|京急|西武|東武|新|jr|つくばエクスプレス)/, '')])) if (k.length > 1 || x.ja === k) (this.byJa.get(k) || this.byJa.set(k, []).get(k)).push(s); });
     this.cw = []; for (const [c, w] of Object.entries(CATEGORY_WORDS)) for (const x of w.split('|')) this.cw.push([JP.test(x) ? key(x) : plain(x), c, JP.test(x)]); this.cw.sort((a, b) => b[0].length - a[0].length);
@@ -38,11 +38,14 @@ export class Search {
 
   // ---------- ga
   staScore(x, q) {
-    const { k, r, code } = q; let b = 0; const up = v => { if (v > b) b = v; };
+    const { k, r, r2, code } = q; let b = 0; const up = v => { if (v > b) b = v; };
     if (k) { for (const f of [x.ja, x.ka]) { if (f === k) up(100); else if (f.startsWith(k)) up(86 - Math.min(14, (f.length - k.length) * 1.6)); else if (k.length > 1 && f.endsWith(k)) up(f.replace(/^(地下鉄|京成|京急|西武|東武|ちかてつ|けいせい|けいきゆう|せいぶ|とうぶ|しん|新)/, '') === k ? 84 : 58); else if (k.length > 2 && f.includes(k)) up(48); } }
     if (r && r.length > 1) { for (const f of [x.ro, x.rk]) { if (f === r) up(100); else if (f.startsWith(r)) up(86 - Math.min(16, (f.length - r.length) * 1.1)); } for (const s of x.suf) { if (s === r) up(84); else if (r.length > 2 && s.startsWith(r)) up(66 - Math.min(10, s.length - r.length)); } }
     if (code && x.codes.includes(code)) up(99);
-    if (b < 45) { // gõ sai
+    if (b < 64) { // gõ sai: so cả chuỗi gốc lẫn chuỗi đã rút gọn (ō/ou, shi/si…)
+      if (r && r2.length > 4) { const m = r2.length > 7 ? 2 : 1, d = edit(r2, x.rw, m); if (d <= m) up(75 - d * 11); }
+    }
+    if (b < 45) {
       if (r && r.length > 3) { const m = r.length > 6 ? 2 : 1; for (const f of [x.ro, x.rk, ...x.suf]) { const d = edit(r, f, m); if (d <= m) up(74 - d * 11); else if (r.length > 4) { const e = editPrefix(r, f, 1); if (e <= 1) up(52); } } }
       if (k && k.length > 2) { const m = k.length > 5 ? 2 : 1; for (const f of [x.ja, x.ka]) { const d = edit(k, f, m); if (d <= m) up(68 - d * 10); } }
     }
@@ -55,6 +58,16 @@ export class Search {
       const m = ctx.lat != null ? meters(ctx.lat, ctx.lon, this.net.sLat[s], this.net.sLon[s]) : 0; out.push({ kind: 'sta', sta: s, base: b, score: b + x.imp + (q.wantSta ? 25 : 0) - Math.min(9, m / 9000) });
     }
     out.sort((a, b) => b.score - a.score || a.sta - b.sta); const top = out[0]?.score ?? 0; return out.filter(x => x.score > top - 45).slice(0, limit);
+  }
+
+  // ---------- nơi nổi tiếng: khớp thẳng tên Nhật, Anh, Việt (nằm sẵn trong máy)
+  marks(q, ctx, limit = 4) {
+    const M = this._mk ||= (this.pl.marks || []).map(([ja, en, vi, city, lat, lon, cat]) => { const o = [en, vi].filter(Boolean); return { ja: key(ja), al: o.map(x => plain(x).replace(/[^a-z0-9]/g, '')), row: { kind: 'poi', name: ja + (o.length ? ` (${o.join(' / ')})` : ''), city, lat, lon, cat } }; }), out = [], jp = JP.test(q.t), w = jp ? q.k : q.r2; if (w.length < 2) return out;
+    for (const m of M) {
+      let b = 0; for (const f of jp ? [m.ja] : m.al) { if (f === w) b = 100; else if (w.length > 2 && f.startsWith(w)) b = Math.max(b, 80 - Math.min(18, f.length - w.length)); else if (w.length > (jp ? 2 : 5)) { const d = edit(w, f, w.length > 9 ? 2 : 1); if (d <= (w.length > 9 ? 2 : 1)) b = Math.max(b, 78 - d * 8); } }
+      if (b) out.push({ ...m.row, base: b, score: b + 10 - Math.min(6, ctx.lat != null ? meters(ctx.lat, ctx.lon, m.row.lat, m.row.lon) / 15000 : 0) });
+    }
+    return out.sort((a, b) => b.score - a.score).slice(0, limit);
   }
 
   // ---------- mảnh dữ liệu địa điểm
@@ -132,13 +145,14 @@ export class Search {
   }
   latlon(t) { const m = t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || t.match(/^\s*(-?\d{2}\.\d+)[,\s]+(-?\d{3}\.\d+)\s*$/) || t.match(/[?&](?:q|ll|query|destination)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i); return m && +m[1] > 30 && +m[1] < 40 && +m[2] > 135 && +m[2] < 145 ? { lat: +m[1], lon: +m[2] } : null; }
 
-  quick(text, ctx = {}) { const q = this.parse(text); if (!q.t) return []; const ll = this.latlon(q.t); if (ll) return [{ kind: 'point', name: `${ll.lat.toFixed(5)}, ${ll.lon.toFixed(5)}`, ...ll, cat: 'pin', score: 200, city: this.city(ll.lat, ll.lon) }]; return this.fin(this.stations(q, ctx), ctx, 10); }
+  quick(text, ctx = {}) { const q = this.parse(text); if (!q.t) return []; const ll = this.latlon(q.t); if (ll) return [{ kind: 'point', name: `${ll.lat.toFixed(5)}, ${ll.lon.toFixed(5)}`, ...ll, cat: 'pin', score: 200, city: this.city(ll.lat, ll.lon) }]; return this.fin([...this.stations(q, ctx), ...(q.wantSta ? [] : this.marks(q, ctx))], ctx, 10); }
 
   /* Kết quả đầy đủ. ctx: {lat, lon} điểm tham chiếu (vị trí hiện tại hoặc điểm đi), limit, online */
   async find(text, ctx = {}) {
     const q = this.parse(text), limit = ctx.limit || 20; this.missed = false; if (!q.t) return { list: [] }; const ll = this.latlon(q.t); if (ll) return { list: this.quick(text, ctx) };
     await this.loadTowns(); let list = this.stations(q, ctx); const bestSta = list[0]?.base ?? 0;
-    const cq = this.category(q.t); let cat = null;
+    const mk = q.wantSta ? [] : this.marks(q, ctx); list.push(...mk);
+    const cq = mk[0]?.base >= 100 ? null : this.category(q.t); let cat = null; // đúng tên một nơi nổi tiếng thì không coi là "loại chỗ + khu vực"
     if (cq && !q.wantSta) { const a = cq.rest ? this.area(cq.rest) : ctx.lat != null ? { lat: ctx.lat, lon: ctx.lon, name: null } : null; if (a) { const L = this.near.size && !this.near.has(cq.cat) ? [] : await this.byCat(cq.cat, a); cat = L.length ? { cat: cq.cat, at: a.name } : null; L.forEach((x, i) => { x.score = 118 - i * .5; x.near = a.name; }); if (L.length) { list = list.filter(x => x.base > 90).slice(0, 2); list.push(...L); } } else if (!cq.rest) cat = { cat: cq.cat, need: true }; }
     if (!cat || cat.need) {
       const jobs = [], words = q.t.split(/[\s\u3000]+/).filter(Boolean), full = q.k, food = this.food.has(q.r2) || !this.al.has(q.r2) && words.some((_, i) => this.food.has(plain(words.slice(0, i + 1).join('')).replace(/[^a-z0-9]/g, '')) || this.food.has(plain(words.slice(i).join('')).replace(/[^a-z0-9]/g, '')));

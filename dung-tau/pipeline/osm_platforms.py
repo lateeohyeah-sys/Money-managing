@@ -9,6 +9,9 @@ from lib import mt3d as M
 from lib.paths import FACTS, WORK, OSM
 import sqlite3
 
+# quan hệ của Shinkansen và tàu phải mua thêm vé: sân của chúng không phải sân của tàu thường cùng tuyến
+SKIP = re.compile(r'新幹線|Shinkansen|^(のぞみ|ひかり|こだま|はやぶさ|はやて|やまびこ|なすの|つばさ|こまち|とき|たにがわ|あさま|はくたか|かがやき|つるぎ|さくら|みずほ)|踊り子|しおさい|さざなみ|わかしお|あずさ|かいじ|富士回遊|はちおうじ|おうめ|'
+                  r'ひたち(?!なか)|ときわ|成田エクスプレス|(?<!舎人)ライナー|ロマンスカー|スペーシア|りょうもう|リバティ|ラビュー|ちちぶ|小江戸|あかぎ|特急 新')
 def num(t):
     for q in ('local_ref', 'ref:platform', 'railway:track_ref', 'ref'):
         v = t.get(q)
@@ -35,9 +38,10 @@ def main():
     seq = defaultdict(dict)
     for l, r in M.RAIL.items():
         for q, s in enumerate(r['stations']): seq[l].setdefault(s, q)
-    res = defaultdict(Counter); used = 0; skipped = []
+    res = defaultdict(Counter); used = dropped = 0; skipped = []
     for r in R['routes']:
         t = r['tags']; stops = []
+        if SKIP.search(t.get('name') or '') or '新幹線' in ' '.join(map(str, t.values())): dropped += 1; continue
         for m, role in r['mem']:
             f = F.get(m)
             if not f: continue
@@ -69,13 +73,19 @@ def main():
                 if g and 'local_ref' not in f['t'] and p and g[0] == code.get(cand[k][l][0], '-'): continue  # đó là số hiệu ga chứ không phải số sân
                 if l in ('MIR.TsukubaExpress', 'Toei.NipporiToneri') and 'local_ref' not in f['t']: continue
                 if len(g) == 1: res[(cand[k][l][0], d)][g[0]] += 1
-    islands = {}
+    islands = {}   # ga×tuyến → các cặp số ở hai mép một thềm; ở ga nhiều hãng cùng có sân 1, 2… thì lấy thềm gần điểm đỗ của tuyến nhất
     for k, f in F.items():
         if f['c'] == 'platform':
             p = num(f['t'])
             if len(p) == 2:
-                for d, s, i in stations(f): islands.setdefault(i, set()).add(tuple(sorted(p, key=int)))
+                for d, s, i in stations(f): q = islands.setdefault(s, {}); a = tuple(sorted(p, key=int)); q[a] = min(d, q.get(a, 1e9))
+    pairs = {}
+    for s, q in islands.items():
+        got = set(); keep = []
+        for a, d in sorted(q.items(), key=lambda x: x[1]):
+            if d < 350 and not got & set(a): got |= set(a); keep.append(a)
+        if keep: pairs[s] = sorted(keep, key=lambda a: int(a[0]))
     out = {f'{s}|{d}': dict(c) for (s, d), c in sorted(res.items())}
-    json.dump(dict(stops=out, islands={str(k): sorted(v) for k, v in sorted(islands.items())}), open(os.path.join(FACTS, 'platforms_osm.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    print('quan hệ dùng', used, 'nút có số', len(out), 'ga có sân đôi', len(islands), 'bỏ', len(skipped), skipped[:8])
+    json.dump(dict(stops=out, islands={k: v for k, v in sorted(pairs.items())}), open(os.path.join(FACTS, 'platforms_osm.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('quan hệ dùng', used, 'bỏ vì Shinkansen/tàu mua vé thêm', dropped, 'nút có số', len(out), 'ga×tuyến có sân đôi', len(pairs), 'bỏ', len(skipped), skipped[:8])
 if __name__ == '__main__': main()

@@ -1,0 +1,574 @@
+{
+ "measured": "2026-12-23",
+ "fares": {
+  "Toei": {
+   "pairs": 12140,
+   "ic": 12140,
+   "ticket": 12140,
+   "skipped": 0,
+   "issued": [
+    "2019-10-01"
+   ]
+  },
+  "TWR": {
+   "pairs": 56,
+   "ic": 56,
+   "ticket": 56,
+   "skipped": 0,
+   "issued": [
+    "2019-10-01"
+   ]
+  },
+  "YokohamaMunicipal": {
+   "pairs": 1718,
+   "ic": 1718,
+   "ticket": 1718,
+   "skipped": 0,
+   "issued": [
+    "2019-10-01"
+   ]
+  },
+  "Yurikamome": {
+   "pairs": 240,
+   "ic": 240,
+   "ticket": 240,
+   "skipped": 0,
+   "issued": [
+    "2019-10-01"
+   ]
+  },
+  "MIR": {
+   "pairs": 380,
+   "ic": 0,
+   "ticket": 0,
+   "skipped": 0,
+   "issued": [
+    "2019-10-01"
+   ]
+  },
+  "TokyoMetro": {
+   "pairs": 34306,
+   "ic": 34236,
+   "ticket": 34242,
+   "skipped": 0,
+   "issued": [
+    "2023-03-18"
+   ]
+  },
+  "TamaMonorail": {
+   "pairs": 342,
+   "ic": 342,
+   "ticket": 342,
+   "skipped": 0,
+   "issued": [
+    "2019-10-01"
+   ]
+  },
+  "Tokyu": {
+   "pairs": 10364,
+   "ic": 10364,
+   "ticket": 10364,
+   "skipped": 2708,
+   "issued": [
+    "2023-03-18"
+   ]
+  },
+  "Tobu": {
+   "pairs": 31942,
+   "ic": 31882,
+   "ticket": 31882,
+   "skipped": 0,
+   "issued": [
+    "2023-03-18"
+   ]
+  },
+  "Keio": {
+   "pairs": 5686,
+   "ic": 5686,
+   "ticket": 5686,
+   "skipped": 0,
+   "issued": [
+    "2023-10-01"
+   ]
+  },
+  "Sotetsu": {
+   "pairs": 808,
+   "ic": 808,
+   "ticket": 808,
+   "skipped": 0,
+   "issued": [
+    "2023-03-18"
+   ]
+  },
+  "Keikyu": {
+   "pairs": 5844,
+   "ic": 5844,
+   "ticket": 5844,
+   "skipped": 0,
+   "issued": [
+    "2023-10-01"
+   ]
+  },
+  "Seibu": {
+   "pairs": 9702,
+   "ic": 9702,
+   "ticket": 9702,
+   "skipped": 0,
+   "issued": [
+    "2026-03-14"
+   ]
+  }
+ },
+ "stops": {
+  "types": 83,
+  "cells": 1894,
+  "agree": 1878,
+  "partial": 9,
+  "disagree": 7,
+  "agreePct": 99.16
+ },
+ "platforms": {
+  "departures": 603538,
+  "known": 97,
+  "agree": 39.5,
+  "one": 55.4,
+  "conflict": 2.2,
+  "single": 81.5,
+  "two": 14.5,
+  "more": 1.1,
+  "byOp": {
+   "銚子電気鉄道": 0,
+   "山万": 0,
+   "真岡鐵道": 3,
+   "上信電鉄": 9.8,
+   "ひたちなか海浜鉄道": 16,
+   "上毛電気鉄道": 20.9,
+   "わたらせ渓谷鐵道": 21.4,
+   "いすみ鉄道": 27.6,
+   "江ノ島電鉄": 32.2,
+   "流鉄": 40,
+   "芝山鉄道": 50,
+   "富士山麓電気鉄道": 53.5,
+   "伊豆箱根鉄道": 59.6,
+   "鹿島臨海鉄道": 64.2,
+   "小湊鐵道": 70.4,
+   "湘南モノレール": 71.5,
+   "秩父鉄道": 78.5,
+   "JR東海": 78.7,
+   "伊豆急行": 81.2,
+   "小田急箱根": 85.1,
+   "関東鉄道": 87.1,
+   "埼玉新都市交通": 95.7,
+   "JR東日本": 96.8,
+   "宇都宮ライトレール": 97.4,
+   "西武鉄道": 98.5,
+   "東武鉄道": 98.7,
+   "東京都交通局（都営）": 99.3,
+   "京成電鉄": 99.6,
+   "東急電鉄": 99.8,
+   "京王電鉄": 99.9,
+   "東京メトロ": 100,
+   "東葉高速鉄道": 100,
+   "小田急電鉄": 100,
+   "相模鉄道": 100,
+   "東京臨海高速鉄道": 100,
+   "埼玉高速鉄道": 100,
+   "横浜高速鉄道": 100,
+   "北総鉄道": 100,
+   "京急電鉄": 100,
+   "横浜市営地下鉄": 100,
+   "首都圏新都市鉄道": 100,
+   "ゆりかもめ": 100,
+   "横浜シーサイドライン": 100,
+   "東京モノレール": 100,
+   "多摩都市モノレール": 100,
+   "千葉都市モノレール": 100
+  }
+ },
+ "times": {
+  "Toei.Arakawa": {
+   "issued": "2021-02-22",
+   "n": 27392,
+   "exact": 100,
+   "within1": 100,
+   "dest": 100
+  },
+  "Toei.Asakusa": {
+   "issued": "2026-11-24",
+   "n": 15566,
+   "exact": 100,
+   "within1": 100,
+   "dest": 100
+  },
+  "Toei.Mita": {
+   "issued": "2026-03-16",
+   "n": 18882,
+   "exact": 100,
+   "within1": 100,
+   "dest": 100
+  },
+  "Toei.Oedo": {
+   "issued": "2025-03-17",
+   "n": 29484,
+   "exact": 97.6,
+   "within1": 98.62,
+   "dest": 97.51
+  },
+  "Toei.NipporiToneri": {
+   "issued": "2025-02-08",
+   "n": 10776,
+   "exact": 100,
+   "within1": 100,
+   "dest": 100
+  },
+  "Toei.Shinjuku": {
+   "issued": "2025-03-17",
+   "n": 14558,
+   "exact": 100,
+   "within1": 100,
+   "dest": 100
+  }
+ },
+ "places": [
+  {
+   "n": 1223,
+   "top1": 1208,
+   "top3": 1218,
+   "sets": {
+    "gaKanji": {
+     "n": 150,
+     "top1": 148,
+     "top3": 150,
+     "ms": 7
+    },
+    "gaKana": {
+     "n": 150,
+     "top1": 150,
+     "top3": 150,
+     "ms": 6
+    },
+    "gaRomaji": {
+     "n": 150,
+     "top1": 149,
+     "top3": 150,
+     "ms": 23
+    },
+    "gaSaiChinhTa": {
+     "n": 150,
+     "top1": 145,
+     "top3": 149,
+     "ms": 22
+    },
+    "noiNhat": {
+     "n": 106,
+     "top1": 106,
+     "top3": 106,
+     "ms": 5
+    },
+    "noiAnh": {
+     "n": 106,
+     "top1": 106,
+     "top3": 106,
+     "ms": 37
+    },
+    "noiViet": {
+     "n": 61,
+     "top1": 61,
+     "top3": 61,
+     "ms": 50
+    },
+    "quanNho": {
+     "n": 200,
+     "top1": 193,
+     "top3": 196,
+     "ms": 17
+    },
+    "diaChi": {
+     "n": 150,
+     "top1": 150,
+     "top3": 150,
+     "ms": 6
+    }
+   }
+  },
+  {
+   "n": 1223,
+   "top1": 1204,
+   "top3": 1220,
+   "sets": {
+    "gaKanji": {
+     "n": 150,
+     "top1": 146,
+     "top3": 149,
+     "ms": 8
+    },
+    "gaKana": {
+     "n": 150,
+     "top1": 150,
+     "top3": 150,
+     "ms": 5
+    },
+    "gaRomaji": {
+     "n": 150,
+     "top1": 149,
+     "top3": 150,
+     "ms": 21
+    },
+    "gaSaiChinhTa": {
+     "n": 150,
+     "top1": 143,
+     "top3": 149,
+     "ms": 17
+    },
+    "noiNhat": {
+     "n": 106,
+     "top1": 106,
+     "top3": 106,
+     "ms": 4
+    },
+    "noiAnh": {
+     "n": 106,
+     "top1": 106,
+     "top3": 106,
+     "ms": 28
+    },
+    "noiViet": {
+     "n": 61,
+     "top1": 61,
+     "top3": 61,
+     "ms": 52
+    },
+    "quanNho": {
+     "n": 200,
+     "top1": 193,
+     "top3": 199,
+     "ms": 16
+    },
+    "diaChi": {
+     "n": 150,
+     "top1": 150,
+     "top3": 150,
+     "ms": 9
+    }
+   }
+  },
+  {
+   "n": 1223,
+   "top1": 1201,
+   "top3": 1218,
+   "sets": {
+    "gaKanji": {
+     "n": 150,
+     "top1": 149,
+     "top3": 150,
+     "ms": 4
+    },
+    "gaKana": {
+     "n": 150,
+     "top1": 150,
+     "top3": 150,
+     "ms": 6
+    },
+    "gaRomaji": {
+     "n": 150,
+     "top1": 150,
+     "top3": 150,
+     "ms": 20
+    },
+    "gaSaiChinhTa": {
+     "n": 150,
+     "top1": 135,
+     "top3": 147,
+     "ms": 20
+    },
+    "noiNhat": {
+     "n": 106,
+     "top1": 106,
+     "top3": 106,
+     "ms": 6
+    },
+    "noiAnh": {
+     "n": 106,
+     "top1": 106,
+     "top3": 106,
+     "ms": 34
+    },
+    "noiViet": {
+     "n": 61,
+     "top1": 61,
+     "top3": 61,
+     "ms": 53
+    },
+    "quanNho": {
+     "n": 200,
+     "top1": 194,
+     "top3": 198,
+     "ms": 18
+    },
+    "diaChi": {
+     "n": 150,
+     "top1": 150,
+     "top3": 150,
+     "ms": 10
+    }
+   }
+  }
+ ],
+ "routes": [
+  {
+   "n": 400,
+   "fast": 272,
+   "none": 26,
+   "late": 128,
+   "lateN": 128,
+   "any": 374,
+   "anyN": 374,
+   "dl": 0,
+   "dlN": 0,
+   "cheapProven": 272,
+   "cheapN": 374,
+   "bad": [],
+   "ms": {
+    "p50": 59,
+    "p90": 160,
+    "p99": 318,
+    "max": 735
+   },
+   "nBad": 0
+  },
+  {
+   "n": 400,
+   "fast": 270,
+   "none": 25,
+   "late": 130,
+   "lateN": 130,
+   "any": 375,
+   "anyN": 375,
+   "dl": 0,
+   "dlN": 0,
+   "cheapProven": 283,
+   "cheapN": 375,
+   "bad": [],
+   "ms": {
+    "p50": 56,
+    "p90": 148,
+    "p99": 396,
+    "max": 869
+   },
+   "nBad": 0
+  },
+  {
+   "n": 400,
+   "fast": 263,
+   "none": 20,
+   "late": 137,
+   "lateN": 137,
+   "any": 380,
+   "anyN": 380,
+   "dl": 0,
+   "dlN": 0,
+   "cheapProven": 286,
+   "cheapN": 380,
+   "bad": [],
+   "ms": {
+    "p50": 64,
+    "p90": 166,
+    "p99": 423,
+    "max": 698
+   },
+   "nBad": 0
+  }
+ ],
+ "cheapest": [
+  {
+   "what": "cheapest",
+   "rev": false,
+   "n": 60,
+   "ok": 60,
+   "timeout": 0,
+   "skip": 2,
+   "ms": 11020,
+   "bad": [],
+   "nBad": 0
+  },
+  {
+   "what": "cheapest",
+   "rev": false,
+   "n": 60,
+   "ok": 60,
+   "timeout": 0,
+   "skip": 0,
+   "ms": 11653,
+   "bad": [],
+   "nBad": 0
+  },
+  {
+   "what": "cheapest",
+   "rev": true,
+   "n": 60,
+   "ok": 60,
+   "timeout": 0,
+   "skip": 1,
+   "ms": 25146,
+   "bad": [],
+   "nBad": 0
+  },
+  {
+   "what": "cheapest",
+   "rev": true,
+   "n": 60,
+   "ok": 60,
+   "timeout": 0,
+   "skip": 2,
+   "ms": 20984,
+   "bad": [],
+   "nBad": 0
+  }
+ ],
+ "balanced": [
+  {
+   "what": "balanced",
+   "rev": false,
+   "n": 60,
+   "ok": 60,
+   "timeout": 0,
+   "skip": 0,
+   "ms": 3583,
+   "bad": [],
+   "nBad": 0
+  },
+  {
+   "what": "balanced",
+   "rev": false,
+   "n": 48,
+   "ok": 47,
+   "timeout": 1,
+   "skip": 2,
+   "ms": 19214,
+   "bad": [],
+   "nBad": 0
+  },
+  {
+   "what": "balanced",
+   "rev": true,
+   "n": 60,
+   "ok": 60,
+   "timeout": 0,
+   "skip": 2,
+   "ms": 2849,
+   "bad": [],
+   "nBad": 0
+  },
+  {
+   "what": "balanced",
+   "rev": true,
+   "n": 60,
+   "ok": 59,
+   "timeout": 1,
+   "skip": 1,
+   "ms": 5138,
+   "bad": [],
+   "nBad": 0
+  }
+ ]
+}

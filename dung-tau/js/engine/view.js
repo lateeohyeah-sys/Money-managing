@@ -12,12 +12,12 @@ export class View {
   line(l) { const L = this.net.lines[l], o = this.net.ops[L.op]; return { ix: l, id: L.id, ja: L.ja, en: L.en, color: L.color, code: L.code, op: o.id, opJa: o.ja, opEn: o.en, upd: L.upd }; }
   type(t) { const T = this.net.types[t]; return { ix: t, id: T.id, k: T.id.split('.').pop(), ja: T.ja, en: T.en, paid: T.paid }; }
   dir(l, d) { const x = this.net.lines[l].dirs[d]; return x ? { ja: x[0], en: x[1] } : null; }
-  plat(p) { return p ? { nums: p.nums, alt: p.alt, status: p.status } : null; }
+  plat(p, stop = -1) { return p ? { nums: p.nums, alt: p.alt, status: p.status, area: p.area || '', island: p.nums.length === 2 && this.net.island(stop, ...p.nums) } : null; }
   number(id) { const n = this.tt.numbers; return n ? n[id] || '' : ''; }
 
   // một chặng tàu
-  ride(r) {
-    const { tt, net } = this, L = tt.legAt(r.id, r.i), tm = tt.times(r.id), o = tt.pOff[r.p], path = this.tr.path(r.id, r.i, r.j), stops = [];
+  ride(r, day) {
+    const { tt, net } = this, cut = day ? this.tr.split(r, day) : null, L = tt.legAt(r.id, r.i), tm = tt.times(r.id), o = tt.pOff[r.p], path = this.tr.path(r.id, r.i, r.j), stops = [];
     let q = r.i, skipped = 0;
     for (const x of path) {
       if (!x.stop) { skipped++; continue; }
@@ -30,14 +30,17 @@ export class View {
     return {
       kind: 'ride', id: r.id, no: this.number(r.id), name: tt.names[L.name] || '', line: this.line(L.line), lines, type: this.type(L.type), dir: this.dir(L.line, L.dir), dest: { ja: D.ja, en: D.en, loop: !!D.loop },
       from: this.sta(net.sta[a], a), to: this.sta(net.sta[b], b), dep: r.dep, arr: r.arr, stops, nStops: stops.length - 1, ends: r.j === tt.len[r.p] - 1,
-      platform: this.plat(this.tr.platform(r.id, r.i)), arrPlatform: this.plat(this.tr.platform(r.id, r.j)),
+      platform: this.plat(this.tr.platform(r.id, r.i), a), arrPlatform: this.plat(this.tr.platform(r.id, r.j), b), _a: a, _b: b,
       through: this.tr.through(r).map(t => ({ at: this.sta(t.sta), line: this.line(t.line), type: this.type(t.type), sameLine: t.sameLine })),
-      upd, old: upd < REVISION,
+      split: cut && { at: this.sta(cut.at), end: this.sta(cut.end) }, upd, old: upd < REVISION,
     };
   }
-  // đổi tàu giữa hai chặng. how: same = cùng sân chờ chuyến sau; cross = sang mép bên kia của cùng sân; move = sang sân khác; out = ra khỏi cổng, đi bộ ngoài đường
+  /* Đổi tàu giữa hai chặng. how: same = cùng sân chờ chuyến sau; cross = sang mép bên kia của cùng thềm; near = cùng cụm sân, chưa rõ mép nào (nhìn bảng);
+     move = sang sân khác; out = ra khỏi cổng, đi bộ ngoài đường. Số sân hai đầu nói khác thì tin số sân, không tin chữ "cùng tuyến". */
   change(a, b, l, buffer) {
-    const how = ['same', 'cross', 'move', 'out'][l.kind], g = this.net.cx[a.to.sta] === this.net.cx[b.from.sta];
+    let how = ['same', 'cross', 'move', 'out'][l.kind]; const p = a.arrPlatform?.nums || [], q = b.platform?.nums || [];
+    if (l.kind === 0 && p.length && q.length && !(p.length === 1 && q.length === 1 && p[0] === q[0])) { const two = [...new Set([...p, ...q])]; how = two.length === 2 && this.net.island(b._a, ...two) ? 'cross' : p.some(x => q.includes(x)) ? 'near' : 'move'; }
+    const g = this.net.cx[a.to.sta] === this.net.cx[b.from.sta];
     return { kind: 'change', how, min: l.min, need: l.kind >= 2 ? l.min - buffer : l.min, m: l.m, wait: b.dep - a.arr, spare: b.dep - a.arr - l.min, from: a.to, to: b.from, gate: how === 'out' || (how === 'move' && a.lines[a.lines.length - 1].op !== b.line.op), sameArea: g };
   }
   fare(f) {
@@ -48,8 +51,8 @@ export class View {
     };
   }
   route(ctx, j, res) {
-    const { o } = ctx, R = j.rides.map(r => this.ride(r)), segs = [], n = R.length;
-    R.forEach((r, k) => { segs.push(r); if (k + 1 < n) segs.push(this.change(r, R[k + 1], j.links[k], o.buffer)); });
+    const { o } = ctx, day = this.tt.day(ctx.sd.bit, true), R = j.rides.map(r => this.ride(r, day)), segs = [], n = R.length;
+    R.forEach((r, k) => { segs.push(r); if (k + 1 < n) segs.push(this.change(r, R[k + 1], j.links[k], o.buffer)); }); for (const r of R) { delete r._a; delete r._b; }
     const end = (x, pt) => ({ min: x.min, m: x.m, sta: this.sta(x.sta), exit: x.exit ? { label: x.exit.label, lat: +x.exit.lat.toFixed(5), lon: +x.exit.lon.toFixed(5) } : null, pt: pt.sta != null ? null : { lat: pt.lat, lon: pt.lon } });
     const paid = R.filter(r => r.type.paid || r.through.some(t => t.type.paid)), L = j.last;
     const last = L && {
@@ -73,9 +76,9 @@ export class View {
   }
   // bảng "lên tàu này / đừng lên" cho chặng thứ k
   board(ctx, j, k, opt = {}) {
-    const b = this.tr.board(ctx, j, k, opt), g = x => ({ line: this.line(x.line), type: this.type(x.type), dest: { ja: x.dest, en: x.destEn }, why: x.why || null, at: x.at != null ? this.sta(x.at) : null, toLine: x.toLine != null ? this.line(x.toLine) : null, plats: x.plats, next: x.next, first: x.first, last: x.last, count: x.count, ...(x.own ? { own: true } : {}) });
+    const b = this.tr.board(ctx, j, k, opt), g = x => ({ line: this.line(x.line), type: this.type(x.type), dest: { ja: x.dest, en: x.destEn }, why: x.why || null, at: x.at != null ? this.sta(x.at) : null, toLine: x.toLine != null ? this.line(x.toLine) : null, plats: x.plats, next: x.next, first: x.first, last: x.last, count: x.count, ...(x.mixed ? { mixed: true } : {}), ...(x.as ? { as: { line: this.line(x.as.line), type: x.as.same ? null : this.type(x.as.type) } } : {}), ...(x.split != null ? { split: this.sta(x.split) } : {}), ...(x.own ? { own: true } : {}) });
     return {
-      from: this.sta(b.from), to: this.sta(b.to), platform: this.plat(b.platform), valid: b.valid.map(g), invalid: b.invalid.map(g),
+      from: this.sta(b.from), to: this.sta(b.to), platform: this.plat(b.platform, this.tt.nodes[this.tt.pOff[j.rides[k].p] + j.rides[k].i] >> 1), valid: b.valid.map(g), invalid: b.invalid.map(g),
       board: b.board.map(r => ({ dep: r.dep, arr: r.arr, ok: r.ok, why: r.why || null, at: r.at != null ? this.sta(r.at) : null, toLine: r.toLine != null ? this.line(r.toLine) : null, line: this.line(r.line), type: this.type(r.type), dest: { ja: r.dest, en: r.destEn }, name: r.name, no: this.number(r.id), plat: this.plat(r.pf) })),
     };
   }

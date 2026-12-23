@@ -42,10 +42,16 @@ export class Planner {
 
   // --- chặng tàu trực tiếp giữa hai nút (kể cả tuyến khác chung sân ở cả hai đầu)
   twins(v) { const n = this.net; this._tw ||= new Map(); let t = this._tw.get(v); if (!t) { t = [v]; for (const s of n.staStops[n.sta[v >> 1]]) for (const x of [s * 2, s * 2 + 1]) if (x !== v && n.near.get(v * 65536 + x) === 0) t.push(x); this._tw.set(v, t); } return t; }
-  hops(a, b) { // các (mẫu, i, j) đi thẳng từ a tới b
-    this._hp ||= new Map(); const key = a * 65536 + b; let r = this._hp.get(key); if (r) return r; r = [];
-    const { nOff, nPat, nPos, pOff, len, nodes } = this.tt, B = new Set(this.twins(b));
-    for (const v of this.twins(a)) for (let x = nOff[v]; x < nOff[v + 1]; x++) { const p = nPat[x], i = nPos[x]; for (let j = i + 1; j < len[p]; j++) if (B.has(nodes[pOff[p] + j])) { r.push([p, i, j]); break; } }
+  /* Các (mẫu, i, j) đi thẳng từ a tới b. Ở ga giáp ranh một đoàn tàu được ghi hai lần liền nhau (vào ga với tên tuyến cũ,
+     rời ga với tên tuyến mới): lên tàu lấy lần ghi sau (đúng giờ rời ga, số sân, tên tuyến trên bảng), xuống tàu lấy lần ghi trước. */
+  hops(a, b) {
+    this._hp ||= new Map(); const key = a * 65536 + b; let r = this._hp.get(key); if (r) return r; r = []; const had = new Set();
+    const { nOff, nPat, nPos, pOff, len, nodes } = this.tt, B = new Set(this.twins(b)), st = q => this.net.sta[nodes[q] >> 1];
+    for (const v of this.twins(a)) for (let x = nOff[v]; x < nOff[v + 1]; x++) {
+      const p = nPat[x], o = pOff[p]; let i = nPos[x], j = i + 1; while (j < len[p] && !B.has(nodes[o + j])) j++; if (j >= len[p] || st(o + j) === st(o + i)) continue;
+      while (st(o + i + 1) === st(o + i)) i++; while (st(o + j - 1) === st(o + j)) j--;
+      const k = p * 65536 + i * 256 + j; if (!had.has(k)) { had.add(k); r.push([p, i, j]); }
+    }
     this._hp.set(key, r); if (this._hp.size > 4000) this._hp.clear(); return r;
   }
   // chuyến tới b sớm nhất trong số các chuyến rời a không trước t
@@ -78,10 +84,10 @@ export class Planner {
   price(rides, o) { const parts = this.fareParts(rides), f = this.fr.journey(parts.filter(p => p.net >= 0), o.kind); if (parts.some(p => p.net < 0)) f.missing.push('?'); return f; }
 
   // --- dựng hành trình hoàn chỉnh từ chuỗi (nút lên, nút xuống)
-  assemble(ctx, pairs, mode) {
-    const { day, foot, A, E, o } = ctx, n = pairs.length, L = [];
-    for (let k = 0; k + 1 < n; k++) { const l = this.link(foot, pairs[k][1], pairs[k + 1][0]); if (!l) return null; L.push(l); }
-    const acc = A.get(pairs[0][0]), eg = E.get(pairs[n - 1][1]); if (!acc || !eg) return null;
+  assemble(ctx, pairs, mode, was = null) { // was: các nút trước khi chỉnh ở ga giáp ranh; vẫn là một sân nên lấy thời gian đi bộ ngắn hơn
+    const { day, foot, A, E, o } = ctx, n = pairs.length, L = [], less = (a, b) => (!a || (b && b.min < a.min) ? b : a);
+    for (let k = 0; k + 1 < n; k++) { const l = less(this.link(foot, pairs[k][1], pairs[k + 1][0]), was && this.link(foot, was[k][1], was[k + 1][0])); if (!l) return null; L.push(l); }
+    const acc = less(A.get(pairs[0][0]), was && A.get(was[0][0])), eg = less(E.get(pairs[n - 1][1]), was && E.get(was[n - 1][1])); if (!acc || !eg) return null;
     const fwd = t => { const r = []; for (let k = 0; k < n; k++) { const x = this.next(day, ...pairs[k], t); if (!x) return null; r.push(x); if (k < n - 1) t = x.arr + L[k].min; } return r; };
     const bwd = t => { const r = []; for (let k = n - 1; k >= 0; k--) { const x = this.prev(day, ...pairs[k], t); if (!x) return null; r.unshift(x); if (k) t = x.dep - L[k - 1].min; } return r; };
     let rides;
@@ -90,6 +96,10 @@ export class Planner {
     } else {
       const f = fwd(mode.t + acc.min); if (!f) return null; const b = bwd(f[n - 1].arr); rides = f;
       if (b && b[0].dep >= f[0].dep) { const g = fwd(b[0].dep); rides = g && g[n - 1].arr <= f[n - 1].arr ? g : b; }
+    }
+    if (!was) { // nút lên/xuống thật của các chuyến đã chọn (kể cả tàu bắt đầu ngay tại ga giáp ranh)
+      const at = (r, q, v) => { const c = this.tt.nodes[this.tt.pOff[r.p] + q]; return this.twins(v).includes(c) ? v : c; }, np = rides.map((r, k) => [at(r, r.i, pairs[k][0]), at(r, r.j, pairs[k][1])]);
+      if (np.some(([a, b], k) => a !== pairs[k][0] || b !== pairs[k][1])) { const x = this.assemble(ctx, np, mode, pairs); if (x) return x; }
     }
     const j = this.finish(ctx, pairs, L, acc, eg, rides);
     return n > 1 ? this.simplify(ctx, j, mode) : j;

@@ -1,0 +1,1 @@
+{"measured":"2026-12-23","fares":{"pct":99.89,"pairs":113148,"nets":12},"times":{"pct":99.4,"n":116658},"stops":{"pct":99.16,"n":1894},"platforms":{"known":97,"single":81.5},"routes":{"ok":1200,"n":1200},"last":{"ok":1129,"n":1129},"ms":{"p50":60,"p99":423},"cheapest":{"ok":240,"n":240},"balanced":{"ok":226,"n":226},"places":{"ok":3656,"n":3669}}

@@ -18,7 +18,7 @@ export class Router {
       const u = s * 2 + d; off[u] = to.length;
       const add = (v, m, k, x = 0) => { to.push(v); mi.push(m); kd.push(k); me.push(x); };
       const pair = (v, m, k) => { const q = net.near.get(u * 65536 + v); if (q !== undefined) add(v, 1, q); else add(v, m + buffer, k); };
-      add(u, 1, 0);                       // cùng sân, chờ chuyến sau
+      add(u, net.pk.pSelf[u], 0);         // cùng tuyến cùng hướng, chờ chuyến sau (1 phút; 2–3 phút nếu hướng đó dùng nhiều sân)
       pair(u ^ 1, 2, 2);                  // sân chiều ngược lại
       for (let k = net.xOff[s]; k < net.xOff[s + 1]; k++) for (let e = 0; e < 2; e++) pair(net.xTo[k] * 2 + e, net.xMin[k], 2);
       for (const [o, m] of links[net.sta[s]]) { const w = Math.ceil(m * DETOUR / speed) + 4 + buffer; for (const v of net.staStops[o]) { add(v * 2, w, 3, Math.round(m * DETOUR)); add(v * 2 + 1, w, 3, Math.round(m * DETOUR)); } }

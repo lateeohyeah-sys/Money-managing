@@ -175,9 +175,9 @@ select { background-image: linear-gradient(45deg, transparent 50%, var(--ink2) 5
 
 /* bảng LED: chuyến sắp tới */
 .deps, .live { background: var(--led); color: #fff; border-radius: 8px; overflow: hidden; }
-.deps li { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; padding: 9px 12px; }
+.deps li { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; padding: 9px 12px; }
 .deps li + li, .live li + li { border-top: 1px solid var(--led2); }
-.deps .dt b { display: block; font-size: 21px; font-weight: 700; line-height: 1.15; }
+.deps .dt b { display: block; white-space: nowrap; font-size: 21px; font-weight: 700; line-height: 1.15; }
 .deps .dt small { color: #b9c2cd; }
 .deps .dd { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; }
 .deps .dr { text-align: right; line-height: 1.25; font-size: 15px; }
@@ -286,11 +286,12 @@ time { white-space: nowrap; }
 .exit { display: inline-block; background: var(--exit); color: #111; font-weight: 800; border-radius: 6px; padding: 3px 10px; margin-top: 6px; font-size: 15px; }
 .tl > .ride.card { margin: 10px 0; padding: 14px 14px 14px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .tl > .ride::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--c); }
-.node { display: grid; grid-template-columns: 52px auto minmax(0, 1fr); gap: 0 10px; align-items: center; }
+.node { display: grid; grid-template-columns: 58px auto minmax(0, 1fr); gap: 0 10px; align-items: center; }
 .node time { text-align: left; font-size: 21px; font-weight: 800; }
 .node .sta { font-size: 20px; }
 .node .dot { width: 20px; height: 20px; border-color: var(--c); margin: 0 10px; }
 .node.off { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.node.off .hint { display: block; margin-top: 2px; }
 .goff { display: block; font-weight: 700; color: var(--ink); }
 .stabtn { min-height: 44px; display: flex; align-items: center; }
 .rideinfo { margin-top: 12px; }
@@ -310,6 +311,9 @@ time { white-space: nowrap; }
 .tgm .dest { font-size: 18px; }
 .why { color: var(--no); font-weight: 600; font-size: 15px; }
 .tgt { font-size: 14px; color: var(--ink2); }
+.tgt.strong { font-weight: 700; color: var(--ink); font-size: 15px; }
+.warnline.split { padding: 8px 10px; border: 1px solid currentColor; border-radius: 8px; font-weight: 600; }
+.warnline.big { font-size: 17px; }
 .tgm em { font-style: normal; font-weight: 700; font-size: 14px; color: var(--yes); }
 .allok { color: var(--yes); font-weight: 600; }
 .stops ol { margin-top: 4px; border-left: 4px solid var(--c); margin-left: 5px; }
@@ -349,8 +353,10 @@ time { white-space: nowrap; }
 .bmline { font-size: 18px; margin: 4px 0 10px; }
 .bmp { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 12px; background: var(--c); color: var(--i); }
 .bmp small { color: inherit; font-size: 20px; font-weight: 700; flex: none; white-space: nowrap; }
-.bmp b { font-size: 68px; line-height: 1; font-weight: 800; letter-spacing: -.02em; }
+.bmp b { font-size: 68px; line-height: 1; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+.bmp.multi > b { font-size: 46px; }
 .bmp span { font-size: 15px; line-height: 1.3; }
+.bmp b.area { display: block; white-space: normal; font-size: 17px; letter-spacing: 0; line-height: 1.3; margin-top: 3px; }
 .bmp .askp { font-size: 20px; font-weight: 700; }
 .panel.xl { margin-top: 12px; }
 .panel.xl h3 { font-size: 19px; }
@@ -416,6 +422,8 @@ time { white-space: nowrap; }
 .ttd { border-top: 6px solid var(--c); }
 .tth { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .sthead > * + * { margin-top: 10px; }
+.sthead > .hint { display: block; }
+.live li > b { white-space: nowrap; }
 .ttd .live .cd .plat { display: block; font-size: 13px; color: #b9c2cd; }
 .ttd .live .l1 { font-size: 18px; }
 .ttd > .link { margin-top: 4px; }
@@ -430,12 +438,15 @@ time { white-space: nowrap; }
 .mapinfo > * + * { margin-top: 10px; }
 .mapinfo.slim:empty { display: none; }
 .maplibregl-map { font-family: var(--ui); }
-div.mk { display: flex; align-items: center; gap: 4px; pointer-events: none; }
+div.mk { width: 12px; height: 12px; display: grid; place-items: center; pointer-events: none; }
 div.mk > i { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid #12181f; flex: none; }
 div.mk.mid > i { width: 8px; height: 8px; border-width: 2px; }
 div.mk.from > i, div.mk.to > i { width: 16px; height: 16px; background: #2563eb; border-color: #fff; box-shadow: 0 0 0 1px #12181f; }
 div.mk.to > i { background: #c5221f; }
-div.mk > span { background: #fff; color: #12181f; border: 1px solid #12181f; border-radius: 5px; padding: 1px 6px; font-weight: 700; font-size: 13px; line-height: 1.3; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+div.mk > span { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); background: #fff; color: #12181f; border: 1px solid #12181f; border-radius: 5px; padding: 1px 6px; font-weight: 700; font-size: 13px; line-height: 1.3; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+div.mk.lf > span { left: auto; right: 18px; }
+div.mk.dn > span { left: 50%; top: 18px; transform: translateX(-50%); }
+div.mk.up > span { left: 50%; top: auto; bottom: 18px; transform: translateX(-50%); }
 div.mk small { margin-left: 4px; color: #4e5967; }
 
 /* cài đặt */
@@ -456,5 +467,13 @@ div.mk small { margin-left: 4px; color: #4e5967; }
 .about .dots li { padding: 5px 0 5px 14px; position: relative; font-size: 15px; }
 .about .dots li::before { content: ''; position: absolute; left: 0; top: 14px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink2); }
 
-@media (max-width: 350px) { .seg button { font-size: 13px; } .fare { font-size: 26px; } .dests .dest { font-size: 30px; } }
+@media (max-width: 350px) {
+  .seg button { font-size: 13px; }
+  .fare { font-size: 26px; }
+  .dests .dest { font-size: 30px; }
+  .deps li { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 0 8px; padding: 9px 10px; }
+  .deps .dt b { font-size: 18px; }
+  .pass .pr small { display: none; }
+  .live li > b { font-size: 18px; }
+}
 @media (prefers-reduced-motion: reduce) { * { animation-duration: 3s !important; transition: none !important; } }

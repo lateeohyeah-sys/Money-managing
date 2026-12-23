@@ -47,7 +47,7 @@ CREATE TABLE run_segment (
 
 CREATE TABLE platform (                        -- số sân ga theo từng nguồn, kèm điều kiện
   id INTEGER PRIMARY KEY, stop_id TEXT NOT NULL REFERENCES stop(id), number TEXT NOT NULL, direction TEXT,
-  toward TEXT, note TEXT, source_id TEXT NOT NULL REFERENCES source(id), source_ref TEXT
+  toward TEXT, note TEXT, area TEXT, source_id TEXT NOT NULL REFERENCES source(id), source_ref TEXT
 );
 CREATE TABLE platform_choice (                 -- kết luận dùng cho app: ga × hướng × ga kế tiếp → các sân ga có thể
   stop_id TEXT NOT NULL REFERENCES stop(id), next_stop_id TEXT NOT NULL, numbers TEXT NOT NULL,

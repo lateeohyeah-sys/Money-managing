@@ -34,22 +34,48 @@ export class Trains {
   platform(trip, i) {
     const { tt, net } = this, p = tt.tripPat[trip], o = tt.pOff[p], v = tt.nodes[o + i], e = net.meta.plat[v]; if (!e) return null;
     const [status, rows] = e, L = tt.legAt(trip, i), ty = net.types[L.type], paid = ty.paid || /特急/.test(ty.ja), start = i === 0 || (i === 1 && net.sta[tt.nodes[o] >> 1] === net.sta[v >> 1]);
-    if (rows.length === 1) return { nums: rows[0][0], alt: [], status };
+    if (rows.length === 1) return { nums: rows[0][0], alt: [], status, area: rows[0][4] || '' };
     const fut = new Set(); for (let q = i + 1; q < tt.len[p]; q++) fut.add(net.sta[tt.nodes[o + q] >> 1]); for (const s of this.dest(trip, i).sta) if (s >= 0) fut.add(s);
-    let C = rows.map(r => { const f = r[2] || 0; return { n: r[0], f, m: r[1].length ? r[1].filter(s => fut.has(s)).length / r[1].length : -0.01, ty: r[3] || '' }; });
+    let C = rows.map(r => { const f = r[2] || 0; return { n: r[0], f, ar: r[4] || '', fr: r[5], m: r[1].length ? r[1].filter(s => fut.has(s)).length / r[1].length : -0.01, ty: r[3] || '' }; });
     const keep = g => { const x = C.filter(g); if (x.length) C = x; };
     keep(c => paid && ty.paid ? c.f & 2 : !(c.f & 2)); keep(c => start ? c.f & 1 : !(c.f & 1));
-    if (C.some(c => c.ty)) keep(c => !c.ty || c.ty.includes(ty.ja) || (/^(普通|各駅停車)$/.test(ty.ja) && /普通|各駅停車|各停/.test(c.ty)));
+    if (C.some(c => c.fr)) { // cùng tuyến cùng hướng nhưng tàu từ hai ngả vào hai sân khác nhau (練馬, 代々木上原, 大宮…): xem ga dừng ngay trước
+      let q = i - 1; while (q >= 0 && net.sta[tt.nodes[o + q] >> 1] === net.sta[v >> 1]) q--; const from = q >= 0 ? net.sta[tt.nodes[o + q] >> 1] : -1;
+      const hit = C.filter(c => c.fr?.includes(from)); if (hit.length) C = hit; else keep(c => !c.fr);
+    }
+    if (C.some(c => c.ty)) { // so cả chữ: 急行 không phải 快速急行
+      const say = x => x.split(/[■□\/・、\s()（）「」]+/), slow = /^(普通|各駅停車)$/.test(ty.ja); keep(c => !c.ty || say(c.ty).some(x => x === ty.ja || (slow && /^(普通|各駅停車|各停)$/.test(x))));
+    }
     const top = Math.max(...C.map(c => c.m)); if (top > 0) C = C.filter(c => c.m >= top - .001);
     const main = C.filter(c => !(c.f & 4)), pick = main.length ? main : C, nums = [...new Set(pick.flatMap(c => c.n))].sort((a, b) => a - b), alt = [...new Set(C.flatMap(c => c.n))].filter(x => !nums.includes(x));
-    return { nums, alt, status };
+    return { nums, alt, status, area: pick.every(c => c.ar === pick[0].ar) ? pick[0].ar : '' };
   }
+
+  // hai lượt trong dữ liệu cùng rời một ga một lúc: rẽ khác nhau ở ga nào (tàu tách đôi)? null = lượt này chỉ là phần đầu của lượt kia (vẫn một đoàn tàu)
+  fork(a, i, b, k) {
+    const { tt, net } = this, pa = tt.tripPat[a], pb = tt.tripPat[b], oa = tt.pOff[pa], ob = tt.pOff[pb], st = (o, q) => net.sta[tt.nodes[o + q] >> 1]; let at = st(oa, i);
+    for (;;) { i++; k++; while (i < tt.len[pa] && st(oa, i) === at) i++; while (k < tt.len[pb] && st(ob, k) === at) k++; if (i >= tt.len[pa] || k >= tt.len[pb]) return null; if (st(oa, i) !== st(ob, k)) return at; at = st(oa, i); }
+  }
+  // chuyến của khách có tách đôi trước khi tới ga xuống không: {at: ga tách, end: ga cuối của nửa cần ngồi}
+  split(ride, day) {
+    const { tt, net } = this, v = tt.nodes[tt.pOff[ride.p] + ride.i], dep = tt.times(ride.id)[2 * ride.i + 1], L = tt.legAt(ride.id, ride.i), on = new Set(this.path(ride.id, ride.i, ride.j - 1).map(x => x.sta));
+    for (let x = tt.nOff[v]; x < tt.nOff[v + 1]; x++) {
+      const p = tt.nPat[x], i = tt.nPos[x], n = tt.len[p]; if (i >= n - 1) continue;
+      for (let q = day.tStart[p]; q < day.tStart[p + 1]; q++) {
+        const id = day.ids[q]; if (id === ride.id || day.dep[day.base[p] + (q - day.tStart[p]) * n + i] !== dep) continue; const M = tt.legAt(id, i); if (M.line !== L.line || M.type !== L.type || M.dest.join() !== L.dest.join()) continue;
+        const at = this.fork(ride.id, ride.i, id, i); if (at !== null && on.has(at)) return { at, end: net.sta[tt.nodes[tt.pOff[ride.p] + tt.len[ride.p] - 1] >> 1] };
+      }
+    }
+    return null;
+  }
+  // sang tuyến khác tàu có thể đổi loại (直通先の種別): tuyến và loại tàu trên đoạn có ga B, nếu khác lúc lên
+  as(trip, i, line, pos) { const { tt } = this, L = tt.legAt(trip, i), d = tt.desc[tt.pk.desc[trip]], l = pos != null ? tt.legAt(trip, pos) : d.find(x => x.line === line && x.i0 >= L.i0) || L; return l.type !== L.type || l.line !== L.line ? { line: l.line, type: l.type, same: l.type === L.type } : null; }
 
   /* Phân loại một chuyến tại vị trí i với đích là ga B. vp: đường đi của chuyến mẫu tới B */
   judge(trip, i, B, vp, allowPaid) {
     const { tt, net } = this, p = tt.tripPat[trip], o = tt.pOff[p], n = tt.len[p];
-    for (let j = i + 1; j < n; j++) if (net.sta[tt.nodes[o + j] >> 1] === B) { const paid = tt.desc[tt.pk.desc[trip]].some(l => l.i0 <= j && net.types[l.type].paid); return paid && !allowPaid ? { ok: false, why: WHY.paid, j } : { ok: true, j }; }
-    const path = this.path(trip, i); if (path.some(x => x.sta === B)) return { ok: false, why: WHY.skip, at: B };
+    for (let j = i + 1; j < n; j++) if (net.sta[tt.nodes[o + j] >> 1] === B) { const paid = tt.desc[tt.pk.desc[trip]].some(l => l.i0 <= j && net.types[l.type].paid); return paid && !allowPaid ? { ok: false, why: WHY.paid, j } : { ok: true, j, as: this.as(trip, i, 0, j - 1) }; }
+    const path = this.path(trip, i), by = path.find(x => x.sta === B); if (by) return { ok: false, why: WHY.skip, at: B, as: this.as(trip, i, by.line) };
     const on = new Set(vp.map(x => x.sta)), end = path[path.length - 1].sta; if (on.has(end)) return { ok: false, why: WHY.short, at: end };
     let y = path[0].sta, line = path[0].line; for (const x of path) { if (on.has(x.sta)) y = x.sta; else { line = x.line; break; } }
     return { ok: false, why: WHY.branch, at: y, toLine: line };
@@ -63,11 +89,11 @@ export class Trains {
     // các nút cùng sân: cùng tuyến cùng hướng, hoặc cùng hãng và trùng số sân
     const V = new Set(pl.twins(a)); V.add(a); const op = v => net.lines[net.line[v >> 1]].op;
     for (const s of net.staStops[A]) for (const v of [s * 2, s * 2 + 1]) {
-      const e = net.meta.plat[v]; if (!e || !nums.size) continue; const near = op(v) === op(a) || [...pl.twins(a)].some(x => op(x) === op(v));
+      const e = net.meta.plat[v]; if (!e || !nums.size) continue; const near = (op(v) === op(a) || pl.twins(a).some(x => op(x) === op(v))) && net.sameSpot(s, a >> 1) && (!P0.area || !net.area(v) || net.area(v) === P0.area);
       if (near && e[1].some(r => r[0].some(x => nums.has(x)))) V.add(v);
     }
     const t0 = from ?? (k ? j.rides[k - 1].arr + j.links[k - 1].min : ride.dep), // từ lúc hành khách có mặt ở sân
-       seen = new Set(), all = [];
+       seen = new Map(), all = [];
     for (const v of V) for (let x = tt.nOff[v]; x < tt.nOff[v + 1]; x++) {
       const p = tt.nPat[x], i = tt.nPos[x], n = tt.len[p]; if (i >= n - 1) continue;
       if (net.sta[tt.nodes[tt.pOff[p] + i + 1] >> 1] === A && i + 1 < n - 1) continue; // ga giáp ranh lặp: tính ở sự kiện sau
@@ -80,11 +106,15 @@ export class Trains {
       const L = tt.legAt(id, i), D = this.dest(id, i), pf = this.platform(id, i), pk = pf ? pf.nums.join(',') : '';
       const kk = tt.tripPat[id] * 256 + i + '|' + tt.pk.desc[id]; let g = memo.get(kk); if (!g) memo.set(kk, g = this.judge(id, i, B, vp, ctx.o.paid));
       if (nums.size && pf && !pf.nums.some(x => nums.has(x)) && !pf.alt.some(x => nums.has(x)) && !g.ok) continue; // tàu không đỗ ở sân này
-      const u = `${dep}|${L.line}|${L.type}|${D.ja}|${pk}`; if (seen.has(u)) continue; seen.add(u);
-      rows.push({ dep, id, i, line: L.line, type: L.type, dest: D.ja, destEn: D.en, name: tt.names[L.name] || '', pf, ...g, arr: g.ok ? tt.times(id)[2 * g.j] : null });
+      const u = `${dep}|${L.line}|${L.type}|${D.ja}|${pk}`, old = seen.get(u); if (old && (old.ok || !g.ok)) { old.mine ||= id === ride.id; if (old.ok && !g.ok) old.split ??= this.fork(old.id, old.i, id, i); continue; }
+      // một đoàn tàu có thể ghi thành hai lượt (tàu vòng, tàu tách đôi): có lượt tới được thì chuyến đó lên được
+      const row = { mine: id === ride.id || !!old?.mine, split: old ? this.fork(id, i, old.id, old.i) : null,  dep, id, i, line: L.line, type: L.type, dest: D.ja, destEn: D.en, name: tt.names[L.name] || '', pf, ...g, arr: g.ok ? tt.times(id)[2 * g.j] : null };
+      if (old) rows[rows.indexOf(old)] = row; else rows.push(row); seen.set(u, row);
     }
-    const group = ok => { const G = new Map(); for (const r of rows) if (r.ok === ok) { const key = `${r.type}|${r.dest}|${r.line}|${ok ? '' : r.why + r.at}`; let g = G.get(key); if (!g) G.set(key, g = { line: r.line, type: r.type, dest: r.dest, destEn: r.destEn, why: r.why, at: r.at, toLine: r.toLine ?? null, plats: new Set(), times: [], ids: [] }); r.pf?.nums.forEach(x => g.plats.add(x)); g.times.push(r.dep); g.ids.push(r.id); } return [...G.values()].map(g => ({ ...g, plats: [...g.plats].sort((x, y) => x - y), next: g.times.filter(t => t >= t0 && t <= t0 + span).slice(0, 5), first: g.times[0], last: g.times[g.times.length - 1], count: g.times.length })); };
-    const own = g => g.ids.includes(ride.id), soon = (x, y) => own(y) - own(x) || (y.next.length > 0) - (x.next.length > 0) || y.count - x.count;
+    // cùng chữ trên bảng mà có chuyến tới được, có chuyến không: tách nhóm theo loại tàu về sau và báo phải nhìn đúng giờ
+    const sign = r => `${r.type}|${r.dest}|${r.line}`, can = new Set(rows.filter(r => r.ok).map(sign)), mixed = new Set(rows.filter(r => !r.ok && can.has(sign(r))).map(sign));
+    const group = ok => { const G = new Map(); for (const r of rows) if (r.ok === ok) { const mix = mixed.has(sign(r)), key = `${sign(r)}|${ok ? '' : r.why + r.at}|${mix && r.as ? r.as.type + '/' + r.as.line : ''}`; let g = G.get(key); if (!g) G.set(key, g = { mine: false, line: r.line, type: r.type, dest: r.dest, destEn: r.destEn, why: r.why, at: r.at, toLine: r.toLine ?? null, mixed: mix, as: mix ? r.as || null : null, split: r.split ?? null, plats: new Set(), times: [], ids: [] }); r.pf?.nums.forEach(x => g.plats.add(x)); g.times.push(r.dep); g.ids.push(r.id); g.mine ||= r.mine; } return [...G.values()].map(g => ({ ...g, plats: [...g.plats].sort((x, y) => x - y), next: g.times.filter(t => t >= t0 && t <= t0 + span).slice(0, 5), first: g.times[0], last: g.times[g.times.length - 1], count: g.times.length })); };
+    const own = g => g.mine, soon = (x, y) => own(y) - own(x) || (y.next.length > 0) - (x.next.length > 0) || y.count - x.count;
     const board = rows.filter(r => r.dep >= t0 && r.dep <= t0 + span).slice(0, limit);
     return { from: A, to: B, platform: P0, nodes: [...V], valid: group(true).sort(soon).map(g => ({ ...g, own: own(g) })), invalid: group(false).sort(soon), board };
   }
