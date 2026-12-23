@@ -671,6 +671,18 @@
       }
      },
      {
+      "name": "longWalkM",
+      "in": "query",
+      "required": false,
+      "description": "Street walks this long or longer (m) are avoided unless nothing else gets there; such routes carry \"long\". 0 = treat them like any other walk",
+      "schema": {
+       "type": "number",
+       "default": 600,
+       "minimum": 0,
+       "maximum": 3000
+      }
+     },
+     {
       "name": "yenPerMinute",
       "in": "query",
       "required": false,
@@ -921,6 +933,13 @@
           "minimum": 0,
           "maximum": 1500,
           "description": "Longest walk between two stations"
+         },
+         "longWalkM": {
+          "type": "number",
+          "default": 600,
+          "minimum": 0,
+          "maximum": 3000,
+          "description": "Street walks this long or longer (m) are avoided unless nothing else gets there; such routes carry \"long\". 0 = treat them like any other walk"
          },
          "yenPerMinute": {
           "type": "number",
@@ -2380,6 +2399,10 @@
      "sameArea": {
       "type": "boolean",
       "description": "Both platforms belong to the same station complex"
+     },
+     "long": {
+      "type": "boolean",
+      "description": "A street walk of longWalkM or more"
      }
     },
     "required": [
@@ -2387,6 +2410,7 @@
      "gate",
      "how",
      "kind",
+     "long",
      "m",
      "min",
      "need",
@@ -2532,6 +2556,57 @@
      },
      "walkMin": {
       "type": "integer"
+     },
+     "long": {
+      "type": "array",
+      "description": "Street walks of longWalkM or more on this route. Empty on every picked route unless onlyLong is true",
+      "items": {
+       "type": "object",
+       "properties": {
+        "at": {
+         "type": "string",
+         "enum": [
+          "start",
+          "change",
+          "end"
+         ]
+        },
+        "m": {
+         "type": "integer"
+        },
+        "min": {
+         "type": "integer"
+        },
+        "from": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Stop"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "to": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Stop"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "at",
+        "from",
+        "m",
+        "min",
+        "to"
+       ],
+       "additionalProperties": false
+      }
      },
      "useY": {
       "type": "boolean",
@@ -2707,6 +2782,7 @@
      "fare",
      "key",
      "last",
+     "long",
      "next",
      "noIC",
      "paid",
@@ -2734,10 +2810,11 @@
         "properties": {
          "state": {
           "type": "string",
-          "description": "same = the best route already uses it, used = this route is chosen for it, skip = possible but beyond your limits, shared = the track is used by trains of another line, none = no such route",
+          "description": "same = the best route already uses it, used = this route is chosen for it, usedF = a Fukutoshin Line train on the track shared with it (Wakoshi-Ikebukuro) is chosen, skip = possible but beyond your limits, shared = the best route is already a Fukutoshin Line train on the shared track, none = no such route",
           "enum": [
            "same",
            "used",
+           "usedF",
            "skip",
            "shared",
            "none"
@@ -2745,15 +2822,14 @@
          },
          "dt": {
           "type": "integer",
-          "description": "Extra minutes against the unrestricted best"
+          "description": "Minutes later (or, searching backwards, earlier to leave) than the unrestricted best; negative = better"
          },
          "dy": {
           "type": "integer",
-          "description": "Extra yen against the unrestricted best"
+          "description": "Extra yen against the unrestricted best; negative = cheaper"
          },
          "base": {
           "type": "object",
-          "description": "The unrestricted best",
           "properties": {
            "yen": {
             "type": "integer"
@@ -2763,14 +2839,60 @@
            },
            "arrive": {
             "type": "integer"
+           },
+           "dur": {
+            "type": "integer"
+           },
+           "transfers": {
+            "type": "integer"
            }
           },
           "required": [
            "arrive",
            "depart",
+           "dur",
+           "transfers",
            "yen"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "The unrestricted best (state used)"
+         },
+         "dd": {
+          "type": "integer",
+          "description": "Extra minutes on the way, door to door"
+         },
+         "y": {
+          "type": "object",
+          "properties": {
+           "yen": {
+            "type": "integer"
+           },
+           "depart": {
+            "type": "integer"
+           },
+           "arrive": {
+            "type": "integer"
+           },
+           "dur": {
+            "type": "integer"
+           },
+           "transfers": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "arrive",
+           "depart",
+           "dur",
+           "transfers",
+           "yen"
+          ],
+          "additionalProperties": false,
+          "description": "The best route by the Yurakucho Line (state skip)"
+         },
+         "dx": {
+          "type": "integer",
+          "description": "Extra transfers"
          }
         },
         "required": [
@@ -2805,7 +2927,8 @@
          "no-station-near-start",
          "no-station-near-end",
          "same-place",
-         "no-service"
+         "no-service",
+         "walk-only"
         ]
        },
        {
@@ -2879,6 +3002,65 @@
       },
       "additionalProperties": false
      },
+     "onlyLong": {
+      "type": "boolean",
+      "description": "No route at this time avoids a long street walk, so the picks contain one"
+     },
+     "extra": {
+      "type": "array",
+      "description": "Routes that were not picked but are worth knowing",
+      "items": {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "type": "string",
+         "enum": [
+          "y",
+          "long"
+         ],
+         "description": "y = the best way by the preferred Yurakucho Line when no pick uses it, long = clearly faster or cheaper but with a long street walk"
+        },
+        "route": {
+         "type": "integer",
+         "description": "Index in routes"
+        },
+        "vs": {
+         "type": "string",
+         "enum": [
+          "cheapest",
+          "fastest"
+         ],
+         "description": "The pick it is compared with"
+        },
+        "dt": {
+         "type": "integer",
+         "description": "Minutes later than that pick (negative = earlier)"
+        },
+        "dd": {
+         "type": "integer",
+         "description": "Extra minutes door to door"
+        },
+        "dy": {
+         "type": "integer",
+         "description": "Extra yen (negative = cheaper)"
+        },
+        "dx": {
+         "type": "integer",
+         "description": "Extra transfers"
+        }
+       },
+       "required": [
+        "dd",
+        "dt",
+        "dx",
+        "dy",
+        "kind",
+        "route",
+        "vs"
+       ],
+       "additionalProperties": false
+      }
+     },
      "lastAny": {
       "anyOf": [
        {
@@ -2901,11 +3083,16 @@
          },
          "transfers": {
           "type": "integer"
+         },
+         "long": {
+          "type": "boolean",
+          "description": "That way includes a long street walk"
          }
         },
         "required": [
          "arrive",
          "leave",
+         "long",
          "transfers",
          "yen"
         ],

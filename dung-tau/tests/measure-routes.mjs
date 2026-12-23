@@ -9,10 +9,10 @@ const DAYS = [['2026-12-23', 1], ['2026-12-26', 2], ['2026-12-27', 4]], out = { 
 while (out.n < N && Date.now() < stop) {
   const pick = () => { const L = R() < .5 ? big : live; return L[Math.floor(R() * L.length)]; }, from = { sta: pick() }, to = { sta: pick() }; if (from.sta === to.sta) continue;
   const [date, bit] = DAYS[Math.floor(R() * 3)], t = 290 + Math.floor(R() * 1130), rev = R() < .3, q = { from, to, date, t, rev }, a = performance.now(), r = planner.plan(q); out.ms.push(performance.now() - a); out.n++;
-  const name = `${net.meta.ja[from.sta]}→${net.meta.ja[to.sta]} ${date} ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}${rev ? ' đến trước' : ''}`, C = planner.context(q), E0 = (x) => ck.earliest(bit, C.A, C.E, C.foot, x, 1620);
+  const name = `${net.meta.ja[from.sta]}→${net.meta.ja[to.sta]} ${date} ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}${rev ? ' đến trước' : ''}`, all = planner.context(q, true), C = !r.ok || r.onlyLong ? all : planner.context(q), via = X => x => ck.earliest(bit, X.A, X.E, X.foot, x, 1620), E0 = via(C); // app bỏ các đoạn đi bộ dài khi còn đường khác, nhưng "giờ muộn nhất" và "hết tàu" thì tính cả chúng
   if (!rev) { const b = E0(t); if (!r.ok) { if (b > 1e5) { out.fast++; out.none++; } else out.bad.push(`${name}: báo hết tàu nhưng đến được ${b}`); continue; } if (r.fastest.j.arrive === b) out.fast++; else out.bad.push(`${name}: ${r.fastest.j.arrive} ≠ ${b}`); }
   else { out.lateN++; if (!r.ok) { const b = E0(180); if (b > t) { out.late++; out.none++; } else out.bad.push(`${name}: báo hết tàu nhưng đi 3:00 đến ${b}`); continue; } const d = r.fastest.j.depart; if (E0(d) <= t && E0(d + 1) > t) out.late++; else out.bad.push(`${name}: rời ${d}, máy kiểm tra ${E0(d)}/${E0(d + 1)}`); }
-  if (r.lastAny) { out.anyN++; const d = r.lastAny.leave; if (E0(d) <= 1620 && E0(d + 1) > 1e5) out.any++; else out.bad.push(`${name}: lần cuối ${d} ${E0(d)} ${E0(d + 1)}`); }
+  if (r.lastAny) { out.anyN++; const d = r.lastAny.leave, E1 = via(all); if (E1(d) <= 1620 && E1(d + 1) > 1e5) out.any++; else out.bad.push(`${name}: lần cuối ${d} ${E1(d)} ${E1(d + 1)}`); }
   const J = r.cheapest.j; out.cheapN++; if (J.yen <= r.stats.lb + .5) out.cheapProven++;
 }
 out.ms.sort((a, b) => a - b); const q = p => +out.ms[Math.floor((out.ms.length - 1) * p)].toFixed(0); console.log(JSON.stringify({ ...out, bad: out.bad.slice(0, 12), nBad: out.bad.length, ms: { p50: q(.5), p90: q(.9), p99: q(.99), max: q(1) } }));

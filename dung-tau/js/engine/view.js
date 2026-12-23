@@ -37,11 +37,11 @@ export class View {
   }
   /* Đổi tàu giữa hai chặng. how: same = cùng sân chờ chuyến sau; cross = sang mép bên kia của cùng thềm; near = cùng cụm sân, chưa rõ mép nào (nhìn bảng);
      move = sang sân khác; out = ra khỏi cổng, đi bộ ngoài đường. Số sân hai đầu nói khác thì tin số sân, không tin chữ "cùng tuyến". */
-  change(a, b, l, buffer) {
+  change(a, b, l, o) {
     let how = ['same', 'cross', 'move', 'out'][l.kind]; const p = a.arrPlatform?.nums || [], q = b.platform?.nums || [];
     if (l.kind === 0 && p.length && q.length && !(p.length === 1 && q.length === 1 && p[0] === q[0])) { const two = [...new Set([...p, ...q])]; how = two.length === 2 && this.net.island(b._a, ...two) ? 'cross' : p.some(x => q.includes(x)) ? 'near' : 'move'; }
     const g = this.net.cx[a.to.sta] === this.net.cx[b.from.sta];
-    return { kind: 'change', how, min: l.min, need: l.kind >= 2 ? l.min - buffer : l.min, m: l.m, wait: b.dep - a.arr, spare: b.dep - a.arr - l.min, from: a.to, to: b.from, gate: how === 'out' || (how === 'move' && a.lines[a.lines.length - 1].op !== b.line.op), sameArea: g };
+    return { kind: 'change', how, min: l.min, need: l.kind >= 2 ? l.min - o.buffer : l.min, m: l.m, long: !!o.longWalk && l.m >= o.longWalk, wait: b.dep - a.arr, spare: b.dep - a.arr - l.min, from: a.to, to: b.from, gate: how === 'out' || (how === 'move' && a.lines[a.lines.length - 1].op !== b.line.op), sameArea: g };
   }
   fare(f) {
     const N = this.fr.nets, nm = (n, k) => N[n].nodes[k];
@@ -54,16 +54,17 @@ export class View {
   card(parts) { const c = this.fr.noCard(parts), nm = ([n, k]) => this.fr.nets[n].nodes[k]; return { nets: c.nets.map(n => this.fr.nets[n].id), stations: c.at.map(nm), cross: c.cross ? nm(c.cross) : null }; }
   route(ctx, j, res) {
     const { o } = ctx, day = this.tt.day(ctx.sd.bit, true), R = j.rides.map(r => this.ride(r, day)), segs = [], n = R.length;
-    R.forEach((r, k) => { segs.push(r); if (k + 1 < n) segs.push(this.change(r, R[k + 1], j.links[k], o.buffer)); }); for (const r of R) { delete r._a; delete r._b; }
+    R.forEach((r, k) => { segs.push(r); if (k + 1 < n) segs.push(this.change(r, R[k + 1], j.links[k], o)); }); for (const r of R) { delete r._a; delete r._b; }
     const end = (x, pt) => ({ min: x.min, m: x.m, sta: this.sta(x.sta), exit: x.exit ? { label: x.exit.label, lat: +x.exit.lat.toFixed(5), lon: +x.exit.lon.toFixed(5) } : null, pt: pt.sta != null ? null : { lat: pt.lat, lon: pt.lon } });
     const paid = R.filter(r => r.type.paid || r.through.some(t => t.type.paid)), L = j.last;
     const last = L && {
       leave: L.leave, board: L.board, arrive: L.arrive, margin: L.margin, advise: L.advise,
       legs: L.rides.map((x, k) => { const D = this.tr.dest(x.id, x.i), g = this.tt.legAt(x.id, x.i); return { from: this.sta(this.net.sta[j.pairs[k][0] >> 1]), to: this.sta(this.net.sta[j.pairs[k][1] >> 1]), dep: x.dep, arr: x.arr, dest: { ja: D.ja, en: D.en }, line: this.line(g.line), type: this.type(g.type), need: k + 1 < n ? j.links[k].min : 0 }; }),
     };
+    const at = v => this.sta(this.net.sta[v >> 1]), long = j.long.map(x => ({ at: x.at, m: x.m, min: x.at === 'start' ? j.access.min : x.at === 'end' ? j.egress.min : j.links[x.k].min - o.buffer, from: x.at === 'start' ? null : at(j.pairs[x.at === 'end' ? n - 1 : x.k][1]), to: x.at === 'end' ? null : at(j.pairs[x.at === 'start' ? 0 : x.k + 1][0]) }));
     const plats = R.map(r => (r.platform ? r.platform.status : -1));
     return {
-      key: j.key, yen: j.yen, fare: this.fare(j.fare), depart: j.depart, arrive: j.arrive, dur: j.dur, transfers: j.transfers, walkM: j.walkM, walkMin: j.walkMin, useY: j.useY, access: end(j.access, ctx.from), egress: end(j.egress, ctx.to), segs, next: j.next || [], last,
+      key: j.key, yen: j.yen, fare: this.fare(j.fare), depart: j.depart, arrive: j.arrive, dur: j.dur, transfers: j.transfers, walkM: j.walkM, walkMin: j.walkMin, long, useY: j.useY, access: end(j.access, ctx.from), egress: end(j.egress, ctx.to), segs, next: j.next || [], last,
       paid: paid.map(r => r.type.ja), noIC: this.card(j.fare.parts),
       data: { old: R.filter(r => r.old).map(r => ({ ja: r.line.ja, en: r.line.en, upd: r.upd })), platforms: { ok: plats.filter(x => x === 2).length, one: plats.filter(x => x === 1).length, none: plats.filter(x => x < 1).length }, fareMissing: j.fare.missing.length > 0, yearend: ctx.sd.note === 'yearend' },
     };
@@ -71,9 +72,10 @@ export class View {
   // toàn bộ câu trả lời
   plan(res) {
     const out = { ok: res.ok, reason: res.reason || null, date: res.date, t: res.t, rev: res.rev, service: res.service, walk: res.walk || null, prefY: !!res.opts.prefY, routes: [], pick: {}, stats: res.stats }; if (!res.ok) return out;
-    const ix = new Map(), add = j => { if (!ix.has(j)) { ix.set(j, out.routes.length); out.routes.push(this.route(res.ctx, j, res)); } return ix.get(j); };
+    const ix = new Map(), add = (j, ctx = res.ctx) => { if (!ix.has(j)) { ix.set(j, out.routes.length); out.routes.push(this.route(ctx, j, res)); } return ix.get(j); };
     for (const c of ['cheapest', 'fastest', 'balanced']) out.pick[c] = { route: add(res[c].j), pref: res[c].pref };
-    out.lastAny = res.lastAny && { leave: res.lastAny.leave, arrive: res.lastAny.arrive, yen: res.lastAny.yen, transfers: res.lastAny.transfers };
+    out.onlyLong = res.onlyLong; out.extra = res.extra.map(x => ({ kind: x.kind, route: add(x.j, x.ctx), vs: x.vs, dt: x.dt, dd: x.dd, dy: x.dy, dx: x.dx }));
+    out.lastAny = res.lastAny && { leave: res.lastAny.leave, arrive: res.lastAny.arrive, yen: res.lastAny.yen, transfers: res.lastAny.transfers, long: res.lastAny.j.long.length > 0 };
     out.js = [...ix.keys()]; return out;
   }
   // bảng "lên tàu này / đừng lên" cho chặng thứ k

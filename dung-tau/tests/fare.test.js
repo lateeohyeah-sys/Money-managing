@@ -12,8 +12,8 @@ test('vé tháng 地下鉄成増 ⇄ 飯田橋: trong đoạn 0¥, đi quá ch�
 
 test('giảm 70¥ khi đi liền Metro và Toei; đủ nhiều hãng trong một chuyến', () => {
   const r = go('TokyoMetro.Tozai.Kudanshita', 'Toei.Shinjuku.Ogawamachi'.replace('Ogawamachi', 'Morishita')); assert.ok(r.ok);
-  const F = core.fares, M = net.stopIx.get('TokyoMetro.Tozai.Waseda'), K = net.stopIx.get('TokyoMetro.Tozai.Kudanshita'), T = net.stopIx.get('Toei.Shinjuku.Kudanshita'), O = net.stopIx.get('Toei.Shinjuku.Morishita'), one = (a, b) => F.fare(F.netOf[a], F.nodeOf[a], F.nodeOf[b], 0), R = cat(go('TokyoMetro.Tozai.Waseda', 'Toei.Shinjuku.Morishita'), 'cheapest');
-  if (R.fare.parts.length === 2) assert.equal(R.yen, one(M, K) + one(T, O) - 70);
+  const F = core.fares, M = net.stopIx.get('TokyoMetro.Tozai.Waseda'), K = net.stopIx.get('TokyoMetro.Tozai.Kudanshita'), T = net.stopIx.get('Toei.Shinjuku.Kudanshita'), O = net.stopIx.get('Toei.Shinjuku.Morishita'), one = (a, b) => F.fare(F.netOf[a], F.nodeOf[a], F.nodeOf[b], 0), R = cat(go('TokyoMetro.Tozai.Waseda', 'Toei.Shinjuku.Morishita'), 'fastest');
+  assert.equal(R.fare.parts.length, 2); assert.equal(R.yen, one(M, K) + one(T, O) - 70);
 });
 
 test('bật vé tháng không làm mất giảm giá đổi hãng của chặng nằm ngoài vé', () => {
@@ -29,11 +29,12 @@ test('bật vé tháng không làm mất giảm giá đổi hãng của chặng 
 test('thiếu bảng giá thì nói thiếu, không đoán (真岡鐵道)', () => { const R = cat(go('Moka.Moka.Moka', 'Moka.Moka.Motegi'), 'cheapest'); assert.equal(R.data.fareMissing, true); assert.ok(R.fare.missing.length); });
 
 test('ưu tiên Yūrakuchō: dùng khi hợp lý, nói rõ tốn thêm bao nhiêu; không hợp lý thì thôi và giải thích', () => {
+  const fair = d => d.dy <= 200 && (d.dx ?? 0) <= 1 && d.dt <= (d.dy <= -100 ? 30 : 15); // rẻ hơn hẳn thì được chậm gấp đôi
   const base = go(Y + 'ChikatetsuNarimasu', '東京', { opts: { pass: PASS } }), on = go(Y + 'ChikatetsuNarimasu', '東京', { opts: { pass: PASS, prefY: true } }); assert.ok(cat(on, 'fastest').useY); assert.equal(base.pick.fastest.pref ?? null, null);
-  const p = on.pick.fastest.pref; assert.ok(['same', 'used'].includes(p.state), p.state); if (p.state === 'used') { assert.equal(p.dt, cat(on, 'fastest').arrive - cat(base, 'fastest').arrive); assert.ok(p.dt <= 15 && p.dy <= 200); }
-  const far = go('上野', '横浜', { opts: { prefY: true } }), q = far.pick.fastest.pref; assert.equal(cat(far, 'fastest').useY, false); assert.equal(q.state, 'skip'); assert.ok(q.dt > 15 || q.dy > 200, 'bỏ qua thì phải vì vượt giới hạn');
-  const mid = go('池袋', '東京', { opts: { prefY: true } }).pick.fastest.pref; assert.equal(mid.state === 'used', mid.dt <= 15 && mid.dy <= 200, JSON.stringify(mid));
-  for (const q of questions(25, 12)) { const x = { from: { id: core.stopId(q.a) }, to: { id: core.stopId(q.b) }, date: q.date, min: q.t, mode: 'depart' }, A = core.plan({ ...x, opts: {} }), B = core.plan({ ...x, opts: { prefY: true } }); assert.equal(A.ok, B.ok); if (A.ok) assert.ok(cat(B, 'fastest').arrive - cat(A, 'fastest').arrive <= 15, 'vòng quá 15 phút'); }
+  const p = on.pick.fastest.pref; assert.ok(['same', 'used'].includes(p.state), p.state); if (p.state === 'used') { assert.equal(p.dt, cat(on, 'fastest').arrive - cat(base, 'fastest').arrive); assert.ok(fair(p)); }
+  const far = go('上野', '横浜', { opts: { prefY: true } }), q = far.pick.fastest.pref; assert.equal(cat(far, 'fastest').useY, false); assert.equal(q.state, 'skip'); assert.ok(!fair(q), 'bỏ qua thì phải vì vượt giới hạn');
+  const mid = go('池袋', '東京', { opts: { prefY: true } }).pick.fastest.pref; assert.equal(mid.state === 'used', fair(mid), JSON.stringify(mid));
+  for (const q of questions(25, 12)) { const x = { from: { id: core.stopId(q.a) }, to: { id: core.stopId(q.b) }, date: q.date, min: q.t, mode: 'depart' }, A = core.plan({ ...x, opts: {} }), B = core.plan({ ...x, opts: { prefY: true } }); assert.equal(A.ok, B.ok); if (A.ok) for (const c of ['cheapest', 'fastest', 'balanced']) { const a = cat(A, c), b = cat(B, c), d = { dt: b.arrive - a.arrive, dy: b.yen - a.yen, dx: b.transfers - a.transfers }; assert.ok(a === b || fair(d), `${c} vòng quá xa: ${JSON.stringify(d)}`); } }
 });
 
 test('chỗ không quẹt được Suica/PASMO: nói tên hãng, tên ga, chỗ qua vùng TOICA; và tính theo vé giấy', () => {

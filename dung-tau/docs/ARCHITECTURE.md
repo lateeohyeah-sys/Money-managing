@@ -36,9 +36,15 @@ Câu hỏi gồm điểm đi, điểm đến, ngày giờ và cài đặt. Cùng
 2. **Rẻ nhất** và **cân bằng** dùng bản nhiều tiêu chí: mỗi ga giữ mọi nhãn chưa bị nhãn khác hơn hẳn về giờ đến, tiền vé và số lần đổi. Tiền vé nhớ cả hãng đang đi và ga đã vào cổng, vì giá Nhật tính theo từng hãng.
 3. Khung tìm: tối đa 7 chuyến tàu, đến trễ hơn đường nhanh nhất không quá 0,75 × thời gian đi + 30 phút (ít nhất 45, nhiều nhất 150 phút).
 4. Điểm cân bằng quy ra yên: tiền vé + 25 yên mỗi phút + 100 yên mỗi lần đổi + 10 yên mỗi phút đi bộ. Đổi mức quý thời gian trong Cài đặt.
-5. **Ưu tiên Yurakucho** chỉ chọn đường qua tuyến này khi tốn thêm không quá 15 phút và 200 yên, và luôn nói tốn thêm bao nhiêu. Không hợp lý thì app nói lý do.
-6. **Vé tháng** là một dãy ga đi 0 yen. Đi quá đoạn đó thì chỉ trả phần ngoài.
-7. **Giờ muộn nhất phải đi** tìm chuyến cuối cùng trong ngày còn tới được nơi, rồi trừ phần dự phòng bạn đặt.
+5. **Ưu tiên Yurakucho** chọn đường qua tuyến này khi nó tốn thêm không quá 15 phút, 200 yên và một lần đổi tàu so với đường tốt nhất của từng loại. Nếu nó còn rẻ hơn từ 100 yên (thường là nhờ vé tháng) thì được chậm tới 30 phút. Vài điểm cần biết:
+   - App dò riêng chuyến qua Yurakucho sớm nhất, nên không bỏ sót đường chỉ vì nó thua đường khác vài phút.
+   - Đoạn 和光市–池袋, tàu Fukutoshin chạy chung đường với Yurakucho nên cũng tính là đúng ý bạn. Tàu Tobu Tojo thì không.
+   - Không chọn đường phải quay đầu, vòng lại ga cũ, hay thêm một lần đổi chỉ để ngồi Yurakucho một hai ga.
+   - Thẻ kết quả luôn nói tốn thêm bao nhiêu. Khi cả ba loại đều không qua Yurakucho mà vẫn có đường qua đó đáng xem, app đưa thêm một thẻ ở mục "Cách khác".
+6. **Đi bộ dài.** Đoạn đi bộ ngoài đường từ 600 m trở lên (đổi được trong Cài đặt) bị bỏ ra ngoài khi còn đường khác, kể cả đường đó nhanh hay rẻ hơn. Nếu nó sớm hơn 10 phút hoặc rẻ hơn 100 yên trở lên và cả chuyến đi bộ không quá 1,5 km, app nhắc ở mục "Cách khác" với nhãn "Phải đi bộ dài". Nếu chỉ còn đường đó, app chọn nó và nói rõ. Đoạn đi bộ trong nhà ga không tính vào đây.
+7. **Vé tháng** là một dãy ga đi 0 yen. Đi quá đoạn đó thì chỉ trả phần ngoài.
+8. **Quay đầu trong cùng một hãng** (đi quá rồi quay lại) không được tính thành hai vé rẻ. App bỏ các đường như vậy khi tìm đường rẻ, và nếu vẫn phải dùng thì báo số tiền cao hơn trong hai cách tính.
+9. **Giờ muộn nhất phải đi** tìm chuyến cuối cùng trong ngày còn tới được nơi, rồi trừ phần dự phòng bạn đặt.
 
 ## "Lên tàu này" và "đừng lên"
 

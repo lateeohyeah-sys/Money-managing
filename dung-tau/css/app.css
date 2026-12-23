@@ -68,6 +68,11 @@ a { color: var(--act); }
 .note { font-size: 14px; color: var(--ink2); display: flex; gap: 6px; }
 .warnline { display: flex; gap: 6px; font-size: 14px; color: var(--warn); }
 .warnline .ic, .note .ic { margin-top: 2px; }
+.warnline.far { font-size: 15px; }
+.tag.longWalk { background: var(--warn); color: var(--card); }
+.rbody > .others { margin: 22px 0 8px; }
+.tag.viaY { background: #C1A470; color: #111; }
+.strip .far { color: var(--warn); font-weight: 700; }
 .warnline.center { justify-content: center; }
 .arrow { color: var(--ink2); }
 

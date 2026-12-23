@@ -11,9 +11,9 @@ export class Router {
   constructor(net, tt, fares) { this.net = net; this.tt = tt; this.fr = fares; this.N = net.nNodes; this.foot = new Map(); }
 
   // mọi đường đi bộ giữa hai nút: trong khu ga + sang khu ga bên cạnh. Trả danh sách kề nén.
-  footpaths({ speed, buffer, maxLink }) {
-    const key = speed + '|' + buffer + '|' + maxLink; if (this.foot.has(key)) return this.foot.get(key);
-    const net = this.net, to = [], mi = [], kd = [], me = [], off = new Uint32Array(this.N + 1), links = net.walkLinks(maxLink);
+  footpaths({ speed, buffer, maxLink, far = Infinity }) {
+    const key = [speed, buffer, maxLink, far].join('|'); if (this.foot.has(key)) return this.foot.get(key);
+    const net = this.net, to = [], mi = [], kd = [], me = [], off = new Uint32Array(this.N + 1), links = net.walkLinks(maxLink, far);
     for (let s = 0; s < net.nStops; s++) for (let d = 0; d < 2; d++) {
       const u = s * 2 + d; off[u] = to.length;
       const add = (v, m, k, x = 0) => { to.push(v); mi.push(m); kd.push(k); me.push(x); };
@@ -76,6 +76,30 @@ export class Router {
     return legs.reverse();
   }
 
+  /* Đường tới sớm nhất trong số các đường CÓ đi ít nhất một đoạn của tuyến isY, trả về vài chuỗi chặng (nhanh nhất, và ít đổi tàu hơn).
+     Ba bước: tới chỗ lên tàu (res = fastest() tới mọi nút) → một chuyến có chạy qua tuyến đó → đi tiếp tới đích. */
+  through(day, foot, res, t0, dst, isY, { bound = INF } = {}) {
+    const net = this.net, N = this.N, Y = v => isY(net.line[v >> 1]), sta = v => net.sta[v >> 1], out = [];
+    const memo = day._thr ||= new Map(); if (!memo.has(isY)) { const L = []; for (let p = 0; p < day.P; p++) { const o = day.pOff[p]; for (let i = 1; i < day.len[p]; i++) { const a = day.nodes[o + i - 1], b = day.nodes[o + i]; if (Y(a) && Y(b) && sta(a) !== sta(b)) { L.push(p); break; } } } memo.set(isY, L); }
+    for (const most of [0, 1, 99]) { // số chuyến tối đa trước khi lên tàu tuyến đó
+      const ready = new Int16Array(N).fill(INF), at = new Uint8Array(N); res.R.slice(0, most + 1).forEach(({ rdT }, k) => { for (let v = 0; v < N; v++) if (rdT[v] < ready[v]) { ready[v] = rdT[v]; at[v] = k; } });
+      const ar = new Int16Array(N).fill(INF), leg = new Array(N), nx = new Map(); let goal = INF, gv = -1;
+      for (const p of memo.get(isY)) {
+        const n = day.len[p], o = day.pOff[p], base = day.base[p]; if (!day.trips(p)) continue; let a = -1, ab = 0, c = -1, cb = 0; // a: chuyến lên được, chưa qua tuyến; c: đã qua tuyến
+        for (let i = 0; i < n; i++) {
+          const v = day.nodes[o + i]; if (i && a >= 0 && (c < 0 || a < c)) { const u = day.nodes[o + i - 1]; if (Y(u) && Y(v) && sta(u) !== sta(v)) { c = a; cb = ab; } }
+          if (c >= 0 && sta(v) !== sta(day.nodes[o + cb])) { const t = day.arr[base + c * n + i]; if (t < ar[v]) { ar[v] = t; leg[v] = { p, trip: c, i: cb, j: i, from: day.nodes[o + cb], to: v }; } }
+          if (i < n - 1 && ready[v] < INF) { const f = day.first(p, i, ready[v]); if (f >= 0 && (a < 0 || f < a)) { a = f; ab = i; } }
+        }
+      }
+      for (let u = 0; u < N; u++) if (ar[u] < bound) { if (ar[u] + dst[u] < goal) { goal = ar[u] + dst[u]; gv = u; } for (let x = foot.off[u]; x < foot.off[u + 1]; x++) { const v = foot.to[x], t = ar[u] + foot.min[x], z = nx.get(v); if (!z || t < z[0]) nx.set(v, [t, u]); } }
+      const head = u => { const l = leg[u], k = at[l.from]; return [...(k ? this.unwind(res, k, Math.floor(res.R[k].rdFrom[l.from] / 65536)) : []), l]; }; if (gv >= 0 && goal < bound) out.push(head(gv));
+      const r = this.fastest(day, foot, [...nx].map(([v, [t]]) => [v, t - t0]), t0, dst, { rounds: 5, bound: Math.min(bound, goal) }); let b = Math.min(bound, goal);
+      r.tgt.forEach(([t, v], k) => { if (t < b) { b = t; const L = this.unwind(r, k + 1, v); out.push([...head(nx.get(L[0].from)[1]), ...L]); } });
+    }
+    return out;
+  }
+
   /* Cận dưới tiền vé tới đích, bỏ qua giờ tàu (Dijkstra tĩnh đi lùi từ đích).
      B[m][khu ga]: sắp lên tàu; W[m][khu ga]: vừa xuống tàu, còn được đi bộ một đoạn; X[u][mạng][ga vé]: đang trong mạng, vào từ ga đó.
      m: phần vé vừa trả là của Metro (1) / Toei (2) / hãng khác (0), hoặc đã giảm 70 yên Metro ⇄ Toei rồi (3). u: đã giảm rồi (1) hay chưa (0).
@@ -117,20 +141,20 @@ export class Router {
     };
   }
   // khu ga ↔ khu ga đi bộ được
-  cxLinks(maxLink) {
-    if (this._cl && this._clMax === maxLink) return this._cl; const net = this.net, L = net.walkLinks(maxLink), M = new Map();
+  cxLinks(maxLink, far = Infinity) {
+    const key = maxLink + '|' + far; this._cl ||= new Map(); if (this._cl.has(key)) return this._cl.get(key); const net = this.net, L = net.walkLinks(maxLink, far), M = new Map();
     for (let s = 0; s < net.nSta; s++) for (const [o] of L[s]) { const a = net.cx[s], b = net.cx[o]; (M.get(a) || M.set(a, new Set()).get(a)).add(b); (M.get(b) || M.set(b, new Set()).get(b)).add(a); }
-    this._cl = M; this._clMax = maxLink; return M;
+    this._cl.set(key, M); return M;
   }
 
   /* McRAPTOR theo tiền: mọi hành trình không quá `rounds` chuyến, tới đích trước giờ cho phép, giá không quá `budget`.
-     LB: kết quả fareBound; isY(line): tuyến ưu tiên.
+     LB: kết quả fareBound; isY(line): tuyến ưu tiên (cờ bật khi tàu chạy qua một đoạn của tuyến đó, kể cả tàu chạy thẳng từ tuyến khác sang); rev: day là bản soi gương.
      latest = {t: giờ muộn nhất còn kịp, a: số chuyến ít nhất còn phải đi khi vừa xuống tàu ở nút đó, q: … khi sắp lên tàu}.
      score {vot, per, max, by, walk, out}: chỉ giữ nhánh còn có thể đạt điểm "cân bằng" ≤ max; quãng đi bộ (walk yên mỗi mét) được cộng vào tiền của nhánh, out[nút] = mét đi bộ từ nút tới đích; by = các mốc giờ tới đích tăng dần {t, a, q, cost: số phút tối thiểu nếu tới trong mốc đó}.
      Một nhánh chỉ bị bỏ khi nhánh khác không tệ hơn nó ở MỌI cách đi tiếp (xem beats), nên giá rẻ nhất tìm được là rẻ nhất thật.
      tighten: chỉ cần giá rẻ nhất, nên tới được đích lần nào thì hạ trần tiền xuống giá đó.
      loose: so sánh gọn hơn (giờ, giá nếu ra ngay, cận dưới) – nhanh, dùng để gom thêm ứng viên cho ưu tiên Yūrakuchō. */
-  fares(day, foot, src, t0, dst, need, LB, budget, { rounds = 7, kind = 0, isY = null, maxLabels = 400000, score = null, loose = false, tighten = false } = {}) {
+  fares(day, foot, src, t0, dst, need, LB, budget, { rounds = 7, kind = 0, isY = null, rev = false, maxLabels = 400000, score = null, loose = false, tighten = false } = {}) {
     const { t: latest, a: needA, q: needQ } = need, fr = this.fr, net = this.net, N = this.N, F = fr.nets.map((_, i) => fr.matrix(i, kind)), F0 = fr.nets.map((_, i) => fr.pass && fr.pass.get(i) ? fr.plain(i, kind) : F[i]), sz = fr.nets.map(n => n.n), DF = this.diffs(F, sz, LB, budget);
     const { netOf, nodeOf, M: nM, T: nT, most, pairAt } = fr, cx = net.cx, sta = net.sta, { B: LBb, X: [X0, X1] } = LB;
     // bể nhãn: giờ, tiền đã đóng, mạng đang ở trong, ga vé đã vào, cờ, phần vé trước (để giảm giá cặp hãng), giá nếu ra ngay, cận dưới, cha, loại, nút, 2 số phụ
@@ -181,6 +205,7 @@ export class Router {
         let B = []; // người trên tàu: [chuyến, tiền đã đóng, mạng, ga vào, cờ, phần vé trước, cận dưới, nhãn cha, vị trí lên]
         for (let i = i0; i < n; i++) {
           const v = day.nodes[o + i], s = v >> 1, nt = netOf[s], nd = nodeOf[s];
+          if (isY && i && B.length && isY(net.line[s])) { const u = day.nodes[o + i - 1] >> 1; if (isY(net.line[u]) && sta[u] !== sta[s]) for (const r of B) r[4] |= 1; }
           for (const r of B) if (r[2] !== nt) { // đổi hãng ngay trên tàu ở ga giáp ranh: đóng vé hãng trước tại đúng ga này
             shut(r[1], r[2], r[3], nodeOf[day.nodes[o + i - 1] >> 1], r[4], r[5]); r[1] = sf; r[4] = sg; r[5] = sw; r[2] = nt; r[3] = nd; r[6] = lbOpen(sf, nt, nd, sg, sw);
           }
@@ -195,7 +220,7 @@ export class Router {
           }
           const rd = mark.get(v);
           if (rd && i < n - 1) for (const x of rd) {
-            const trip = day.first(p, i, lt[x]); if (trip < 0) continue; let f = lf[x], e = le[x], g = lg[x]; const w = lw[x]; if (ln[x] < 0) e = nd; if (isY && isY(net.line[s])) g |= 1;
+            const trip = day.first(p, i, lt[x]); if (trip < 0) continue; const f = lf[x], g = lg[x], w = lw[x]; let e = le[x]; if (ln[x] < 0) e = nd;
             const L = lbOpen(f, nt, e, g, w); if (tooMuch(L) || low(L, day.dep[base + trip * n + i], v, k - 1, true)) continue; const hh = loose ? here(f, nt, e, nd, g, w) : 0; let bad = false;
             for (const r of B) if (r[0] <= trip && beats(r[1], r[2], r[3], r[4], r[5], loose ? here(r[1], nt, r[3], nd, r[4], r[5]) : 0, r[6], f, nt, e, g, w, hh, L)) { bad = true; break; }
             if (bad) continue; B = B.filter(r => !(trip <= r[0] && beats(f, nt, e, g, w, hh, L, r[1], r[2], r[3], r[4], r[5], loose ? here(r[1], nt, r[3], nd, r[4], r[5]) : 0, r[6]))); B.push([trip, f, nt, e, g, w, L, x, i]);
@@ -209,6 +234,7 @@ export class Router {
         for (let j = foot.off[u]; j < foot.off[u + 1]; j++) {
           const v = foot.to[j], t = t1 + foot.min[j]; if (t > latest[v] || k + needQ[v] > rounds) continue; const sv = v >> 1, c = cx[sta[sv]];
           const cont = nu >= 0 && netOf[sv] === nu && (nodeOf[sv] === du || foot.kind[j] < 3 && c === cu && (sta[sv] === sta[su] || fr.same[nu].has(du * 1000 + nodeOf[sv])) || fr.same[nu].has(du * 1000 + nodeOf[sv]));
+          if (cont && (rev ? fr.back(v, u) : fr.back(u, v))) continue; // quay đầu trong cùng một hãng: không được tính là một vé, nên không bao giờ rẻ
           const f = (cont ? lf[x] : cf) + wy * foot.m[j], n2 = cont ? nu : -1, e = cont ? le[x] : -1, g = cont ? lg[x] : cg, w = cont ? lw[x] : cw, L = cont ? lbOpen(f, nu, e, g, w) : lbShut(f, g, w, c); if (tooMuch(L) || low(L, t, v, k, true)) continue;
           const bag = Q[v] ||= [], hh = cont ? here(f, nu, e, nodeOf[sv], g, w) : f; if (dom(bag, t, f, n2, e, g, w, hh, L)) continue; const y = mk(t, f, n2, e, g, w, hh, L, x, 2, v, j, 0); put(bag, y); later(v, y);
         }

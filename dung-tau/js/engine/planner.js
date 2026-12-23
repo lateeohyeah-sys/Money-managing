@@ -6,17 +6,21 @@ import { serviceDay, serviceTime, addDays } from './calendar.js';
 import { NOFARE } from './fares.js';
 
 export const DEFAULTS = {
-  speedKmh: 4.5, buffer: 1, stationMin: 2, maxWalk: 1000, maxLink: 800, paid: false, kind: 0,
+  speedKmh: 4.5, buffer: 1, stationMin: 2, maxWalk: 1000, maxLink: 800, longWalk: 600, paid: false, kind: 0,
   prefY: false, yMaxMin: 15, yMaxYen: 200, vot: 25, perTransfer: 100, walkYen: 10, safety: 5, pass: null,
 };
 const CATS = ['fastest', 'cheapest', 'balanced'], END = 1620; // 27:00 — sau giờ này không còn tàu nào của ngày khai thác
+const Y_SAVE = 100;                        // đường qua Yūrakuchō rẻ hơn từ mức này (yên) thì được chậm tới gấp đôi yMaxMin
+const Y_SHOW = { min: 45, yen: 300, x: 1 };      // thua đường nhanh nhất quá mức này (phút, yên, lần đổi) thì khỏi đưa ra
+const LONG_GAIN = { min: 10, yen: 100, m: 1500 }; // đường phải đi bộ dài chỉ được nhắc tới khi sớm hơn hoặc rẻ hơn ít nhất chừng này, và tổng đoạn đi bộ không quá m mét
 
 export class Planner {
   constructor({ net, tt, fares, router }) {
     this.net = net; this.tt = tt; this.fr = fares; this.router = router;
-    this.isPaid = t => net.types[t].paid; this.Y = net.lineIx.get('TokyoMetro.Yurakucho'); this.F = net.lineIx.get('TokyoMetro.Fukutoshin'); this.passKey = null;
+    this.isPaid = t => net.types[t].paid; this.Y = net.lineIx.get('TokyoMetro.Yurakucho'); this.F = net.lineIx.get('TokyoMetro.Fukutoshin'); this.isY = l => l === this.Y; this.isF = l => l === this.F; this.passKey = null;
     // 和光市–池袋: tàu Yūrakuchō và Fukutoshin chạy chung/song song, dừng cùng các ga
     const on = l => { const L = net.lines[l], S = new Set(); for (let i = L.first; i < L.first + L.count; i++) S.add(net.sta[i]); return S; }, f = on(this.F); this.shared = new Set([...on(this.Y)].filter(s => f.has(s)));
+    this.T = net.lineIx.get('Tobu.Tojo'); const at = n => net.stopIx.get('Tobu.Tojo.' + n), [a, b] = [at('Ikebukuro'), at('Wakoshi')].sort((x, y) => x - y); this.beside = new Set(Array.from({ length: b - a + 1 }, (_, i) => net.sta[a + i]));
   }
   opts(o) { return { ...DEFAULTS, ...o }; }
   setPass(pass) { // {line: 'TokyoMetro.Yurakucho', from, to} hoặc {net, stations:[tên]} → tập ga vé
@@ -62,7 +66,7 @@ export class Planner {
   link(foot, a, b) { for (let j = foot.off[a]; j < foot.off[a + 1]; j++) if (foot.to[j] === b) return { min: foot.min[j], kind: foot.kind[j], m: foot.m[j] }; return null; }
 
   // --- giá thật của chuỗi chặng
-  fareParts(rides, foot) {
+  fareParts(rides, turn = true) { // turn = false: bỏ qua luật quay đầu, tức số tiền cổng soát vé thật sự trừ
     const { netOf, nodeOf } = this.fr, { nodes, pOff } = this.tt, parts = []; let prevNode = -1;
     for (const r of rides) {
       const o = pOff[r.p]; let cur = null;
@@ -72,7 +76,7 @@ export class Planner {
           if (cur && q === r.j) break; // xuống ngay tại ga giáp ranh: thuộc hãng cũ
           if (!cur && q + 1 <= r.j && this.net.sta[nodes[o + q + 1] >> 1] === this.net.sta[s] && netOf[nodes[o + q + 1] >> 1] !== n) continue; // lên tại ga giáp ranh: tính từ hãng sau
           const last = parts[parts.length - 1];
-          if (!cur && last && last.net === n && prevNode >= 0 && this.cont(prevNode, nodes[o + q])) { cur = last; cur.b = k; cur.on.push(k); continue; }
+          if (!cur && last && last.net === n && prevNode >= 0 && this.cont(prevNode, nodes[o + q], turn)) { cur = last; cur.b = k; cur.on.push(k); continue; }
           cur = { net: n, a: k, b: k, on: [k] }; parts.push(cur);
         } else { cur.b = k; cur.on.push(k); }
       }
@@ -80,8 +84,14 @@ export class Planner {
     }
     return parts.filter(p => p.net >= 0 && p.a !== p.b || p.net < 0);
   }
-  cont(u, v) { const { netOf, nodeOf, same } = this.fr, a = u >> 1, b = v >> 1, n = netOf[a]; if (n !== netOf[b]) return false; return nodeOf[a] === nodeOf[b] || same[n].has(nodeOf[a] * 1000 + nodeOf[b]) || this.net.sta[a] === this.net.sta[b]; }
-  price(rides, o) { const parts = this.fareParts(rides), f = this.fr.journey(parts.filter(p => p.net >= 0), o.kind); if (parts.some(p => p.net < 0)) f.missing.push('?'); return f; }
+  // xuống ở nút u, lên ở nút v: vẫn là một vé? (cùng hãng, không ra cổng, không quay đầu)
+  cont(u, v, turn = true) { const { netOf, nodeOf, same } = this.fr, a = u >> 1, b = v >> 1, n = netOf[a]; if (n !== netOf[b] || turn && this.fr.back(u, v)) return false; return nodeOf[a] === nodeOf[b] || same[n].has(nodeOf[a] * 1000 + nodeOf[b]) || this.net.sta[a] === this.net.sta[b]; }
+  price(rides, o) {
+    const cost = turn => { const parts = this.fareParts(rides, turn), f = this.fr.journey(parts.filter(p => p.net >= 0), o.kind); if (parts.some(p => p.net < 0)) f.missing.push('?'); return f; }, a = cost(true);
+    if (!rides.some((r, k) => k && this.fr.back(this.end(rides[k - 1]), this.start(r)))) return a; const b = cost(false); return b.yen > a.yen ? b : a; // quay đầu trong cùng một hãng: không bao giờ báo thấp hơn số phải trả
+  }
+  start(r) { return this.tt.nodes[this.tt.pOff[r.p] + r.i]; }
+  end(r) { return this.tt.nodes[this.tt.pOff[r.p] + r.j]; }
 
   // --- dựng hành trình hoàn chỉnh từ chuỗi (nút lên, nút xuống)
   assemble(ctx, pairs, mode, was = null) { // was: các nút trước khi chỉnh ở ga giáp ranh; vẫn là một sân nên lấy thời gian đi bộ ngắn hơn
@@ -104,37 +114,45 @@ export class Planner {
     const j = this.finish(ctx, pairs, L, acc, eg, rides);
     return n > 1 ? this.simplify(ctx, j, mode) : j;
   }
-  /* Bỏ lần đổi tàu vô ích: nếu chuyến sau cũng dừng ở ga lên của chuyến trước (và còn kịp), lên thẳng chuyến đó;
-     nếu chuyến trước chạy tiếp tới nơi không muộn hơn, ngồi yên. */
+  /* Bỏ lần đổi tàu vô ích: nếu chuyến sau cũng dừng ở ga lên của chuyến trước (trước hay sau chỗ đổi, và còn kịp), lên thẳng chuyến đó;
+     nếu chuyến trước chạy tiếp tới nơi không muộn hơn, ngồi yên; nếu chuyến sau quay lại một ga mà chuyến trước đã dừng, đổi ngay ở ga đó. */
   simplify(ctx, j, mode) {
     const { A, E, foot } = ctx, { rides, pairs } = j, { nodes, pOff, len } = this.tt, sta = v => this.net.sta[v >> 1];
     for (let k = 0; k + 1 < rides.length; k++) {
       const a = rides[k], b = rides[k + 1], S1 = sta(pairs[k][0]), S2 = sta(pairs[k + 1][1]), tb = this.tt.times(b.id), ta = this.tt.times(a.id); let np = null;
-      for (let q = b.i - 1; q >= 0 && !np; q--) {
+      for (let q = b.j - 1; q >= 0 && !np; q--) {
         const v = nodes[pOff[b.p] + q]; if (sta(v) !== S1) continue; const dep = tb[2 * q + 1];
         const ready = mode.rev ? a.dep : k ? (l => l ? rides[k - 1].arr + l.min : 1e9)(this.link(foot, pairs[k - 1][1], v)) : mode.t + (A.get(v)?.min ?? 1e9);
         if (dep >= ready && (k || A.has(v))) np = [v, pairs[k + 1][1]];
       }
-      for (let q = a.j + 1; q < len[a.p] && !np; q++) { const v = nodes[pOff[a.p] + q]; if (sta(v) === S2 && ta[2 * q] <= b.arr && (k + 2 < pairs.length ? this.link(foot, v, pairs[k + 2][0]) : E.has(v))) np = [pairs[k][0], v]; }
-      if (np) { const x = this.assemble(ctx, [...pairs.slice(0, k), np, ...pairs.slice(k + 2)], mode); if (x && x.yen <= j.yen && (mode.rev ? x.depart >= j.depart : x.arrive <= j.arrive)) return x; }
+      for (let q = a.i + 1; q < len[a.p] && !np; q++) { const v = nodes[pOff[a.p] + q]; if (sta(v) === S2 && ta[2 * q] <= b.arr && (k + 2 < pairs.length ? this.link(foot, v, pairs[k + 2][0]) : E.has(v))) np = [pairs[k][0], v]; }
+      const ok = x => x && x.yen <= j.yen && (mode.rev ? x.depart >= j.depart : x.arrive <= j.arrive);
+      if (np) { const x = this.assemble(ctx, [...pairs.slice(0, k), np, ...pairs.slice(k + 2)], mode); if (ok(x)) return x; }
+      const cx = v => this.net.cx[sta(v)], A1 = new Map(); for (let q = a.i + 1; q < a.j; q++) { const v = nodes[pOff[a.p] + q]; if (sta(v) !== S1 && !A1.has(cx(v))) A1.set(cx(v), [v, ta[2 * q]]); }
+      for (let q = b.j - 1; q > b.i; q--) { const v = nodes[pOff[b.p] + q], z = A1.get(cx(v)); if (!z || sta(v) === S2) continue; const l = this.link(foot, z[0], v); if (!l || z[1] + l.min > tb[2 * q + 1]) continue;
+        const x = this.assemble(ctx, [...pairs.slice(0, k), [pairs[k][0], z[0]], [v, pairs[k + 1][1]], ...pairs.slice(k + 2)], mode); if (ok(x)) return x; break; }
     }
     return j;
   }
   finish(ctx, pairs, L, acc, eg, rides) {
     const { o } = ctx, n = rides.length, f = this.price(rides, o), depart = rides[0].dep - acc.min, arrive = rides[n - 1].arr + eg.min;
     const walkM = acc.m + eg.m + L.reduce((s, l) => s + l.m, 0), sp = kmh(o.speedKmh);
-    const walkMin = Math.round(walkM / sp), y = rides.some(r => this.rideLines(r).has(this.Y));
-    return { pairs, links: L, access: acc, egress: eg, rides, fare: f, yen: f.yen, depart, arrive, dur: arrive - depart, transfers: n - 1, walkM, walkMin, useY: y, key: pairs.map(p => p.join('-')).join('|') };
+    const walkMin = Math.round(walkM / sp), y = rides.some(r => this.rideLines(r).has(this.Y)), long = [], far = (m, at, k = 0) => { if (o.longWalk && m >= o.longWalk) long.push({ at, k, m }); };
+    far(acc.m, 'start'); L.forEach((l, k) => far(l.m, 'change', k)); far(eg.m, 'end');
+    return { pairs, links: L, access: acc, egress: eg, rides, fare: f, yen: f.yen, depart, arrive, dur: arrive - depart, transfers: n - 1, walkM, walkMin, long, useY: y, key: pairs.map(p => p.join('-')).join('|') };
   }
   rideLines(r) { const S = new Set(); for (const l of this.tt.desc[this.tt.pk.desc[r.id]]) { const d = this.tt.desc[this.tt.pk.desc[r.id]], k = d.indexOf(l), end = k + 1 < d.length ? d[k + 1].i0 : 255; if (l.i0 < r.j && end > r.i) S.add(l.line); } return S; }
   // điểm "cân bằng": tiền vé + thời gian + số lần đổi + đi bộ, tất cả quy ra yên
   score(j, mode, o) { const wait = mode.rev ? mode.t - j.depart : j.arrive - mode.t; return j.yen + NOFARE * j.fare.missing.length + o.vot * wait + o.perTransfer * j.transfers + o.walkYen * j.walkMin; }
 
-  context(q) {
-    const o = this.opts(q.opts); this.setPass(o.pass);
+  /* Không ai muốn đi bộ xa giữa hai ga, nên mặc định bỏ hẳn các đoạn đi bộ ngoài đường dài từ `longWalk` mét trở lên
+     (với đoạn từ nhà ra ga: bỏ các ga xa hơn hẳn ga gần nhất). any = true: giữ tất cả, dùng khi không còn đường nào khác. */
+  context(q, any = false) {
+    const o = this.opts(q.opts), far = !any && o.longWalk || Infinity; this.setPass(o.pass);
     const sd = serviceDay(q.date), day = this.tt.day(sd.bit, o.paid, this.isPaid);
-    const foot = this.router.footpaths({ speed: kmh(o.speedKmh), buffer: o.buffer, maxLink: o.maxLink });
-    return { o, sd, day, foot, A: this.access(q.from, o), E: this.access(q.to, o), from: q.from, to: q.to };
+    const foot = this.router.footpaths({ speed: kmh(o.speedKmh), buffer: o.buffer, maxLink: o.maxLink, far });
+    const near = M => { if (far === Infinity) return M; let m = Infinity; for (const x of M.values()) m = Math.min(m, x.m); return new Map([...M].filter(([, x]) => x.m < far || x.m < m + far / 2)); };
+    return { o, sd, day, foot, A: near(this.access(q.from, o)), E: near(this.access(q.to, o)), from: q.from, to: q.to, far };
   }
   vec(M) { const a = new Float32Array(this.net.nNodes).fill(Infinity); for (const [v, x] of M) a[v] = x.min; return a; }
   far(M) { const a = new Float32Array(this.net.nNodes); for (const [v, x] of M) a[v] = x.m; return a; }
@@ -142,75 +160,114 @@ export class Planner {
 
   /* q: {from:{lat,lon}|{sta}, to, date (ngày khai thác), t (phút, có thể ≥1440), rev (đến trước t?), opts} */
   plan(q) {
-    const T0 = Date.now(), ctx = this.context(q), { o, day, foot, A, E } = ctx, R = this.router, net = this.net, rev = !!q.rev, mode = { rev, t: q.t };
-    const res = { ok: false, date: q.date, service: ctx.sd, t: q.t, rev, opts: o };
-    const d = rev ? day.reverse() : day, S = rev ? E : A, D = rev ? A : E, t0 = rev ? FLIP - q.t : q.t, src = this.list(S), dst = this.vec(D);
-    const direct = this.walkOnly(q.from, q.to, o); if (direct.min <= 45) res.walk = direct;
-    if (!src.length || !D.size) { res.reason = !src.length ? 'no-station-near-start' : 'no-station-near-end'; return res; }
+    const T0 = Date.now(), rev = !!q.rev, mode = { rev, t: q.t }; let ctx = this.context(q), g = this.gather(ctx, mode), only = false;
+    if (g.reason && g.reason !== 'walk-only' && ctx.o.longWalk) { const c = this.context(q, true), x = this.gather(c, mode); if (!x.reason) { ctx = c; g = x; only = true; } } // không có đường nào khác: đành đi bộ dài
+    const { o } = ctx, res = { ok: false, date: q.date, service: ctx.sd, t: q.t, rev, opts: o, stats: g.st }, direct = this.walkOnly(q.from, q.to, o); if (direct.min <= 45) res.walk = direct;
+    if (g.reason) { res.reason = g.reason; return res; }
+    const st = res.stats; st.cand = g.all.length; st.ms = Date.now() - T0;
+    const B = this.choose(res, g.all, mode, o); res.ok = true; res.onlyLong = only; res.extra = [this.otherY(res, g.all, mode, o), only ? null : this.otherLong(q, B, res, mode)].filter(Boolean);
+    const seen = new Set(), done = (c, j) => { if (!seen.has(j)) { seen.add(j); this.deadline(c, j, mode); this.more(c, j); } }; for (const c of CATS) done(ctx, res[c].j); for (const x of res.extra) done(x.ctx || ctx, x.j);
+    res.lastAny = this.lastAny(ctx.far === Infinity ? ctx : this.context(q, true)); res.ctx = ctx; st.msAll = Date.now() - T0;
+    return res;
+  }
+  /* Gom các hành trình đáng xét. quick: chỉ lấy đường nhanh nhất và dò nhanh đường rẻ (dùng cho phần "cách khác"). */
+  gather(ctx, mode, quick = null) { // quick = số yên: chỉ dò các đường không đắt hơn mức này
+    const { o, day, foot, A, E } = ctx, R = this.router, net = this.net, { rev } = mode;
+    const d = rev ? day.reverse() : day, S = rev ? E : A, D = rev ? A : E, t0 = rev ? FLIP - mode.t : mode.t, src = this.list(S), dst = this.vec(D), st = { lb: 0, labels: 0, runs: 0, cut: false };
+    if (!A.size || !E.size) return { reason: !A.size ? 'no-station-near-start' : 'no-station-near-end', st };
     const r1 = R.fastest(d, foot, src, t0, dst, { rounds: 8 });
     let g = 30000, k1 = -1; r1.tgt.forEach(([t], k) => { if (t < g) { g = t; k1 = k; } });
-    if (k1 < 0) { res.reason = 'no-service'; return res; }
+    if (k1 < 0) return { reason: 'no-service', st };
     const cand = new Map(), add = (legs, dd) => { const pairs = legs.map(l => [dd.nodes[dd.pOff[l.p] + l.i], dd.nodes[dd.pOff[l.p] + l.j]]); const pp = rev ? pairs.reverse().map(([a, b]) => [b, a]) : pairs; const key = pp.map(p => p.join('-')).join('|'); if (cand.has(key)) return cand.get(key); const j = this.assemble(ctx, pp, mode); if (j) { j.score = this.score(j, mode, o); if (!cand.has(j.key)) cand.set(j.key, j); } return j; };
     let prevT = 30000; r1.tgt.forEach(([t, v], k) => { if (t < prevT && t < 30000) { prevT = t; add(R.unwind(r1, k + 1, v), d); } });
     // khoảng thời gian chấp nhận thêm để đổi lấy giá rẻ hơn
     const slack = Math.max(45, Math.min(150, Math.round((g - t0) * .75 + 30))), Tmax = g + slack, none = new Float32Array(net.nNodes).fill(Infinity), D0 = this.list(D);
+    if (quick !== null && quick < 0) return { all: [...cand.values()], st };
     // giờ muộn nhất phải có mặt ở từng nút để tới đích không quá T: dò ngược tới tận giờ xuất phát, không dừng sớm khi đã chạm điểm đi
     const until = T => { const b = R.fastest(d._r ? d._r : d.reverse(), foot, D0, FLIP - T, none, { rounds: 8, bound: FLIP - t0 + 1 }), N = net.nNodes, L = new Int16Array(N), a = new Uint8Array(N).fill(99), q = new Uint8Array(N).fill(99); for (let v = 0; v < N; v++) { const m = Math.min(b.best[v], b.ready[v]); L[v] = m < 30000 ? FLIP - m : -1; }
       for (let r = b.R.length - 1; r >= 0; r--) { const { rdT, arT } = b.R[r]; for (let v = 0; v < N; v++) { if (rdT[v] < 30000) a[v] = r; if (arT && arT[v] < 30000) q[v] = r; } } return { t: L, a, q }; };
-    const cxOf = M => new Set([...M.keys()].map(v => net.cx[net.sta[v >> 1]])), full = j => j.yen + NOFARE * j.fare.missing.length, cheapest = () => Math.min(...[...cand.values()].map(full)), cap = cheapest();
+    const cxOf = M => new Set([...M.keys()].map(v => net.cx[net.sta[v >> 1]])), full = j => j.yen + NOFARE * j.fare.missing.length, cheapest = () => Math.min(...[...cand.values()].map(full)), cap = quick === null ? cheapest() : Math.min(quick, cheapest());
     const extra = this.fr.margin(new Set([...A.keys(), ...E.keys()].map(v => this.fr.netOf[v >> 1]))), top = Math.max(...[...cand.values()].map(j => j.score - o.vot * (g - t0)));
     let latest = until(Tmax); // ga nào tới sớm nhất cũng đã quá giờ muộn nhất thì không thể nằm trên đường đi
     const f1 = R.fastest(d, foot, src, t0, none, { rounds: 8, bound: Tmax + 1 }), ok = new Uint8Array(net.nNodes); for (let v = 0; v < net.nNodes; v++) ok[v] = Math.min(f1.best[v], f1.ready[v]) <= latest.t[v] ? 1 : 0;
-    const LB = R.fareBound(cxOf(D), R.cxLinks(o.maxLink), Math.max(top, cap) + extra + o.yMaxYen + 1, o.kind, ok); let lb = Infinity; for (const c of cxOf(S)) lb = Math.min(lb, LB.B[0][c]);
-    const st = res.stats = { lb, labels: 0, runs: 0, cut: false };
-    const run = (budget, x) => { const m = R.fares(d, foot, src, t0, dst, latest, LB, budget, { rounds: 7, kind: o.kind, maxLabels: 150000, ...x }); st.labels += m.labels; st.runs++; st.cut ||= m.cut; return m; };
-    const take = (m, y) => { // chỉ dựng lại những hành trình không thua hành trình khác về cả giờ, tiền và số lần đổi
-      const front = []; m.dest.sort((a, b) => a[1] - b[1] || a[0] - b[0] || a[2] - b[2]);
-      for (const x of m.dest) { if (front.length > 90) break; if (!front.some(z => z[0] <= x[0] && z[1] <= x[1] && z[2] <= x[2] && (!y || z[4] >= x[4]))) front.push(x); }
+    const LB = R.fareBound(cxOf(D), R.cxLinks(o.maxLink, ctx.far), quick === null ? Math.max(top, cap) + extra + o.yMaxYen + 1 : cap + 1, o.kind, ok); let lb = Infinity; for (const c of cxOf(S)) lb = Math.min(lb, LB.B[0][c]); st.lb = lb;
+    const run = (budget, x) => { const m = R.fares(d, foot, src, t0, dst, latest, LB, budget, { rounds: 7, kind: o.kind, rev, maxLabels: 150000, ...x }); st.labels += m.labels; st.runs++; st.cut ||= m.cut; return m; };
+    const take = (m, y) => { // chỉ dựng lại những hành trình không thua hành trình khác về cả giờ, tiền và số lần đổi; y: chỉ lấy các đường có đi tuyến ưu tiên
+      const front = [], L = y ? m.dest.filter(x => x[4]) : m.dest; L.sort((a, b) => a[1] - b[1] || a[0] - b[0] || a[2] - b[2]);
+      for (const x of L) { if (front.length > 90) break; if (!front.some(z => z[0] <= x[0] && z[1] <= x[1] && z[2] <= x[2])) front.push(x); }
       for (const x of front) add(m.unwind(x[3]), d);
     };
     // 1. Rẻ nhất: dò nhanh để có một giá tốt, rồi dò chắc chắn với trần là giá đó. Quá nhiều nhánh thì dừng (st.cut = true).
-    take(run(cap, { loose: true, tighten: true })); take(run(cheapest(), { tighten: true })); if (extra) take(run(cheapest() + extra, { loose: true }));
+    take(run(cap, { loose: true, tighten: true })); if (quick !== null) return { all: [...cand.values()], st }; take(run(cheapest(), { tighten: true })); if (extra) take(run(cheapest() + extra, { loose: true }));
     // 2. Cân bằng: chỉ dò những nhánh còn có thể đạt điểm không kém điểm tốt nhất đang có, xét theo từng mốc giờ tới nơi.
     { const max = Math.min(...[...cand.values()].map(j => j.score)), last = Math.min(Tmax, t0 + Math.floor((max - cheapest()) / o.vot)), n = Math.max(1, Math.min(6, last - g)), by = [], keep = latest; let from = g;
       for (let i = 1; i <= n && from <= last; i++) { const T = i === n ? last : g + Math.floor((last - g) * i / n); if (T < from) continue; by.push({ ...until(T), cost: from - t0 }); from = T + 1; }
       latest = by[by.length - 1] || latest; take(run(max + 5 - o.vot * (g - t0), { score: { vot: o.vot, per: o.perTransfer, max: max + 5, by, walk: o.walkYen / kmh(o.speedKmh), out: this.far(D) } })); latest = keep; }
-    // 3. Ưu tiên Yūrakuchō: gom thêm các đường có đi tuyến này trong giới hạn chấp nhận được.
-    if (o.prefY) { const b = this.bests([...cand.values()], mode); if (Object.values(b).some(j => !j.useY)) take(run(Math.max(...Object.values(b).map(full)) + o.yMaxYen, { isY: l => l === this.Y, loose: true }), true); }
-    const all = [...cand.values()]; if (!all.length) { res.reason = 'no-service'; return res; }
-    st.cand = all.length; st.ms = Date.now() - T0;
-    this.choose(res, all, mode, o); res.ok = true;
-    const seen = new Map(); for (const c of CATS) { const j = res[c].j; if (!seen.has(j)) { this.deadline(ctx, j, mode); this.more(ctx, j); seen.set(j, 1); } }
-    res.lastAny = this.lastAny(ctx); res.ctx = ctx; res.stats.msAll = Date.now() - T0;
-    return res;
+    // 3. Ưu tiên Yūrakuchō: đường nhanh nhất có đi tuyến này, và các đường qua tuyến này không đắt quá mức chấp nhận.
+    if (o.prefY) { const b = this.bests([...cand.values()], mode), { isY, isF } = this; if (Object.values(b).some(j => !j.useY)) { for (const f of [isY, isF]) for (const L of R.through(d, foot, f1, t0, dst, f)) add(L, d); take(run(Math.max(...Object.values(b).map(full)) + o.yMaxYen, { isY, loose: true }), true); } }
+    // lên và xuống ở cùng một ga (đi một vòng rồi quay về), hoặc riêng phần đi bộ đã bằng đi bộ thẳng tới nơi: đi tàu chỉ thêm việc
+    const cxAt = v => net.cx[net.sta[v >> 1]], W = this.walkOnly(ctx.from, ctx.to, o).m, all = [...cand.values()].filter(j => cxAt(j.pairs[0][0]) !== cxAt(j.pairs[j.pairs.length - 1][1]) && j.access.m + j.egress.m < Math.max(W, 1)); return all.length ? { all, st } : { reason: cand.size ? 'walk-only' : 'no-service', st };
   }
   walkOnly(a, b, o) { const net = this.net, la = a.lat ?? net.sLat[a.sta], lo = a.lon ?? net.sLon[a.sta], m = Math.round(meters(la, lo, b.lat ?? net.sLat[b.sta], b.lon ?? net.sLon[b.sta]) * DETOUR); return { m, min: Math.ceil(m / kmh(o.speedKmh)) }; }
 
-  // thứ tự so sánh của từng loại; bằng nhau hết thì theo mã hành trình để lần nào cũng ra cùng một kết quả
+  /* Thứ tự so sánh của từng loại. Hoà ở tiêu chí chính thì lấy đường nhẹ nhàng hơn: ít đổi tàu, ít đi bộ, ra khỏi nhà muộn hơn;
+     vẫn hoà thì theo mã hành trình để lần nào cũng ra cùng một kết quả. */
   orders(mode) {
-    const time = j => mode.rev ? -j.depart : j.arrive, tie = (a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
-    return { time, fastest: (a, b) => time(a) - time(b) || a.score - b.score || tie(a, b), cheapest: (a, b) => a.yen - b.yen || time(a) - time(b) || a.transfers - b.transfers || tie(a, b), balanced: (a, b) => a.score - b.score || a.transfers - b.transfers || tie(a, b) };
+    const time = j => mode.rev ? -j.depart : j.arrive, ease = j => j.score + 5 * j.dur, tie = (a, b) => ease(a) - ease(b) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+    return { time, fastest: (a, b) => time(a) - time(b) || tie(a, b), cheapest: (a, b) => a.yen - b.yen || time(a) - time(b) || tie(a, b), balanced: (a, b) => a.score - b.score || tie(a, b) };
   }
   pool(all, c) { const k = c === 'fastest' ? all : all.filter(j => !j.fare.missing.length); return k.length ? k : all; }
   bests(all, mode) { const O = this.orders(mode), out = {}; for (const c of CATS) out[c] = this.pool(all, c).reduce((a, b) => O[c](a, b) <= 0 ? a : b); return out; }
+  gap(x, best, mode) { const { time } = this.orders(mode); return { dt: time(x) - time(best), dd: x.dur - best.dur, dy: x.yen - best.yen, dx: x.transfers - best.transfers }; }
+  /* Ưu tiên Yūrakuchō: nhận đường qua tuyến này khi không chậm hơn yMaxMin phút, không đắt hơn yMaxYen yên, không thêm quá một lần đổi tàu;
+     nếu nó còn rẻ hơn hẳn (nhờ vé tháng chẳng hạn) thì chấp nhận chậm tới gấp đôi. */
+  worthY(d, o) { return d.dy <= o.yMaxYen && d.dx <= 1 && d.dt <= (d.dy <= -Y_SAVE ? 2 : 1) * o.yMaxMin; }
+  // y có đáng đi so với MỌI đường khác tới sớm hơn hoặc cùng lúc mà không đổi tàu nhiều hơn (không chỉ so với đường tốt nhất)? Nếu không, sẽ có thẻ vừa chậm vừa không rẻ hơn
+  sound(y, all, mode, o) { return all.every(x => { if (x === y) return true; const d = this.gap(y, x, mode); return d.dx < 0 || (x.useY ? d.dt <= 0 || d.dy < 0 : d.dt < 0 || this.worthY(d, o) && !(d.dy >= 0 && this.needless(y, x))); }); }
   choose(res, all, mode, o) {
     const O = this.orders(mode), B = this.bests(all, mode);
     for (const c of CATS) {
       const best = B[c]; let j = best, pref = null;
       if (o.prefY) {
-        const Ys = this.pool(all, c).filter(x => x.useY).sort(O[c]), ok = Ys.filter(x => x === best || !this.needless(x, best)), D = x => ({ dt: O.time(x) - O.time(best), dd: x.dur - best.dur, dy: x.yen - best.yen });
+        const P = this.pool(all, c), D = x => this.gap(x, best, mode), first = (L, bad) => L.sort(O[c]).find(x => !bad(x, best) && this.worthY(D(x), o) && this.sound(x, P, mode, o)), Ys = P.filter(x => x.useY), real = Ys.filter(x => !this.needless(x, best)); let y;
         if (best.useY) pref = { state: 'same' };
-        else if (!ok.length) pref = { state: Ys.length ? 'shared' : 'none' }; // shared: đi tàu Fukutoshin chung đường với Yūrakuchō
-        else { const y = ok.find(x => { const d = D(x); return d.dt <= o.yMaxMin && d.dy <= o.yMaxYen; }); if (y) { j = y; pref = { state: 'used', ...D(y), base: this.brief(best) }; } else pref = { state: 'skip', ...D(ok[0]), y: this.brief(ok[0]) }; }
+        else if ((y = first(Ys, (a, b) => this.needless(a, b)))) { // có đường qua Yūrakuchō nào hơn hẳn nó thì lấy đường đó, dù chỉ đi tuyến này một hai ga
+          y = Ys.filter(z => !this.fake(z, best) && O.time(z) <= O.time(y) && z.yen <= y.yen && z.transfers <= y.transfers).sort(O[c])[0] || y; j = y; pref = { state: 'used', ...D(y), base: this.brief(best) };
+        } else if (this.alongF(best)) pref = { state: 'shared' }; // đi tàu Fukutoshin trên đoạn chung đường với Yūrakuchō
+        else if (this.alongT(best) && (y = first(P.filter(x => !x.useY && this.alongF(x)), (a, b) => a.yen > b.yen || this.turns(a) > this.turns(b) || this.loops(a) > this.loops(b)))) { j = y; pref = { state: 'usedF', ...D(y), base: this.brief(best) }; }
+        else pref = real.length ? { state: 'skip', ...D(real[0]), y: this.brief(real[0]) } : { state: 'none' };
       }
       res[c] = { j, pref };
     }
+    // thẻ "nhanh nhất" không được vừa chậm vừa đắt hơn một thẻ khác cũng hợp ý ưu tiên
+    if (o.prefY) for (const c of ['cheapest', 'balanced']) { const x = res[c].j, f = res.fastest.j, rank = j => (j.useY ? 2 : this.alongF(j) ? 1 : 0); if (O.time(x) < O.time(f) && x.yen <= f.yen && rank(x) && rank(x) >= rank(f)) res.fastest = { j: x, pref: { state: x.useY ? 'used' : 'usedF', ...this.gap(x, B.fastest, mode), base: this.brief(B.fastest) } }; }
+    return B;
+  }
+  // Bật ưu tiên mà cả ba lựa chọn đều không qua Yūrakuchō: đường qua Yūrakuchō tốt nhất vẫn có một thẻ riêng, miễn là nó hơn mỗi thẻ kia ít nhất một điều (giờ, tiền, số lần đổi)
+  otherY(res, all, mode, o) {
+    const F = res.fastest.j; if (!o.prefY || CATS.some(c => res[c].j.useY || this.alongF(res[c].j))) return null; const O = this.orders(mode);
+    const Ys = this.pool(all, 'balanced').filter(x => { const d = this.gap(x, F, mode); return x.useY && d.dt <= Y_SHOW.min && d.dy <= Y_SHOW.yen && d.dx <= Y_SHOW.x && !this.needless(x, F) && CATS.every(c => { const g = this.gap(x, res[c].j, mode); return g.dt < 0 || g.dy < 0 || g.dx < 0; }); }); if (!Ys.length) return null; const j = Ys.reduce((a, b) => O.balanced(a, b) <= 0 ? a : b); return { kind: 'y', j, vs: 'fastest', ...this.gap(j, F, mode) };
+  }
+  // Đường phải đi bộ dài không bao giờ được chọn khi còn đường khác; chỉ nhắc tới (có đánh dấu) khi nó sớm hơn hoặc rẻ hơn hẳn
+  otherLong(q, B, res, mode) {
+    const ctx = this.context(q, true), { o } = ctx; if (!o.longWalk) return null; const g = this.gather(ctx, mode, B.cheapest.yen - LONG_GAIN.yen); if (g.reason) return null; let best = null;
+    for (const j of this.pool(g.all, 'balanced')) if (j.long.length && j.walkM <= LONG_GAIN.m) for (const c of ['fastest', 'cheapest']) { const d = this.gap(j, B[c], mode); if ((c === 'fastest' ? d.dt > -LONG_GAIN.min : d.dy > -LONG_GAIN.yen || d.dt > o.yMaxMin) || best && this.orders(mode).balanced(best.j, j) <= 0) continue; best = { kind: 'long', j, vs: c, ...d, ctx }; }
+    if (best) { const own = this.gap(best.j, res[best.vs].j, mode); Object.assign(best, own); } return best;
   }
   // các ga (thuộc tuyến l) mà hành trình đi qua
   onLine(j, l) { const { nodes, pOff } = this.tt, out = []; for (const r of j.rides) { const g = []; for (let q = r.i; q <= r.j; q++) { const s = nodes[pOff[r.p] + q] >> 1; if (this.net.line[s] === l) g.push(this.net.sta[s]); } if (g.length > 1) out.push(g); } return out; }
   /* Đổi sang tàu Yūrakuchō chỉ trong đoạn 和光市–池袋 trong khi đường tốt nhất đã đi tàu Fukutoshin trên chính đoạn đó:
      thêm một lần đổi tàu mà không được gì → không tính là "ưu tiên Yūrakuchō". */
-  needless(y, best) { return y.transfers > best.transfers && this.onLine(y, this.Y).every(g => g.every(s => this.shared.has(s))) && this.onLine(best, this.F).some(g => g.filter(s => this.shared.has(s)).length > 1); }
+  sharedOnly(y, best) { return y.transfers > best.transfers && this.onLine(y, this.Y).every(g => g.every(s => this.shared.has(s))) && this.alongF(best); }
+  // đi Tōbu Tōjō trên đoạn 和光市–池袋, song song với Yūrakuchō
+  alongT(j) { return this.onLine(j, this.T).some(g => g.filter(s => this.beside.has(s)).length > 1); }
+  alongF(j) { return this.onLine(j, this.F).some(g => g.filter(s => this.shared.has(s)).length > 1); }
+  // số ga đi qua hai lần (không kể chỗ đổi tàu): dấu hiệu của đường vòng
+  loops(j) { const { nodes, pOff } = this.tt, seen = new Set(); let n = 0; j.rides.forEach((r, k) => { const L = new Set(); for (let q = r.i; q <= r.j; q++) L.add(this.net.cx[this.net.sta[nodes[pOff[r.p] + q] >> 1]]); let first = k > 0; for (const c of L) { if (!first && seen.has(c)) n++; first = false; } for (const c of L) seen.add(c); }); return n; }
+  turns(j) { let n = 0; for (let k = 0; k + 1 < j.pairs.length; k++) if (this.net.turns(j.pairs[k][1], j.pairs[k + 1][0])) n++; return n; }
+  // Đi Yūrakuchō cho có: chung đường với Fukutoshin, phải quay đầu hay đi vòng lại ga cũ mới có, hoặc thêm một lần đổi tàu chỉ để ngồi một hai ga
+  fake(y, best) { return this.sharedOnly(y, best) || this.turns(y) > this.turns(best) || this.loops(y) > this.loops(best); }
+  needless(y, best) { return this.fake(y, best) || y.transfers > best.transfers && this.onLine(y, this.Y).reduce((n, g) => n + new Set(g).size - 1, 0) <= 2; }
   brief(j) { return { yen: j.yen, depart: j.depart, arrive: j.arrive, dur: j.dur, transfers: j.transfers }; }
 
   // --- giờ muộn nhất còn kịp: lần ngược từ chuyến cuối của chặng cuối qua từng lần đổi tàu

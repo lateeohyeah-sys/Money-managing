@@ -4,7 +4,7 @@
 //
 // App dùng chung địa chỉ với Ví Yên (thư mục cha), nên chỉ đọc và chỉ xoá bộ nhớ đệm của mình.
 
-const CACHE = 'dung-tau-v1.0.1';
+const CACHE = 'dung-tau-v1.0.2';
 const POI = 'dung-tau-poi-v1';
 const MINE = /^dung-tau-(v|poi-)/;
 const SCOPE = new URL('./', self.location).pathname;

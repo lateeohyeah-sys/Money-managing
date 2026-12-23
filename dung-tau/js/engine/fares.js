@@ -3,9 +3,13 @@
 
 export const NOFARE = 20000;
 
+/* Đi quá rồi quay đầu (折返し) trong cùng một hãng: luật là hai vé riêng, không phải một vé tính từ ga đầu tới ga cuối.
+   JR có một chỗ cho quay lại không tính thêm (特定の分岐区間に対する区間外乗車の特例, jreast.co.jp/kippu/1106.html): 日暮里–東京, khi đi giữa tuyến 常磐 và phía 西日暮里.
+   Tàu nhanh chạy qua ga rẽ (代々木–新宿, 神田–東京) cũng được miễn; các tuyến ấy trong dữ liệu không có ga bị bỏ qua nên vốn không bị coi là quay đầu. */
+const TURN_OK = { at: new Set(['鶯谷', '上野', '御徒町', '秋葉原', '神田', '東京']), branch: /^JR-East\.Joban/ };
 export class Fares {
   constructor(pk, net) {
-    this.pk = pk; const m = pk.meta; this.ic = pk.ic;
+    this.pk = pk; this.net = net; const m = pk.meta; this.ic = pk.ic;
     this.nets = m.nets.map((n, i) => ({ ...n, i, noAt: new Set(n.noAt), ex: new Map(Array.from({ length: n.ex.length / 2 }, (_, k) => [n.ex[2 * k], n.ex[2 * k + 1]])) }));
     this.ix = new Map(this.nets.map(n => [n.id, n.i]));
     this.netOf = new Int16Array(net.nStops).fill(-1); this.nodeOf = new Int16Array(net.nStops).fill(-1);
@@ -25,6 +29,8 @@ export class Fares {
     for (const d of this.disc) { for (const x of d.A) add(d.a, x, [d.b, d.B, d.yen]); for (const x of d.B) add(d.b, x, [d.a, d.A, d.yen]); }
     this.hok = m.discounts.find(d => d.kind === 'hokusoToei'); this.chi = m.discounts.find(d => d.kind === 'chihara');
   }
+  // xuống ở nút u rồi lên ở nút v có phải là quay đầu phải trả vé mới không
+  back(u, v) { const n = this.net; return n.turns(u, v) && !(TURN_OK.at.has(n.nodeName(u)) && [u, v].some(x => TURN_OK.branch.test(n.lines[n.line[x >> 1]].id))); }
   raw(n, a, b) { if (a === b) return 0; const v = this.ic[this.nets[n].off + (a > b ? a * (a - 1) / 2 + b : b * (b - 1) / 2 + a)]; return v === 65535 ? NaN : v; }
   // hai luật giảm riêng (Hokusō–Toei 40 yên, Chihara–Keisei tới 80 yên) không nằm trong thuật toán dò: dò dư ra bấy nhiêu rồi tính giá thật
   margin(nets) { return this.chi && nets.has(this.ix.get('KeiseiChihara')) ? 80 : this.hok && nets.has(this.ix.get('Hokuso')) ? this.hok.yen : 0; }
