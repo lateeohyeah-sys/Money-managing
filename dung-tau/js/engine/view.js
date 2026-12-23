@@ -73,10 +73,10 @@ export class View {
   }
   // bảng "lên tàu này / đừng lên" cho chặng thứ k
   board(ctx, j, k, opt = {}) {
-    const b = this.tr.board(ctx, j, k, opt), g = x => ({ line: this.line(x.line), type: this.type(x.type), dest: { ja: x.dest, en: x.destEn }, why: x.why || null, at: x.at != null ? this.sta(x.at) : null, toLine: x.toLine != null ? this.line(x.toLine) : null, plats: x.plats, next: x.next, first: x.first, last: x.last, count: x.count });
+    const b = this.tr.board(ctx, j, k, opt), g = x => ({ line: this.line(x.line), type: this.type(x.type), dest: { ja: x.dest, en: x.destEn }, why: x.why || null, at: x.at != null ? this.sta(x.at) : null, toLine: x.toLine != null ? this.line(x.toLine) : null, plats: x.plats, next: x.next, first: x.first, last: x.last, count: x.count, ...(x.own ? { own: true } : {}) });
     return {
       from: this.sta(b.from), to: this.sta(b.to), platform: this.plat(b.platform), valid: b.valid.map(g), invalid: b.invalid.map(g),
-      board: b.board.map(r => ({ dep: r.dep, arr: r.arr, ok: r.ok, why: r.why || null, at: r.at != null ? this.sta(r.at) : null, line: this.line(r.line), type: this.type(r.type), dest: { ja: r.dest, en: r.destEn }, name: r.name, no: this.number(r.id), plat: this.plat(r.pf) })),
+      board: b.board.map(r => ({ dep: r.dep, arr: r.arr, ok: r.ok, why: r.why || null, at: r.at != null ? this.sta(r.at) : null, toLine: r.toLine != null ? this.line(r.toLine) : null, line: this.line(r.line), type: this.type(r.type), dest: { ja: r.dest, en: r.destEn }, name: r.name, no: this.number(r.id), plat: this.plat(r.pf) })),
     };
   }
   // đường ray của một chặng: [[lon, lat], …]

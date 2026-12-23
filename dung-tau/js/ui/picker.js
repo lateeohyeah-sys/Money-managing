@@ -1,5 +1,5 @@
 // Chọn điểm đi/đến: gõ tên ga, quán, địa chỉ, loại địa điểm; hoặc vị trí hiện tại, bản đồ, nơi hay đi.
-import { h, icon, ja, toast, $ } from './dom.js';
+import { h, put, icon, ja, toast, $ } from './dom.js';
 import { t, catName, latin, metersText } from '../i18n.js';
 import { S, recentPlace, isFav, toggleFav } from '../store.js';
 import { app } from '../state.js';
@@ -22,28 +22,29 @@ export function placeRow(p, onpick, extra) {
 export function picker(el, { w = 'to' }) {
   w = w === 'from' ? 'from' : 'to'; const quick = latest('quick'), find = latest('find'); let timer = 0, seq = 0;
   const out = h('div', { class: 'pbody' }), input = h('input', { type: 'search', class: 'q', placeholder: t(w === 'from' ? 'fromPh' : 'toPh'), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': t(w === 'from' ? 'pickFrom' : 'pickTo') });
+  const wipeQ = iconBtn('close', t('del'), () => { input.value = ''; wipeQ.hidden = true; start(); input.focus(); }, 'small wipe'); wipeQ.hidden = true;
   const pick = p => choose(w, p), ref = refPoint(w === 'to' ? app.form.from : null);
   const start = async () => {
     const near = h('div'), recents = S.places.filter(p => !isFav(p)).slice(0, 8);
-    out.replaceChildren(h('div', { class: 'quick' },
+    put(out, h('div', { class: 'quick' },
       h('button', { class: 'rowbtn', onclick: async e => { const b = e.currentTarget; b.classList.add('busy'); const p = await locate(); b.classList.remove('busy'); if (p.error) toast(p.error, 4500); else pick(p); } }, icon('gps'), t('here')),
       h('button', { class: 'rowbtn', onclick: () => go('bando', { w }) }, icon('map'), t('pickMap'))),
     ...(S.fav.length ? [h('h2', null, t('favs')), h('ul', { class: 'plain' }, S.fav.map(p => placeRow(p, pick)))] : []), ...(recents.length ? [h('h2', null, t('recent')), h('ul', { class: 'plain' }, recents.map(p => placeRow(p, pick)))] : []), near);
-    if (ref.lat) { const L = await call('near', ref.lat, ref.lon, 6).catch(() => []); if (L.length) near.replaceChildren(h('h2', null, t('nearby')), h('ul', { class: 'plain' }, L.map(p => placeRow(p, pick)))); }
+    if (ref.lat) { const L = await call('near', ref.lat, ref.lon, 6).catch(() => []); if (L.length) put(near, h('h2', null, t('nearby')), h('ul', { class: 'plain' }, L.map(p => placeRow(p, pick)))); }
   };
   const show = (r, text, full) => {
     const L = r.list || r; const kids = [];
     if (r.cat?.need) kids.push(h('p', { class: 'hint' }, t('needArea', { c: text })));
     if (L.length) kids.push(h('ul', { class: 'plain results' }, L.map(p => placeRow(p, pick)))); else if (full) kids.push(h('p', { class: 'hint' }, t('noResult')), h('button', { class: 'btn', onclick: () => go('bando', { w }) }, icon('map', 18), t('pickMap')));
-    if (r.missed) kids.push(h('p', { class: 'hint' }, t('missedShard'))); if (!full) kids.push(spinner(t('searching'))); out.replaceChildren(...kids);
+    if (r.missed) kids.push(h('p', { class: 'hint' }, t('missedShard'))); if (!full) kids.push(spinner(t('searching'))); put(out, ...kids);
   };
   const run = async () => {
-    const text = input.value.trim(), k = ++seq; clearTimeout(timer); if (!text) { start(); return; }
+    const text = input.value.trim(), k = ++seq; clearTimeout(timer); wipeQ.hidden = !input.value; if (!text) { start(); return; }
     const ctx = { ...ref, online: S.net.gsi && navigator.onLine !== false, limit: 24 }, q = await quick(text, ctx).catch(() => null); if (k !== seq) return; if (q) show(q, text, false);
     timer = setTimeout(async () => { const r = await find(text, ctx).catch(e => ({ list: [], error: e })); if (k === seq && r) show(r, text, true); }, 140);
   };
   input.addEventListener('input', run); input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { const b = $('.results .rowbtn', out); if (b) b.click(); } });
-  el.append(h('div', { class: 'picker' }, h('header', { class: 'bar' }, iconBtn('back', t('back'), back), h('h1', { class: 'vh' }, t(w === 'from' ? 'pickFrom' : 'pickTo')), input), out));
+  el.append(h('div', { class: 'picker' }, h('header', { class: 'bar' }, iconBtn('back', t('back'), back), h('h1', { class: 'vh' }, t(w === 'from' ? 'pickFrom' : 'pickTo')), h('div', { class: 'qbox' }, input, wipeQ)), out));
   start(); input.focus({ preventScroll: true }); requestAnimationFrame(() => input.focus()); return () => { clearTimeout(timer); seq++; };
 }
 export { num, placeText };

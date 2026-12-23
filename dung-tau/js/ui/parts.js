@@ -1,5 +1,5 @@
 // Những mảnh giao diện dùng ở nhiều màn hình: huy hiệu tuyến, tên ga, số sân, giờ.
-import { h, icon, ja } from './dom.js';
+import { h, put, icon, ja } from './dom.js';
 import { t, latin, typeName, typeJa, metersText, dur } from '../i18n.js';
 import { hm, tokyoNow } from '../engine/calendar.js';
 export { hm };
@@ -42,12 +42,12 @@ export const iconBtn = (name, label, onclick, cls = '') => h('button', { class: 
 export function bar(title, onback, ...right) { return h('header', { class: 'bar' }, onback ? iconBtn('back', t('back'), onback) : null, h('h1', null, title), h('span', { class: 'right' }, right)); }
 /** Công tắc có chữ Bật/Tắt để không phải nhìn màu mới biết. */
 export function toggle(on, label, onchange, sub) {
-  const b = h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(!!on), onclick: () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(v)); st.textContent = v ? t('on') : t('off'); onchange(v); } }, h('span', { class: 'tl' }, label, sub ? h('small', null, sub) : null), h('span', { class: 'sw' }, h('i')));
-  const st = h('em', null, on ? t('on') : t('off')); b.querySelector('.sw').before(st); return b;
+  const b = h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(!!on), onclick: () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(v)); st.textContent = v ? t('on') : t('off'); onchange(v); } }, h('span', { class: 'tgn' }, label, sub ? h('small', null, sub) : null), h('span', { class: 'knob' }, h('i')));
+  const st = h('em', null, on ? t('on') : t('off')); b.querySelector('.knob').before(st); return b;
 }
 /** Nhóm nút chọn một. opts: [[giá trị, chữ]] */
 export function seg(val, opts, onpick, label) {
-  const el = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': label }); const draw = v => el.replaceChildren(...opts.map(([x, s]) => h('button', { role: 'radio', 'aria-checked': String(x === v), onclick: () => { draw(x); onpick(x); } }, s))); draw(val); return el;
+  const el = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': label }); const draw = v => put(el, ...opts.map(([x, s]) => h('button', { role: 'radio', 'aria-checked': String(x === v), onclick: () => { draw(x); onpick(x); } }, s))); draw(val); return el;
 }
 export const spinner = text => h('div', { class: 'spin', role: 'status' }, h('i'), h('span', null, text));
 export const DAYMS = DAY;

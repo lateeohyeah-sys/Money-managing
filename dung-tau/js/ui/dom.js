@@ -1,5 +1,6 @@
 // Dựng giao diện. Mọi chữ đi qua textContent nên dữ liệu (tên quán, tên ga…) không bao giờ thành mã.
 const SVG = 'http://www.w3.org/2000/svg';
+const real = kids => kids.flat(9).filter(x => x !== null && x !== undefined && x !== false && x !== '');
 function fill(el, props, kids) {
   for (const [k, v] of Object.entries(props || {})) {
     if (v === null || v === undefined || v === false) continue;
@@ -9,9 +10,11 @@ function fill(el, props, kids) {
     else if (k === 'value') el.value = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
-  el.append(...kids.flat(9).filter(x => x !== null && x !== undefined && x !== false && x !== ''));
+  el.append(...real(kids));
   return el;
 }
+/** Thay toàn bộ nội dung; bỏ qua null/false như h(). */
+export const put = (el, ...kids) => { el.replaceChildren(...real(kids)); return el; };
 /** h('button', {class: 'x', onclick: fn}, 'chữ', con…) */
 export const h = (tag, props, ...kids) => fill(document.createElement(tag), props, kids);
 export const svg = (tag, props, ...kids) => fill(document.createElementNS(SVG, tag), props, kids);

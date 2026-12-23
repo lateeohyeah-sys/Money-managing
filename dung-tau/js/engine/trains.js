@@ -66,7 +66,8 @@ export class Trains {
       const e = net.meta.plat[v]; if (!e || !nums.size) continue; const near = op(v) === op(a) || [...pl.twins(a)].some(x => op(x) === op(v));
       if (near && e[1].some(r => r[0].some(x => nums.has(x)))) V.add(v);
     }
-    const t0 = from ?? ride.dep - 15, seen = new Set(), all = [];
+    const t0 = from ?? (k ? j.rides[k - 1].arr + j.links[k - 1].min : ride.dep), // từ lúc hành khách có mặt ở sân
+       seen = new Set(), all = [];
     for (const v of V) for (let x = tt.nOff[v]; x < tt.nOff[v + 1]; x++) {
       const p = tt.nPat[x], i = tt.nPos[x], n = tt.len[p]; if (i >= n - 1) continue;
       if (net.sta[tt.nodes[tt.pOff[p] + i + 1] >> 1] === A && i + 1 < n - 1) continue; // ga giáp ranh lặp: tính ở sự kiện sau
@@ -83,9 +84,9 @@ export class Trains {
       rows.push({ dep, id, i, line: L.line, type: L.type, dest: D.ja, destEn: D.en, name: tt.names[L.name] || '', pf, ...g, arr: g.ok ? tt.times(id)[2 * g.j] : null });
     }
     const group = ok => { const G = new Map(); for (const r of rows) if (r.ok === ok) { const key = `${r.type}|${r.dest}|${r.line}|${ok ? '' : r.why + r.at}`; let g = G.get(key); if (!g) G.set(key, g = { line: r.line, type: r.type, dest: r.dest, destEn: r.destEn, why: r.why, at: r.at, toLine: r.toLine ?? null, plats: new Set(), times: [], ids: [] }); r.pf?.nums.forEach(x => g.plats.add(x)); g.times.push(r.dep); g.ids.push(r.id); } return [...G.values()].map(g => ({ ...g, plats: [...g.plats].sort((x, y) => x - y), next: g.times.filter(t => t >= t0 && t <= t0 + span).slice(0, 5), first: g.times[0], last: g.times[g.times.length - 1], count: g.times.length })); };
-    const soon = (x, y) => (y.next.length > 0) - (x.next.length > 0) || y.count - x.count;
+    const own = g => g.ids.includes(ride.id), soon = (x, y) => own(y) - own(x) || (y.next.length > 0) - (x.next.length > 0) || y.count - x.count;
     const board = rows.filter(r => r.dep >= t0 && r.dep <= t0 + span).slice(0, limit);
-    return { from: A, to: B, platform: P0, nodes: [...V], valid: group(true).sort(soon), invalid: group(false).sort(soon), board };
+    return { from: A, to: B, platform: P0, nodes: [...V], valid: group(true).sort(soon).map(g => ({ ...g, own: own(g) })), invalid: group(false).sort(soon), board };
   }
   // tàu đổi tên tuyến/hãng giữa đường mà khách vẫn ngồi yên: [{sta, line, type, dest}]
   through(ride) {

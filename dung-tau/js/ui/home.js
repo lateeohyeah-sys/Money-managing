@@ -1,5 +1,5 @@
 // Màn hình chính: vé tháng, ô tìm đường, công tắc Yūrakuchō, nơi hay đi.
-import { h, icon, ja, toast, ask } from './dom.js';
+import { h, put, icon, ja, toast, ask } from './dom.js';
 import { t, yen, dateText, latin, LANGS } from '../i18n.js';
 import { S, set, isFav, samePlace } from '../store.js';
 import { app, enc } from '../state.js';
@@ -17,7 +17,7 @@ export function home(el) {
   const form = h('section', { class: 'card form' });
   const drawForm = () => {
     const today = serviceTime(tokyoNow().date, tokyoNow().min).date;
-    form.replaceChildren(
+    put(form, 
       h('div', { class: 'ends' }, h('div', { class: 'fields' }, field('from', 'fromPh'), field('to', 'toPh')), iconBtn('swap', t('swap'), () => { [f.from, f.to] = [f.to, f.from]; drawForm(); }, 'swap')),
       f.from ? null : h('button', { class: 'link', onclick: async () => { toast(t('locating')); const p = await locate(); if (p.error) { toast(p.error, 4500); return; } f.from = p; drawForm(); } }, icon('gps', 18), t('here')),
       seg(f.mode, ['now', 'depart', 'arrive', 'first', 'last'].map(m => [m, t(m)]), m => { f.mode = m; if (m !== 'now' && !f.date) { const n = tokyoNow(); f.date = m === 'first' ? (serviceTime(n.date, n.min).min > 330 ? addDays(today, 1) : today) : m === 'last' ? today : n.date; f.min = n.min; } drawForm(); }, t('depart')),
@@ -25,7 +25,7 @@ export function home(el) {
         h('label', null, h('input', { type: 'date', value: f.date || today, 'aria-label': t('today'), onchange: e => { if (e.target.value) f.date = e.target.value; } })),
         f.mode === 'depart' || f.mode === 'arrive' ? h('label', null, h('input', { type: 'time', value: `${String(Math.floor((f.min ?? 0) / 60)).padStart(2, '0')}:${String((f.min ?? 0) % 60).padStart(2, '0')}`, 'aria-label': t(f.mode), onchange: e => { const [a, b] = e.target.value.split(':').map(Number); if (Number.isFinite(a)) f.min = a * 60 + b; } })) : null),
       h('div', { class: 'ytoggle', style: { '--c': '#C1A470' } }, h('span', { class: 'lcode round', style: { '--c': '#C1A470', '--i': '#111' } }, 'Y'),
-        toggle(S.prefY, [t('prefY'), ' ', ja('有楽町線', 'soft')], v => { set({ prefY: v }); sub.textContent = v ? t('prefYOn', { m: S.yMaxMin, y: S.yMaxYen }) : t('prefYOff'); })),
+        toggle(S.prefY, [t('prefY'), S.lang === 'ja' ? null : [' ', ja('有楽町線', 'soft')]], v => { set({ prefY: v }); sub.textContent = v ? t('prefYOn', { m: S.yMaxMin, y: S.yMaxYen }) : t('prefYOff'); })),
       sub, h('button', { class: 'btn pri big', onclick: search }, icon('search'), t('go')));
   };
   const sub = h('p', { class: 'hint ysub' }, S.prefY ? t('prefYOn', { m: S.yMaxMin, y: S.yMaxYen }) : t('prefYOff'));
@@ -38,10 +38,10 @@ export function home(el) {
     const d = await call('direct', x, y, n.date, n.min, { count: 3 }).catch(() => null); if (!d) { pass.hidden = true; return; }
     const q = { from: { id: x, ja: d.from.ja, en: d.from.en }, to: { id: y, ja: d.to.ja, en: d.to.en }, mode: 'now' }, Lc = d.list[0]?.line || d.first?.line, open = () => go('ga', { q: enc(q), k: '*' });
     pass.style.setProperty('--c', Lc?.color || '#888');
-    pass.replaceChildren(
+    put(pass, 
       h('div', { class: 'ph' }, h('span', { class: 'pt' }, t('commute')), h('span', { class: 'free' }, yen(0)), h('span', { class: 'grow' }), iconBtn('swap', t('swap'), () => { set({ flip: { d: n.date, v: !rev } }); drawPass(); }, 'small')),
       h('button', { class: 'pr', onclick: () => go('kq', { q: enc(q) }) }, num(d.from.code, Lc?.color, Lc?.op), h('span', { class: 'sta' }, ja(d.from.ja), h('small', null, latin(d.from))), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), num(d.to.code, Lc?.color, Lc?.op), h('span', { class: 'sta' }, ja(d.to.ja), h('small', null, latin(d.to)))),
-      d.list.length ? h('ul', { class: 'deps' }, d.list.map((r, i) => { const m = until(d.date, r.dep); return h('li', { class: i ? '' : 'first' }, h('b', null, hm(r.dep)), h('span', { class: 'dd' }, destText(r.dest), typeTag(r.type)), h('span', { class: 'dr' }, plat(r.plat, { bare: true }), h('small', null, m <= 0 ? t('bmNow') : t('bmIn', { n: m }))), h('span', { class: 'da' }, '→ ', hm(r.arr))); })) : h('p', { class: 'warnline' }, t('noMore')),
+      d.list.length ? h('ul', { class: 'deps' }, d.list.map((r, i) => { const m = until(d.date, r.dep); return h('li', { class: i ? '' : 'first' }, h('span', { class: 'dt' }, h('b', null, hm(r.dep)), h('small', null, '→ ', hm(r.arr))), h('span', { class: 'dd' }, destText(r.dest), typeTag(r.type)), h('span', { class: 'dr' }, plat(r.plat, { bare: true }), h('small', null, m <= 0 ? t('bmNow') : t('bmIn', { n: m })))); })) : h('p', { class: 'warnline' }, t('noMore')),
       h('div', { class: 'pf' }, d.last ? h('span', { class: until(d.date, d.last.dep) < 60 ? 'hot' : '' }, t('lastTrain', { t: hm(d.last.dep) }), until(d.date, d.last.dep) < 240 ? ` · ${passed(until(d.date, d.last.dep))}` : '') : null, d.list.length ? h('button', { class: 'btn sm', onclick: open }, icon('board', 18), t('standHere')) : d.first ? h('span', null, t('firstAt', { t: hm(d.first.dep) })) : null));
   };
 
@@ -49,7 +49,7 @@ export function home(el) {
   const lists = h('div', { class: 'lists' });
   const drawLists = () => {
     const pick = p => { if (!f.from) f.from = null; f.to = p; if (f.from && !samePlace(f.from, p)) search(); else { drawForm(); scrollTo({ top: 0, behavior: 'smooth' }); } };
-    lists.replaceChildren(...[
+    put(lists, ...[
       S.fav.length ? h('section', null, h('h2', null, t('favs')), h('div', { class: 'chips' }, S.fav.map(p => h('button', { class: 'chip', onclick: () => pick(p) }, icon('star', 16), placeText(p))))) : null,
       S.saved.length ? h('section', null, h('h2', null, t('savedRoutes')), h('ul', { class: 'plain' }, S.saved.map((s, i) => h('li', null, h('button', { class: 'rowbtn', onclick: () => go('kq', { q: enc({ ...s, mode: 'now' }) }) }, icon('star', 18), h('span', { class: 'grow' }, placeText(s.from), h('span', { class: 'arrow' }, ' → '), placeText(s.to))), iconBtn('trash', t('del'), () => { set({ saved: S.saved.filter((_, j) => j !== i) }); drawLists(); }, 'small'))))) : null,
       S.hist.length ? h('section', null, h('div', { class: 'hrow' }, h('h2', null, t('recent')), h('button', { class: 'link', onclick: async () => { set({ hist: [] }); drawLists(); } }, t('clear'))), h('ul', { class: 'plain' }, S.hist.slice(0, 8).map(q => h('li', null, h('button', { class: 'rowbtn', onclick: () => go('kq', { q: enc({ ...q, mode: 'now' }) }) }, icon('clock', 18), h('span', { class: 'grow' }, placeText(q.from), h('span', { class: 'arrow' }, ' → '), placeText(q.to))))))) : null,

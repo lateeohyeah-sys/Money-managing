@@ -13,7 +13,9 @@ const END = 1620; // 27:00 — sau giờ này không còn tàu nào của ngày 
 export class Planner {
   constructor({ net, tt, fares, router }) {
     this.net = net; this.tt = tt; this.fr = fares; this.router = router;
-    this.isPaid = t => net.types[t].paid; this.Y = net.lineIx.get('TokyoMetro.Yurakucho'); this.passKey = null;
+    this.isPaid = t => net.types[t].paid; this.Y = net.lineIx.get('TokyoMetro.Yurakucho'); this.F = net.lineIx.get('TokyoMetro.Fukutoshin'); this.passKey = null;
+    // 和光市–池袋: tàu Yūrakuchō và Fukutoshin chạy chung/song song, dừng cùng các ga
+    const on = l => { const L = net.lines[l], S = new Set(); for (let i = L.first; i < L.first + L.count; i++) S.add(net.sta[i]); return S; }, f = on(this.F); this.shared = new Set([...on(this.Y)].filter(s => f.has(s)));
   }
   opts(o) { return { ...DEFAULTS, ...o }; }
   setPass(pass) { // {line: 'TokyoMetro.Yurakucho', from, to} hoặc {net, stations:[tên]} → tập ga vé
@@ -169,13 +171,18 @@ export class Planner {
     for (const c of ['fastest', 'cheapest', 'balanced']) {
       const s = [...pool(c)].sort((a, b) => order[c](a, b) || tie(a, b)), best = s[0]; let j = best, pref = null;
       if (o.prefY) {
-        const y = s.find(x => x.useY);
-        if (!y) pref = { state: 'none' };
+        const y = s.find(x => x.useY && (x === best || !this.needless(x, best)));
+        if (!y) pref = { state: s.some(x => x.useY) ? 'shared' : 'none' }; // shared: đi tàu Fukutoshin chung đường với Yūrakuchō
         else { const dt = time(y) - time(best), dy = y.yen - best.yen; if (y === best) pref = { state: 'same' }; else if (dt <= o.yMaxMin && dy <= o.yMaxYen) { j = y; pref = { state: 'used', dt, dy, base: this.brief(best) }; } else pref = { state: 'skip', dt, dy, y: this.brief(y) }; }
       }
       res[c] = { j, pref };
     }
   }
+  // các ga (thuộc tuyến l) mà hành trình đi qua
+  onLine(j, l) { const { nodes, pOff } = this.tt, out = []; for (const r of j.rides) { const g = []; for (let q = r.i; q <= r.j; q++) { const s = nodes[pOff[r.p] + q] >> 1; if (this.net.line[s] === l) g.push(this.net.sta[s]); } if (g.length > 1) out.push(g); } return out; }
+  /* Đổi sang tàu Yūrakuchō chỉ trong đoạn 和光市–池袋 trong khi đường tốt nhất đã đi tàu Fukutoshin trên chính đoạn đó:
+     thêm một lần đổi tàu mà không được gì → không tính là "ưu tiên Yūrakuchō". */
+  needless(y, best) { return y.transfers > best.transfers && this.onLine(y, this.Y).every(g => g.every(s => this.shared.has(s))) && this.onLine(best, this.F).some(g => g.filter(s => this.shared.has(s)).length > 1); }
   brief(j) { return { yen: j.yen, depart: j.depart, arrive: j.arrive, dur: j.dur, transfers: j.transfers }; }
 
   // --- giờ muộn nhất còn kịp: lần ngược từ chuyến cuối của chặng cuối qua từng lần đổi tàu
