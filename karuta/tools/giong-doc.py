@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tạo giọng đọc: đọc cách phát âm trong giong-doc.json, nhờ VOICEVOX đọc, gói thành audio/NN.mp3 và js/data/am-thanh.js.
+"""Tạo giọng đọc: đọc cách phát âm trong giong-doc.json, nhờ VOICEVOX đọc, gói thành audio/NN-mã.mp3 và js/data/am-thanh.js.
 
 Cần: VOICEVOX Engine đang chạy (https://github.com/VOICEVOX/voicevox_engine, mặc định cổng 50021), ffmpeg, node.
 Sửa hay thêm câu: sửa js/data/the.js hoặc bo.js, rồi sửa dòng cùng mã trong giong-doc.json. Cách ghi:
@@ -9,11 +9,13 @@ kana katakana, ' sau âm cuối cùng còn cao, / ngắt cụm, 、 nghỉ hơi,
   python3 tools/giong-doc.py --only 3,7     # chỉ các tầng 3 và 7 (mục lục của tầng khác giữ nguyên)
   python3 tools/giong-doc.py --out /tmp/x   # ghi ra chỗ khác để nghe thử
 
-Giọng: VOICEVOX:九州そら, VOICEVOX:玄野武宏 (phải ghi nguồn khi phát hành).
+Giọng: VOICEVOX:No.7, VOICEVOX:猫使アル, VOICEVOX:玄野武宏. Phải ghi nguồn khi phát hành.
+Riêng No.7 chỉ cho cá nhân dùng phi thương mại; muốn bán app thì phải xin phép hoặc đổi giọng.
 """
 import argparse
 import array
 import concurrent.futures
+import hashlib
 import io
 import json
 import math
@@ -27,8 +29,9 @@ import wave
 
 HERE = pathlib.Path(__file__).resolve().parent
 APP = HERE.parent
-SORA, TAKE = 16, 11  # giọng nữ, giọng nam
-SPEED = {SORA: 1.16, TAKE: 0.86}  # đưa hai giọng về cùng một nhịp nói
+# Hai giọng nữ, mỗi người đọc loại câu mình tự nhiên nhất (chọn từ 35 giọng bằng điểm UTMOS): 猫使アル đọc từ, No.7 đọc cụm và câu.
+AL, NO7, TAKE = 56, 30, 11
+SPEED = {AL: 0.91, NO7: 0.82, TAKE: 0.86}  # đưa các giọng về cùng một nhịp nói, 7 tới 8 âm mỗi giây
 SMALL = 'ャュョァィゥェォヮ'
 
 args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -79,21 +82,17 @@ def pieces(cid, data):
 
 
 def voice(cid):
-    """Hai giọng thay nhau để tai không quen một người."""
+    """Thẻ nào cũng có cả giọng nam và giọng nữ: người này đọc từ thì người kia đọc câu, câu phụ thay nhau. Tai không quen một giọng."""
     kind, n = cid[0], int(re.match(r'[a-z](\d+)', cid)[1])
-    i = int(cid[-1]) if '_' in cid else 0
-    if kind in 'ho':
-        return SORA
-    if kind in 'ac':
-        return SORA if (n + i) % 2 else TAKE
-    return (TAKE if n % 2 else SORA) if kind == 's' else (SORA if n % 2 else TAKE)
+    turn = n + (int(cid[-1]) if '_' in cid else 0) + (kind == 's')
+    return TAKE if turn % 2 == 0 else AL if kind in 'ho' else NO7
 
 
 def speak(cid, reading, data):
     v = voice(cid)
     q = post('/audio_query', {'speaker': v, 'text': 'あ'})
     q['accent_phrases'] = post('/accent_phrases', {'speaker': v, 'text': reading, 'is_kana': 'true'})
-    q.update(speedScale=SPEED[v], prePhonemeLength=0.06, postPhonemeLength=0.12, intonationScale=1.08 if v == SORA else 1.0, outputSamplingRate=24000, outputStereo=False)
+    q.update(speedScale=SPEED[v], prePhonemeLength=0.06, postPhonemeLength=0.12, outputSamplingRate=24000, outputStereo=False)
     with wave.open(io.BytesIO(post('/synthesis', {'speaker': v}, q, raw=True))) as f:
         rate = f.getframerate()
         pcm = array.array('h', f.readframes(f.getnframes()))
@@ -138,8 +137,10 @@ def floor_ids(floor, cards):
     return ids + [f"b{floor['combo']}"]
 
 
-HEAD = """// Mục lục giọng đọc. Mỗi tầng một file audio/NN.mp3 gồm nhiều câu nối nhau, cắt ra theo vị trí.
-// mã: [tầng, vị trí byte, số byte, độ dài ms, mốc]   (file do tools/giong-doc.py tạo, đừng sửa tay)
+HEAD = """// Mục lục giọng đọc (file do tools/giong-doc.py tạo, đừng sửa tay).
+// Mỗi tầng một file mp3 gồm nhiều câu nối nhau, cắt ra theo vị trí. Đuôi tên file là mã nội dung: đọc lại thì tên đổi theo.
+export const PACKS = [%s];
+// mã: [tầng, vị trí byte, số byte, độ dài ms, mốc]
 // Mã: h = thẻ, s = câu chính, a = thay ruột, c = hay đi với, o = ngược lại, b = câu ghép của bộ.
 // Mốc: [bắt đầu, kết thúc] tính bằng ms của từng mảnh câu, 0 = mảnh chỉ có dấu câu. Với câu có *phần nhấn*, mảnh chia theo dấu *.
 export const CLIPS = {
@@ -151,9 +152,11 @@ def main():
     readings = json.loads((HERE / 'giong-doc.json').read_text(encoding='utf8'))
     only = {int(x) for x in args.only.split(',') if x}
     old = {}
-    for line in (APP / 'js/data/am-thanh.js').read_text(encoding='utf8').splitlines():
+    index = (APP / 'js/data/am-thanh.js').read_text(encoding='utf8')
+    for line in index.splitlines():
         if m := re.match(r'  (\w+): \[(\d+),', line):
             old.setdefault(int(m[2]), []).append(line)
+    packs = re.findall(r"'(\d\d-\w+)'", index)
     out = pathlib.Path(args.out)
     (out / 'audio').mkdir(parents=True, exist_ok=True)
     (out / 'js/data').mkdir(parents=True, exist_ok=True)
@@ -163,16 +166,20 @@ def main():
             lines += old[no]
             continue
         ids = floor_ids(floor, data['cards'])
-        with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
             clips = list(pool.map(lambda cid: speak(cid, readings[cid], data), ids))
         pack = b''
         for cid, ms, marks, mp3 in clips:
             tail = f', {json.dumps(marks)}' if marks else ''
             lines.append(f'  {cid}: [{no}, {len(pack)}, {len(mp3)}, {ms}{tail}],')
             pack += mp3
-        (out / f'audio/{no:02}.mp3').write_bytes(pack)
+        name = f'{no:02}-{hashlib.sha256(pack).hexdigest()[:8]}'
+        for f in (out / 'audio').glob(f'{no:02}-*.mp3'):
+            f.unlink()  # bản đọc trước của tầng này
+        (out / f'audio/{name}.mp3').write_bytes(pack)
+        packs[no - 1:no] = [name]
         print(f'✓ tầng {no}: {len(ids)} câu, {len(pack) // 1024} KB', flush=True)
-    (out / 'js/data/am-thanh.js').write_text(HEAD + '\n'.join(lines) + '\n};\n', encoding='utf8')
+    (out / 'js/data/am-thanh.js').write_text(HEAD % ', '.join(f"'{x}'" for x in packs) + '\n'.join(lines) + '\n};\n', encoding='utf8')
 
 
 if __name__ == '__main__':

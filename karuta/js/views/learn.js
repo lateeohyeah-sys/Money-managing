@@ -2,7 +2,7 @@
 import * as audio from '../audio.js';
 import { CARDS, SETS, SITUATIONS, card, comboOf, extras, imgOf, isPattern, sceneOf, shortVi } from '../cards.js';
 import { dayOf } from '../days.js';
-import { extraRow, headword, kindName, memo, notes, oneExtra, picture, sentence, setTag, sky, speak, speaker, toneOf, viLine } from '../face.js';
+import { extraRow, headword, kindName, memo, notes, oneExtra, picture, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
 import { keepAwake } from '../platform.js';
 import { answer, compose, composePractice, preview, rivals, shuffle } from '../session.js';
 import { dropPractice } from '../state.js';
@@ -71,6 +71,7 @@ function render(root, { name, arg, go }) {
   audio.preload([...new Set(queue().q.slice(queue().i, queue().i + 40).flatMap((x) => (x.n ? [`h${x.n}`] : x.set ? x.set.map((n) => `h${n}`) : [])))]);
   keepAwake(true);
   paintSound();
+  addEventListener('karuta-sound', paintSound);
 
   function paintSound() {
     const on = state().set.sound;
@@ -78,13 +79,9 @@ function render(root, { name, arg, go }) {
     soundBtn.setAttribute('aria-label', on ? 'Tắt giọng đọc' : 'Bật giọng đọc');
   }
   function toggleSound() {
-    const st = state();
-    st.set.sound = !st.set.sound;
-    st.setAt = Date.now();
-    if (!st.set.sound) audio.stop();
-    save();
-    paintSound();
-    toast(st.set.sound ? 'Đã bật giọng đọc' : 'Đã tắt giọng đọc, chữ sẽ hiện thay');
+    const on = !state().set.sound;
+    setSound(on);
+    toast(on ? 'Đã bật giọng đọc' : 'Đã tắt giọng đọc, chữ sẽ hiện thay');
   }
   function quit() {
     const s = queue();
@@ -355,9 +352,8 @@ function render(root, { name, arg, go }) {
           shrink();
           const line = jp(x.jp, 'line hl');
           const run = () => speak(x.id, line, x.jp);
-          line.addEventListener('click', run);
           put(
-            h('div', { class: 'sent' }, h('div', { class: 'head' }, line, speaker(run)), h('p', { class: 'vi' }, mixed(x.vi))),
+            spoken(line, run, h('p', { class: 'vi' }, mixed(x.vi))),
             headword(n, { small: true }).el,
             h('p', { class: 'gloss' }, card(n).vi),
             pat ? null : h('p', { class: 'ask' }, 'Nhớ từ chính mà sai chữ đi kèm thì chấm Ngập ngừng.'),
@@ -401,8 +397,7 @@ function render(root, { name, arg, go }) {
         reveal();
         const line = chunks(b.sj, 'ja', 'line');
         const run = () => speak(item.id, line, b.sj.map((x) => x[1]).join(''));
-        line.addEventListener('click', run);
-        put(sit, h('div', { class: 'sent' }, h('div', { class: 'head' }, line, speaker(run)), h('p', { class: 'vi' }, chunks(b.st, 'vi'))), turn);
+        put(sit, spoken(line, run, h('p', { class: 'vi' }, chunks(b.st, 'vi'))), turn);
         gradeDock(item);
         run();
       });
@@ -517,10 +512,9 @@ function render(root, { name, arg, go }) {
     function finishPuzzle() {
       const full = chunks(ja, 'ja', 'line');
       const run = () => speak(clip, full, ja.map((x) => x[1]).join(''));
-      full.addEventListener('click', run);
       reveal();
       audio.sfx('good');
-      put(mark(miss === 0), lead, h('div', { class: 'sent' }, h('div', { class: 'head' }, full, speaker(run)), h('p', { class: 'vi' }, chunks(vi, 'vi'))), h('p', { class: 'ask' }, 'Nói theo một lần.'), after);
+      put(mark(miss === 0), lead, spoken(full, run, h('p', { class: 'vi' }, chunks(vi, 'vi'))), h('p', { class: 'ask' }, 'Nói theo một lần.'), after);
       const next = () => done({ g: miss === 0 ? 3 : miss === 1 ? 2 : 1 });
       foot(btn('Tiếp', next));
       setKeys({ Enter: next, r: run });
@@ -536,6 +530,7 @@ function render(root, { name, arg, go }) {
     keepAwake(false);
     audio.stop();
     document.removeEventListener('keydown', onKey);
+    removeEventListener('karuta-sound', paintSound);
     if (dropPractice(state())) save();
     flush();
   };

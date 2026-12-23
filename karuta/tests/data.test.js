@@ -1,14 +1,15 @@
 // Nội dung học: đủ 150 thẻ như trong PDF, đúng cách ghi, có hình, có giọng đọc, lộ trình hợp lệ.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CARDS, CONFUSABLES, FLOORS, SETS, SITUATIONS, TOTAL, WORDY_ART, comboOf, extras, floorsBy, imgOf, isPattern, jpOf, mainJp, pdfPage, skyOf } from '../js/cards.js';
 import { READINGS } from '../js/data/am-doc.js';
-import { CLIPS } from '../js/data/am-thanh.js';
+import { CLIPS, PACKS } from '../js/data/am-thanh.js';
 import { CREDITS, SCIENCE } from '../js/data/khoa-hoc.js';
-import { duration, frames, has, join as splice, marksOf, silence } from '../js/audio.js';
+import { duration, frames, has, join as splice, marksOf, packUrl, silence } from '../js/audio.js';
 import { mediaList } from '../js/media.js';
 import { RANKS, nextRank, rankAt } from '../js/rank.js';
 import { search } from '../js/search.js';
@@ -91,7 +92,10 @@ test('giọng đọc: câu nào cũng có, vị trí cắt khớp file, mốc s�
   for (const id of want) assert.ok(has(id), `thiếu giọng đọc ${id}`);
   assert.equal(Object.keys(CLIPS).length, want.length, 'không có giọng thừa');
 
-  const packs = Array.from({ length: 15 }, (_, i) => readFileSync(join(APP, `audio/${String(i + 1).padStart(2, '0')}.mp3`)));
+  const packs = PACKS.map((_, i) => readFileSync(join(APP, packUrl(i + 1))));
+  assert.equal(packs.length, 15);
+  // Tên file mang mã nội dung: đọc lại câu nào thì tên đổi, máy đã cài mới biết đường tải bản mới
+  packs.forEach((b, i) => assert.equal(PACKS[i], `${String(i + 1).padStart(2, '0')}-${createHash('sha256').update(b).digest('hex').slice(0, 8)}`));
   const end = new Array(16).fill(0);
   for (const [id, [p, off, len, ms, marks]] of Object.entries(CLIPS)) {
     assert.equal(off, end[p], `${id}: các câu phải nối liền nhau`);
@@ -113,7 +117,7 @@ test('nghe rảnh tay: ghép nhiều câu thành một bản liền, đúng giâ
   const ids = ['h71', 's71', 'h5'];
   const cut = (id) => {
     const [p, off, len] = CLIPS[id];
-    return readFileSync(join(APP, `audio/${String(p).padStart(2, '0')}.mp3`)).subarray(off, off + len);
+    return readFileSync(join(APP, packUrl(p))).subarray(off, off + len);
   };
   const clips = [cut(ids[0]), silence(1800), cut(ids[1]), silence(900), cut(ids[2])];
   const { parts, at, total } = splice(clips);
@@ -223,7 +227,7 @@ test('phần giải thích có nguồn, phần ghi công có đủ giọng đọ
     for (const [name, url] of x.links) assert.ok(name && /^https:\/\//.test(url), url);
   }
   const text = CREDITS.map((x) => x.join(' ')).join(' ');
-  for (const need of ['VOICEVOX:九州そら', 'VOICEVOX:玄野武宏', 'Be Vietnam Pro', 'Zen Maru Gothic', 'Yuji Syuku', 'FSRS']) assert.ok(text.includes(need), need);
+  for (const need of ['VOICEVOX:玄野武宏', 'VOICEVOX:No.7', 'VOICEVOX:猫使アル', 'Be Vietnam Pro', 'Zen Maru Gothic', 'Yuji Syuku', 'FSRS']) assert.ok(text.includes(need), need);
 });
 
 test('ảnh và tiếng đủ nhẹ để tải sẵn trên điện thoại', () => {

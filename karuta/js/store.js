@@ -19,8 +19,11 @@ const tell = () => subs.forEach((fn) => fn());
 export const cloudLink = () => link;
 
 export async function load() {
-  st = cleanState(await local.get(KEY));
+  const [a = emptyState(), b] = (await local.copies(KEY)).map(cleanState);
+  const apart = b && a.at !== b.at; // lần trước một nơi không ghi được
+  st = apart ? mergeStates(a, b) : a;
   dropPractice(st);
+  if (apart) writeLocal();
   link = inClaude() ? 'wait' : 'none';
   // Không chờ: bản trong Claude có thể tới sau vài giây, lúc đó mới gộp
   cloud((remote) => {
@@ -55,10 +58,10 @@ function safeParse(s) {
   }
 }
 
-async function writeLocal() {
+async function writeLocal(leaving = false) {
   clearTimeout(timer);
   timer = null;
-  const ok = await local.set(KEY, structuredClone(st));
+  const ok = await local.set(KEY, structuredClone(st), leaving);
   if (!ok && link === 'none' && !failed) {
     failed = true;
     window.dispatchEvent(new CustomEvent('karuta-save-failed'));
@@ -90,13 +93,13 @@ function queueCloud(ms = 6000) {
 /** Gọi sau mỗi thay đổi. */
 export function save() {
   st.at = Date.now();
-  if (!timer) timer = setTimeout(writeLocal, 250);
+  if (!timer) timer = setTimeout(() => writeLocal(), 250);
   queueCloud();
 }
 
 /** Ghi ngay (sắp rời trang, vừa xong một lượt). */
-export function flush() {
-  if (timer) writeLocal();
+export function flush(leaving = false) {
+  if (timer) writeLocal(leaving);
   if (writeCloud && st.at !== sentAt) queueCloud(0);
 }
 
@@ -110,6 +113,6 @@ export function replace(next) {
 
 export function start() {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
-  window.addEventListener('pagehide', flush);
+  window.addEventListener('pagehide', () => flush(true));
   persist();
 }
