@@ -1,6 +1,9 @@
 // Tải sẵn hình và giọng đọc để dùng được khi mất mạng (chỉ khi chạy như trang web, có service worker).
-// Để riêng một ngăn, không bị tải lại mỗi khi app có bản mới.
+// Để riêng một ngăn, không bị tải lại mỗi khi app có bản mới. File tiếng mang mã nội dung trong tên (01-3f9a2c….mp3):
+// tầng nào đọc lại thì tên đổi, máy chỉ tải tầng đó và bỏ file cũ, không bao giờ lấy mục lục mới cắt file cũ.
+import { packUrl } from './audio.js';
 import { TOTAL, WORDY_ART, imgOf } from './cards.js';
+import { PACKS } from './data/am-thanh.js';
 
 export const MEDIA_CACHE = 'karuta-media-v1';
 const EXTRA = ['di-xe', 'an-mung', 'truong-phong', 'tien-boi', 'dong-khoa', 'nguoi-moi'];
@@ -9,7 +12,7 @@ export const mediaList = () => [
   ...EXTRA.map((f) => `img/${f}.webp`),
   ...Array.from({ length: TOTAL }, (_, i) => imgOf(i + 1)),
   ...WORDY_ART.map((n) => imgOf(n, true)),
-  ...Array.from({ length: 15 }, (_, i) => `audio/${String(i + 1).padStart(2, '0')}.mp3`),
+  ...PACKS.map((_, i) => packUrl(i + 1)),
 ];
 
 let state = { done: 0, total: 0, running: false };
@@ -24,15 +27,18 @@ export async function fetchMedia() {
   state = { done: 0, total: list.length, running: true };
   try {
     const cache = await caches.open(MEDIA_CACHE);
-    const have = new Set((await cache.keys()).map((r) => new URL(r.url).pathname));
-    const left = list.filter((u) => !have.has(new URL(u, location.href).pathname));
+    const path = (u) => new URL(u, location.href).pathname;
+    const want = new Set(list.map(path));
+    const have = new Set();
+    for (const r of await cache.keys()) want.has(path(r.url)) ? have.add(path(r.url)) : await cache.delete(r); // file của bản cũ
+    const left = list.filter((u) => !have.has(path(u)));
     state.done = list.length - left.length;
     // Mỗi lúc ba file, nhẹ mạng để không giành với phần đang xem
     await Promise.all(
       [0, 1, 2].map(async () => {
         while (left.length) {
           const u = left.shift();
-          const res = await fetch(u);
+          const res = await fetch(u, { cache: 'reload' }); // sw.js không xen vào, chỉ một nơi cất nên không bị hai bản
           if (!res.ok) throw new Error(`${u}: ${res.status}`);
           await cache.put(new URL(u, location.href).href, res);
           state.done++;

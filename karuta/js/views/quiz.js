@@ -3,7 +3,7 @@ import * as audio from '../audio.js';
 import { CARDS, CONFUSABLES, card, isPattern, mainVi } from '../cards.js';
 import { READINGS } from '../data/am-doc.js';
 import { dayOf } from '../days.js';
-import { sentence, speak, speaker } from '../face.js';
+import { sentence, speak, spoken } from '../face.js';
 import { logOf, shuffle } from '../session.js';
 import { save, state } from '../store.js';
 import { plain } from '../text.js';
@@ -86,11 +86,10 @@ function drawRead(q) {
     ]),
     after: () => {
       if (!q.clip) return h('p', { class: 'memo' }, mixed(q.why));
-      const line = h('span', { lang: 'ja', class: 'jp line tap' }, ruby(q.jp));
+      const line = h('span', { lang: 'ja', class: 'jp line' }, ruby(q.jp));
       const run = () => speak(q.clip, null, q.jp);
-      line.addEventListener('click', run);
       run();
-      return [h('p', { class: 'memo' }, h('b', { lang: 'ja', class: 'jp' }, `${q.w} ${good}`), ': ', mixed(q.why)), h('div', { class: 'head' }, line, speaker(run))];
+      return [h('p', { class: 'memo' }, h('b', { lang: 'ja', class: 'jp' }, `${q.w} ${good}`), ': ', mixed(q.why)), spoken(line, run)];
     },
   };
 }

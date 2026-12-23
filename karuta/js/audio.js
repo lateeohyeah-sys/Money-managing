@@ -1,10 +1,10 @@
 // Giọng đọc tiếng Nhật và tiếng động.
 // Mỗi tầng một file mp3 chứa nhiều câu; cắt đúng đoạn cần rồi phát bằng MỘT thẻ <audio> duy nhất,
 // nhờ vậy iPhone cho phát tự động sau lần chạm đầu tiên và vẫn nghe được khi gạt nút im lặng.
-import { CLIPS } from './data/am-thanh.js';
+import { CLIPS, PACKS } from './data/am-thanh.js';
 
 const packs = new Map(); // số tầng → Promise<ArrayBuffer>
-const packUrl = (p) => `audio/${String(p).padStart(2, '0')}.mp3`;
+export const packUrl = (p) => `audio/${PACKS[p - 1]}.mp3`;
 
 export const has = (id) => id in CLIPS;
 export const duration = (id) => CLIPS[id][3];

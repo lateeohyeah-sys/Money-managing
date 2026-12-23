@@ -280,7 +280,8 @@ test('cài đặt đủ file rồi chạy được khi mất mạng', async () =
   await sw.run('install');
   assert.equal(sw.stores.get(`karuta-v${APP_VERSION}`).map.size, ASSETS.length);
   await sw.request(`${BASE}karuta/img/071.webp`);
-  await sw.request(`${BASE}karuta/audio/02.mp3`);
+  const voice = mediaList().find((x) => x.startsWith('audio/02-'));
+  await sw.request(`${BASE}karuta/${voice}`);
   sw.env.online = false;
   for (const url of ['karuta/', 'karuta/?from=homescreen#tien-do', 'karuta/index.html']) {
     const page = await sw.request(BASE + url, { mode: 'navigate' });
@@ -288,8 +289,8 @@ test('cài đặt đủ file rồi chạy được khi mất mạng', async () =
   }
   assert.match((await sw.request(`${BASE}karuta/js/data/the.js?v=1`)).response.body, /export const CARDS/);
   assert.ok((await sw.request(`${BASE}karuta/img/071.webp`)).response.body);
-  assert.ok((await sw.request(`${BASE}karuta/audio/02.mp3`)).response.body);
-  assert.deepEqual([...sw.stores.get(MEDIA_CACHE).map.keys()], [`${BASE}karuta/img/071.webp`, `${BASE}karuta/audio/02.mp3`], 'hình và tiếng vào ngăn riêng');
+  assert.ok((await sw.request(`${BASE}karuta/${voice}`)).response.body);
+  assert.deepEqual([...sw.stores.get(MEDIA_CACHE).map.keys()], [`${BASE}karuta/img/071.webp`, `${BASE}karuta/${voice}`], 'hình và tiếng vào ngăn riêng');
 });
 
 test('file lỗi không bị lưu lại', async () => {
@@ -323,7 +324,7 @@ for (const [name, load] of Object.entries(others)) {
     const sw = load();
     await sw.run('install');
     for (const url of [`${BASE}karuta/`, `${BASE}karuta`, `${BASE}karuta/index.html`, `${BASE}karuta/?a=1`]) assert.equal((await sw.request(url, { mode: 'navigate' })).handled, false, url);
-    for (const url of ['js/app.js', 'img/001.webp', 'audio/01.mp3']) assert.equal((await sw.request(`${BASE}karuta/${url}`)).handled, false, url);
+    for (const url of ['js/app.js', 'img/001.webp', mediaList().at(-1)]) assert.equal((await sw.request(`${BASE}karuta/${url}`)).handled, false, url);
     const mine = [`karuta-v${APP_VERSION}`, MEDIA_CACHE];
     for (const k of mine) await sw.caches.open(k);
     await sw.run('activate');

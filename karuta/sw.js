@@ -1,12 +1,13 @@
 // Service worker của Karuta công sở: lưu ứng dụng vào bộ nhớ đệm để học được trên tàu, không cần mạng.
 // Khi phát hành bản mới: đổi CACHE (và APP_VERSION trong js/version.js). Hình và giọng đọc nằm riêng trong
-// MEDIA nên không phải tải lại; chỉ đổi MEDIA khi chính các file hình, tiếng thay đổi (đổi cả trong js/media.js).
+// MEDIA nên không phải tải lại. File tiếng đọc lại thì tự đổi tên, máy tự tải (js/media.js); chỉ đổi MEDIA (cả ở đó)
+// khi sửa một hình mà giữ nguyên tên.
 //
 // App dùng chung địa chỉ với Ví Yên (thư mục cha), nên:
 //  - chỉ xoá bộ nhớ đệm của mình ('karuta-v…', 'karuta-media-…'), không đụng của Ví Yên, Sổ Tập hay Cổ Hoặc Tử;
 //  - chỉ đọc từ bộ nhớ đệm của mình (không dùng caches.match chung cho cả trang web).
 
-const CACHE = 'karuta-v1.0.0';
+const CACHE = 'karuta-v1.1.0';
 const MEDIA = 'karuta-media-v1';
 const MINE = /^karuta-(v|media-)/;
 const SCOPE = new URL('./', self.location).pathname;
@@ -106,6 +107,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   const media = /^(img|audio)\//.test(url.pathname.slice(SCOPE.length));
+  if (media && req.cache === 'reload') return; // js/media.js đang tải sẵn và tự cất
   const name = media ? MEDIA : CACHE;
   event.respondWith(
     fromCache(name, req).then(

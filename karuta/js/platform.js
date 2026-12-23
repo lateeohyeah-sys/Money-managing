@@ -18,6 +18,8 @@ async function use(name) {
 
 // ---------- Cất trên máy ----------
 
+// Cất hai nơi: IndexedDB và localStorage. Safari trên iPhone có thể làm rớt kết nối IndexedDB khi app nằm nền lâu,
+// hoặc giữ kho lại khi trang đóng đúng lúc đang ghi. Lúc mở thì đọc cả hai rồi gộp (store.js), nên không mất buổi học nào.
 const DB = 'karuta';
 let dbp = null;
 function idb() {
@@ -30,7 +32,7 @@ function idb() {
   });
   return dbp;
 }
-const tx = async (mode, fn) => {
+const once = async (mode, fn) => {
   const db = await idb();
   return new Promise((resolve, reject) => {
     const t = db.transaction('kv', mode);
@@ -39,35 +41,41 @@ const tx = async (mode, fn) => {
     t.onabort = t.onerror = () => reject(t.error);
   });
 };
+/** Kết nối đã rớt thì mở cái mới và làm lại một lần. */
+const tx = (mode, fn) => once(mode, fn).catch(() => ((dbp = null), once(mode, fn)));
 
 export const local = {
-  async get(key) {
+  /** Các bản đang cất, chưa biết bản nào mới hơn. */
+  async copies(key) {
+    const out = [];
     try {
-      const v = await tx('readonly', (s) => s.get(key));
-      if (v !== undefined) return v;
+      const v = JSON.parse(localStorage.getItem(`${DB}-${key}`));
+      if (v) out.push(v);
     } catch {
-      /* thử cách khác bên dưới */
+      /* chỉ còn trông vào IndexedDB */
     }
-    try {
-      return JSON.parse(localStorage.getItem(`${DB}-${key}`)) ?? undefined;
-    } catch {
-      return undefined;
-    }
+    const read = tx('readonly', (s) => s.get(key)).then(
+      (v) => v !== undefined && out.push(v),
+      () => {},
+    );
+    // Đã có một bản trong tay thì không chờ kho đang kẹt
+    await (out.length ? Promise.race([read, new Promise((r) => setTimeout(r, 1500))]) : read);
+    return out;
   },
-  /** true nếu đã cất được. */
-  async set(key, value) {
-    try {
-      await tx('readwrite', (s) => s.put(value, key));
-      return true;
-    } catch {
-      /* thử cách khác bên dưới */
-    }
+  /** true nếu đã cất được. leaving: trang sắp đóng, chỉ ghi nơi xong ngay trong một nhịp. */
+  async set(key, value, leaving = false) {
+    let ok = false;
     try {
       localStorage.setItem(`${DB}-${key}`, JSON.stringify(value));
-      return true;
+      ok = true;
     } catch {
-      return false;
+      /* chỉ còn trông vào IndexedDB */
     }
+    if (ok && leaving) return true;
+    return tx('readwrite', (s) => s.put(value, key)).then(
+      () => true,
+      () => ok,
+    );
   },
 };
 

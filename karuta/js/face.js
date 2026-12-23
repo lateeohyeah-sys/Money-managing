@@ -1,9 +1,9 @@
 // Các mảnh của một thẻ dùng chung cho lúc học, lúc tra và trong trò chơi.
 import * as audio from './audio.js';
 import { card, extras, imgOf, isPattern, setOf, skyOf } from './cards.js';
-import { state } from './store.js';
+import { save, state } from './store.js';
 import { kana, plain } from './text.js';
-import { chunks, h, icon, jp, lightUp, mixed } from './ui.js';
+import { chunks, h, icon, jp, lightUp, mixed, toast } from './ui.js';
 
 // ---------- Tiếng ----------
 
@@ -14,9 +14,32 @@ export function speak(id, el = null, text = '', more = {}) {
   return audio.play(id, { rate: set.rate, text: kana(text || ''), onMark: el ? (i) => lightUp(el, i) : null, ...more });
 }
 
-/** Nút loa. */
+/** Bật hay tắt giọng đọc. Màn học nghe sự kiện này để vẽ lại nút loa trên góc. */
+export function setSound(on) {
+  const st = state();
+  st.set.sound = on;
+  st.setAt = Date.now();
+  if (!on) audio.stop();
+  save();
+  dispatchEvent(new Event('karuta-sound'));
+}
+
+/** Nút loa. Bấm lúc đang tắt tiếng thì nói rõ vì sao im, và cho bật lại ngay tại chỗ. */
 export const speaker = (run, name = 'Nghe lại') =>
-  h('button', { type: 'button', class: 'say-btn', 'aria-label': name, onclick: (e) => (e.stopPropagation(), run()) }, icon('sound', 22));
+  h(
+    'button',
+    {
+      type: 'button',
+      class: 'say-btn',
+      'aria-label': name,
+      onclick: (e) => {
+        e.stopPropagation();
+        if (state().set.sound) run();
+        else toast('Giọng đọc đang tắt.', { label: 'Bật và nghe', run: () => (setSound(true), run()) });
+      },
+    },
+    icon('sound', 22),
+  );
 
 /** Câu bấm vào là nghe. */
 function tappable(el, run) {
@@ -78,18 +101,19 @@ export function headword(n, { sound = true, small = false } = {}) {
 export const kindName = (n) => (isPattern(n) ? 'Mẫu câu' : 'Từ');
 export const setTag = (n) => h('span', { class: 'set-tag', style: { '--set': setOf(n).color } }, setOf(n).title);
 
-/** Câu chính: tiếng Nhật (bấm để nghe, sáng theo giọng) và tiếng Việt cùng màu. */
+/** Câu tiếng Nhật, loa đọc cả câu ngay sau dấu chấm, rồi câu tiếng Việt. */
+export function spoken(line, run, vi = null) {
+  tappable(line, run);
+  return h('div', { class: 'sent' }, line, speaker(run, 'Nghe cả câu'), vi);
+}
+
+/** Câu chính: tiếng Nhật (sáng theo giọng) và tiếng Việt cùng màu. */
 export function sentence(n, { vi = true } = {}) {
   const c = card(n);
   const p = c.k === 'p';
   const line = p ? chunks(c.sj, 'ja', 'line') : jp(c.ex[0], 'line hl');
   const run = (more) => speak(`s${n}`, line, p ? c.sj.map((x) => x[1]).join('') : c.ex[0], more);
-  tappable(line, () => run());
-  return {
-    el: h('div', { class: 'sent' }, line, vi ? viLine(n) : null),
-    line,
-    play: run,
-  };
+  return { el: spoken(line, () => run(), vi ? viLine(n) : null), line, play: run };
 }
 export function viLine(n, cls = 'vi') {
   const c = card(n);
@@ -119,7 +143,7 @@ export const notes = (n) => {
 /** Một câu phụ (thay ruột, hay đi với, ngược lại): bấm để nghe. hidden: che tiếng Nhật, chạm mới hiện. */
 export function extraRow(x, { hidden = false } = {}) {
   const line = jp(x.jp, 'line sm hl');
-  const row = h('div', { class: `extra${hidden ? ' veiled' : ''}` }, h('p', { class: 'vi' }, mixed(x.vi)), line);
+  const row = h('div', { class: `extra${hidden ? ' veiled' : ''}` }, h('p', { class: 'vi' }, mixed(x.vi)), h('div', { class: 'extra-ja' }, line, icon('sound', 20)));
   const run = () => {
     row.classList.remove('veiled');
     speak(x.id, line, x.jp);
