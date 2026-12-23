@@ -38,6 +38,16 @@ test('khác tuyến mà trùng số sân thì không được coi là cùng sân
   assert.ok(kind('JR-East.Yamanote.Tabata', 'JR-East.KeihinTohokuNegishi.Tabata').includes(1), '山手線 và 京浜東北線 hai mép một sân ở 田端');
 });
 
+test('phút đổi tàu theo chỗ đỗ thật: ga sâu, ga dài không bị tính như đổi sân bên cạnh', () => {
+  const m = (a, b) => { const x = net.stopIx.get(a), y = net.stopIx.get(b); for (let k = net.xOff[x]; k < net.xOff[x + 1]; k++) if (net.xTo[k] === y) return net.xMin[k]; }, J = 'JR-East.', T = 'TokyoMetro.';
+  for (const [a, b, lo, hi] of [[J + 'Yamanote.Tokyo', J + 'Keiyo.Tokyo', 7, 10], [J + 'Tokaido.Tokyo', J + 'Keiyo.Tokyo', 9, 12], [J + 'Yamanote.Tokyo', J + 'SobuRapid.Tokyo', 4, 8], [T + 'Fukutoshin.Shibuya', T + 'Ginza.Shibuya', 5, 7], [T + 'Yurakucho.Nagatacho', T + 'Ginza.AkasakaMitsuke', 10, 15],
+    [J + 'Nambu.MusashiKosugi', J + 'Yokosuka.MusashiKosugi', 5, 7], [Y + 'Iidabashi', 'Toei.Oedo.Iidabashi', 5, 7], [Y + 'Iidabashi', T + 'Namboku.Iidabashi', 2, 3], [J + 'Yamanote.Ikebukuro', Y + 'Ikebukuro', 3, 5],
+    [J + 'Yamanote.Tokyo', J + 'Tokaido.Tokyo', 2, 3], [J + 'Yamanote.Tokyo', J + 'ChuoRapid.Tokyo', 2, 4], [J + 'Yamanote.Akihabara', J + 'ChuoSobuLocal.Akihabara', 2, 3]]) for (const [p, q] of [[a, b], [b, a]]) { const v = m(p, q); assert.ok(v >= lo && v <= hi, `${p} → ${q}: ${v} phút, phải trong ${lo}–${hi}`); }
+  for (const v of net.pk.xM) assert.ok(v >= 2 && v <= 25);
+  // dò ngược thời gian ("đến trước", chuyến cuối) dùng chung bảng này, nên hai chiều phải bằng nhau
+  const X = new Map(); for (let a = 0; a + 1 < net.xOff.length; a++) for (let k = net.xOff[a]; k < net.xOff[a + 1]; k++) X.set(`${a}>${net.xTo[k]}`, net.xMin[k]); for (const [k, v] of X) { const [a, b] = k.split('>'); assert.equal(X.get(`${b}>${a}`), v, k); }
+});
+
 test('sân ga: chỉ số có trong nguồn; không có dữ liệu thì trả null để app nhắc nhìn bảng', () => {
   for (const [v, [st, rows]] of Object.entries(net.meta.plat)) { assert.ok([0, 1, 2].includes(st)); assert.ok(+v < net.nNodes); for (const r of rows) for (const n of r[0]) assert.match(String(n), /^(\d{1,3}|[東西南北]側|特急ホーム)$/); }
   const r = go('Choshi.Choshi.Choshi', 'Choshi.Choshi.Tokawa'); assert.ok(r.ok); assert.equal(rides(cat(r, 'fastest'))[0].platform, null);

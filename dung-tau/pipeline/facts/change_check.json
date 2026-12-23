@@ -1,0 +1,19 @@
+{
+ "sources": 151,
+ "pairs": 262,
+ "areas": 52,
+ "new": {
+  "mae": 1.1,
+  "bias": -0.02,
+  "short": 2.5,
+  "long": 0.3,
+  "within2": 89.9
+ },
+ "old": {
+  "mae": 2.1,
+  "bias": 1.39,
+  "short": 4.6,
+  "long": 18.4,
+  "within2": 57.9
+ }
+}

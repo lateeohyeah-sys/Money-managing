@@ -3,7 +3,7 @@
 App tìm đường tàu vùng Kantō, trả lời sáu câu: đi tuyến nào, ra sân mấy, bảng ghi chữ gì thì lên, tàu nào **đừng lên**, muộn nhất mấy giờ phải đi, tốn bao nhiêu (đã trừ vé tháng).
 Tiếng Việt, Nhật, Anh. Chạy ngay trên điện thoại, **không cần đăng nhập, không quảng cáo, dùng được khi mất mạng dưới hầm**.
 
-Địa chỉ (sau khi đưa lên GitHub Pages): `https://lateeohyeah-sys.github.io/Money-managing/dung-tau/`
+Địa chỉ: `https://lateeohyeah-sys.github.io/Money-managing/dung-tau/`
 App nằm chung địa chỉ với Ví Yên, Sổ Tập, Cổ Hoặc Tử và Karuta, nhưng dữ liệu, bộ nhớ đệm và service worker hoàn toàn riêng.
 
 ---

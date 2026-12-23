@@ -9,7 +9,7 @@ Nếu bạn chép lại dữ liệu trong `data/`, hãy giữ các dòng ghi cô
 |---|---|---|---|
 | Ga, tuyến, màu tuyến, mọi chuyến tàu, nối chạy thẳng, lối ra, hình đường ray | [Mini Tokyo 3D](https://github.com/nagix/mini-tokyo-3d), bản `56f8973` ngày 20/12/2026 | MIT | `network`, `timetable`, `shapes` |
 | Số sân ga, cách đọc tên ga, mã ga, km tính vé, bảng ga dừng (để kiểm tra) | [Wikipedia tiếng Nhật](https://ja.wikipedia.org/), chỉ rút dữ kiện từ bảng | CC BY-SA 4.0 | `network`, `fares` |
-| Số sân ga (nguồn thứ hai), danh sách ga để đối chiếu | [OpenStreetMap](https://www.openstreetmap.org/copyright), tệp planet ngày 14/12/2026 | ODbL 1.0 | `network`, `docs/COVERAGE.md` |
+| Số sân ga (nguồn thứ hai), chỗ đỗ và số tầng để tính phút đổi tàu, danh sách ga để đối chiếu | [OpenStreetMap](https://www.openstreetmap.org/copyright), tệp planet ngày 14/12/2026 | ODbL 1.0 | `network`, `docs/COVERAGE.md` |
 | Đồ thị km của JR East và vài hãng, giảm giá đổi hãng | [farechart](https://github.com/smartfoloo/farechart) | MPL-2.0 | `fares` |
 | Bảng giá theo km của từng hãng | Dữ kiện chép từ bảng giá các hãng công bố; nguồn ghi cạnh từng hãng trong `pipeline/facts/fare_tables.py` và `discounts.py` | dữ kiện | `fares` |
 | Quán, cửa hàng, nơi nổi tiếng | [Overture Maps](https://docs.overturemaps.org/attribution/) bản `2026-12-16.0` | CDLA-Permissive 2.0; phần lấy từ OpenStreetMap theo ODbL | `poi/`, `places` |
@@ -24,6 +24,10 @@ Cả ba đều tắt được trong **Cài đặt**; tắt hết app vẫn tìm 
 | [OpenFreeMap](https://openfreemap.org/) | mở bản đồ | ô bản đồ đang xem | miễn phí, không khoá; bản đồ © OpenMapTiles © OpenStreetMap |
 | `msearch.gsi.go.jp` của [国土地理院](https://maps.gsi.go.jp/) | gõ một địa chỉ | chữ bạn gõ | ghi công 国土地理院 |
 | `routing.openstreetmap.de` ([FOSSGIS](https://routing.openstreetmap.de/about.html), OSRM) | xem đường đi bộ trên bản đồ | hai đầu của đoạn đi bộ | dùng nhẹ tay, dữ liệu © OpenStreetMap |
+
+## Dữ kiện đọc tay
+
+- **Phút đổi tàu ở các ga lớn:** hơn 150 dòng "ga này, tuyến này sang tuyến kia, mấy phút", tra từng ga qua công cụ tìm kiếm ngày 23/12/2026, phần lớn từ trang cá nhân [わだっつログ](https://wadattsu261.com/), vài dòng do [1rankup.jp](https://1rankup.jp/) và [eroom.earthrevo.jp](https://eroom.earthrevo.jp/archives/5937) bấm giờ. Dòng nào cũng có đường dẫn trong `pipeline/facts/change_ref.py`. Không tải hàng loạt trang nào, không chép bài viết hay hình.
 
 ## Chỉ dùng để chấm điểm, không phát lại
 

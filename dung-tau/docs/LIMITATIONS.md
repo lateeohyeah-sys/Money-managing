@@ -11,7 +11,7 @@ Những điều app **chưa làm được** hoặc **chưa kiểm được**. S�
 | **Số sân ga.** Hơn nửa số lượt tàu chỉ có một nguồn; 2,9% không có | nói rõ mức tin cậy từng chặng, không có thì để trống | nhìn bảng ở ga |
 | **Đêm giao thừa và các ngày lễ hội.** Tàu chạy thêm không có trong dữ liệu; 30/12 đến 3/1 app dùng giờ ngày lễ | nhắc ở màn hình kết quả | xem thông báo của hãng |
 | **Toa bị cắt dọc đường** (籠原, 国府津, 小田原, 逗子, 成田…). Không nguồn mở nào ghi số toa | chỉ báo được những chuyến tách đôi có trong dữ liệu | nhìn bảng, nghe loa |
-| **Phút đổi tàu** là ước tính theo khoảng cách | cho chỉnh phần dư trong Cài đặt | lần đầu tới ga lớn thì tăng phần dư |
+| **Phút đổi tàu.** Các ga lớn dùng số người ta đã đi và ghi lại, nơi khác ước tính theo khoảng cách và số tầng giữa hai sân; lệch trung bình khoảng một phút ([ACCURACY.md](ACCURACY.md)) | tự cộng 1 phút dư mỗi lần đổi, chỉnh được trong Cài đặt | lần đầu tới ga lớn, có hành lý hoặc phải chờ thang máy thì tăng phần dư |
 
 ## Giá vé
 
