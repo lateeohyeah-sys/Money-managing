@@ -258,19 +258,16 @@ function pill(x, y, text, o, T, boxes, W, H) {
   let top = y - h / 2;
   left = Math.min(W - w - 5, Math.max(5, left));
   top = Math.min(H - h - 5, Math.max(5, top));
-  boxes.push({ x: left, y: top, w, h, text });
   const solid = o.solid;
   const col = o.color;
   const fill = solid ? col : T.pill;
   const ink = solid ? '#ffffff' : col;
-  return {
-    c: [left + w / 2, top + h / 2],
-    w,
-    h,
-    svg: `<rect x="${f1(left)}" y="${f1(top)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(Math.min(11, h / 2))}" fill="${fill}" ${solid ? '' : `stroke="${o.line || T.pillLine}" stroke-width="1.2"`}/>${lines
-      .map((s, i) => `<text x="${f1(left + w / 2)}" y="${f1(top + 4 + (i + 1) * (size + 3) - 4)}" font-size="${size}" font-weight="700" text-anchor="middle" fill="${ink}">${esc(s)}</text>`)
-      .join('')}`,
-  };
+  const svg = `<rect x="${f1(left)}" y="${f1(top)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(Math.min(11, h / 2))}" fill="${fill}" ${solid ? '' : `stroke="${o.line || T.pillLine}" stroke-width="1.2"`}/>${lines
+    .map((s, i) => `<text x="${f1(left + w / 2)}" y="${f1(top + 4 + (i + 1) * (size + 3) - 4)}" font-size="${size}" font-weight="700" text-anchor="middle" fill="${ink}">${esc(s)}</text>`)
+    .join('')}`;
+  // Nhãn vẽ sau cùng (renderFrame), trên mọi đường kẻ, để không nét nào cắt qua chữ
+  boxes.push({ x: left, y: top, w, h, text, svg });
+  return { c: [left + w / 2, top + h / 2], w, h };
 }
 
 function leader(from, box, col) {
@@ -298,7 +295,8 @@ function arrowSvg(a, b, col, w = 5) {
 
 function paintMark(m, J, view, T, ctx) {
   const { cam, px, k } = view;
-  const { W, H, boxes, uid } = ctx;
+  const { W, H, boxes, pins, uid } = ctx;
+  const pin = (...pts) => pins.push(...pts.map((c) => ({ c, text })));
   const col = m.bad ? T.bad : m.ok ? T.ok : m.color ? T[m.color] : T.key;
   const P = (n) => px(pointOf(J, n));
   const text = markText(m, J);
@@ -335,15 +333,17 @@ function paintMark(m, J, view, T, ctx) {
       const straight = Math.abs(Math.abs(sw) - Math.PI) < 0.06;
       if (straight) {
         // góc 180°: vẽ đường thẳng dọc chi thay cho nửa vòng tròn
+        pin(v);
         svg += `<path d="M${f1(at(0, r * 1.5)[0])} ${f1(at(0, r * 1.5)[1])}L${f1(at(1, r * 1.5)[0])} ${f1(at(1, r * 1.5)[1])}" stroke="${col}" stroke-width="2.6" stroke-linecap="round"/><circle cx="${f1(v[0])}" cy="${f1(v[1])}" r="3.6" fill="${T.pill}" stroke="${col}" stroke-width="2.2"/>`;
       } else {
+        pin(v, at(0.25, r), at(0.5, r), at(0.75, r));
         svg += `<path d="M${f1(v[0])} ${f1(v[1])}L${f1(s[0])} ${f1(s[1])}A${r} ${r} 0 ${large} ${dir} ${f1(e[0])} ${f1(e[1])}Z" fill="${col}" opacity=".2"/><path d="M${f1(s[0])} ${f1(s[1])}A${r} ${r} 0 ${large} ${dir} ${f1(e[0])} ${f1(e[1])}" stroke="${col}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
       }
       if (text) {
         const c = at(0.5, r + 4);
         const o = m.at || [Math.cos(a0 + sw / 2) * (r + 26), Math.sin(a0 + sw / 2) * (r + 20)];
         const L = label(v[0] + o[0], v[1] + o[1]);
-        svg += leader(straight ? v : c, L, col) + L.svg;
+        svg += leader(straight ? v : c, L, col);
       }
       return svg;
     }
@@ -351,12 +351,13 @@ function paintMark(m, J, view, T, ctx) {
     case 'level': {
       if (m.pts) {
         const q = m.pts.map(P);
+        pin(...q);
         let svg = `<path d="M${q.map((c) => `${f1(c[0])} ${f1(c[1])}`).join('L')}" stroke="${col}" stroke-width="2.4" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>${q.map((c) => `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="3.8" fill="${T.pill}" stroke="${col}" stroke-width="2.2"/>`).join('')}`;
         if (text) {
           const c = q[m.on ?? 2];
           const o = m.at || [-60, 0];
           const L = label(c[0] + o[0], c[1] + o[1]);
-          svg += leader(c, L, col) + L.svg;
+          svg += leader(c, L, col);
         }
         return svg;
       }
@@ -369,12 +370,13 @@ function paintMark(m, J, view, T, ctx) {
       const p0 = [a[0] - (dx / l) * ex, a[1] - (dy / l) * ex];
       const p1 = [b[0] + (dx / l) * ex, b[1] + (dy / l) * ex];
       let svg = `<path d="M${f1(p0[0])} ${f1(p0[1])}L${f1(p1[0])} ${f1(p1[1])}" stroke="${col}" stroke-width="2.4" stroke-dasharray="${m.solid ? 'none' : '7 5'}" stroke-linecap="round"/>`;
+      if (m.dots !== false) pin(a, b);
       if (m.dots !== false) svg += [a, b].map((q) => `<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="4.2" fill="${T.pill}" stroke="${col}" stroke-width="2.4"/>`).join('');
       if (text) {
         const o = m.at || [0, -24];
         const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         const L = label(c[0] + o[0], c[1] + o[1]);
-        svg += (m.lead === false ? '' : leader(c, L, col)) + L.svg;
+        svg += (m.lead === false ? '' : leader(c, L, col));
       }
       return svg;
     }
@@ -400,11 +402,12 @@ function paintMark(m, J, view, T, ctx) {
       const h = Math.min(7, l / 2.4);
       const head = (q, s) => `M${f1(q[0] + s * u[0] * h - u[1] * h * 0.55)} ${f1(q[1] + s * u[1] * h + u[0] * h * 0.55)}L${f1(q[0])} ${f1(q[1])}L${f1(q[0] + s * u[0] * h + u[1] * h * 0.55)} ${f1(q[1] + s * u[1] * h - u[0] * h * 0.55)}`;
       svg += `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}${head(a, 1)}${head(b, -1)}" stroke="${col}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+      pin([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
       if (text) {
         const o = m.at || (m.axis === 'y' ? [26, 0] : [0, -15]);
         const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         const L = label(c[0] + o[0], c[1] + o[1]);
-        svg += leader(c, L, col) + L.svg;
+        svg += leader(c, L, col);
       }
       return svg;
     }
@@ -418,8 +421,7 @@ function paintMark(m, J, view, T, ctx) {
       let svg = arrowSvg(p0, p1, c, m.w || 5);
       if (text) {
         const o = m.at || [0, -18];
-        const L = pill((p0[0] + p1[0]) / 2 + o[0], (p0[1] + p1[1]) / 2 + o[1], text, { color: c, solid: m.main, size: m.size }, T, boxes, W, H);
-        svg += L.svg;
+        pill((p0[0] + p1[0]) / 2 + o[0], (p0[1] + p1[1]) / 2 + o[1], text, { color: c, solid: m.main, size: m.size }, T, boxes, W, H);
       }
       return svg;
     }
@@ -440,7 +442,7 @@ function paintMark(m, J, view, T, ctx) {
       if (text) {
         const h = ((m.a0 + m.a1) / 2) * (Math.PI / 180);
         const o = m.at || [Math.cos(h) * (r + 30), -Math.sin(h) * (r + 18)];
-        svg += pill(c[0] + o[0], c[1] + o[1], text, { color: cc, solid: m.main, size: m.size }, T, boxes, W, H).svg;
+        pill(c[0] + o[0], c[1] + o[1], text, { color: cc, solid: m.main, size: m.size }, T, boxes, W, H);
       }
       return svg;
     }
@@ -449,11 +451,12 @@ function paintMark(m, J, view, T, ctx) {
       const g = px(V(J.com[0], m.y ?? 0, J.com[2]));
       const r = m.r || 7.5;
       const cc = m.bad ? T.bad : T.text;
+      pin(c);
       let svg = `<path d="M${f1(c[0])} ${f1(c[1])}L${f1(g[0])} ${f1(g[1])}" stroke="${cc}" stroke-width="1.8" stroke-dasharray="4 4"/><path d="M${f1(g[0] - 5)} ${f1(g[1] - 8)}L${f1(g[0])} ${f1(g[1])}L${f1(g[0] + 5)} ${f1(g[1] - 8)}" stroke="${cc}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${r}" fill="#fff" stroke="#111" stroke-width="1.6"/><path d="M${f1(c[0])} ${f1(c[1])}V${f1(c[1] - r)}A${r} ${r} 0 0 1 ${f1(c[0] + r)} ${f1(c[1])}ZM${f1(c[0])} ${f1(c[1])}V${f1(c[1] + r)}A${r} ${r} 0 0 1 ${f1(c[0] - r)} ${f1(c[1])}Z" fill="#111"/>`;
       if (text) {
         const o = m.at || [46, 0];
         const L = pill(c[0] + o[0], c[1] + o[1], text, { color: m.bad ? T.bad : T.text, size: m.size || 12 }, T, boxes, W, H);
-        svg += leader(c, L, cc) + L.svg;
+        svg += leader(c, L, cc);
       }
       return svg;
     }
@@ -471,7 +474,8 @@ function paintMark(m, J, view, T, ctx) {
       const c = P(m.p);
       const o = m.at || [0, -40];
       const L = label(c[0] + o[0], c[1] + o[1]);
-      return `${leader(c, L, col)}${m.dot === false ? '' : `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="3.4" fill="${T.pill}" stroke="${col}" stroke-width="2"/>`}${L.svg}`;
+      if (m.dot !== false) pin(c);
+      return `${leader(c, L, col)}${m.dot === false ? '' : `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="3.4" fill="${T.pill}" stroke="${col}" stroke-width="2"/>`}`;
     }
     default:
       throw new Error(`Không có kiểu đánh dấu "${m.k}"`);
@@ -555,7 +559,7 @@ const sizeOf = (def) => def.size || [360, 270];
 /** Vùng nhìn của một khung. Hình có chuyển động thì mọi khung dùng chung một vùng để không nhảy hình. */
 export function frameView(def, fr, size = sizeOf(def)) {
   if (def.anim && !fr.view) return fitView(def, size);
-  return fitView({ ...def, view: fr.view || def.view, frames: [fr], box: fr.box || def.box }, size);
+  return fitView({ ...def, view: fr.view || def.view, frames: [fr], box: fr.box || def.box, pad: { ...def.pad, ...fr.pad } }, size);
 }
 
 /** Hình nhỏ cho danh sách: chỉ người và dụng cụ, không nhãn, canh vừa khung nhỏ. */
@@ -568,7 +572,7 @@ export function renderThumb(def, fr, { theme = 'light', size = [112, 84], uid = 
 /**
  * Vẽ một khung thành chuỗi SVG.
  * o: { theme, size, marks: true|false|'main', uid, J, view, cls, title }
- * Trả về { svg, boxes, J, view }
+ * Trả về { svg, boxes, pins, J, view }
  */
 export function renderFrame(def, fr, o = {}) {
   const size = o.size || sizeOf(def);
@@ -600,14 +604,15 @@ export function renderFrame(def, fr, o = {}) {
     ground = `<path d="${pathOf(pts)}" fill="${T.floor}" opacity=".75"/>`;
   }
   let marks = o.marks === false ? [] : (fr.marks || []).filter((m) => (o.marks === 'main' ? m.main || m.mini : !m.mini));
-  // Hình hiện nhỏ (lúc đang tập): chữ trên nhãn to hơn để đứng xa vẫn đọc được
-  if (o.ls) marks = marks.map((m) => ({ ...m, size: Math.round((m.size || 13) * o.ls) }));
-  const ctx = { W, H, boxes, uid };
+  // Hình hiện nhỏ (lúc đang tập): chữ trên nhãn to hơn để đứng xa vẫn đọc được; s: chữ, chỗ đặt riêng cho cỡ này
+  if (o.ls) marks = marks.map((m) => ({ ...m, ...m.s, size: Math.round((m.size || 13) * o.ls) }));
+  const pins = []; // những điểm nhãn chỉ vào: không nhãn nào được che (kiểm trong figures.test.js)
+  const ctx = { W, H, boxes, pins, uid };
   const under = marks.filter((m) => m.k === 'glow').map((m) => paintMark(m, J, view, T, ctx)).join('');
   const over = marks.filter((m) => m.k !== 'glow').map((m) => paintMark(m, J, view, T, ctx)).join('');
   const badge = fr.ok === undefined || o.badge === false ? '' : badgeSvg(fr.ok, fr.tag || (fr.ok ? 'Đúng' : 'Sai'), T);
-  const svg = `<svg class="fig ${o.cls || ''}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.title || def.title || '')}"><defs><linearGradient id="${uid}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.bg0}"/><stop offset="1" stop-color="${T.bg1}"/></linearGradient><radialGradient id="${uid}glow"><stop offset="0" stop-color="#ff3b1f" stop-opacity=".85"/><stop offset=".55" stop-color="#ff5a2a" stop-opacity=".45"/><stop offset="1" stop-color="#ff6a3a" stop-opacity="0"/></radialGradient>${defs.join('')}</defs><rect width="${W}" height="${H}" fill="url(#${uid}bg)"/>${ground}${layer.map((x) => x.svg).join('')}${under}${over}${badge}</svg>`;
-  return { svg, boxes, J, view };
+  const svg = `<svg class="fig ${o.cls || ''}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.title || def.title || '')}"><defs><linearGradient id="${uid}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.bg0}"/><stop offset="1" stop-color="${T.bg1}"/></linearGradient><radialGradient id="${uid}glow"><stop offset="0" stop-color="#ff3b1f" stop-opacity=".85"/><stop offset=".55" stop-color="#ff5a2a" stop-opacity=".45"/><stop offset="1" stop-color="#ff6a3a" stop-opacity="0"/></radialGradient>${defs.join('')}</defs><rect width="${W}" height="${H}" fill="url(#${uid}bg)"/>${ground}${layer.map((x) => x.svg).join('')}${under}${over}${boxes.map((b) => b.svg).join('')}${badge}</svg>`;
+  return { svg, boxes, pins, J, view };
 }
 
 function badgeSvg(ok, text, T) {

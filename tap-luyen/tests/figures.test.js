@@ -19,27 +19,47 @@ test('người mẫu: tổng khối lượng 100%, cao khoảng 170 cm', () => {
   assert.ok(DIM.thigh > 38 && DIM.upper > 28);
 });
 
+// Hình lớn đủ nhãn khi xem trước; hình nhỏ chỉ có nhãn chính, chữ to hơn, khi đang tập
+const SIZES = [
+  ['lớn', {}],
+  ['nhỏ', { marks: 'main', ls: 1.4, badge: false }],
+];
+
 test('mỗi khung vẽ được, nhãn nằm trong khung và không đè nhau, không che mặt', () => {
-  for (const { def, fr, name } of frames) {
-    const [W, H] = def.size || [360, 270];
-    const r = renderFrame(def, fr, { view: frameView(def, fr), uid: 'x' });
-    assert.match(r.svg, /^<svg /, name);
-    assert.doesNotMatch(r.svg, /NaN|undefined|Infinity/, name);
-    const B = r.boxes.slice();
-    if (fr.ok !== undefined) B.push({ x: 10, y: 10, w: textWidth(fr.tag || (fr.ok ? 'Đúng' : 'Sai'), 13) + 34, h: 25, text: '[huy hiệu]' });
-    for (const b of B) {
-      assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= W + 0.5 && b.y + b.h <= H + 0.5, `${name}: nhãn "${b.text}" ra ngoài khung`);
+  for (const { def, fr, name: at } of frames) {
+    for (const [size, o] of SIZES) {
+      const name = `${at} (hình ${size})`;
+      const [W, H] = def.size || [360, 270];
+      const r = renderFrame(def, fr, { view: frameView(def, fr), uid: 'x', ...o });
+      assert.match(r.svg, /^<svg /, name);
+      assert.doesNotMatch(r.svg, /NaN|undefined|Infinity/, name);
+      const B = r.boxes.slice();
+      if (fr.ok !== undefined && o.badge !== false) B.push({ x: 10, y: 10, w: textWidth(fr.tag || (fr.ok ? 'Đúng' : 'Sai'), 13) + 34, h: 25, text: '[huy hiệu]' });
+      for (const b of B) {
+        assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= W + 0.5 && b.y + b.h <= H + 0.5, `${name}: nhãn "${b.text}" ra ngoài khung`);
+      }
+      for (let i = 0; i < B.length; i++) {
+        for (let j = i + 1; j < B.length; j++) {
+          const [a, b] = [B[i], B[j]];
+          const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+          const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+          assert.ok(ox <= 0.5 || oy <= 0.5, `${name}: "${a.text}" đè "${b.text}"`);
+        }
+      }
+      const hd = r.view.px(r.J.Hd);
+      for (const b of B) assert.ok(!(hd[0] > b.x && hd[0] < b.x + b.w && hd[1] > b.y && hd[1] < b.y + b.h), `${name}: nhãn "${b.text}" che đầu`);
     }
-    for (let i = 0; i < B.length; i++) {
-      for (let j = i + 1; j < B.length; j++) {
-        const [a, b] = [B[i], B[j]];
-        const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-        const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-        assert.ok(ox <= 0.5 || oy <= 0.5, `${name}: "${a.text}" đè "${b.text}"`);
+  }
+});
+
+test('nhãn không che khớp, cung góc hay điểm mà các nhãn đang chỉ vào', () => {
+  for (const { def, fr, name } of frames) {
+    for (const [size, o] of SIZES) {
+      const r = renderFrame(def, fr, { view: frameView(def, fr), uid: 'x', ...o });
+      for (const { c, text } of r.pins) {
+        for (const b of r.boxes) assert.ok(!(c[0] > b.x && c[0] < b.x + b.w && c[1] > b.y && c[1] < b.y + b.h), `${name} (hình ${size}): "${b.text}" che chỗ của "${text}"`);
       }
     }
-    const hd = r.view.px(r.J.Hd);
-    for (const b of B) assert.ok(!(hd[0] > b.x && hd[0] < b.x + b.w && hd[1] > b.y && hd[1] < b.y + b.h), `${name}: nhãn "${b.text}" che đầu`);
   }
 });
 

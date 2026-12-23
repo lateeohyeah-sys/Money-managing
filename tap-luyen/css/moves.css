@@ -76,7 +76,7 @@
 .ex-card-t small { font-size: 13px; line-height: 1.35; color: var(--text2); }
 
 /* ---------- Tab Động tác ---------- */
-.lib-search { position: relative; margin-top: 14px; }
+.lib-search { position: relative; display: block; margin-top: 14px; }
 .lib-search .ic { position: absolute; left: 13px; top: 13px; color: rgba(255, 255, 255, 0.85); }
 .lib-search input {
   width: 100%; height: 44px; border: 0; border-radius: 14px; padding: 0 14px 0 40px; font-size: 16px; color: #fff;
