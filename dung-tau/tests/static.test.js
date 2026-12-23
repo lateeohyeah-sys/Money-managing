@@ -40,6 +40,15 @@ test('phiên bản khớp nhau; tên ngăn nhớ địa điểm khớp với js/
   assert.equal(swSource.match(/const CACHE = '([^']+)'/)[1], `dung-tau-v${APP_VERSION}`); assert.equal(swSource.match(/const POI = '([^']+)'/)[1], POI_CACHE);
 });
 
+test('docs/ACCURACY.md và data/quality.json đúng là số của lần đo gần nhất', async () => {
+  const { accuracy } = await import('./write-accuracy.mjs'), F = JSON.parse(readFileSync(join(APP, 'docs/quality-full.json'), 'utf8')), q = JSON.parse(readFileSync(join(APP, 'data/quality.json'), 'utf8'));
+  assert.equal(readFileSync(join(APP, 'docs/ACCURACY.md'), 'utf8'), accuracy(F), 'chạy: node tests/write-accuracy.mjs'); assert.equal(q.measured, F.measured); assert.equal(q.stops.n, F.stops.cells);
+});
+
+test('tài liệu: mọi đường dẫn nội bộ đều có tệp', () => {
+  for (const f of ['README.md', ...readdirSync(join(APP, 'docs')).filter(x => x.endsWith('.md')).map(x => 'docs/' + x)]) for (const m of readFileSync(join(APP, f), 'utf8').matchAll(/\]\((?!https?:|#)([^)#]+)/g)) assert.ok(existsSync(join(APP, f, '..', m[1])), `${f} → ${m[1]}`);
+});
+
 test('trang chính: đánh dấu app, CSP chặt, chỉ ba nơi ngoài được phép', () => {
   const html = read('index.html'), csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
   assert.match(html, /<html lang="vi" data-app="dung-tau">/);

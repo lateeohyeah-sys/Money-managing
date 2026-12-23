@@ -142,7 +142,10 @@ def main():
     pairs['TokyoMetro'].append([nid('TokyoMetro', '綾瀬'), nid('TokyoMetro', '北千住'), 155, 160])
     # vài cặp mà bảng giá hãng công bố thấp hơn cự ly tự cộng (đổi tàu ngoài cổng)
     for a, b, x, y in [('御茶ノ水', '町屋', 178, 180), ('浅草', '東京', 178, 180), ('桜田門', '白金台', 178, 180),
-                       ('新中野', '新御茶ノ水', 209, 210), ('新御茶ノ水', '志茂', 209, 210)]:
+                       ('新中野', '新御茶ノ水', 209, 210), ('新御茶ノ水', '志茂', 209, 210),
+                       ('江戸川橋', '御茶ノ水', 209, 210), ('護国寺', '御茶ノ水', 209, 210),
+                       # hai cặp hãng công bố giá riêng, vé IC và vé giấy không cùng bậc
+                       ('北千住', '押上', 178, 260), ('目黒', '中目黒', 227, 260)]:
         pairs['TokyoMetro'].append([nid('TokyoMetro', a), nid('TokyoMetro', b), x, y])
     # Odakyu: ga phía Odawara ↔ ga phía Enoshima không tính đoạn 相模大野–分岐点 (0,2 km mỗi chiều)
     # km 相模大野→小田急相模原 = 2.4, →東林間 = 1.5; qua lại giữa hai nhánh trừ 2×0,2 km

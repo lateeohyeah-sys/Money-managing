@@ -37,6 +37,8 @@ OTHER = [
     ('Kantō', 'special_calendar', 'Tàu chạy thêm ngày hội, đêm giao thừa, mùa lễ; lịch riêng của từng hãng', 'từng hãng', 'chỉ có thông báo cho người đọc', 'missing'),
     ('JR East, 小田急, 京急, 東武…', 'train_division', 'Toa bị cắt lại dọc đường (籠原, 国府津, 小田原, 逗子, 成田, 我孫子…): không biết toa nào đi tiếp', 'từng hãng', 'không nguồn mở nào ghi số toa', 'missing'),
     ('JR ⇄ 地下鉄 ⇄ JR', 'fare', 'Vé liền tuyến JR–Metro–JR và cự ly JR đi vòng qua hãng khác', 'JR East, 東京メトロ', 'app cộng giá từng hãng nên có thể cao hơn vé liền tuyến thật; chưa có bộ giá để kiểm chứng', 'partial'),
+    ('JR東日本 ⇄ JR東海 (熱海, 国府津, 東京…)', 'fare', 'Đi liền từ vùng JR East sang JR Central: app cộng giá hai công ty, giá thật tính liền một mạch theo km', 'JR East, JR Central', 'chưa có bộ giá liên công ty để kiểm chứng; app ghi là giá gần đúng', 'partial'),
+    ('熱海, 国府津', 'ic_card', 'Quẹt Suica/PASMO vào ở vùng Suica rồi ra ở vùng TOICA (Numazu, Gotemba…): chỉ một số cặp ga được phép. App cảnh báo và tính theo vé giấy, không liệt kê từng cặp được phép', 'JR East, JR Central', 'danh sách cặp ga được phép chỉ có dạng cho người đọc', 'partial'),
     ('わたらせ渓谷鐵道, 真岡鐵道', 'fare', 'Không có bảng giá theo km dùng được: app để trống giá, không đoán', 'わたらせ渓谷鐵道, 真岡鐵道', 'chưa tìm được bảng giá theo km trong nguồn cho dùng lại', 'missing'),
     ('Kantō', 'transfer_time', 'Phút đi bộ đổi tàu là ước tính theo khoảng cách và loại đổi tàu, không phải số đo của hãng', 'từng hãng', 'không nguồn mở nào có số phút đổi tàu cho cả vùng', 'partial'),
     ('Kantō', 'station_exit', 'Lối ra có đánh số chỉ có ở những ga mà Mini Tokyo 3D ghi lại', 'từng hãng', 'dữ liệu mở về lối ra chưa phủ hết các ga', 'partial'),

@@ -59,10 +59,10 @@ export class Fares {
     const ia = Z.has(a), ib = Z.has(b);
     if (ia && ib) return { yen: 0, pass: 2, a, b };
     let best = base, use = 0, za = -1, zb = -1;
-    if (ia || ib) { const o = ia ? b : a; for (const z of Z) { const f = this.fare(n, z, o, kind); if (f < best) { best = f; use = 1; if (ia) za = z; else zb = z; } } return { yen: best, pass: use, a: ia ? za : a, b: ib ? zb : b }; }
+    if (ia || ib) { const o = ia ? b : a; for (const z of Z) { const f = this.fare(n, z, o, kind); if (f < best) { best = f; use = 1; if (ia) za = z; else zb = z; } } return use ? { yen: best, pass: 1, a: ia ? za : a, b: ib ? zb : b } : { yen: base, pass: 0 }; }
     const S = on ? on.filter(z => Z.has(z)) : [];
     for (const x of S) for (const y of S) if (x !== y) { const f = this.fare(n, a, x, kind) + this.fare(n, y, b, kind); if (f < best) { best = f; use = 1; za = x; zb = y; } }
-    return { yen: best, pass: use, a: za, b: zb, split: use === 1 };
+    return use ? { yen: best, pass: 1, a: za, b: zb } : { yen: base, pass: 0 }; // không đụng tới vé tháng: giữ nguyên ga đầu, ga cuối để còn xét giảm giá đổi hãng
   }
   // cận dưới cho thuật toán: coi vùng vé tháng là miễn phí
   matrix(n, kind = 0) {

@@ -3,7 +3,7 @@
  "info": {
   "title": "Đúng Tàu API",
   "version": "1.0.0",
-  "description": "Which trains to board and which to avoid, on every railway line in the Kanto region of Japan. Scheduled timetables only, no live delays. Optional: the app itself runs entirely on the phone and does not call this API.\n\nData: Mini Tokyo 3D (MIT), Japanese Wikipedia (CC BY-SA 4.0), OpenStreetMap (ODbL), Overture Maps (CDLA-Permissive 2.0), published fare tables. See docs/DATA_SOURCES.md for the attribution you must keep.",
+  "description": "Which trains to board and which to avoid, on 179 railway lines of the Kanto region of Japan (docs/COVERAGE.md lists what is missing, such as the Shinkansen). Scheduled timetables only, no live delays. Optional: the app itself runs entirely on the phone and does not call this API.\n\nData: Mini Tokyo 3D (MIT), Japanese Wikipedia (CC BY-SA 4.0), OpenStreetMap (ODbL), Overture Maps (CDLA-Permissive 2.0), published fare tables. See docs/DATA_SOURCES.md for the attribution you must keep.",
   "license": {
    "name": "Data under the licences of its sources",
    "url": "https://github.com/lateeohyeah-sys/Money-managing/blob/main/dung-tau/docs/DATA_SOURCES.md"

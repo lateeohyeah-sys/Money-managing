@@ -27,5 +27,5 @@ for (const [line, v] of Object.entries(W)) {
     }
   }
 }
-const r = { types, cells, agree: good, partial, disagree: bad.length, agreePct: +(100 * good / cells).toFixed(2) };
+const r = { types, cells, agree: good, partial, disagree: bad.length, agreePct: Math.floor(1e4 * good / cells) / 100, unmatched: unk.length, badLines: [...new Set(bad.map(x => net.lines[net.lineIx.get(x.split(' ')[0])].ja))] };
 if (process.argv.includes('--json')) console.log(JSON.stringify(r)); else { console.log(r); console.log(bad.slice(0, process.argv.includes('--all') ? 999 : 60).join('\n')); console.log('loại tàu không ghép được:', unk.length, unk.slice(0, 40).join(' | ')); }

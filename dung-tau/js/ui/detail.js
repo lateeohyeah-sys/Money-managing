@@ -60,11 +60,13 @@ const NET = { TokyoMetro: '東京メトロ', Toei: '都営', 'JR-East': 'JR東�
 export const netName = n => NET[n] || n;
 /** Chỗ không quẹt được Suica/PASMO: phải biết TRƯỚC khi vào cổng. */
 export const cardNote = (R, big) => [R.noIC.nets.length ? t('noIC', { n: R.noIC.nets.map(netName).join('・') }) : 0, R.noIC.stations.length ? t('noICat', { n: R.noIC.stations.join('・') }) : 0, R.noIC.cross ? t('noICx', { n: R.noIC.cross }) : 0].filter(Boolean).map(x => h('p', { class: 'warnline split' + (big ? ' big' : '') }, icon('warn', 18), h('span', null, x)));
+// JR → hãng khác → JR: có vé liền tính gộp km JR, app chưa có bộ giá đó
+const thru = R => { const P = R.fare.parts.map(x => x.net), a = P.indexOf('JR-East'), b = P.lastIndexOf('JR-East'); return a >= 0 && P.slice(a, b).some(n => n !== 'JR-East'); };
 function fareCard(R) {
   return h('section', { class: 'card' }, h('h2', null, t('fareHead')), h('p', { class: 'hint' }, t(S.kind ? 'farePaper' : 'fareIc')),
     R.fare.parts.map(x => h('div', { class: 'kv' }, h('span', null, ja(`${netName(x.net)} ${x.from} → ${x.to}`), x.pass ? h('small', { class: 'pn' }, ' ', x.pass === 2 ? t('passAll') : t('passUsed'), x.full !== x.yen ? ` (${t('was', { y: x.full })})` : '') : null), h('b', null, Number.isFinite(x.full) || x.yen ? yen(x.yen) : t('fareUnknown')))),
     R.fare.discounts.map(d => h('div', { class: 'kv' }, h('span', null, t('discount', { a: netName(d.a), b: netName(d.b) })), h('b', null, `−${yen(d.yen)}`))), h('div', { class: 'kv strong' }, h('span', null, t('total')), h('b', null, fareText(R))),
-    R.paid.length ? h('p', { class: 'warnline' }, icon('warn', 16), t('surcharge', { t: R.paid.join('・') })) : null);
+    thru(R) ? h('p', { class: 'hint' }, t('fareThru')) : null, R.paid.length ? h('p', { class: 'warnline' }, icon('warn', 16), t('surcharge', { t: R.paid.join('・') })) : null);
 }
 function dataCard(R, p) {
   const n = R.segs.filter(s => s.kind === 'ride').length, P = R.data.platforms, upd = R.segs.filter(s => s.kind === 'ride').map(s => s.upd).sort()[0];

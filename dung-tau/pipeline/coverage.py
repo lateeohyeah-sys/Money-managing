@@ -72,7 +72,8 @@ def main():
     ex = defaultdict(set)
     for p in PREF:
         for n, y in O[p]['other']: ex[y].add(n)
-    for y, v in ex.items(): w(f"- {y}: {'、'.join(sorted(v))}")
+    for y in NOT_TRANSIT:
+        if ex[y]: w(f"- {y}: {'、'.join(sorted(ex[y]))}")
     w('\n## Ga đang chở khách mà app chưa có\n\nKhông nguồn mở nào có giờ tàu cho các ga này. App không bịa: tìm tới đó thì app chỉ đường tới ga gần nhất có dữ liệu.\n\n| Tuyến | Hãng | Tỉnh | Ga | Ai có dữ liệu | Vì sao chưa có |\n|---|---|---|---|---|---|')
     for l, o, p, st, who, y in NO_TIMETABLE: w(f"| {l} | {o} | {p} | {'、'.join(st)} | {who} | {y} |")
     w('\n## Những thứ khác chưa có\n\n| Phạm vi | Thiếu gì | Cần nguồn nào | Vướng ở đâu | Mức |\n|---|---|---|---|---|')

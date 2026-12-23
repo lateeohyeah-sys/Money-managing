@@ -1,0 +1,72 @@
+# App được dựng thế nào
+
+Ý chính: **mọi thứ chạy ngay trên điện thoại**. Không máy chủ, không tài khoản, không khoá truy cập. Mất mạng dưới hầm vẫn tìm đường được, và nơi đi nơi đến không rời khỏi máy (chỉ phần bản đồ và tra địa chỉ có hỏi ra ngoài, tắt được).
+
+```
+ máy dựng (pipeline/, Python + Node)                        điện thoại (js/)
+ ─────────────────────────────────                          ───────────────────────────────
+ Mini Tokyo 3D ─┐                                            index.html ─ js/ui  (giao diện)
+ Wikipedia ─────┼─► SQLite chuẩn hoá ─► gói nhị phân nén ─►       │ tin nhắn
+ OpenStreetMap ─┤     (migrations/)       data/*.bin.gz       js/worker.js ─ js/engine/core.js
+ farechart ─────┤                         1,3 MB                  │
+ Overture ──────┘─► chỉ mục địa điểm ───► data/poi/ 2.644 mảnh   timetable · raptor · planner
+                                          40 MB, tải khi cần      fares · trains · search
+                                                              sw.js: lưu hết để chạy khi mất mạng
+ server/server.mjs (tuỳ chọn): dùng đúng core.js ở trên, trả JSON qua HTTP
+```
+
+## Các phần
+
+| Phần | Việc | Tệp chính |
+|---|---|---|
+| Lõi | mọi phép tính, không phụ thuộc trình duyệt; web, máy chủ và kiểm thử dùng chung | `js/engine/core.js` |
+| Giờ tàu | giải nén 65.787 chuyến theo loại ngày | `timetable.js`, `calendar.js` |
+| Dò tàu | tìm mọi hành trình tốt | `raptor.js` |
+| Lập lộ trình | ghép đi bộ với tàu, chọn ba loại, ưu tiên Yurakucho, vé tháng, giờ muộn nhất | `planner.js` |
+| Giá vé | tra bảng mọi cặp ga, giảm giá đổi hãng, vé tháng | `fares.js` |
+| Lên tàu nào | danh sách "lên tàu này" và "đừng lên", kèm lý do | `trains.js` |
+| Tìm địa điểm | ga, quán, địa chỉ bằng Nhật, Anh, Việt, romaji | `search.js`, `text.js`, `words.js` |
+| Giao diện | JavaScript thuần, không framework, không bước build | `js/ui/` |
+
+## Tìm đường ra sao
+
+Câu hỏi gồm điểm đi, điểm đến, ngày giờ và cài đặt. Cùng câu hỏi luôn cho cùng câu trả lời; không có chỗ nào đoán.
+
+1. **Nhanh nhất** dùng RAPTOR trên giờ tàu thật: mỗi vòng thêm một chuyến tàu, giữ giờ đến sớm nhất của mỗi ga. Hỏi "đến trước mấy giờ" thì chạy trên bảng giờ soi gương, đi lùi từ giờ hẹn.
+2. **Rẻ nhất** và **cân bằng** dùng bản nhiều tiêu chí: mỗi ga giữ mọi nhãn chưa bị nhãn khác hơn hẳn về giờ đến, tiền vé và số lần đổi. Tiền vé nhớ cả hãng đang đi và ga đã vào cổng, vì giá Nhật tính theo từng hãng.
+3. Khung tìm: tối đa 7 chuyến tàu, đến trễ hơn đường nhanh nhất không quá 0,75 × thời gian đi + 30 phút (ít nhất 45, nhiều nhất 150 phút).
+4. Điểm cân bằng quy ra yên: tiền vé + 25 yên mỗi phút + 100 yên mỗi lần đổi + 10 yên mỗi phút đi bộ. Đổi mức quý thời gian trong Cài đặt.
+5. **Ưu tiên Yurakucho** chỉ chọn đường qua tuyến này khi tốn thêm không quá 15 phút và 200 yên, và luôn nói tốn thêm bao nhiêu. Không hợp lý thì app nói lý do.
+6. **Vé tháng** là một dãy ga đi 0 yen. Đi quá đoạn đó thì chỉ trả phần ngoài.
+7. **Giờ muộn nhất phải đi** tìm chuyến cuối cùng trong ngày còn tới được nơi, rồi trừ phần dự phòng bạn đặt.
+
+## "Lên tàu này" và "đừng lên"
+
+App đọc danh sách ga dừng của **từng chuyến** rời sân đó, không suy từ bản đồ tuyến. Một chuyến bị xếp vào "đừng lên" khi: dừng trước ga của bạn, chạy thẳng qua, rẽ nhánh khác, hoặc cần mua thêm vé tốc hành. Tàu đổi tên giữa đường (直通) được nối thành một chuyến, app ghi rõ "ngồi yên".
+
+## Số sân ga
+
+Hai nguồn đọc riêng: bảng のりば trên Wikipedia và quan hệ tuyến trên OpenStreetMap. Khớp nhau thì hiện số sân. Chỉ một nguồn thì hiện kèm "nhìn lại bảng ở ga". Trái nhau thì nói là trái nhau. Không có nguồn thì để trống. Không chỗ nào tự điền.
+
+## Dữ liệu
+
+- `pipeline/migrations/` là lược đồ CSDL (SQLite, viết theo cú pháp chung với PostgreSQL): hãng, tuyến, ga, ga × tuyến, loại tàu, lịch, chuyến, giờ dừng, nối chạy thẳng, sân ga theo từng nguồn, mạng giá vé, nguồn và giấy phép, chỗ còn thiếu.
+- Giờ lưu bằng số phút của **ngày khai thác**: 25:15 là 0:15 sáng hôm sau. Trước 3:00 vẫn tính là ngày hôm trước. Mọi giờ theo Tokyo.
+- Ngày 30/12 đến 3/1 chạy theo giờ ngày lễ.
+- Bảng giá mọi cặp ga được tính sẵn lúc dựng, 323.532 cặp trong 113 KB.
+
+## Vì sao chọn vậy
+
+| Chọn | Bỏ | Vì |
+|---|---|---|
+| Tính trên máy | Máy chủ định tuyến (OpenTripPlanner, Valhalla) | miễn phí, chạy khi mất mạng, không lộ nơi đi; OTP không tính được giá vé Nhật và danh sách tàu nên lên |
+| Gói nhị phân tự viết | GTFS, SQLite trên trình duyệt | cả vùng Kantō chỉ 1,3 MB, mở máy là dùng được |
+| Không framework | React, Next.js | đưa thẳng lên GitHub Pages như các app khác trong kho này, không có bước build để hỏng |
+| Nền bản đồ OpenFreeMap | Google Maps | không khoá, không phí; bản đồ chỉ là phần phụ, app vẫn chạy khi tắt |
+| SQLite lúc dựng | PostgreSQL + PostGIS | không cần máy chủ cơ sở dữ liệu để dựng lại; lược đồ chuyển sang PostgreSQL được khi cần |
+
+## An toàn
+
+- Content-Security-Policy chỉ cho script của chính app và ba địa chỉ ngoài (xem [DATA_SOURCES.md](DATA_SOURCES.md)).
+- Tên quán, tên ga luôn đi qua `textContent`, không bao giờ thành mã.
+- Máy chủ API: giới hạn lượt gọi, giới hạn kích thước câu hỏi, kiểm mọi tham số, nhật ký không ghi nơi đi nơi đến.

@@ -40,11 +40,11 @@ Ngoài 7 tỉnh, app có thêm các ga mà tàu chạy thẳng tới: 静岡県 
 Bản đồ còn ghi những thứ không phải ga để đi lại, nên không tính (11 điểm không tên cũng bỏ qua):
 
 - ga hàng, bãi hàng: 千鳥町、奥野谷浜、川崎貨物、本牧埠頭、東京貨物ターミナル、横浜本牧、浮島町、神栖
-- thang leo của công viên, đền chùa: 公園入口駅、寺務所、山頂駅、本堂、駐車場
-- tên khác của ga đã có: Gōra、新線新宿
+- trạm tránh tàu, khách không lên xuống: 上大平台信号場、仙人台信号場、出山信号場
 - đường ray tập lái của JR: 大田、志茂田
 - tàu trong công viên, bảo tàng, khu tham quan: とうげのゆ、はくぶつかんきた、はくぶつかんちゅうおう、ぶんかむら、まるやま、アメリカンウォーターフロント・ステーション、ウエスタンリバー鉄道、エントランス広場、ダム上 山頂、ダム下 山麓、ハートフルランド、ポートディスカバリー・ステーション、リバティーランド、冒険の丘、吾妻峡八ッ場、東ゲート、雁ヶ沢
-- trạm tránh tàu, khách không lên xuống: 上大平台信号場、仙人台信号場、出山信号場
+- thang leo của công viên, đền chùa: 公園入口駅、寺務所、山頂駅、本堂、駐車場
+- tên khác của ga đã có: Gōra、新線新宿
 
 ## Ga đang chở khách mà app chưa có
 
@@ -74,6 +74,8 @@ Không nguồn mở nào có giờ tàu cho các ga này. App không bịa: tìm
 | Kantō | Tàu chạy thêm ngày hội, đêm giao thừa, mùa lễ; lịch riêng của từng hãng | từng hãng | chỉ có thông báo cho người đọc | chưa có |
 | JR East, 小田急, 京急, 東武… | Toa bị cắt lại dọc đường (籠原, 国府津, 小田原, 逗子, 成田, 我孫子…): không biết toa nào đi tiếp | từng hãng | không nguồn mở nào ghi số toa | chưa có |
 | JR ⇄ 地下鉄 ⇄ JR | Vé liền tuyến JR–Metro–JR và cự ly JR đi vòng qua hãng khác | JR East, 東京メトロ | app cộng giá từng hãng nên có thể cao hơn vé liền tuyến thật; chưa có bộ giá để kiểm chứng | có một phần |
+| JR東日本 ⇄ JR東海 (熱海, 国府津, 東京…) | Đi liền từ vùng JR East sang JR Central: app cộng giá hai công ty, giá thật tính liền một mạch theo km | JR East, JR Central | chưa có bộ giá liên công ty để kiểm chứng; app ghi là giá gần đúng | có một phần |
+| 熱海, 国府津 | Quẹt Suica/PASMO vào ở vùng Suica rồi ra ở vùng TOICA (Numazu, Gotemba…): chỉ một số cặp ga được phép. App cảnh báo và tính theo vé giấy, không liệt kê từng cặp được phép | JR East, JR Central | danh sách cặp ga được phép chỉ có dạng cho người đọc | có một phần |
 | わたらせ渓谷鐵道, 真岡鐵道 | Không có bảng giá theo km dùng được: app để trống giá, không đoán | わたらせ渓谷鐵道, 真岡鐵道 | chưa tìm được bảng giá theo km trong nguồn cho dùng lại | chưa có |
 | Kantō | Phút đi bộ đổi tàu là ước tính theo khoảng cách và loại đổi tàu, không phải số đo của hãng | từng hãng | không nguồn mở nào có số phút đổi tàu cho cả vùng | có một phần |
 | Kantō | Lối ra có đánh số chỉ có ở những ga mà Mini Tokyo 3D ghi lại | từng hãng | dữ liệu mở về lối ra chưa phủ hết các ga | có một phần |

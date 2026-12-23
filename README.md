@@ -249,3 +249,16 @@ lịch ôn theo trí nhớ và ván karuta. Cùng địa chỉ web: `…/Money-m
 - Tách biệt với ba app kia: cơ sở dữ liệu riêng (`karuta`), bộ nhớ đệm riêng (tiền tố `karuta-`), service worker riêng, bản sao lưu riêng.
 - Từ Ví Yên 1.2.2, service worker của Ví Yên không trả lời thay cho thư mục `karuta/` (`SUB_APPS` trong `sw.js`).
   Máy còn Ví Yên bản cũ vẫn mở được Karuta: trang tự cài service worker riêng rồi tải lại.
+
+---
+
+## 13. App con: Đúng Tàu (`dung-tau/`)
+
+Thư mục `dung-tau/` là **Đúng Tàu**, app tìm đường tàu vùng Kantō: đi tuyến nào, sân mấy, tàu nào lên được, tàu nào đừng lên,
+muộn nhất mấy giờ phải đi, tốn bao nhiêu sau khi trừ vé tháng 地下鉄成増 ⇄ 飯田橋. Dùng được khi mất mạng.
+Cùng địa chỉ web: `…/Money-managing/dung-tau/`. Xem [dung-tau/README.md](dung-tau/README.md).
+
+- Tách biệt với bốn app kia: dữ liệu riêng (localStorage `dung-tau.v1`), bộ nhớ đệm riêng (tiền tố `dung-tau-`), service worker riêng.
+- Từ Ví Yên 1.2.3, service worker của Ví Yên không trả lời thay cho thư mục `dung-tau/` (`SUB_APPS` trong `sw.js`).
+  Máy còn Ví Yên bản cũ vẫn mở được Đúng Tàu: trang tự cài service worker riêng rồi tải lại.
+- Dữ liệu giờ tàu và địa điểm có giấy phép riêng, phải giữ dòng ghi công trong [dung-tau/docs/DATA_SOURCES.md](dung-tau/docs/DATA_SOURCES.md).
