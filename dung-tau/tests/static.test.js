@@ -62,7 +62,7 @@ test('trang chính: đánh dấu app, CSP chặt, chỉ ba nơi ngoài được 
 });
 
 test('không gửi dữ liệu người dùng đi đâu; mọi lời gọi ra ngoài đều tắt được', () => {
-  const LINKS = ['https://github.com/lateeohyeah-sys/Money-managing/tree/main/dung-tau/docs', 'https://github.com/nagix/mini-tokyo-3d', 'https://docs.overturemaps.org/attribution/', 'https://www.openstreetmap.org/copyright', 'https://openfreemap.org', 'http://www.w3.org/2000/svg'];
+  const LINKS = ['https://github.com/lateeohyeah-sys/Money-managing/tree/main/dung-tau/docs', 'https://github.com/nagix/mini-tokyo-3d', 'https://github.com/smartfoloo/farechart', 'https://docs.overturemaps.org/attribution/', 'https://www.openstreetmap.org/copyright', 'https://openfreemap.org', 'http://www.w3.org/2000/svg'];
   for (const p of JS) {
     const src = readFileSync(p, 'utf8'), name = relative(APP, p);
     assert.doesNotMatch(src, /XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts|watchPosition|getUserMedia|\beval\(|new Function|document\.cookie/, name);
