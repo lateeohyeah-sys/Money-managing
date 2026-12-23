@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""CSDL + số sân ga + kana + tỉnh → data/network.bin.gz (mọi thứ trừ giờ tàu, giá vé và địa điểm)."""
+import json, os, pickle, re, sqlite3, sys, time
+from collections import defaultdict, Counter
+import numpy as np
+from lib import mt3d as M, pack
+from lib.paths import DATA, FACTS, WORK, OVERTURE
+
+LOOPS = {'JR-East.Yamanote'}
+FLAG = {'S': 1, 'X': 2, 'P': 4}
+nk = lambda x: (0, int(x), '') if x.isdigit() else (1, 0, x)   # thứ tự số sân; '東側' xếp sau số
+
+def prefectures(pts):
+    import pyarrow.parquet as pq, shapely
+    t = pq.read_table(os.path.join(OVERTURE, 'divarea.parquet'), columns=['subtype', 'class', 'region', 'names', 'geometry']).to_pylist()
+    pf = [(r['region'], shapely.from_wkb(r['geometry'])) for r in t if r['subtype'] == 'region' and r['class'] == 'land']
+    P = shapely.points([p[1] for p in pts], [p[0] for p in pts]); out = [None] * len(pts)
+    for code, g in pf:
+        shapely.prepare(g)
+        for i in np.nonzero(shapely.contains(g, P))[0]: out[i] = code
+    for i, p in enumerate(P):                       # ga trên cầu/đảo nhân tạo: tỉnh gần nhất
+        if out[i] is None: out[i] = min(pf, key=lambda x: x[1].distance(p))[0]
+    return out
+
+def main():
+    t0 = time.time(); db = sqlite3.connect(os.path.join(WORK, 'dungtau.sqlite')); q = lambda s: db.execute(s).fetchall()
+    ops = q('SELECT id,name_ja,name_en FROM operator ORDER BY rowid'); opi = {o[0]: i for i, o in enumerate(ops)}
+    stops = q('SELECT id,line_id,station_id,seq,code,lat,lon,alias_of FROM stop ORDER BY rowid'); sti = {s[0]: i for i, s in enumerate(stops)}
+    lines = q('SELECT id,operator_id,name_ja,name_en,color,dir_asc,dir_desc,timetable_updated FROM line ORDER BY rowid'); lni = {l[0]: i for i, l in enumerate(lines)}
+    stations = q('SELECT id,name_ja,name_en,lat,lon,complex_id FROM station ORDER BY id'); assert [s[0] for s in stations] == list(range(len(stations)))
+    KANA = json.load(open(os.path.join(FACTS, 'stations_wiki.json'), encoding='utf-8'))
+    kana = {}
+    for s in stops: kana.setdefault(s[2], Counter())[KANA.get(s[0], '')] += 1
+    kana = [kana[i].most_common(1)[0][0] for i in range(len(stations))]
+    pref = prefectures([(s[3], s[4]) for s in stations])
+    db.executemany('UPDATE station SET name_kana=?, prefecture=? WHERE id=?', [(kana[i], pref[i], i) for i in range(len(stations))])
+    # mã tuyến = phần chữ của mã ga (Y-06 → Y)
+    first = {}; cnt = Counter(); lc = defaultdict(Counter)
+    for i, s in enumerate(stops):
+        first.setdefault(s[1], i); cnt[s[1]] += 1
+        if s[4]:
+            m = re.match(r'[A-Za-z]+', s[4]); lc[s[1]][m[0].upper() if m else ''] += 1
+    code = {l: c.most_common(1)[0][0] for l, c in lc.items()}
+    db.executemany('UPDATE line SET code=? WHERE id=?', [(c, l) for l, c in code.items()])
+    dirs = {k: [v['title']['ja'], v['title'].get('en')] for k, v in M.DIRS.items()}
+    L = [[l[0], opi[l[1]], re.sub(r'<.*?>', '', l[2]), l[3], l[4], code.get(l[0], ''), dirs.get(l[5]), dirs.get(l[6]), l[7], first[l[0]], cnt[l[0]], int(l[0] in LOOPS)] for l in lines]
+    # --- sân ga: gộp hai nguồn
+    W = json.load(open(os.path.join(FACTS, 'platforms_wiki.json'), encoding='utf-8')); O = json.load(open(os.path.join(FACTS, 'platforms_osm.json'), encoding='utf-8'))
+    R = pickle.load(open(os.path.join(WORK, 'reach.pkl'), 'rb')); live = R['reach']
+    osm = {(k.split('|')[0], int(k.split('|')[1])): v for k, v in O['stops'].items()}
+    plat = {}; stat = Counter(); pnums = defaultdict(set)
+    db.execute('DELETE FROM platform'); db.execute('DELETE FROM platform_choice')
+    for s in stops:
+        for d in (0, 1):
+            k = (s[0], d); rows = [r for r in W['rows'].get(s[0], []) if r[0] == d]; o = osm.get(k, {})
+            if k not in live: continue
+            w = {n for r in rows for n in r[1]}
+            if not w and not o: stat['không có'] += 1; continue
+            if w and o: st = 2 if set(o) <= w else 1 if set(o) & w else 0
+            else: st = 1
+            if not w: rows = [[d, sorted(o, key=nk), [], '', '']]
+            node = sti[s[0]] * 2 + d
+            plat[node] = [st, [[r[1], r[2], sum(FLAG[c] for c in r[3]), r[4]] if r[4] else [r[1], r[2], sum(FLAG[c] for c in r[3])] if r[3] else [r[1], r[2]] for r in rows]]
+            pnums[(s[0], d)] = w or set(o); stat[['lệch', 'một nguồn', 'hai nguồn khớp'][st]] += 1
+            for r in rows:
+                for n in r[1]: db.execute('INSERT INTO platform(stop_id,number,direction,toward,note,source_id,source_ref) VALUES (?,?,?,?,?,?,?)', (s[0], n, str(d), json.dumps(r[2]), r[3], 'jawiki' if w else 'osm', (W['art'].get(s[0]) or '') + '@' + str((W['rev'].get(W['art'].get(s[0]) or '') or [''])[0]) if w else None))
+            for n in o: db.execute('INSERT INTO platform(stop_id,number,direction,toward,note,source_id,source_ref) VALUES (?,?,?,?,?,?,?)', (s[0], n, str(d), None, None, 'osm', None))
+            db.execute('INSERT INTO platform_choice VALUES (?,?,?,?)', (s[0], str(d), json.dumps(sorted(pnums[(s[0], d)], key=nk)), ['conflict', 'single', 'agree'][st]))
+    # --- thời gian đổi tàu trong cùng khu ga (ước tính: khoảng cách giữa hai chỗ đỗ + cầu thang + cổng soát vé)
+    cx = defaultdict(list)
+    for i, s in enumerate(stops): cx[stations[s[2]][5]].append(i)
+    isl = {int(k): {tuple(x) for x in v} for k, v in O['islands'].items()}
+    def dist(a, b):
+        return (((stops[a][6]-stops[b][6])*91000)**2 + ((stops[a][5]-stops[b][5])*111000)**2)**.5
+    xf = []; near = []; db.execute('DELETE FROM transfer')
+    for v in cx.values():
+        for a in v:
+            for b in v:
+                if a != b:
+                    A, B = stops[a], stops[b]; d = dist(a, b) * 1.4; same = A[2] == B[2]; op = M.op_of(A[0]) == M.op_of(B[0])
+                    m = (2 if op and same else 3) + d / 65
+                    m = min(int(m + .5), 25); xf.append((a, b, m)); db.execute('INSERT INTO transfer VALUES (?,?,?,?,?)', (A[0], B[0], m, int(d), 'complex'))
+                if stops[a][2] != stops[b][2]: continue
+                for x in (0, 1):                     # chung sân hoặc chung thềm: đổi tại chỗ
+                    for y in (0, 1):
+                        if a == b and x == y: continue
+                        p, r = pnums.get((stops[a][0], x)), pnums.get((stops[b][0], y))
+                        if not p or not r or len(p) > 2 or len(r) > 2: continue
+                        ok = M.op_of(stops[a][0]) == M.op_of(stops[b][0]) or dist(a, b) < 40
+                        if not ok: continue
+                        if p == r and len(p) == 1: near.append((a*2+x, b*2+y, 0))
+                        elif len(p) == 1 and len(r) == 1 and tuple(sorted(p | r, key=nk)) in isl.get(stops[a][2], ()): near.append((a*2+x, b*2+y, 1))
+    # --- lối ra
+    ex = q('SELECT station_id,label,lat,lon FROM station_exit ORDER BY station_id,rowid')
+    types = q('SELECT id,name_ja,name_en,surcharge FROM train_type ORDER BY rowid')
+    terms = q('SELECT id,name_ja,name_en,stop_id FROM terminal ORDER BY rowid')
+    ver = dict(q('SELECT id,version FROM source'))
+    meta = dict(v=1, built=time.strftime('%Y-%m-%d', time.gmtime()), src=ver, ops=[list(o) for o in ops], lines=L, types=[list(t) for t in types],
+                terms=[[t[1], t[2], sti.get(t[3], -1) if t[3] else -1] for t in terms], ja=[s[1] for s in stations], kana=kana, en=[s[2] for s in stations],
+                codes=[s[4] or '' for s in stops], ids=[s[0].split('.', 2)[2] for s in stops], alias=[[sti[s[0]], sti[s[7]]] for s in stops if s[7] and s[7] in sti],
+                plat={str(k): v for k, v in sorted(plat.items())}, exits=[e[1] for e in ex])
+    X = np.array(xf, 'i4'); N = np.array(near, 'i4')
+    arr = dict(sLat=np.array([s[3] for s in stations], 'f4'), sLon=np.array([s[4] for s in stations], 'f4'), sPref=np.array([int(p[3:]) for p in pref], 'u1'), sCx=np.array([s[5] for s in stations], 'u2'),
+               pSta=np.array([s[2] for s in stops], 'u2'), pLine=np.array([lni[s[1]] for s in stops], 'u1'), pLat=np.array([s[5] for s in stops], 'f4'), pLon=np.array([s[6] for s in stops], 'f4'),
+               xA=X[:, 0].astype('u2'), xB=X[:, 1].astype('u2'), xM=X[:, 2].astype('u1'), nA=N[:, 0].astype('u2'), nB=N[:, 1].astype('u2'), nK=N[:, 2].astype('u1'),
+               eSta=np.array([e[0] for e in ex], 'u2'), eLat=np.array([e[2] for e in ex], 'f4'), eLon=np.array([e[3] for e in ex], 'f4'))
+    db.commit(); out = os.path.join(DATA, 'network.bin.gz'); raw = pack.write(out, meta, arr)
+    print('ga', len(stations), 'ga×tuyến', len(stops), 'sân ga', dict(stat), 'đổi tàu', len(xf), 'đổi tại chỗ', len(near), 'tỉnh', Counter(pref).most_common(), 'nén %.0f KB' % (os.path.getsize(out)/1e3), '%.1fs' % (time.time()-t0))
+if __name__ == '__main__': main()

@@ -1,158 +1,87 @@
-// Tính giá vé theo bảng giá thật của từng hãng (IC và vé giấy, người lớn).
-// Mỗi "mạng giá" là một đồ thị ga theo km; giá = tra bảng theo cự ly rẻ nhất, rồi áp luật riêng của hãng.
-// Tiền ở đây luôn là số nguyên yên. Không có bảng giá thì trả NaN, không đoán.
-
-export const IC = 0, TICKET = 1;
-const INF = 1e9;
-
-class Net {
-  constructor(id, d, all) {
-    this.id = id; this.d = d; this.all = all;
-    this.nodes = d.nodes; this.n = d.nodes.length;
-    this.adj = Array.from({ length: this.n }, () => []);
-    for (const e of d.edges) {
-      const [a, b, km, fkm = km, local = 0] = e;
-      const w = { km: Math.round(km * 10), fkm: Math.round(fkm * 10), local, a, b };
-      this.adj[a].push([b, w]); this.adj[b].push([a, w]);
-    }
-    this.pair = new Map();
-    for (const [a, b, ic, tk] of d.pairs || []) { this.pair.set(a * 65536 + b, [ic, tk]); this.pair.set(b * 65536 + a, [ic, tk]); }
-    const R = d.rules || {};
-    this.R = R;
-    this.addEdge = new Map((R.addEdge || []).map(([a, b, ic, tk]) => [Math.min(a, b) * 65536 + Math.max(a, b), [ic, tk]]));
-    this.rows = new Map(); this.dcache = new Map();
-    this.flat = d.bands && d.bands[0][0] >= 99;
-    this.step = d.step === 0.1 ? 1 : 10;
-    if (R.zones) this.Z = { y: new Set(R.zones.yamanote), t: new Set(R.zones.tokunai), h: new Set(R.zones.yokohama) };
-  }
-  get priced() { return !this.d.missing; }
-
-  // Dijkstra theo km khai thác (w=0) hoặc km quy đổi (w=1). Trả {dist, prev, pe}
-  dijkstra(src, w = 0) {
-    const ck = src * 2 + w; let c = this.dcache.get(ck);
-    if (c) return c;
-    const dist = new Float64Array(this.n).fill(INF), prev = new Int32Array(this.n).fill(-1), pe = new Array(this.n);
-    const heap = new Heap(); dist[src] = 0; heap.push(0, src);
-    while (heap.size) {
-      const u = heap.pop(), du = heap.lastKey;
-      if (du > dist[u]) continue;
-      for (const [v, e] of this.adj[u]) {
-        const nd = du + (w ? (e.local ? e.fkm : e.km) : e.km);
-        if (nd < dist[v]) { dist[v] = nd; prev[v] = u; pe[v] = e; heap.push(nd, v); }
-      }
-    }
-    c = { dist, prev, pe }; this.dcache.set(ck, c);
-    return c;
-  }
-  path(tree, dst) { const out = []; for (let v = dst; tree.prev[v] >= 0; v = tree.prev[v]) out.push(tree.pe[v]); return out; }
-  km(a, b) { const d = this.dijkstra(a).dist[b]; return d >= INF ? NaN : d / 10; }
-
-  lookup(bands, km10) { // km10: phần mười km; làm tròn lên theo bậc của hãng
-    const k = Math.ceil(km10 / this.step - 1e-9) * this.step;
-    for (const b of bands) if (k <= Math.round(b[0] * 10)) return [b[1], b[2]];
-    const l = bands[bands.length - 1]; return [l[1], l[2]];
-  }
-  // luật JR: toàn 幹線 / toàn 地方交通線 / lẫn nhau
-  priceJR(edges) {
-    let km = 0, calc = 0, main = false, local = false;
-    for (const e of edges) { km += e.km; calc += e.local ? e.fkm : e.km; if (e.local) local = true; else main = true; }
-    if (!local) return this.lookup(this.d.bands, km);
-    if (!main || km <= 100) return this.lookup(this.d.local, km);
-    return this.lookup(this.d.bands, calc);
-  }
-  base(a, b) {
-    if (a === b) return [0, 0];
-    if (this.flat) return [this.d.bands[0][1], this.d.bands[0][2]];
-    if (!this.priced) return [NaN, NaN];
-    if (!this.d.bands) return this.pair.get(a * 65536 + b) || [NaN, NaN];
-    const T = this.dijkstra(a);
-    if (T.dist[b] >= INF) return [NaN, NaN];
-    let f;
-    if (this.d.local) {
-      f = this.priceJR(this.path(T, b));
-      const g = this.priceJR(this.path(this.dijkstra(a, 1), b));
-      if (g[1] < f[1]) f = g;
-      const z = this.zone(a, b);
-      if (z && z[1] < f[1]) f = z;
-    } else f = this.lookup(this.d.bands, T.dist[b]);
-    return f;
-  }
-  // 特定都区市内・東京山手線内: tính từ ga trung tâm khi đi xa
-  zone(a, b) {
-    if (!this.Z) return null;
-    const Z = this.Z, R = this.R.zones;
-    for (const [x, y] of [[a, b], [b, a]]) {
-      const t = this.dijkstra(R.tokyo).dist[y];
-      const hub = Z.y.has(x) && !Z.y.has(y) && t > 1000 && t <= 2000 ? R.tokyo
-        : Z.t.has(x) && !Z.t.has(y) && t > 2000 ? R.tokyo
-        : Z.h.has(x) && !Z.h.has(y) && this.dijkstra(R.yoko).dist[y] > 2000 ? R.yoko : -1;
-      if (hub >= 0) {
-        const f = this.priceJR(this.path(this.dijkstra(hub), y)), g = this.priceJR(this.path(this.dijkstra(hub, 1), y));
-        return g[1] < f[1] ? g : f;
-      }
-    }
-    return null;
-  }
-  // [IC, vé giấy] giữa hai ga cùng mạng
-  fare(a, b) {
-    if (a === b) return [0, 0];
-    if (a > b) [a, b] = [b, a];
-    const k = a * 65536 + b; let r = this.rows.get(k);
-    if (r) return r;
-    r = this._fare(a, b); this.rows.set(k, r);
-    return r;
-  }
-  _fare(a, b) {
-    const p = this.pair.get(a * 65536 + b);
-    if (p && this.id !== 'JR-East') return p;
-    let [ic, tk] = this.base(a, b);
-    if (this.R.twin && this.R.twin.includes(a) !== this.R.twin.includes(b)) for (const t of this.R.twin) {
-      const f = this.R.twin.includes(a) ? this.base(t, b) : this.base(a, t);
-      ic = Math.min(ic, f[0]); tk = Math.min(tk, f[1]);
-    }
-    if (p) return [Math.min(ic, p[0]), Math.min(tk, p[1])];
-    const R = this.R; let add = [0, 0];
-    if (R.altBands) { // Sky Access: đoạn 京成高砂–印旛日本医大 tính theo giá Hokuso
-      const [set, net] = R.altBands;
-      if (set.includes(a) && set.includes(b)) return this.lookup(this.all.nets[net].d.bands, this.dijkstra(a).dist[b]);
-    }
-    if (R.subPairs) for (const [A, B, km] of R.subPairs) if ((A.includes(a) && B.includes(b)) || (A.includes(b) && B.includes(a))) [ic, tk] = this.lookup(this.d.bands, this.dijkstra(a).dist[b] - km * 10);
-    if (R.addEdge || R.addSpan) {
-      const es = this.path(this.dijkstra(a), b);
-      for (const e of es) { const q = this.addEdge.get(Math.min(e.a, e.b) * 65536 + Math.max(e.a, e.b)); if (q) { add[0] += q[0]; add[1] += q[1]; } }
-      for (const [span, lim, lo, hi] of R.addSpan || []) {
-        let km = 0; for (const e of es) if (span.includes(e.a) && span.includes(e.b)) km += e.km;
-        if (km > 0) { const x = Math.ceil(km / 10) <= lim ? lo : hi; add[0] += x; add[1] += x; }
-      }
-    }
-    if (R.addEnd) { const [ends, free, x, y] = R.addEnd, A = ends.includes(a), B = ends.includes(b); if ((A && !B && !free.includes(b)) || (B && !A && !free.includes(a))) { add[0] += x; add[1] += y; } }
-    if (R.addPairs) for (const [A, B, x, y] of R.addPairs) if ((A.includes(a) && B.includes(b)) || (A.includes(b) && B.includes(a))) { add[0] += x; add[1] += y; }
-    if (R.cap) for (const [u, v, x, y] of R.cap) if (this.on(u, v, a) && this.on(u, v, b)) { ic = Math.min(ic, x); tk = Math.min(tk, y); }
-    if (R.capSpan) for (const [span, km, x, y] of R.capSpan) if (span.includes(a) && span.includes(b) && this.dijkstra(a).dist[b] > km * 10) { ic = Math.min(ic, x); tk = Math.min(tk, y); }
-    return [ic + add[0], tk + add[1]];
-  }
-  on(u, v, x) { const D = this.dijkstra(u).dist; return Math.abs(D[x] + this.dijkstra(v).dist[x] - D[v]) < 0.5; }
-}
-
-export class Heap {
-  constructor() { this.k = []; this.v = []; this.lastKey = 0; }
-  get size() { return this.k.length; }
-  push(key, val) {
-    const k = this.k, v = this.v; let i = k.length; k.push(key); v.push(val);
-    while (i > 0) { const p = (i - 1) >> 1; if (k[p] <= key) break; k[i] = k[p]; v[i] = v[p]; i = p; }
-    k[i] = key; v[i] = val;
-  }
-  pop() {
-    const k = this.k, v = this.v, top = v[0]; this.lastKey = k[0];
-    const key = k.pop(), val = v.pop(), n = k.length;
-    if (n) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && k[c + 1] < k[c]) c++; if (k[c] >= key) break; k[i] = k[c]; v[i] = v[c]; i = c; } k[i] = key; v[i] = val; }
-    return top;
-  }
-}
+// Giá vé lúc chạy: tra bảng mọi cặp ga đã tính sẵn (data/fares.bin.gz), cộng luật đổi hãng và vé tháng.
+// Không có bảng giá → NaN và cờ "missing"; không bao giờ đoán.
 
 export class Fares {
-  constructor(d) {
-    this.nets = {}; for (const id of Object.keys(d.nets)) this.nets[id] = new Net(id, d.nets[id], this);
-    this.discounts = d.discounts || [];
+  constructor(pk, net) {
+    this.pk = pk; const m = pk.meta; this.ic = pk.ic;
+    this.nets = m.nets.map((n, i) => ({ ...n, i, ex: new Map(Array.from({ length: n.ex.length / 2 }, (_, k) => [n.ex[2 * k], n.ex[2 * k + 1]])) }));
+    this.ix = new Map(this.nets.map(n => [n.id, n.i]));
+    this.netOf = new Int16Array(net.nStops).fill(-1); this.nodeOf = new Int16Array(net.nStops).fill(-1);
+    for (const [id, n, k] of m.stops) { const s = net.stopIx.get(id); if (s !== undefined) { this.netOf[s] = n; this.nodeOf[s] = k; } }
+    this.same = this.nets.map(n => new Set((n.same || []).flatMap(([a, b]) => [a * 1000 + b, b * 1000 + a])));
+    // ga vé → các khu ga
+    this.nodeCx = this.nets.map(n => Array.from({ length: n.n }, () => new Set()));
+    for (let s = 0; s < net.nStops; s++) if (this.netOf[s] >= 0) this.nodeCx[this.netOf[s]][this.nodeOf[s]].add(net.cx[net.sta[s]]);
+    this.cxNodes = new Map(); // khu ga → [(mạng, ga vé)]
+    this.nodeCx.forEach((v, n) => v.forEach((c, k) => { for (const x of c) (this.cxNodes.get(x) || this.cxNodes.set(x, []).get(x)).push([n, k]); }));
+    this.M = this.ix.get('TokyoMetro'); this.T = this.ix.get('Toei');
+    this.flat = m.discounts.filter(d => d.kind === 'flat');
+    this.disc = m.discounts.filter(d => d.kind === 'pair').map(d => ({ a: this.ix.get(d.a), A: new Set(d.A), b: this.ix.get(d.b), B: new Set(d.B), yen: d.yen, src: d.src }));
+    this.hok = m.discounts.find(d => d.kind === 'hokusoToei'); this.chi = m.discounts.find(d => d.kind === 'chihara');
   }
+  raw(n, a, b) { if (a === b) return 0; const v = this.ic[this.nets[n].off + (a > b ? a * (a - 1) / 2 + b : b * (b - 1) / 2 + a)]; return v === 65535 ? NaN : v; }
+  // giá giữa hai ga vé cùng mạng; kind 0 = IC, 1 = vé giấy
+  fare(n, a, b, kind = 0) {
+    if (a === b) return 0;
+    const N = this.nets[n], i = a > b ? a * (a - 1) / 2 + b : b * (b - 1) / 2 + a, v = this.ic[N.off + i];
+    if (v === 65535) return NaN;
+    return kind ? (N.ex.get(i) ?? N.t[v]) : v;
+  }
+  // vé tháng: pass = [{net, nodes:Set}] → bảng "đi ké" cho cận dưới và giá thật
+  setPass(pass) {
+    this.pass = new Map(); if (!pass) return;
+    for (const p of pass) this.pass.set(p.net, p.nodes);
+  }
+  // giá một chặng trong mạng n từ a tới b khi có vé tháng; on = các ga vé (thuộc vùng vé tháng) mà tàu thật sự đi qua
+  withPass(n, a, b, kind, on) {
+    const base = this.fare(n, a, b, kind), Z = this.pass && this.pass.get(n);
+    if (!Z) return { yen: base, pass: 0 };
+    const ia = Z.has(a), ib = Z.has(b);
+    if (ia && ib) return { yen: 0, pass: 2, a, b };
+    let best = base, use = 0, za = -1, zb = -1;
+    if (ia || ib) { const o = ia ? b : a; for (const z of Z) { const f = this.fare(n, z, o, kind); if (f < best) { best = f; use = 1; if (ia) za = z; else zb = z; } } return { yen: best, pass: use, a: ia ? za : a, b: ib ? zb : b }; }
+    const S = on ? on.filter(z => Z.has(z)) : [];
+    for (const x of S) for (const y of S) if (x !== y) { const f = this.fare(n, a, x, kind) + this.fare(n, y, b, kind); if (f < best) { best = f; use = 1; za = x; zb = y; } }
+    return { yen: best, pass: use, a: za, b: zb, split: use === 1 };
+  }
+  // cận dưới cho thuật toán: coi vùng vé tháng là miễn phí
+  matrix(n, kind = 0) {
+    const N = this.nets[n], k = N.n, Z = this.pass && this.pass.get(n), key = kind;
+    if (!Z && N._m && N._m[key]) return N._m[key];
+    const F = new Float32Array(k * k); let i = N.off;
+    for (let b = 1; b < k; b++) for (let a = 0; a < b; a++, i++) { let v = this.ic[i]; v = v === 65535 ? Infinity : kind ? (N.ex.get(i - N.off) ?? N.t[v]) : v; F[a * k + b] = F[b * k + a] = v; }
+    if (!Z) { (N._m ||= [])[key] = F; return F; }
+    const z = [...Z], m = new Float32Array(k).fill(Infinity);
+    for (let a = 0; a < k; a++) for (const y of z) { const v = F[a * k + y]; if (v < m[a]) m[a] = v; }
+    for (const y of z) m[y] = 0;
+    for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) { const v = m[a] + m[b]; if (v < F[a * k + b]) F[a * k + b] = v; }
+    return F;
+  }
+  /* Giá thật của cả hành trình.
+     parts: [{net, a, b, on:[ga vé đi qua]}] theo thứ tự; hai phần liền nhau cùng mạng đã được gộp nếu đi liền không ra khỏi hệ thống.
+     Trả {yen, parts:[{…, yen, pass}], discounts:[{yen, why}], missing:[tên mạng]} */
+  journey(parts, kind = 0) {
+    const out = [], ds = [], missing = [];
+    for (const p of parts) {
+      const r = this.withPass(p.net, p.a, p.b, kind, p.on); if (Number.isNaN(r.yen)) { missing.push(this.nets[p.net].id); r.yen = 0; }
+      out.push({ ...p, ...r, full: this.fare(p.net, p.a, p.b, kind) });
+    }
+    let sum = out.reduce((s, p) => s + p.yen, 0);
+    const seq = out.filter(p => p.yen > 0);
+    // Metro ⇄ Toei: giảm 70 yên, một lần cho cả hành trình. Khi phần Metro đã nằm trọn trong vé tháng thì không tính giảm.
+    for (const f of this.flat) { const a = this.ix.get(f.a), b = this.ix.get(f.b); if (this.adjacent(out, (x, y) => (x.net === a && y.net === b) || (x.net === b && y.net === a), true)) ds.push({ yen: f.yen, a: f.a, b: f.b }); }
+    // Hokuso ⇄ Keisei ⇄ Toei: 30 hoặc 40 yên
+    if (this.hok) { const H = this.ix.get('Hokuso'), K = this.ix.get('Keisei'); for (let i = 0; i + 2 < seq.length; i++) { const [x, y, z] = seq.slice(i, i + 3); const h = x.net === H ? x : z.net === H ? z : null, t = x.net === this.T ? x : z.net === this.T ? z : null; if (h && t && y.net === K && !(t.a === this.hok.not_ && t.b === this.hok.not_)) ds.push({ yen: this.hok.far.includes(h.a) || this.hok.far.includes(h.b) ? this.hok.yen : this.hok.near, a: 'Hokuso', b: 'Toei' }); } }
+    // tuyến Chihara nối tuyến Chiba của Keisei
+    if (this.chi) { const C = this.ix.get('KeiseiChihara'), K = this.ix.get('Keisei'); for (let i = 0; i + 1 < seq.length; i++) { const x = seq[i], y = seq[i + 1], c = x.net === C ? x : y.net === C ? y : null, k = x.net === K ? x : y.net === K ? y : null; if (c && k) { const far = c === x ? c.a : c.b, o = k === x ? k.a : k.b; ds.push({ yen: 10, a: 'Keisei', b: 'KeiseiChihara' }); if (this.chi.near.includes(o)) ds.push({ yen: o === this.chi.chiba ? (this.chi.c50.includes(far) ? 50 : 70) : 40, a: 'Keisei', b: 'KeiseiChihara' }); } } }
+    // các cặp ga gần ranh giới hai hãng
+    for (let i = 0; i + 1 < seq.length; i++) {
+      const x = seq[i], y = seq[i + 1]; if (x.pass || y.pass) continue; let best = 0;
+      for (const d of this.disc) if ((d.a === x.net && d.b === y.net && d.A.has(x.a) && d.B.has(y.b)) || (d.b === x.net && d.a === y.net && d.B.has(x.a) && d.A.has(y.b))) best = Math.max(best, d.yen);
+      if (best) ds.push({ yen: best, a: this.nets[x.net].id, b: this.nets[y.net].id });
+    }
+    const off = ds.reduce((s, d) => s + d.yen, 0);
+    return { yen: Math.max(0, sum - off), parts: out, discounts: ds, missing };
+  }
+  adjacent(out, f, paidOnly) { const s = paidOnly ? out.filter(p => p.yen > 0) : out; for (let i = 0; i + 1 < s.length; i++) if (f(s[i], s[i + 1])) return true; return false; }
 }
