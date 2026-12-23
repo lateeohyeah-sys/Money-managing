@@ -43,6 +43,7 @@ Tham số in đậm là bắt buộc. Tham số lạ bị từ chối, không b�
 | `paidTrains` | `false` | cho phép tàu phải mua thêm vé |
 | `fare` | `ic` | `ic` hoặc `ticket` |
 | `walkSpeedKmh`, `transferBufferMin`, `maxWalkM`, `maxTransferWalkM` | 4,5 · 1 · 1000 · 800 | đi bộ và đổi tàu |
+| `longWalkM` | 600 | đi bộ ngoài đường từ mức này trở lên thì tránh, trừ khi không còn đường nào khác; đường như vậy có mục `long`. 0 = không tránh |
 | `safetyMarginMin` | 5 | trừ bao nhiêu phút khỏi giờ muộn nhất |
 | `yenPerMinute` | 25 | giá trị một phút khi tính "cân bằng" |
 | `boards` | `true` | kèm danh sách LÊN / ĐỪNG LÊN |

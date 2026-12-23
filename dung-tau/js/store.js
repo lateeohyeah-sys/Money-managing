@@ -1,7 +1,7 @@
 // Dữ liệu riêng của người dùng: chỉ nằm trên máy (localStorage), không gửi đi đâu.
 const KEY = 'dung-tau.v1', Y = 'TokyoMetro.Yurakucho.';
 const BASE = {
-  lang: 'vi', theme: 'auto', prefY: false, speedKmh: 4.5, buffer: 1, safety: 5, maxWalk: 1000, maxLink: 800, paid: false, kind: 0, vot: 25, yMaxMin: 15, yMaxYen: 200,
+  lang: 'vi', theme: 'auto', prefY: false, speedKmh: 4.5, buffer: 1, safety: 5, maxWalk: 1000, longWalk: 600, paid: false, kind: 0, vot: 25, yMaxMin: 15, yMaxYen: 200,
   // vé tháng: Narimasu ⇄ Iidabashi (đi tuyến Yūrakuchō của Tokyo Metro). Sửa được trong Cài đặt.
   pass: { on: true, seen: false, segs: [{ a: Y + 'ChikatetsuNarimasu', b: Y + 'Iidabashi' }] },
   net: { gsi: true, map: true, walk: true },
@@ -16,6 +16,7 @@ export function loadStore() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d || typeof d !== 'object') return;
     for (const k of Object.keys(BASE)) if (d[k] !== undefined && typeof d[k] === typeof BASE[k] || (k === 'flip' && k in d)) S[k] = BASE[k] && typeof BASE[k] === 'object' && !Array.isArray(BASE[k]) ? { ...clone(BASE[k]), ...d[k] } : d[k];
+    if (d.longWalk === undefined && d.maxLink < 800) S.longWalk = 400; // bản cũ: đã chọn không muốn đi bộ xa giữa hai ga
     if (!Array.isArray(S.pass.segs) || !S.pass.segs.length) S.pass.segs = clone(BASE.pass.segs);
     for (const k of ['fav', 'hist', 'places', 'saved']) if (!Array.isArray(S[k])) S[k] = [];
   } catch { /* máy chặn lưu trữ hoặc dữ liệu hỏng: chạy với mặc định */ }
@@ -32,4 +33,4 @@ export const remember = q => set({ hist: [{ from: slim(q.from), to: slim(q.to) }
 export const wipe = () => set({ fav: [], hist: [], places: [], saved: [] });
 
 // tuỳ chọn gửi cho bộ tìm đường
-export function planOpts(passStops) { const { prefY, speedKmh, buffer, safety, maxWalk, maxLink, paid, kind, vot, yMaxMin, yMaxYen } = S; return { prefY, speedKmh, buffer, safety, maxWalk, maxLink, paid, kind, vot, yMaxMin, yMaxYen, pass: S.pass.on && passStops?.length ? { stops: passStops } : null }; }
+export function planOpts(passStops) { const { prefY, speedKmh, buffer, safety, maxWalk, longWalk, paid, kind, vot, yMaxMin, yMaxYen } = S; return { prefY, speedKmh, buffer, safety, maxWalk, longWalk, paid, kind, vot, yMaxMin, yMaxYen, pass: S.pass.on && passStops?.length ? { stops: passStops } : null }; }

@@ -46,14 +46,26 @@ export class Network {
     }
     return out.sort((x, y) => x.m - y.m || x.sta - y.sta);
   }
-  // cặp ga khác khu nhưng đi bộ được với nhau (để tiết kiệm tiền hoặc thời gian)
-  walkLinks(max) {
-    if (this._wl && this._wlMax === max) return this._wl;
+  // cặp ga khác khu nhưng đi bộ được với nhau (để tiết kiệm tiền hoặc thời gian); far: bỏ các đoạn dài từ `far` mét đường bộ trở lên
+  walkLinks(max, far = Infinity) {
+    this._wl ||= new Map(); const key = max + '|' + far; if (this._wl.has(key)) return this._wl.get(key);
+    if (far < Infinity) { const L = this.walkLinks(max).map(x => x.filter(([, m]) => Math.round(m * DETOUR) < far)); this._wl.set(key, L); return L; }
     const L = Array.from({ length: this.nSta }, () => []);
     for (let s = 0; s < this.nSta; s++) for (const o of this.around(this.sLat[s], this.sLon[s], max)) if (o.sta !== s && this.cx[o.sta] !== this.cx[s]) L[s].push([o.sta, meters(this.sLat[s], this.sLon[s], this.sLat[o.sta], this.sLon[o.sta])]);
     // đi được chiều này thì đi được chiều kia (khoảng cách tới lối ra gần nhất của mỗi ga khác nhau nên phải ghép hai chiều)
     const have = L.map(x => new Set(x.map(y => y[0]))); L.forEach((x, s) => { for (const [o, m] of [...x]) if (!have[o].has(s)) { have[o].add(s); L[o].push([s, m]); } });
-    this._wl = L; this._wlMax = max; return L;
+    this._wl.set(key, L); return L;
+  }
+  // khu ga của `k` ga kế trên tuyến, tính từ nút v theo chiều tàu chạy (back: ngược chiều, tức các ga vừa đi qua)
+  ahead(v, k, back = false) {
+    const s = v >> 1, L = this.lines[this.line[s]], step = (v & 1 ? -1 : 1) * (back ? -1 : 1), out = [];
+    for (let i = 1, x = s - L.first; i <= k; i++) { x += step; if (L.loop) x = (x + L.count) % L.count; else if (x < 0 || x >= L.count) break; out.push(this.cx[this.sta[L.first + x]]); }
+    return out;
+  }
+  /* Xuống ở nút u rồi lên ở nút v là quay đầu (折返し)? Tức là tàu sau chạy ngược lại chính đoạn vừa đi qua, kể cả bằng tuyến song song. */
+  turns(u, v) {
+    this._tn ||= new Map(); const k = u * 65536 + v; let r = this._tn.get(k); if (r !== undefined) return r;
+    const P = this.ahead(u, 3, true); r = u !== v && this.ahead(v, 3).some(c => P.includes(c)); this._tn.set(k, r); return r;
   }
   staName(s) { return this.meta.ja[s]; }
   nodeName(v) { return this.meta.ja[this.sta[v >> 1]]; }

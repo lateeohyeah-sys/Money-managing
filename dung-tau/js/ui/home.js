@@ -25,10 +25,10 @@ export function home(el) {
         h('label', null, h('input', { type: 'date', value: f.date || today, 'aria-label': t('today'), onchange: e => { if (e.target.value) f.date = e.target.value; } })),
         f.mode === 'depart' || f.mode === 'arrive' ? h('label', null, h('input', { type: 'time', value: `${String(Math.floor((f.min ?? 0) / 60)).padStart(2, '0')}:${String((f.min ?? 0) % 60).padStart(2, '0')}`, 'aria-label': t(f.mode), onchange: e => { const [a, b] = e.target.value.split(':').map(Number); if (Number.isFinite(a)) f.min = a * 60 + b; } })) : null),
       h('div', { class: 'ytoggle', style: { '--c': '#C1A470' } }, h('span', { class: 'lcode round', style: { '--c': '#C1A470', '--i': '#111' } }, 'Y'),
-        toggle(S.prefY, [t('prefY'), S.lang === 'ja' ? null : [' ', ja('有楽町線', 'soft')]], v => { set({ prefY: v }); sub.textContent = v ? t('prefYOn', { m: S.yMaxMin, y: S.yMaxYen }) : t('prefYOff'); })),
+        toggle(S.prefY, [t('prefY'), S.lang === 'ja' ? null : [' ', ja('有楽町線', 'soft')]], v => { set({ prefY: v }); sub.textContent = v ? t('prefYOn', { m: S.yMaxMin, y: S.yMaxYen, n: 2 * S.yMaxMin }) : t('prefYOff'); })),
       sub, h('button', { class: 'btn pri big', onclick: search }, icon('search'), t('go')));
   };
-  const sub = h('p', { class: 'hint ysub' }, S.prefY ? t('prefYOn', { m: S.yMaxMin, y: S.yMaxYen }) : t('prefYOff'));
+  const sub = h('p', { class: 'hint ysub' }, S.prefY ? t('prefYOn', { m: S.yMaxMin, y: S.yMaxYen, n: 2 * S.yMaxMin }) : t('prefYOff'));
 
   // --- thẻ vé tháng: các chuyến sắp tới trên đoạn đi hằng ngày
   const pass = h('section', { class: 'card pass' });

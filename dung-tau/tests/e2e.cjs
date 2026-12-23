@@ -4,6 +4,7 @@
 // Không ra mạng thật: mọi yêu cầu ra ngoài bị chặn, trừ câu trả lời giả cho phần tra địa chỉ và đường đi bộ.
 //  duong     gõ tên ga, xem ba lựa chọn, mở chi tiết (LÊN TÀU NÀY / ĐỪNG LÊN), đi hết chế độ ở ga, nút quay lại;
 //  gio       đến trước giờ, tàu đầu, tàu cuối, sau nửa đêm, chuyến trước/sau, công tắc Yūrakuchō nhớ qua lần mở sau;
+//  cach-chon bật ưu tiên Yūrakuchō thì không bị đẩy sang tàu Tōjō; đường phải đi bộ dài không được chọn và luôn có nhãn;
 //  noi       tìm quán, địa chỉ, loại địa điểm, tiếng Việt, vị trí hiện tại, chọn trên bản đồ, yêu thích;
 //  offline   service worker thật: mất mạng vẫn mở, tìm đường, xem bản đồ; tải sẵn địa điểm rồi tìm quán khi mất mạng;
 //  cai-dat   vé tháng, tuỳ chọn, ngôn ngữ, xoá dữ liệu, dữ liệu hỏng, thẻ cách cài lên màn hình chính;
@@ -38,7 +39,7 @@ async function phone(browser, origin, { time = T0, store = null, stub = true, ..
     if (u.startsWith('https://routing.openstreetmap.de/')) { const c = u.match(/\/foot\/([\d.,;-]+)\?/)[1].split(';').map(x => x.split(',').map(Number)); return r.fulfill({ json: { routes: [{ distance: 321, geometry: { type: 'LineString', coordinates: c } }] }, headers: { 'access-control-allow-origin': '*' } }); }
     return r.abort();
   });
-  if (store) await ctx.addInitScript(s => { if (!localStorage.getItem('dung-tau.v1')) localStorage.setItem('dung-tau.v1', JSON.stringify(s)); }, store);
+  if (store) await ctx.addInitScript(s => { if (location.protocol !== 'about:' && !localStorage.getItem('dung-tau.v1')) localStorage.setItem('dung-tau.v1', JSON.stringify(s)); }, store);
   const page = await ctx.newPage(); browser.pages = [...(browser.pages || []), page]; if (time) await page.clock.install({ time: new Date(time) });
   page.on('console', m => m.type() === 'error' && errors.push(m.text())); page.on('pageerror', e => errors.push(e.stack || e.message));
   page.on('domcontentloaded', async () => shells.push(await page.evaluate(() => document.documentElement.dataset.app || 'vi-yen').catch(() => '?')));
@@ -100,6 +101,18 @@ const PARTS = {
     await open(Q(N, { name: '銀座三越', lat: 35.6714, lon: 139.7656, city: '中央区' }, 'depart', '2026-12-23', 540)); ok(await page.locator('.route .yb').count() > 0, 'Đang bật: có đường đi tuyến Yūrakuchō'); const on = (await texts(page, '.route .note')).join(' '); await page.locator('.ytoggle.slim .toggle').click(); await page.waitForSelector('.route'); ok(await page.locator('.ytoggle.slim .toggle').getAttribute('aria-checked') === 'false', `Tắt ngay ở trang kết quả được (lúc bật app giải thích: ${on.replace(/\s+/g, ' ').slice(0, 110) || 'không cần đánh đổi gì'})`);
     // địa chỉ trang hỏng
     await page.goto('about:blank'); await page.goto(`${p.base}#/kq?q=%7Bhong`); await home(page); ok(true, 'Địa chỉ trang hỏng: về màn hình chính'); await page.goto('about:blank'); await page.goto(`${p.base}#/duong?q=${Q(N, I)}&k=khong-co`); await page.waitForSelector('.route'); ok(true, 'Đường đã hết hạn: mở lại danh sách kết quả'); return p;
+  },
+
+  async 'cach-chon'({ ok, browser, origin }) {
+    const p = await phone(browser, origin, { store: { lang: 'vi', prefY: true } }), { page } = p, open = async q => { await page.goto('about:blank'); await page.goto(`${p.base}#/kq?q=${q}`); await page.waitForSelector('.route, .empty', { timeout: 20000 }); }, FAR = /Phải đi bộ dài/;
+    await open(Q(N, { id: 'JR-East.JobanRapid.KitaSenju', ja: '北千住', en: 'Kita-Senju' }, 'first', '2026-12-24')); let L = await texts(page, '.route'); ok(L.length && L.every(x => /有楽町線/.test(x) && !/東上線/.test(x)), `Bật ưu tiên, 地下鉄成増 → 北千住 chuyến đầu: ${L.length} thẻ đều đi Yūrakuchō, không thẻ nào đi Tōjō`); await shot(page, 'chon-1', true);
+    const KD = Q(N, { id: 'TokyoMetro.Tozai.Kudanshita', ja: '九段下', en: 'Kudanshita' }, 'depart', '2026-12-23', 600), main = '.rbody > .route:not(.others ~ .route)', more = '.others ~ .route';
+    await open(KD); const A = await texts(page, main), B = await texts(page, more); ok(A.length && A.every(x => !FAR.test(x)), `地下鉄成増 → 九段下: ${A.length} thẻ được chọn, không thẻ nào bắt đi bộ dài`); ok(B.length === 1 && FAR.test(B[0]) && /Phải đi bộ dài từ ga 飯田橋: \d+ m/.test(B[0]), `Đi bộ 飯田橋 → 九段下 chỉ nằm ở "Cách khác", có nhãn: ${(B[0] || '').split('\n').find(x => /Phải đi bộ dài từ/.test(x)) || '?'}`); await shot(page, 'chon-2', true);
+    await page.locator(more).first().locator('.more').click(); await page.waitForSelector('.det .tl'); ok(FAR.test(await text(page, '.det')), 'Trang chi tiết cũng ghi phải đi bộ dài'); await shot(page, 'chon-3', true);
+    await page.click('.acts .btn.pri'); await page.waitForSelector('.bmf'); let said = false; for (let i = 0; i < 8 && !said; i++) { said = FAR.test(await text(page, '#view')); if (await page.locator('.bmc.done').count()) break; if (!said) { await page.click('.bmf .btn.pri'); await page.waitForTimeout(80); } } ok(said, 'Chế độ ở ga cũng ghi phải đi bộ dài');
+    await page.goto('about:blank'); await page.goto(`${p.base}#/caidat`); await page.waitForSelector('.segline'); const row = page.locator('.set .seg').filter({ hasText: '800' }).last(); await row.locator('button').filter({ hasText: /^1.?000|^1 km/ }).first().click(); await open(KD); ok(!(await texts(page, '.route')).some(x => FAR.test(x)), 'Đặt "đi bộ dài" từ 1 km: đoạn 880 m không còn bị coi là dài');
+    await open(Q({ name: 'Gần ga', lat: 35.7062, lon: 139.7452 }, I)); ok(/đi bộ thẳng/.test(await text(page, '.empty')), `Hai chỗ gần nhau: ${(await text(page, '.empty')).replace(/\s+/g, ' ')}`);
+    return p;
   },
 
   async noi({ ok, browser, origin }) {

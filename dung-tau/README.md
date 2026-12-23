@@ -16,7 +16,8 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập, Cổ Hoặc Tử và Ka
 - **Chế độ ở ga:** màn hình chữ lớn, một chặng một lần: sân nào, chờ tàu ghi gì, còn mấy phút, tàu kế tiếp có lên được không, xuống ở ga nào.
 - **Giờ muộn nhất còn kịp:** tính ngược từ chuyến cuối của **từng chặng**, trừ thêm phần dự phòng bạn đặt.
 - **Đi ngay, đi lúc, đến trước, tàu đầu, tàu cuối**, theo ngày thường, thứ bảy, ngày nghỉ.
-- **Ưu tiên tuyến Yurakucho:** một nút bật tắt. App chỉ chọn khi hợp lý và nói tốn thêm bao nhiêu.
+- **Ưu tiên tuyến Yurakucho:** một nút bật tắt. App chọn tuyến này khi không tốn thêm quá nhiều, và nói tốn thêm bao nhiêu.
+- **Tránh đi bộ dài:** đường bắt đi bộ từ 600 m trở lên không được chọn khi còn đường khác. Đường nào như vậy cũng có nhãn "Phải đi bộ dài".
 - **Vé tháng:** đặt sẵn 地下鉄成増 ⇄ 飯田橋. Trong đoạn này 0 yen, đi quá chỉ trả phần ngoài. Vé ghi ga khác thì sửa trong **Cài đặt → Vé tháng**.
 - **Tin được tới đâu:** mỗi đường có phần ghi số sân lấy từ mấy nguồn, giờ tàu ngày nào, giá có thiếu phần nào không.
 - Nơi hay đi, tìm gần đây, đường đã lưu, bảng giờ của từng ga, bản đồ, nền sáng và tối.

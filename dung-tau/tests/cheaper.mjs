@@ -6,8 +6,8 @@ export class Cheaper {
   mat(n) { const m = this.fr.matrix(n, 0); return m; }
   // cận dưới số tiền từ mỗi khu ga tới đích (bỏ qua giờ tàu), lặp tới khi không đổi.
   // on[c]: sắp lên tàu ở khu ga c; off[c]: vừa xuống tàu ở c, còn được đi bộ MỘT đoạn sang khu ga cạnh đó
-  bound(E, maxLink) {
-    const { net, fr } = this, nC = net.cx.reduce((a, b) => Math.max(a, b), 0) + 1, on = new Float64Array(nC).fill(Infinity), off = new Float64Array(nC).fill(Infinity), C = fr.nodeCx.map(a => a.map(s => [...s])), W = Array.from({ length: nC }, () => new Set()), wl = net.walkLinks(maxLink);
+  bound(E, maxLink, far) {
+    const { net, fr } = this, nC = net.cx.reduce((a, b) => Math.max(a, b), 0) + 1, on = new Float64Array(nC).fill(Infinity), off = new Float64Array(nC).fill(Infinity), C = fr.nodeCx.map(a => a.map(s => [...s])), W = Array.from({ length: nC }, () => new Set()), wl = net.walkLinks(maxLink, far);
     for (let s = 0; s < net.nSta; s++) for (const [o] of wl[s]) { W[net.cx[s]].add(net.cx[o]); W[net.cx[o]].add(net.cx[s]); }
     for (const v of E.keys()) off[net.cx[net.sta[v >> 1]]] = 0;
     const X = fr.nets.map(n => new Float64Array(n.n).fill(Infinity)); let more = true;
@@ -25,7 +25,7 @@ export class Cheaper {
      Không có sc: rẻ hơn `max` yên, tới đích không muộn hơn tMax.  Có sc {vot, per, walk, g}: điểm "cân bằng" thấp hơn `max`.
      rev: t0, tMax là giờ soi gương (3000 − t), dò ngược từ đích về điểm đi. */
   find(bit, ctx, t0, tMax, max, { sc = null, rev = false, maxMs = 60000, check } = {}) {
-    const { net, tt, fr, pl } = this, { foot, o } = ctx, A = rev ? ctx.E : ctx.A, E = rev ? ctx.A : ctx.E, c = rev ? this.ck.mirror(bit) : this.ck.conns(bit), { on: Von, off: Voff, X } = this.bound(E, o.maxLink), T0 = Date.now(), sp = o.speedKmh * 1000 / 60;
+    const { net, tt, fr, pl } = this, { foot, o } = ctx, A = rev ? ctx.E : ctx.A, E = rev ? ctx.A : ctx.E, c = rev ? this.ck.mirror(bit) : this.ck.conns(bit), { on: Von, off: Voff, X } = this.bound(E, o.maxLink, ctx.far), T0 = Date.now(), sp = o.speedKmh * 1000 / 60;
     const { netOf, nodeOf, M, T } = fr, F = fr.nets.map((n, i) => this.mat(i)), K = fr.nets.map(n => n.n), dn = new Set(fr.disc.flatMap(d => [d.a, d.b])), extra = 30; // extra: phần giảm giá cặp hãng còn có thể nhận
     // đóng vé mạng n từ ga e tới ga x. Trạng thái: f tiền đã đóng, n mạng đang ở trong, e ga vào, u đã giảm 70 yên, ln/le phần vé trước, h điểm phụ (đổi tàu, đi bộ)
     const close = (s, x) => { const { n, e } = s; if (n < 0) return s; const f = F[n][e * K[n] + x]; if (!(f > 0)) return { ...s, n: -1, e: -1 }; let off = 0, u = s.u; if (!u && (s.ln === M && n === T || s.ln === T && n === M)) { off = 70; u = 1; } else if (s.ln >= 0) for (const d of fr.disc) if (d.a === s.ln && d.b === n && d.A.has(s.le) && d.B.has(x) || d.b === s.ln && d.a === n && d.B.has(s.le) && d.A.has(x)) off = Math.max(off, d.yen); return { ...s, f: s.f + f - off, n: -1, e: -1, u, ln: n, le: dn.has(n) ? e : -1 }; };
@@ -52,7 +52,7 @@ export class Cheaper {
           if (low(a, cx, true, arr) < max && put(got[w], a, arr)) {
             const e = E.get(w); if (e && arr + e.min <= tMax) { const z = a.n >= 0 ? close(a, nd) : a; if (z.f + z.h - extra - 5 + (sc ? sc.walk * e.m / sp + sc.vot * (arr + e.min - t0) : 0) < max) { const r = []; for (let y = a; y; y = y.from) if (y.ride) r.unshift(y.ride); if (rev) r.reverse(); const k = r.map(y => y.p + ':' + y.i + ':' + y.j).join(); if (!done.has(k)) { done.add(k); checked++; const g = check(r); if (g && g.v < max - .5 && (!best || g.v < best.v)) best = { ...g, rides: r }; } } }
             for (let j = foot.off[w]; j < foot.off[w + 1]; j++) {
-              const v = foot.to[j], t = arr + foot.min[j], s = a.n >= 0 && pl.cont(w, v) ? a : a.n >= 0 ? close(a, nd) : a, y = { ...s, h: s.h + (sc ? sc.walk * foot.m[j] / sp : 0), from: a, ride: null, v }; if (t <= tMax && low(y, net.cx[net.sta[v >> 1]], false, t) < max) put(ready[v], y, t);
+              const v = foot.to[j], t = arr + foot.min[j]; if (a.n >= 0 && (rev ? fr.back(v, w) && pl.cont(v, w, false) : fr.back(w, v) && pl.cont(w, v, false))) continue; const s = a.n >= 0 && pl.cont(w, v, false) ? a : a.n >= 0 ? close(a, nd) : a, y = { ...s, h: s.h + (sc ? sc.walk * foot.m[j] / sp : 0), from: a, ride: null, v }; if (t <= tMax && low(y, net.cx[net.sta[v >> 1]], false, t) < max) put(ready[v], y, t);
             }
           }
         }
