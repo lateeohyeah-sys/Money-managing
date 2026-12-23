@@ -25,7 +25,7 @@ export const emptyState = () => ({
   start: 0, // ngày bắt đầu học (0 = chưa bắt đầu)
   cards: {}, // số thẻ → trạng thái nhớ
   more: {}, // 'b1'…'b15' câu ghép, 't1'…'t16' tình huống
-  reads: {}, // chữ trong bẫy âm đọc → [số lần đúng liên tiếp, số lần sai]
+  reads: {}, // chữ trong bẫy âm đọc, và 'hv:từ' trong bẫy Hán Việt → [số lần đúng liên tiếp, số lần sai]
   used: {}, // số thẻ → ngày đã nói thật ở công ty
   tips: {}, // số thẻ → mẹo nhớ tự viết
   log: {}, // ngày → nhật ký

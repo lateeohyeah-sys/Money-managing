@@ -2,15 +2,20 @@
 import * as audio from '../audio.js';
 import { CARDS, SETS, SITUATIONS, card, comboOf, extras, imgOf, isPattern, sceneOf, shortVi } from '../cards.js';
 import { dayOf } from '../days.js';
-import { extraRow, headword, kindName, memo, notes, oneExtra, picture, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
+import { extraRow, headword, kindName, memo, notes, oneExtra, picture, pitch, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
 import { keepAwake } from '../platform.js';
 import { answer, compose, composePractice, preview, rivals, shuffle } from '../session.js';
 import { dropPractice } from '../state.js';
 import { flush, replace, save, state } from '../store.js';
 import { chunks, h, icon, jp, mixed, ruby, toast, wait } from '../ui.js';
+import { amLine } from '../han.js';
+import { pieces, sentenceWords } from './han.js';
 import { report } from './report.js';
 
 const hourNow = () => new Date().getHours();
+
+/** Âm Hán Việt của mặt thẻ, làm chỗ bám để đoán nghĩa hoặc nhớ lại. Thẻ chỉ có kana thì không có. */
+const amHint = (n) => (amLine(n) ? h('p', { class: 'hint-line' }, 'Hán Việt: ', h('b', { class: 'am' }, amLine(n))) : null);
 
 /** Phiên học theo đường dẫn: #hoc (lượt trong ngày), #hoc/review, #hoc/more, #luyen/1-2-3, #ghep-cau, #tinh-huong */
 function open(name, arg) {
@@ -209,10 +214,10 @@ function render(root, { name, arg, go }) {
     intro({ n }) {
       cardArt(n);
       const hw = headword(n);
-      front([h('p', { class: 'cap' }, 'Thẻ mới · ', kindName(n), ' · ', setTag(n)), hw.el, h('p', { class: 'ask' }, 'Nhìn hình, thử đoán nghĩa rồi hãy lật.')], () => {
+      front([h('p', { class: 'cap' }, 'Thẻ mới · ', kindName(n), ' · ', setTag(n)), hw.el, amHint(n), h('p', { class: 'ask' }, 'Nhìn hình, thử đoán nghĩa rồi hãy lật.')], () => {
         shrink();
         const sen = sentence(n);
-        put(hw.el, h('p', { class: 'gloss' }, card(n).vi), memo(n), sen.el, notes(n));
+        put(hw.el, amHint(n), pitch(n), h('p', { class: 'gloss' }, card(n).vi), memo(n), sen.el, pieces(n), notes(n), sentenceWords(n));
         foot(h('div', { class: 'pair' }, btn('Biết từ trước', () => done({ known: true }), 'quiet'), btn('Tiếp', () => done())));
         setKeys({ Enter: () => done(), r: sen.play });
         sen.play();
@@ -290,12 +295,14 @@ function render(root, { name, arg, go }) {
       const cue = c.cue || plainCue(c.jp);
       const hint = h('button', { type: 'button', class: 'cue', onclick: () => ((hint.textContent = ''), hint.append(h('span', { lang: 'ja', class: 'brush' }, cue)), hint.classList.add('shown'), (hint.disabled = true)) }, 'Gợi ý âm đầu');
       if (why === 'new' && cue) hint.click();
-      front([h('p', { class: 'cap' }, kindName(n), ' · ', setTag(n)), h('p', { class: 'gloss big' }, c.vi), h('p', { class: 'ask' }, 'Nói tiếng Nhật thành tiếng, rồi lật.'), cue ? hint : null], () => {
+      const han = amHint(n);
+      const hanHint = han && h('button', { type: 'button', class: 'cue', onclick: () => hanHint.replaceWith(han) }, 'Gợi ý Hán Việt');
+      front([h('p', { class: 'cap' }, kindName(n), ' · ', setTag(n)), h('p', { class: 'gloss big' }, c.vi), h('p', { class: 'ask' }, 'Nói tiếng Nhật thành tiếng, rồi lật.'), h('div', { class: 'cues' }, cue ? hint : null, hanHint)], () => {
         reveal();
         shrink();
         const hw = headword(n);
         const sen = sentence(n);
-        put(hw.el, h('p', { class: 'gloss' }, c.vi), sen.el, memo(n), why === 'due' || why === 'cram' ? oneExtra(n) : null);
+        put(hw.el, h('p', { class: 'gloss' }, c.vi), sen.el, pieces(n, why === 'new' || why === 'again'), memo(n), why === 'due' || why === 'cram' ? oneExtra(n) : null);
         gradeDock(item);
         keys.r = sen.play;
         readBoth(hw.play, sen.play);

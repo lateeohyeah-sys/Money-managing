@@ -27,6 +27,7 @@ const VIEWS = {
   karuta: [karuta, null],
   'phan-biet': [quiz, null],
   'am-doc': [quiz, null],
+  'han-viet': [quiz, null],
   'ghep-cau': [learn, null],
   'tinh-huong': [learn, null],
   luyen: [learn, null],

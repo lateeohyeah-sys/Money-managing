@@ -16,10 +16,16 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập và Cổ Hoặc Tử, nh
 - **Lượt học** (đi tàu một lượt là vừa): thẻ mới đi theo nhóm năm. Xem hình đoán nghĩa → nghe rồi chạm đúng hình → tự nói ra rồi lật →
   gặp lại lần cuối trong câu (ghép câu hoặc điền từ). Thẻ ôn xen vào giữa. Quên thì vài thẻ sau hỏi lại, nhớ được mới thôi.
 - **Mỗi lần ôn hỏi một kiểu:** từ hình và nghĩa, chỉ nghe, thay ruột bằng câu khác, nói trọn câu. Tổng cộng 257 câu và cụm từ phụ của PDF đều được dùng tới.
+- **Hán Việt để có chỗ bám:** lật thẻ ra là thấy từng mảnh nghĩa là gì. 融通が利く gỡ thành 融通 (dung thông: tan ra, chảy thông khắp nơi) và
+  利く (lợi: dùng được, có tác dụng), rồi ghép lại thành "linh động". Chữ nào cũng kèm nghĩa thuần Việt và một từ quen có chữ đó.
+  Từ trong câu mẫu được so với tiếng Việt: giống, gần giống, hay **lệch nghĩa** (大丈夫 không phải "đại trượng phu").
+  Chạm vào chữ để xem âm On, các từ và các thẻ khác có chữ đó.
+- **Cao độ** của 100 từ: gạch trên là giọng cao, chỗ móc xuống là hạ giọng, đúng theo giọng đọc trong app.
 - **15 câu ghép và 16 tình huống** của PDF tự mở khi đã học đủ thẻ.
 - **Chơi:** ván karuta đua với đồng nghiệp máy (ưu tiên đúng những thẻ sắp quên), 37 nhóm thẻ dễ lẫn đặt cạnh nhau để phân biệt,
-  49 chữ hay đọc sai, và chế độ nghe rảnh tay kiểu Nhật → lặng để tự nhớ → nghĩa.
-- **Thẻ:** tra cả 150 thẻ bằng chữ Nhật, kana, romaji, tiếng Việt có dấu hoặc không dấu, số thẻ. Mỗi thẻ ghi trang trong PDF, có chỗ tự viết mẹo.
+  49 chữ hay đọc sai, 72 từ Hán Việt cùng nghĩa hay lệch nghĩa, và chế độ nghe rảnh tay kiểu Nhật → lặng để tự nhớ → nghĩa.
+- **Thẻ:** tra cả 150 thẻ bằng chữ Nhật, kana, romaji, tiếng Việt hoặc âm Hán Việt có dấu hay không dấu, số thẻ. Tab **Chữ Hán** gom các thẻ chung một chữ,
+  kèm bảng đoán âm On từ âm Hán Việt. Mỗi thẻ ghi trang trong PDF, có chỗ tự viết mẹo.
 - **Tiến độ:** bao giờ gặp đủ 150 thẻ, mỗi ngày tới tốn mấy phút, thẻ nào hay quên, sao lưu và khôi phục.
 
 ### Chọn nhịp
@@ -36,7 +42,7 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập và Cổ Hoặc Tử, nh
 
 ## 2. Vì sao học kiểu này
 
-Trong app: **Tiến độ → Vì sao học kiểu này**, 11 lựa chọn kèm nghiên cứu và đường dẫn (nguồn ở `js/data/khoa-hoc.js`). Tóm tắt:
+Trong app: **Tiến độ → Vì sao học kiểu này**, 14 lựa chọn kèm nghiên cứu và đường dẫn (nguồn ở `js/data/khoa-hoc.js`). Tóm tắt:
 
 - **Tự nhớ ra, vào nhiều ngày khác nhau**, thay vì nhìn lại nhiều lần trong một buổi. Lịch ôn dùng FSRS-6, mô hình trí nhớ mở mà Anki đang dùng.
 - **Trộn lại thứ tự của PDF.** PDF xếp mỗi bộ theo ý giống nhau, dễ lẫn khi học cùng lúc. App xếp 15 tầng, mỗi tầng gom các thẻ dùng chung
@@ -44,6 +50,8 @@ Trong app: **Tiến độ → Vì sao học kiểu này**, 11 lựa chọn kèm 
 - **Màu để chỉ chỗ:** giữ nguyên bốn màu chữ của PDF (cùng màu là cùng ý giữa câu Nhật và câu Việt), mảnh câu sáng lên đúng lúc giọng đọc tới.
   Mỗi bộ có một màu riêng ở cửa sổ và lưng thẻ.
 - **Hình không mách đáp án.** 11 hình của PDF có sẵn chữ Nhật của thẻ. Lúc hỏi, app dùng bản đã xoá chữ, lật xong mới hiện hình gốc.
+- **Hán Việt là chỗ bám, không phải đáp án.** Nghiên cứu trên người Việt trình độ trung và cao cấp cho thấy từ có âm Hán Việt quen tai thì dịch
+  nhanh hơn, nhưng âm nghe lạ thì không giúp được, và gần một nửa số từ hai chữ Hán không khớp nghĩa. Vì vậy app luôn giải nghĩa bằng tiếng Việt thường.
 - **Trò chơi chỉ để giữ nhịp:** điểm và chức vụ không thay đổi lịch ôn.
 
 ## 3. Quyền riêng tư
@@ -78,6 +86,9 @@ Dữ liệu nằm trong `js/data/`. Chữ Nhật ghi furigana bằng `{漢字|�
 ```
 
 - `bo.js`: 15 bộ, câu ghép, 16 tình huống. `phan-biet.js`: các nhóm dễ lẫn. `am-doc.js`: âm đọc sai làm bẫy.
+- `han-viet.js`: cách gỡ từng thẻ (`PARTS`) và từ trong câu (`WORDS`, dấu `=` cùng nghĩa, `~` gần nghĩa, `!` lệch nghĩa).
+  Nghĩa và âm của 464 chữ nằm trong `tools/han-viet.txt`; sửa xong chạy `node karuta/tools/han-viet.mjs` để tạo lại `chu-han.js`.
+- `cao-do.js` do `node karuta/tools/cao-do.mjs` tạo từ `tools/giong-doc.json`.
 - `lo-trinh.js` do `node karuta/tools/lo-trinh.mjs` xếp ra, đừng sửa tay. `am-thanh.js` do `tools/giong-doc.py` tạo.
 - Đổi câu tiếng Nhật thì phải làm lại giọng đọc: sửa dòng cùng mã trong `tools/giong-doc.json` (cách đọc bằng katakana, dấu `'` ở chỗ hạ giọng),
   mở [VOICEVOX Engine](https://github.com/VOICEVOX/voicevox_engine) rồi chạy `python3 karuta/tools/giong-doc.py --only <số tầng>`.
@@ -99,7 +110,9 @@ Chỉ đổi tên ngăn này khi sửa một hình mà giữ nguyên tên file.
   (UTMOS). Cách đọc và chỗ hạ giọng của 572 đoạn đã được ghi tay và soát lại, nhưng có thể còn chỗ nhấn chưa giống người bản xứ.
 - Giọng No.7 miễn phí cho cá nhân dùng phi thương mại và phải ghi nguồn. Muốn bán app thì phải xin phép [No.7製作委員会](https://voiceseven.com/) hoặc đổi giọng.
 - App tin vào cách bạn tự chấm. Chưa nói ra được mà bấm "Bật ra ngay" thì lịch ôn sẽ sai theo.
-- Phần so sánh các thẻ dễ lẫn, thứ tự 15 tầng và các âm đọc sai làm bẫy là app viết thêm, không có trong PDF.
+- Phần so sánh các thẻ dễ lẫn, thứ tự 15 tầng, các âm đọc sai làm bẫy và toàn bộ phần Hán Việt là app viết thêm, không có trong PDF.
+  Âm Hán Việt và âm On đã đối chiếu với KANJIDIC2 và Unihan; lời giải nghĩa thì viết cho dễ nhớ, không thay được từ điển.
+- Bảng đoán âm On đúng 93 tới 100% trên các chữ Jōyō, chỉ áp dụng cho âm On và không cho biết âm nào kéo dài.
 
 ## 8. Dành cho người biết kỹ thuật
 
@@ -115,15 +128,16 @@ karuta/
 │   ├── state.js, store.js  Tiến độ: làm sạch, gộp hai máy, lưu · backup.js file sao lưu
 │   ├── platform.js         Chỗ duy nhất phân biệt trang web thường và trang trong Claude
 │   ├── audio.js            Cắt từng đoạn từ file của cả tầng, báo mốc để tô sáng, ghép danh sách nghe rảnh tay
+│   ├── han.js              Tra chữ Hán: âm, nghĩa, từ trong câu, thẻ chung chữ, quy tắc đoán âm On
 │   ├── views/              Mỗi màn hình một file
-│   └── data/               150 thẻ, 15 bộ, thẻ dễ lẫn, lộ trình, mục lục giọng đọc, nghiên cứu
-├── tools/                  lo-trinh, giong-doc, make-fonts, make-icons, build-artifact
-└── tests/                  data, memory (FSRS, lượt học), state, static + e2e.cjs (Playwright)
+│   └── data/               150 thẻ, 15 bộ, thẻ dễ lẫn, lộ trình, Hán Việt, cao độ, mục lục giọng đọc, nghiên cứu
+├── tools/                  lo-trinh, giong-doc, han-viet, cao-do, make-fonts, make-icons, build-artifact
+└── tests/                  data, han-viet, memory (FSRS, lượt học), state, static + e2e.cjs (Playwright)
 ```
 
 - Kiểm thử đơn vị: `npm test` ở thư mục gốc (chạy cả bốn app).
-- Kiểm thử đầu-cuối: `node karuta/tests/e2e.cjs` (khoảng nửa phút; cần `python3`, Playwright + Chromium). Mười một phần chạy song song: học trọn lượt đầu,
-  cài đặt trên iPhone, loa đọc câu, mất mạng, dữ liệu và sao lưu, kho dữ liệu bị rớt giữa chừng, trò chơi, các khổ màn hình, máy còn Ví Yên 1.2.0 (`git archive 867776c`),
+- Kiểm thử đầu-cuối: `node karuta/tests/e2e.cjs` (khoảng nửa phút; cần `python3`, Playwright + Chromium). Mười hai phần chạy song song: học trọn lượt đầu,
+  cài đặt trên iPhone, loa đọc câu, Hán Việt, mất mạng, dữ liệu và sao lưu, kho dữ liệu bị rớt giữa chừng, trò chơi, các khổ màn hình, máy còn Ví Yên 1.2.0 (`git archive 867776c`),
   máy đang có Karuta 1.0.0 (`b032872`) lên bản mới, và chạy trong Claude.
   Chạy riêng một phần: `node karuta/tests/e2e.cjs hoc`.
 - Bản chạy như trang riêng trong Claude: `node karuta/tools/build-artifact.mjs <thư mục đích>`. Cùng mã, chỉ khác `index.html`

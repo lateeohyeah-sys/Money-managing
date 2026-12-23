@@ -1,0 +1,467 @@
+# Bảng chữ Hán của app. Sửa ở đây rồi chạy: node karuta/tools/han-viet.mjs (tạo lại js/data/chu-han.js)
+# chữ | âm Hán Việt | âm On | nghĩa nói cho dễ hiểu | từ tiếng Việt quen có chữ đó | từ đó viết bằng chữ Hán ("?" là tiếng thuần Việt)
+# Cột cuối chỉ để đối chiếu, app không hiện. Bỏ trống âm Hán Việt: chữ của riêng Nhật (込) hoặc quá hiếm, chưa chắc âm.
+次|thứ|ジ・シ|kế tiếp, theo sau|thứ tự|次序
+第|đệ|ダイ|thứ bậc|đệ nhất|第一
+早|tảo|ソウ|sớm|tảo hôn|早婚
+進|tiến|シン|đi tới|tiến bộ|進歩
+遅|trì|チ|chậm, trễ|trì hoãn|遅緩
+何|hà|カ|gì, mấy|hà tất|何必
+引|dẫn|イン|kéo|hấp dẫn|吸引
+予|dự|ヨ|trước, sẵn|dự báo|予報
+算|toán|サン|tính|kế toán|計算
+下|hạ|カ・ゲ|dưới, thấp|hạ cấp|下級
+間|gian|カン|khoảng ở giữa|thời gian|時間
+合|hợp|ゴウ|khớp, gộp lại|kết hợp|結合
+先|tiên|セン|trước, phía trước|ưu tiên|優先
+方|phương|ホウ|phía, cách làm|phương pháp|方法
+返|phản|ヘン|lật lại, trả lại||
+事|sự|ジ|việc|sự kiện|事件
+案|án|アン|phương án, ý đưa ra|phương án|方案
+件|kiện|ケン|vụ, việc|điều kiện|条件
+一|nhất|イチ・イツ|một|thống nhất|統一
+概|khái|ガイ|nhìn chung, đại thể|khái quát|概括
+言|ngôn|ゲン・ゴン|nói|ngôn ngữ|言語
+人|nhân|ジン・ニン|người|nhân viên|人員
+安|an|アン|yên ổn; ở Nhật còn là rẻ|an toàn|安全
+悪|ác|アク|xấu, tệ|ác mộng|悪夢
+的|đích|テキ|cái đích; đứng cuối từ là "mang tính"|mục đích|目的
+厳|nghiêm|ゲン|chặt, gắt|nghiêm trọng|厳重
+気|khí|キ|hơi, tâm trạng, cảm giác|không khí|空気
+持|trì|ジ|cầm, giữ|duy trì|維持
+問|vấn|モン|hỏi|phỏng vấn|訪問
+題|đề|ダイ|đề bài|vấn đề|問題
+点|điểm|テン|chấm, điểm|địa điểm|地点
+急|cấp|キュウ|gấp|khẩn cấp|緊急
+今|kim|コン|bây giờ|cổ kim|古今
+週|chu|シュウ|tuần, một vòng|chu kỳ|週期
+中|trung|チュウ・ジュウ|giữa, trong|trung tâm|中心
+助|trợ|ジョ|giúp|hỗ trợ|互助
+反|phản|ハン|ngược lại|phản đối|反対
+対|đối|タイ|đối diện, hướng về nhau|đối diện|対面
+最|tối|サイ|nhất, hơn hết|tối đa|最多
+日|nhật|ニチ・ジツ|ngày, mặt trời|sinh nhật|生日
+明|minh|メイ・ミョウ|sáng, rõ|minh bạch|明白
+朝|triêu|チョウ|buổi sáng||
+大|đại|ダイ・タイ|to, lớn|vĩ đại|偉大
+丈|trượng|ジョウ|cứng cáp, vững; đơn vị đo dài|trượng phu|丈夫
+夫|phu|フ・フウ|người đàn ông, chồng|phu nhân|夫人
+面|diện|メン|mặt|đối diện|対面
+難|nan|ナン|khó|nan giải|難解
+私|tư|シ|riêng, của mình|tư nhân|私人
+直|trực|チョク・ジキ|thẳng|trực tiếp|直接
+接|tiếp|セツ|chạm, nối|tiếp xúc|接触
+行|hành|コウ・ギョウ|đi, làm|thực hành|実行
+蓋|cái|ガイ|cái nắp||
+開|khai|カイ|mở|khai trương|開張
+効|hiệu|コウ|có tác dụng|hiệu quả|効果
+果|quả|カ|trái, kết quả|kết quả|結果
+思|tư|シ|nghĩ|tư duy|思惟
+来|lai|ライ|tới|tương lai|将来
+知|tri|チ|biết|tri thức|知識
+限|hạn|ゲン|mức cuối|giới hạn|界限
+確|xác|カク|chắc|chính xác|正確
+見|kiến|ケン|nhìn, thấy|ý kiến|意見
+特|đặc|トク|riêng, khác thường|đặc biệt|特別
+記|ký|キ|ghi|nhật ký|日記
+憶|ức|オク|nhớ|ký ức|記憶
+正|chính|セイ・ショウ|đúng, ngay|chính xác|正確
+月|nguyệt|ゲツ・ガツ|mặt trăng, tháng|nguyệt thực|月食
+送|tống|ソウ|gửi, đưa đi|hộ tống|護送
+分|phân|ブン・フン・ブ|chia ra, phần|phân tích|分析
+社|xã|シャ|công ty; hội nhóm|xã hội|社会
+内|nội|ナイ|bên trong|nội bộ|内部
+使|sử|シ|dùng|sử dụng|使用
+触|xúc|ショク|chạm|tiếp xúc|接触
+十|thập|ジュウ|mười|thập kỷ|十紀
+兼|kiêm|ケン|gánh hai việc một lúc|kiêm nhiệm|兼任
+呼|hô|コ|gọi|hoan hô|歓呼
+他|tha|タ|khác, người khác|vị tha|為他
+仕|sĩ|シ|làm việc cho ai||
+全|toàn|ゼン|đủ hết|toàn bộ|全部
+体|thể|タイ|thân, cả khối|thể lực|体力
+決|quyết|ケツ|chốt|quyết định|決定
+木|mộc|モク・ボク|cây, gỗ|thợ mộc|?木
+曜|diệu|ヨウ|sáng; dùng gọi các thứ trong tuần||
+金|kim|キン|vàng, tiền|kim loại|金類
+出|xuất|シュツ|ra|xuất khẩu|出口
+頭|đầu|トウ・ズ|đầu|đầu tiên|頭先
+多|đa|タ|nhiều|đa số|多数
+湧|dũng|ユウ|trào lên, sôi lên||
+忙|mang|ボウ|bận||
+段|đoạn|ダン|khúc, bậc|giai đoạn|階段
+取|thủ|シュ|lấy|tranh thủ|争取
+質|chất|シツ|chất|chất lượng|質量
+落|lạc|ラク|rơi, rớt lại|lạc hậu|落後
+現|hiện|ゲン|lộ ra; lúc này|xuất hiện|出現
+場|trường|ジョウ|chỗ, nơi|thị trường|市場
+我|ngã|ガ|tôi, bản thân|bản ngã|本我
+慢|mạn|マン|lơi, chậm; kiêu|ngạo mạn|傲慢
+値|trị|チ|giá|giá trị|価値
+納|nạp|ノウ|nộp, giao|kết nạp|結納
+期|kỳ|キ|kỳ hạn|thời kỳ|時期
+実|thực|ジツ|thật|thực tế|実際
+認|nhận|ニン|nhìn ra, chịu là đúng|nhận thức|認識
+議|nghị|ギ|bàn bạc|hội nghị|会議
+裏|lý|リ|mặt trái, mặt sau||
+苦|khổ|ク|đắng, khổ|cực khổ|極苦
+情|tình|ジョウ|tình cảm, tình hình|tình cảm|情感
+誰|thùy|スイ|ai||
+逆|nghịch|ギャク|ngược|nghịch lý|逆理
+待|đãi|タイ|chờ, tiếp|chiêu đãi|招待
+話|thoại|ワ|nói chuyện|điện thoại|電話
+部|bộ|ブ|phần, phòng ban|bộ phận|部分
+署|thự|ショ|nơi làm việc|công thự|公署
+客|khách|キャク|khách|du khách|遊客
+響|hưởng|キョウ|vang, dội tới|ảnh hưởng|影響
+信|tín|シン|tin|uy tín|威信
+用|dụng|ヨウ|dùng|sử dụng|使用
+終|chung|シュウ|hết, cuối|chung kết|終結
+書|thư|ショ|viết, sách|thư viện|書院
+近|cận|キン|gần|cận thị|近視
+歩|bộ|ホ|bước|tiến bộ|進歩
+経|kinh|ケイ|trải qua|kinh nghiệm|経験
+験|nghiệm|ケン|thử cho biết|thí nghiệm|試験
+半|bán|ハン|một nửa|bán kính|半径
+年|niên|ネン|năm|thanh niên|青年
+強|cưỡng|キョウ・ゴウ|ép; đọc cường thì là mạnh|cưỡng chế|強制
+初|sơ|ショ|đầu tiên|sơ cấp|初級
+長|trường|チョウ|dài; đọc trưởng thì là người đứng đầu|trường thọ|長寿
+選|tuyển|セン|chọn|tuyển thủ|選手
+挙|cử|キョ|giơ lên, nêu ra|đề cử|提挙
+字|tự|ジ|chữ|văn tự|文字
+回|hồi|カイ|xoay vòng, quay lại; lần|hồi phục|回復
+目|mục|モク|mắt|mục tiêu|目標
+時|thời|ジ|giờ, lúc|thời gian|時間
+刻|khắc|コク|khắc; một lúc|thời khắc|時刻
+新|tân|シン|mới|tân binh|新兵
+任|nhiệm|ニン|giao việc, gánh việc|nhiệm vụ|任務
+不|bất|フ・ブ|không|bất an|不安
+自|tự|ジ・シ|chính mình|tự do|自由
+高|cao|コウ|cao|cao cấp|高級
+怖|bố|フ|sợ|khủng bố|恐怖
+放|phóng|ホウ|thả ra|giải phóng|解放
+順|thuận|ジュン|xuôi theo, thứ tự|thuận lợi|順利
+番|phiên|バン|lượt, số thứ tự|luân phiên|輪番
+契|khế|ケイ|giao kèo|khế ước|契約
+約|ước|ヤク|hẹn, giao hẹn|hiệp ước|協約
+作|tác|サク・サ|làm ra|tác phẩm|作品
+業|nghiệp|ギョウ|nghề, công việc|công nghiệp|工業
+入|nhập|ニュウ|vào|nhập khẩu|入口
+手|thủ|シュ|tay|thủ công|手工
+延|diên|エン|kéo dài ra||
+余|dư|ヨ|thừa|dư âm|余音
+計|kế|ケイ|tính, đếm|kế hoạch|計画
+末|mạt|マツ|cuối|mạt vận|末運
+迷|mê|メイ|lạc lối, phân vân|mê cung|迷宮
+聞|văn|ブン|nghe||
+外|ngoại|ガイ|ngoài|ngoại quốc|外国
+注|chú|チュウ|rót, dồn vào|chú ý|注意
+様|dạng|ヨウ|vẻ, kiểu|đa dạng|多様
+子|tử|シ・ス|con|hoàng tử|皇子
+動|động|ドウ|cử động|hoạt động|活動
+調|điều|チョウ|chỉnh cho hợp|điều chỉnh|調整
+整|chỉnh|セイ|ngay ngắn|hoàn chỉnh|完整
+走|tẩu|ソウ|chạy|tẩu thoát|走脱
+考|khảo|コウ|nghĩ, xét|tham khảo|参考
+旦|đán|タン|lúc mặt trời mọc|nguyên đán|元旦
+後|hậu|ゴ・コウ|sau|hậu quả|後果
+切|thiết|セツ|cắt; sát, tha thiết|thân thiết|親切
+以|dĩ|イ|lấy, tính từ|sở dĩ|所以
+上|thượng|ジョウ|trên|thượng đế|上帝
+謝|tạ|シャ|xin lỗi, cảm ơn|cảm tạ|感謝
+乗|thừa|ジョウ|lên, cưỡi lên|thừa cơ|乗機
+船|thuyền|セン|tàu, thuyền|thuyền trưởng|船長
+伝|truyền|デン|truyền lại, nói lại|truyền thống|伝統
+承|thừa|ショウ|nhận lấy|kế thừa|継承
+当|đương|トウ|đúng vào, đang|đương nhiên|当然
+発|phát|ハツ|bắn ra, bắt đầu đi|xuất phát|出発
+移|di|イ|dời|di chuyển|移転
+定|định|テイ|chốt, đặt yên|quyết định|決定
+締|đế|テイ|thắt chặt||
+組|tổ|ソ|lắp, nhóm|tổ chức|組織
+本|bản|ホン|gốc, chính|cơ bản|基本
+届|giới|カイ|tới nơi, đưa tới||
+前|tiền|ゼン|trước|tiền bối|前輩
+提|đề|テイ|nêu ra, xách lên|đề nghị|提議
+席|tịch|セキ|chỗ ngồi|chủ tịch|主席
+意|ý|イ|ý|ý nghĩa|意義
+準|chuẩn|ジュン|mốc để theo|tiêu chuẩn|標準
+備|bị|ビ|sắp sẵn|chuẩn bị|準備
+断|đoạn|ダン|cắt đứt; đọc đoán thì là quyết chắc|đoạn tuyệt|断絶
+誘|dụ|ユウ|rủ|dẫn dụ|引誘
+休|hưu|キュウ|nghỉ|nghỉ hưu|?休
+輩|bối|ハイ|lớp người|tiền bối|前輩
+弱|nhược|ジャク|yếu|nhược điểm|弱点
+音|âm|オン|tiếng|âm thanh|音声
+吐|thổ|ト|nhổ, nôn|thổ huyết|吐血
+葉|diệp|ヨウ|lá|diệp lục|葉緑
+理|lý|リ|lẽ|lý do|理由
+解|giải|カイ|gỡ ra|giải thích|解釈
+要|yếu|ヨウ|chính, cần|chủ yếu|主要
+識|thức|シキ|biết|kiến thức|見識
+違|vi|イ|trái, khác|vi phạm|違犯
+逸|dật|イツ|trượt đi, thoát ra|ẩn dật|隠逸
+戻|lệ|レイ|quay lại chỗ cũ||
+途|đồ|ト|đường đi|tiền đồ|前途
+結|kết|ケツ|buộc lại|kết quả|結果
+論|luận|ロン|bàn cho ra lẽ|thảo luận|討論
+割|cát|カツ|chia, bổ ra|cát cứ|割拠
+同|đồng|ドウ|cùng, giống|đồng ý|同意
+倒|đảo|トウ|đổ, lật đổ|đả đảo|打倒
+変|biến|ヘン|đổi|biến hoá|変化
+更|canh|コウ|đổi, thay|canh tân|更新
+困|khốn|コン|khó, kẹt|khốn khổ|困苦
+立|lập|リツ|đứng, dựng|độc lập|独立
+誤|ngộ|ゴ|sai, nhầm|ngộ nhận|誤認
+責|trách|セキ|trách, gánh lỗi|trách nhiệm|責任
+由|do|ユウ・ユ|từ đâu mà có|lý do|理由
+教|giáo|キョウ|dạy|giáo viên|教員
+度|độ|ド|mức; lần|trình độ|程度
+済|tế|サイ|xong; giúp|kinh tế|経済
+残|tàn|ザン|còn sót lại|tàn dư|残余
+午|ngọ|ゴ|giữa trưa|chính ngọ|正午
+存|tồn|ソン・ゾン|còn|tồn tại|存在
+足|túc|ソク|chân; đủ|túc cầu|足球
+局|cục|キョク|cuộc, phần|kết cục|結局
+会|hội|カイ|gặp, họp|cơ hội|機会
+文|văn|ブン・モン|câu chữ|văn hoá|文化
+句|cú|ク|câu|cú pháp|句法
+必|tất|ヒツ|chắc chắn phải|tất yếu|必要
+資|tư|シ|vốn, của|đầu tư|投資
+料|liệu|リョウ|vật dùng để làm; tiền phải trả|nguyên liệu|原料
+恐|khủng|キョウ|sợ|khủng bố|恐怖
+縮|súc|シュク|co lại||
+転|chuyển|テン|lăn, xoay|di chuyển|移転
+別|biệt|ベツ|riêng, khác|phân biệt|分別
+有|hữu|ユウ|có|sở hữu|所有
+簡|giản|カン|gọn|giản dị|簡易
+単|đơn|タン|lẻ, một|đơn độc|単独
+緊|khẩn|キン|chặt, gấp|khẩn cấp|緊急
+張|trương|チョウ|căng ra|khai trương|開張
+万|vạn|マン・バン|mười nghìn|vạn sự|万事
+雨|vũ|ウ|mưa|vũ lượng|雨量
+降|giáng|コウ|rơi xuống, hạ xuống|giáng sinh|降生
+代|đại|ダイ・タイ|thay; đời|đại lý|代理
+念|niệm|ネン|nghĩ kỹ trong lòng|quan niệm|観念
+紙|chỉ|シ|giấy||
+印|ấn|イン|dấu, in|ấn tượng|印象
+刷|loát|サツ|in|ấn loát|印刷
+連|liên|レン|nối|liên tục|連続
+絡|lạc|ラク|quấn, nối|liên lạc|連絡
+電|điện|デン|điện|điện thoại|電話
+細|tế|サイ|nhỏ, mịn|tế bào|細胞
+損|tổn|ソン|thiệt|tổn thất|損失
+読|độc|ドク|đọc|độc giả|読者
+練|luyện|レン|tập đi tập lại|huấn luyện|訓練
+習|tập|シュウ|học, quen|học tập|学習
+楽|lạc|ラク・ガク|vui, nhẹ nhàng|lạc quan|楽観
+遊|du|ユウ|chơi|du lịch|遊歴
+参|tham|サン|dự vào|tham gia|参加
+加|gia|カ|thêm|gia vị|加味
+続|tục|ゾク|nối tiếp|tiếp tục|接続
+工|công|コウ・ク|thợ, việc làm ra đồ|công nhân|工人
+写|tả|シャ|chép lại|miêu tả|描写
+真|chân|シン|thật|chân thành|真誠
+撮|toát|サツ|chụp (ảnh)||
+滞|trệ|タイ|ứ lại|đình trệ|停滞
+担|đảm|タン|gánh|đảm nhiệm|担任
+者|giả|シャ|người|tác giả|作者
+支|chi|シ|nhánh, chống đỡ; chi tiền|chi phí|支費
+払|phất|フツ|phủi đi; ở Nhật là trả tiền|phất trần|払塵
+捗||チョク|(việc) chạy, tiến triển||
+処|xử|ショ|chỗ; xử lý|xử lý|処理
+軌|quỹ|キ|vệt bánh xe|quỹ đạo|軌道
+道|đạo|ドウ|đường|đạo đức|道徳
+修|tu|シュウ|sửa cho tốt|trùng tu|重修
+打|đả|ダ|đánh, gõ|đả đảo|打倒
+申|thân|シン|thưa, trình lên||
+売|mại|バイ|bán|khuyến mại|勧売
+右|hữu|ウ・ユウ|bên phải|tả hữu|左右
+肩|kiên|ケン|vai||
+車|xa|シャ|xe|xa lộ|車路
+未|vị|ミ|chưa|vị thành niên|未成年
+始|thủy|シ|bắt đầu|chung thủy|終始
+綱|cương|コウ|dây lớn, dây cái|đề cương|提綱
+渡|độ|ト|qua, băng qua|quá độ|過渡
+毎|mỗi|マイ|mỗi||
+状|trạng|ジョウ|hình dạng, tình hình|trạng thái|状態
+態|thái|タイ|dáng vẻ|thái độ|態度
+詰|cật|キツ|nhét kín, dồn tới cùng|cật vấn|詰問
+少|thiểu|ショウ|ít|thiểu số|少数
+頑|ngoan|ガン|cứng đầu, không lùi|ngoan cố|頑固
+迎|nghênh|ゲイ|đón|hoan nghênh|歓迎
+棚|bằng|ホウ|cái kệ||
+白|bạch|ハク|trắng|Bạch Tuyết|白雪
+例|lệ|レイ|ví dụ, chuyện đã có|thường lệ|常例
+企|xí|キ|mưu tính, dự tính|xí nghiệp|企業
+画|hoạch|カク・ガ|vạch ra; đọc hoạ thì là vẽ|kế hoạch|計画
+台|đài|ダイ・タイ|cái bệ, cái bàn|lâu đài|楼台
+粗|thô|ソ|chưa mịn|thô lỗ|粗魯
+程|trình|テイ|mức, chặng|trình độ|程度
+互|hỗ|ゴ|lẫn nhau|hỗ trợ|互助
+譲|nhượng|ジョウ|nhường|nhượng bộ|譲歩
+探|thám|タン|dò, tìm|thám tử|探子
+寄|ký|キ|lại gần, dồn lại; gửi|ký sinh|寄生
+平|bình|ヘイ・ビョウ|bằng, phẳng|bình đẳng|平等
+線|tuyến|セン|đường kẻ|giới tuyến|界線
+堂|đường|ドウ|nhà lớn|thiên đường|天堂
+巡|tuần|ジュン|đi vòng|tuần tra|巡査
+優|ưu|ユウ|hơn, giỏi|ưu tiên|優先
+位|vị|イ|chỗ, bậc|vị trí|位置
+煮|chử|シャ|nấu||
+蒸|chưng|ジョウ|hấp bằng hơi|bánh chưng|?蒸
+訳|dịch|ヤク|dịch; ở Nhật còn là lẽ, lý do|phiên dịch|翻訳
+向|hướng|コウ|hướng|phương hướng|方向
+性|tính|セイ|tính|tính cách|性格
+詳|tường|ショウ|rõ, kỹ|tường tận|詳尽
+条|điều|ジョウ|điều, khoản|điều kiện|条件
+応|ứng|オウ|đáp lại|phản ứng|反応
+根|căn|コン|rễ, gốc|căn bản|根本
+診|chẩn|シン|khám|chẩn đoán|診断
+式|thức|シキ|kiểu, cách|hình thức|形式
+受|thụ|ジュ|nhận|hưởng thụ|享受
+付|phó|フ|gắn vào, giao cho|phó thác|付託
+感|cảm|カン|cảm thấy|cảm giác|感覚
+覚|giác|カク|thấy, tỉnh ra|cảm giác|感覚
+数|số|スウ|số|đa số|多数
+鶴|hạc|カク|chim hạc||
+声|thanh|セイ|tiếng, giọng|âm thanh|音声
+揉|nhu|ジュウ|vò; ở Nhật còn là cãi cọ||
+帰|quy|キ|về|vu quy|于帰
+判|phán|ハン|xét|phán đoán|判断
+検|kiểm|ケン|soát|kiểm tra|検査
+討|thảo|トウ|xét cho kỹ|thảo luận|討論
+都|đô|ト・ツ|kinh đô; tất cả gộp lại|thủ đô|首都
+採|thái|サイ|hái, chọn lấy||
+元|nguyên|ゲン・ガン|gốc, đầu|nguyên đán|元旦
+願|nguyện|ガン|mong|nguyện vọng|願望
+釘|đinh|テイ|cái đinh||
+刺|thích|シ|đâm|thích khách|刺客
+絶|tuyệt|ゼツ|dứt hẳn|tuyệt đối|絶対
+色|sắc|ショク・シキ|màu; nét mặt|nhan sắc|顔色
+示|thị|ジ・シ|cho thấy|biểu thị|表示
+二|nhị|ニ|hai|độc nhất vô nhị|独一無二
+踏|đạp|トウ|giẫm, bước lên||
+商|thương|ショウ|buôn bán|thương mại|商売
+品|phẩm|ヒン|món hàng|sản phẩm|産品
+丸|hoàn|ガン|tròn, nguyên cục||
+投|đầu|トウ|ném|đầu tư|投資
+抱|bão|ホウ|ôm|hoài bão|懐抱
+相|tương|ソウ|lẫn nhau, cùng nhau|tương đối|相対
+談|đàm|ダン|nói chuyện|đàm phán|談判
+巻|quyển|カン|cuộn|quyển sách|巻冊
+板|bản|ハン・バン|tấm ván||
+挟|hiệp|キョウ|kẹp||
+司|ty|シ|trông coi|công ty|公司
+尻|khào|コウ|mông||
+拭|thức|ショク|lau||
+旗|kỳ|キ|lá cờ|quốc kỳ|国旗
+振|chấn|シン|vẫy, rung|chấn động|振動
+役|dịch|ヤク・エキ|vai, phần việc|phục dịch|服役
+橋|kiều|キョウ|cây cầu||
+側|trắc|ソク|bên, phía||
+報|báo|ホウ|báo cho biết|thông báo|通報
+告|cáo|コク|nói cho biết|báo cáo|報告
+芋|vu|ウ|khoai||
+具|cụ|グ|đồ dùng; đủ|dụng cụ|用具
+原|nguyên|ゲン|gốc|nguyên nhân|原因
+因|nhân|イン|cớ, cái sinh ra chuyện|nguyên nhân|原因
+答|đáp|トウ|trả lời|đáp án|答案
+歯|xỉ|シ|răng||
+止|chỉ|シ|dừng|đình chỉ|停止
+増|tăng|ゾウ|thêm|gia tăng|加増
+良|lương|リョウ|tốt|lương tâm|良心
+親|thân|シン|cha mẹ; gần gũi|thân mật|親密
+火|hoả|カ|lửa|hoả hoạn|火患
+消|tiêu|ショウ|tắt, làm mất đi|tiêu diệt|消滅
+昨|tạc|サク|hôm qua, đã qua||
+追|truy|ツイ|đuổi theo|truy nã|追拿
+障|chướng|ショウ|chắn, vướng|chướng ngại|障碍
+務|vụ|ム|việc phải làm|nhiệm vụ|任務
+雪|tuyết|セツ|tuyết|Bạch Tuyết|白雪
+古|cổ|コ|cũ, xưa|cổ điển|古典
+洗|tẩy|セン|rửa|tẩy não|洗脳
+課|khoá|カ|bài, phần việc|thời khoá biểu|時課表
+齟|trở|ソ|răng lệch nhau||
+齬|ngữ|ゴ|răng không khớp||
+生|sinh|セイ・ショウ|sống, sinh ra|sinh nhật|生日
+抜|bạt|バツ|rút ra, rơi mất|đề bạt|提抜
+漏|lậu|ロウ|rò, lọt ra|buôn lậu|?漏
+防|phòng|ボウ|ngừa|đề phòng|提防
+属|thuộc|ゾク|thuộc về|phụ thuộc|附属
+化|hoá|カ|biến thành|hiện đại hoá|現代化
+肝|can|カン|lá gan|can đảm|肝胆
+噛|niết|ゴウ|cắn, nhai||
+砕|toái|サイ|vỡ vụn||
+説|thuyết|セツ|nói cho hiểu|thuyết phục|説服
+領|lĩnh|リョウ|cổ áo; chỗ nắm được cả cái áo|bản lĩnh|本領
+得|đắc|トク|được|tâm đắc|心得
+腑|phủ|フ|ruột gan|lục phủ ngũ tạng|六腑五臓
+温|ôn|オン|ấm|ôn hoà|温和
+差|sai|サ|chênh lệch|sai số|差数
+水|thủy|スイ|nước|thủy điện|水電
+耳|nhĩ|ジ|tai|mộc nhĩ|木耳
+痛|thống|ツウ|đau|thống khổ|痛苦
+通|thông|ツウ|đi suốt, không tắc|giao thông|交通
+茶|trà|チャ・サ|trà||
+濁|trọc|ダク|đục|trọc phú|濁富
+適|thích|テキ|vừa, hợp|thích hợp|適合
+角|giác|カク|góc, sừng|tam giác|三角
+腹|phúc|フク|bụng, lòng dạ|tâm phúc|心腹
+顔|nhan|ガン|mặt|nhan sắc|顔色
+潰|hội|カイ|vỡ, bẹp||
+風|phong|フウ|gió|cuồng phong|狂風
+職|chức|ショク|việc làm|chức vụ|職務
+臨|lâm|リン|tới sát, đứng trước|lâm trận|臨陣
+機|cơ|キ|dịp; máy|cơ hội|機会
+融|dung|ユウ|tan ra, hoà vào nhau|dung hoà|融和
+利|lợi|リ|có ích, có tác dụng|tiện lợi|便利
+固|cố|コ|cứng|kiên cố|堅固
+汲|cấp|キュウ|múc (nước)||
+図|đồ|ズ・ト|hình vẽ; mưu tính|bản đồ|本図
+空|không|クウ|rỗng; bầu trời|không khí|空気
+慣|quán|カン|quen|tập quán|習慣
+伸|thân|シン|duỗi ra, dài ra||
+腰|yêu|ヨウ|eo, hông||
+重|trọng|ジュウ・チョウ|nặng|trọng lượng|重量
+軽|khinh|ケイ|nhẹ|khinh khí cầu|軽気球
+背|bối|ハイ|lưng, phía sau|bối cảnh|背景
+押|áp|オウ|đẩy, ấn|áp giải|押解
+弁|biện|ベン|nói lý; lo liệu|biện luận|弁論
+額|ngạch|ガク|số tiền|hạn ngạch|限額
+勘|khám|カン|xét kỹ, tính|khám phá|勘破
+表|biểu|ヒョウ|cái bảng; bề ngoài|thời gian biểu|時間表
+積|tích|セキ|chất lên|tích lũy|積累
+費|phí|ヒ|tiền tốn|học phí|学費
+折|chiết|セツ|bẻ, gập|chiết khấu|折扣
+両|lưỡng|リョウ|cả hai|tiến thoái lưỡng nan|進退両難
+雀|tước|ジャク|chim sẻ||
+涙|lệ|ルイ|nước mắt|rơi lệ|?涙
+駄|đà|ダ|ngựa thồ; đồ hạng xoàng||
+履|lý|リ|giày dép, mang vào chân|lý lịch|履歴
+流|lưu|リュウ|chảy|lưu thông|流通
+指|chỉ|シ|ngón tay, chỉ|chỉ thị|指示
+統|thống|トウ|gom về một mối|thống nhất|統一
+嘘|hư|キョ|chuyện không thật||
+拍|phách|ハク・ヒョウ|vỗ, gõ nhịp|nhịp phách|?拍
+挨|ai|アイ|sát lại gần||
+拶|tạt|サツ|ép sát vào||
+束|thúc|ソク|bó lại|kết thúc|結束
+無|vô|ム・ブ|không có|vô lý|無理
+叩|khấu|コウ|đập, gõ|khấu đầu|叩頭
+擦|sát|サツ|cọ, chà|ma sát|摩擦
+凌|lăng|リョウ|vượt qua, lấn át||
+枷|gia|カ|cái gông, cái cùm||
+蔓|mạn|マン|dây leo||
+皺|trứu|シュウ|nếp nhăn||
+達|đạt|タツ|tới được|phát đạt|発達
+磨|ma|マ|mài|ma sát|磨擦
+掻|tao|ソウ|gãi, cào||
+摘|trích|テキ|hái, nhón lấy|chỉ trích|指摘
+耶|da|ヤ|chữ để hỏi: "à?", "sao?"||
+区|khu|ク|chia ra từng ô|khu vực|区域
+鼬|dứu|ユウ|con chồn||
+丼|đảm|タン|cái tô||
+辿||テン|lần theo||
+込|||vào trong, dồn vào||
