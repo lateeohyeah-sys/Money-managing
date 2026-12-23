@@ -1,6 +1,7 @@
 // Tab Chơi: ván karuta là chính, bên dưới là các bài luyện riêng từng góc.
 import { CONFUSABLES, SETS, SITUATIONS } from '../cards.js';
 import { READINGS } from '../data/am-doc.js';
+import { TRAPS } from '../han.js';
 import { picture, sky } from '../face.js';
 import { state } from '../store.js';
 import { h, icon } from '../ui.js';
@@ -40,12 +41,15 @@ function render(root, { go }) {
   if (!enough) start.disabled = true;
 
   const groups = CONFUSABLES.filter((g) => g.ids.every(has)).length;
-  const reads = Object.values(st.reads).filter((r) => r[0] >= 2).length;
+  const sure = (list) => list.filter((k) => st.reads[k]?.[0] >= 2).length;
+  const reads = sure(Object.keys(READINGS));
+  const traps = sure(TRAPS.map((x) => `hv:${x.w}`));
   const combos = SETS.filter((x) => x.combo.cards.every(has)).length;
   const scenes = SITUATIONS.filter((x) => x.cards.every(has)).length;
   const rows = [
     ['phan-biet', 'Phân biệt thẻ dễ lẫn', groups ? `${groups} trên ${CONFUSABLES.length} nhóm đã mở` : 'Mở khi học đủ các thẻ trong một nhóm', groups > 0, [1, 2]],
     ['am-doc', 'Bẫy âm đọc', `Đã chắc ${reads} trên ${Object.keys(READINGS).length} chữ, kiểu 月末 đọc sao cho đúng`, true, [10]],
+    ['han-viet', 'Bẫy Hán Việt', `Đã chắc ${traps} trên ${TRAPS.length} từ, kiểu 必要 không phải là "tất yếu"`, true, [123]],
     ['ghep-cau', 'Ghép câu', combos ? `${combos} trên ${SETS.length} câu nhiều thẻ đã mở` : 'Mở khi học đủ các thẻ trong một câu', combos > 0, [34, 38]],
     ['tinh-huong', 'Cần nói gì?', scenes ? `${scenes} trên ${SITUATIONS.length} tình huống đã mở` : 'Mở khi học đủ bốn thẻ của một tình huống', scenes > 0, [26]],
     ['nghe', 'Nghe rảnh tay', known.length ? 'Khoá màn hình vẫn nghe được' : 'Mở sau lượt học đầu tiên', known.length > 0, [111]],

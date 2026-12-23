@@ -1,5 +1,6 @@
-// Tìm thẻ: gõ chữ Nhật, kana, romaji hoặc tiếng Việt (có dấu hay không đều được).
+// Tìm thẻ: gõ chữ Nhật, kana, romaji, tiếng Việt hoặc âm Hán Việt (có dấu hay không đều được).
 import { CARDS } from './cards.js';
+import { amLine, wordsIn } from './han.js';
 import { fold, kana, looseRomaji, plain, romaji, toHira } from './text.js';
 
 let index = null;
@@ -16,9 +17,14 @@ const build = () =>
       ro: looseRomaji(romaji(head)),
       ja: ja.map((x) => `${plain(x)} ${toHira(kana(x))}`).join(' '),
       gloss: fold(`${c.vi} ${c.sv || ''}`),
+      am: fold(amLine(c.n)).replace(/ · /g, ' '),
       vi: fold(vi.join(' ').replace(/\*/g, '')),
+      amIn: fold(wordsIn(c.n).words.map((w) => w.am).join(', ')),
     };
   });
+
+/** Khớp từ đầu một âm tiết: "loi" ra LỢI, không ra "đội loi…". */
+const starts = (text, q) => q.length > 1 && ` ${text}`.includes(` ${q}`);
 
 /** Số thứ tự các thẻ khớp, khớp ngay mặt chữ thì đứng trước. */
 export function search(q) {
@@ -33,10 +39,11 @@ export function search(q) {
     if (raw === String(x.n)) return 0;
     if (x.face.includes(raw) || x.kana.includes(hira)) return 1;
     if (ro.length > 1 && x.ro.startsWith(ro)) return 2;
-    if (x.gloss.includes(v)) return 3;
+    if (x.gloss.includes(v) || starts(x.am, v)) return 3;
     if (ro.length > 2 && x.ro.includes(ro)) return 4;
     if (x.ja.includes(raw) || x.ja.includes(hira)) return 5;
     if (x.vi.includes(v)) return 6;
+    if (starts(x.amIn, v)) return 7;
     return 9;
   };
   return index

@@ -1,8 +1,9 @@
 // Các mảnh của một thẻ dùng chung cho lúc học, lúc tra và trong trò chơi.
 import * as audio from './audio.js';
 import { card, extras, imgOf, isPattern, setOf, skyOf } from './cards.js';
+import { PITCH } from './data/cao-do.js';
 import { save, state } from './store.js';
-import { kana, plain } from './text.js';
+import { kana, pitchRuns, plain } from './text.js';
 import { chunks, h, icon, jp, lightUp, mixed, toast } from './ui.js';
 
 // ---------- Tiếng ----------
@@ -96,6 +97,13 @@ export function headword(n, { sound = true, small = false } = {}) {
   const word = jp(c.jp, `word ${small ? 'sm' : sizeClass(n)}`);
   const run = () => speak(`h${n}`, null, c.jp);
   return { el: h('div', { class: 'head' }, sound ? tappable(word, run) : word, sound ? speaker(run) : null), play: run };
+}
+
+/** Đường lên xuống giọng của từ: gạch trên là giọng cao, hết gạch là hạ. Mẫu câu thì không có, vì ruột câu thay đổi. */
+export function pitch(n) {
+  if (!PITCH[n]) return null;
+  const line = pitchRuns(PITCH[n]).map((runs) => h('span', { class: 'pitch-part' }, runs.map((r) => h('span', { class: r.up ? `up${r.drop ? ' drop' : ''}` : null }, r.t))));
+  return h('p', { class: 'hint-line' }, 'Cao độ: ', h('span', { lang: 'ja', class: 'jp pitch' }, line));
 }
 
 export const kindName = (n) => (isPattern(n) ? 'Mẫu câu' : 'Từ');

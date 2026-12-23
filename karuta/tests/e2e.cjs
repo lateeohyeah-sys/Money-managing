@@ -323,6 +323,54 @@ const PARTS = {
     return p;
   },
 
+  async 'han-viet'({ ok, browser, origin }) {
+    const p = await phone(browser, origin);
+    const { page } = p;
+    await page.goto(`${origin}${SUB}karuta/`);
+    await home(page);
+    // Dựng thử phần Hán Việt của cả 150 thẻ: không được sót chữ hay ký hiệu
+    const bad = await page.evaluate(async () => {
+      const [{ pieces, sentenceWords }, { card }, { KANJI, kanjiIn }, { plain }] = await Promise.all([import('./js/views/han.js'), import('./js/cards.js'), import('./js/han.js'), import('./js/text.js')]);
+      const out = [];
+      for (let n = 1; n <= 150; n++) {
+        const text = pieces(n).textContent + (sentenceWords(n)?.textContent || '');
+        if (/undefined|null|\[object|[{}|*]/.test(text)) out.push(`${n} sót ký hiệu`);
+        if (kanjiIn(plain(card(n).jp)).some((c) => !text.includes(c) || !KANJI.has(c))) out.push(`${n} thiếu chữ`);
+      }
+      return out;
+    });
+    ok(!bad.length, `Cả 150 thẻ đều gỡ được từng chữ${bad.length ? `: ${bad.join(', ')}` : ''}`);
+    await goto(page, '#the', '.cards');
+    await page.fill('input[type=search]', 'dung thong');
+    ok((await page.textContent('.mini')).includes('融通'), 'Gõ "dung thong" ra 融通が利く');
+    await page.click('.mini');
+    await page.waitForSelector('.detail .bits');
+    ok(/dung thông.*tan ra.*lợi/s.test(await page.textContent('.detail .bits')) && !!(await page.$('.detail .pitch .up')), 'Trang thẻ: có gỡ từng chữ và cao độ');
+    await page.click('.detail .bit >> nth=0');
+    await page.waitForSelector('.kanji-big');
+    ok((await page.$$('.kanji')).length === 2, 'Chạm vào 融通 thì xem được cả hai chữ');
+    await shot(page, 'han-viet-chu');
+    await page.click('text=Xem quy tắc >> nth=0');
+    await page.waitForSelector('.rules');
+    ok((await page.$$('.rule')).length >= 10, 'Có bảng đoán âm On');
+    for (let i = 3; i > 0; i--) {
+      await page.keyboard.press('Escape');
+      await until(page, (k) => document.querySelectorAll('.sheet').length < k, i);
+    }
+    await page.fill('input[type=search]', '');
+    await page.click('.seg:has-text("Chữ Hán")');
+    await page.click('.group summary >> nth=0');
+    await page.waitForSelector('.group[open] .mini');
+    ok((await page.$$('.group[open] .mini')).length >= 2, 'Tab Chữ Hán: mở một chữ ra thấy các thẻ của nó');
+    // Lượt học: mặt trước chỉ gợi âm, lật rồi mới thấy lời giải
+    await goto(page, '#hoc', '.run[data-step="intro"]');
+    ok(!(await page.$('.run .bits')) && /Hán Việt/.test(await page.textContent('.run .hint-line')), 'Thẻ mới: mặt trước chỉ gợi âm Hán Việt');
+    await page.click('.dock .btn');
+    await page.waitForSelector('.run .bits[open]');
+    ok(true, 'Lật ra thì thấy gỡ từng chữ');
+    return p;
+  },
+
   async offline({ ok, browser, origin }) {
     const p = await phone(browser, origin);
     const { page, ctx } = p;
@@ -525,7 +573,7 @@ const PARTS = {
     ok((await page.$$('.k-end .mini')).length === 1, 'Chỉ ra lá bị mất');
     await shot(page, 'choi-ket-qua');
 
-    for (const [hash, name] of [['#phan-biet', 'Phân biệt thẻ dễ lẫn'], ['#am-doc', 'Bẫy âm đọc']]) {
+    for (const [hash, name] of [['#phan-biet', 'Phân biệt thẻ dễ lẫn'], ['#am-doc', 'Bẫy âm đọc'], ['#han-viet', 'Bẫy Hán Việt']]) {
       await goto(page, hash, '.run.plain .opt');
       for (let k = 0; k < 40 && (await page.$('.run.plain')); k++) {
         const o = await page.$('.opt:not([disabled])');
@@ -535,7 +583,9 @@ const PARTS = {
       }
       ok(await page.waitForFunction(() => !document.querySelector('.run.plain') && document.querySelector('.page'), null, { timeout: 5000 }).then(() => true, () => false), `${name}: làm hết lượt`);
     }
-    ok(Object.keys((await saved(page)).reads).length === 10, 'Bẫy âm đọc nhớ chữ nào đã đúng');
+    const reads = Object.keys((await saved(page)).reads);
+    const hv = reads.filter((k) => k.startsWith('hv:')).length;
+    ok(reads.length - hv === 10 && hv === 10, 'Bẫy âm đọc và Bẫy Hán Việt nhớ riêng chữ nào đã đúng');
 
     await goto(page, '#nghe', '.listen');
     await page.click('[aria-label="Phát"]');
@@ -548,7 +598,7 @@ const PARTS = {
   },
 
   async 'man-hinh'({ ok, browser, origin }) {
-    const list = ['#hom-nay', '#choi', '#the', '#tien-do', '#hoc', '#karuta', '#phan-biet', '#am-doc', '#nghe', '#ghep-cau', '#tinh-huong', '#khong-co-trang-nay'];
+    const list = ['#hom-nay', '#choi', '#the', '#tien-do', '#hoc', '#karuta', '#phan-biet', '#am-doc', '#han-viet', '#nghe', '#ghep-cau', '#tinh-huong', '#khong-co-trang-nay'];
     const all = { errors: [], external: [], ctx: { close: async () => {} } };
     await Promise.all(
       [[320, 568, 'light'], [390, 844, 'dark'], [820, 1180, 'light'], [1280, 800, 'dark']].map(async ([width, height, colorScheme]) => {

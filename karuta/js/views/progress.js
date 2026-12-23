@@ -85,7 +85,7 @@ function cover(st) {
     ['Thẻ đã dùng được trong câu khác', alt, TOTAL],
     ['Câu ghép nhiều thẻ', solidMore('b'), SETS.length],
     ['Tình huống "Cần nói gì?"', solidMore('t'), SITUATIONS.length],
-    ['Chữ dễ đọc sai', Object.values(st.reads).filter((r) => r[0] >= 2).length, Object.keys(READINGS).length],
+    ['Chữ dễ đọc sai', Object.keys(READINGS).filter((w) => st.reads[w]?.[0] >= 2).length, Object.keys(READINGS).length],
     ['Nhóm thẻ dễ lẫn', Object.values(st.games.groups).filter((v) => v >= 75).length, CONFUSABLES.length],
   ];
   return h(

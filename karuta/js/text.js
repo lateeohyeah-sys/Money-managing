@@ -11,6 +11,19 @@ export const kana = (m) => m.replace(RUBY, '$2').replace(/\*/g, '');
 /** Chuyển katakana sang hiragana để tìm kiếm không phân biệt. */
 export const toHira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 
+/** Tách kana thành từng phách: きゃ là một, っ ん ー mỗi cái một. */
+export const morae = (s) => s.match(/.[ゃゅょぁぃぅぇぉャュョァィゥェォ]?/g) || [];
+
+/** "ねま'わし" → [[{t:'ね'}, {t:'ま', up:true}, {t:'わし'}]]: mỗi cụm chia thành đoạn thấp và đoạn cao. */
+export const pitchRuns = (text) =>
+  text.split(' ').map((phrase) => {
+    const [a, b] = phrase.split("'");
+    const high = morae(a);
+    // Phách đầu thấp, trừ khi chính nó là chỗ hạ giọng (かど trong 角が立つ)
+    const low = high.length > 1 ? high.shift() : '';
+    return [low && { t: low }, { t: high.join(''), up: true, drop: Boolean(b) }, b && { t: b }].filter(Boolean);
+  });
+
 /** Tách "a*b*c" thành [[false,'a'],[true,'b'],[false,'c']] (bỏ mảnh rỗng). i là thứ tự mảnh theo dấu *. */
 export function parts(m) {
   return m

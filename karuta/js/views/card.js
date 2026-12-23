@@ -1,8 +1,9 @@
 // Xem đủ một thẻ: hình, nghĩa, mẹo, câu, câu phụ, thẻ dễ lẫn, trí nhớ hiện tại.
-import { CONFUSABLES, card, extras, jpOf, pdfPage, setOf, shortVi } from '../cards.js';
+import { CONFUSABLES, card, extras, isPattern, jpOf, pdfPage, setOf, shortVi } from '../cards.js';
 import { dayMonth, dayOf, weekday } from '../days.js';
-import { extraRow, extrasTitle, headword, kindName, memo, notes, picture, sentence, sky } from '../face.js';
+import { extraRow, extrasTitle, headword, kindName, memo, notes, picture, pitch, sentence, sky } from '../face.js';
 import { chance, isSolid } from '../session.js';
+import { pieces, sentenceWords } from './han.js';
 import { TIP_MAX } from '../state.js';
 import { save, state } from '../store.js';
 import { h, jp, mixed, sheet, toast } from '../ui.js';
@@ -25,9 +26,13 @@ function content(n) {
     h('p', { class: 'cap' }, kindName(n), ' · ', h('span', { class: 'set-tag', style: { '--set': setOf(n).color } }, `Bộ ${setOf(n).n}: ${setOf(n).title}`)),
     hw.el,
     h('p', { class: 'gloss' }, c.vi),
+    pitch(n),
+    isPattern(n) ? null : h('p', { class: 'sub' }, 'Gạch trên: giọng cao. Móc xuống: hạ giọng.'),
+    pieces(n),
     memo(n),
     sen.el,
     notes(n),
+    sentenceWords(n),
     h('h3', null, extrasTitle(n)),
     h('div', { class: 'extras' }, extras(n).map((x) => (x.ant ? h('div', null, h('p', { class: 'cap' }, 'Ngược lại'), extraRow(x)) : extraRow(x)))),
     groups.map((g) =>

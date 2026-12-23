@@ -1,0 +1,100 @@
+// Tra Hán Việt: âm và nghĩa của từng chữ, từng mảnh của thẻ, từng từ trong câu; và quy tắc đoán âm On.
+import { CARDS, card, extras, mainJp } from './cards.js';
+import { CHU } from './data/chu-han.js';
+import { OWN, PARTS, WORDS } from './data/han-viet.js';
+import { fold, plain, rubyRuns, toHira } from './text.js';
+
+/** chữ → { c, am: âm Hán Việt, on: [âm On viết bằng hiragana], ng: nghĩa, vd: từ Việt quen } */
+export const KANJI = new Map(
+  CHU.trim()
+    .split('\n')
+    .map((l) => {
+      const [c, am, on, ng, vd] = l.split('|');
+      return [c, { c, am, on: on ? on.split('・').map(toHira) : [], ng, vd }];
+    }),
+);
+
+/** Các chữ Hán trong một đoạn, mỗi chữ một lần. */
+export const kanjiIn = (t) => [...new Set(t)].filter((c) => KANJI.has(c));
+
+/** Âm Hán Việt của cả từ: 融通 → "dung thông". 々 đọc lại chữ đứng trước. */
+export const amOf = (t) => OWN[t] || [...t].map((c, i, all) => KANJI.get(c === '々' ? all[i - 1] : c)?.am).filter(Boolean).join(' ');
+
+/** Gỡ thẻ: các mảnh { jp, ng, han, am } và câu ghép lại. han: những chữ Hán của mảnh, kể cả chữ gốc khi thẻ viết bằng kana. */
+export function piecesOf(n) {
+  const [list, whole] = PARTS[n];
+  return { whole, list: list.map(([jp, ng, root = '']) => ({ jp, ng, han: root || plain(jp).replace(/[\u3040-\u30ff\u3000\s]/g, ''), am: amOf(root || plain(jp)) })) };
+}
+/** Chuỗi âm Hán Việt của mặt thẻ: "dung thông · lợi". Chỉ lấy chữ có thật trên mặt thẻ. */
+export const amLine = (n) =>
+  PARTS[n][0]
+    .map(([jp]) => amOf(plain(jp)))
+    .filter(Boolean)
+    .join(' · ');
+
+// ---------- Từ trong câu ----------
+
+const readings = new Map();
+for (const c of CARDS) for (const t of [c.jp, mainJp(c.n), ...extras(c.n).map((x) => x.jp)]) for (const r of rubyRuns(t.replace(/\*/g, ''))) if (r.r && !readings.has(r.t)) readings.set(r.t, r.r);
+
+/** từ → { w, rd: cách đọc, am, rel: '=' cùng nghĩa, '~' gần nghĩa, '!' lệch nghĩa, '' không có trong tiếng Việt, ng, note } */
+export const WORD = new Map(
+  WORDS.trim()
+    .split('\n')
+    .map((l) => {
+      const [w, rel, ng, note] = l.split('|');
+      return [w, { w, rd: readings.get(w), am: amOf(w), rel, ng, note }];
+    }),
+);
+
+/** Những từ hỏi được trong bài Bẫy Hán Việt: cùng nghĩa hẳn, hoặc lệch nghĩa. */
+export const TRAPS = [...WORD.values()].filter((x) => x.rel === '=' || x.rel === '!');
+
+/** Từ Hán trong câu chính, theo thứ tự xuất hiện, và những chữ lẻ còn lại (進む, 遅れる…). Bỏ phần đã gỡ ở mặt thẻ. */
+export function wordsIn(n) {
+  const face = plain(card(n).jp);
+  const words = [];
+  let rest = '';
+  for (const r of rubyRuns(mainJp(n).replace(/\*/g, ''))) {
+    if (!r.r || face.includes(r.t)) continue;
+    const w = WORD.get(r.t);
+    if (!w) rest += r.t;
+    else if (!words.includes(w)) words.push(w);
+  }
+  const shown = face + words.map((w) => w.w).join('');
+  return { words, single: kanjiIn(rest).filter((c) => !shown.includes(c)) };
+}
+
+/** Các thẻ có chữ này trên mặt thẻ (kể cả chữ gốc của phần viết bằng kana). */
+export const cardsWith = (c) => CARDS.filter((x) => plain(x.jp).includes(c) || PARTS[x.n][0].some((p) => p[2]?.includes(c))).map((x) => x.n);
+/** Các từ đã giải nghĩa có chữ này. */
+export const wordsWith = (c) => [...WORD.values()].filter((x) => x.w.includes(c));
+
+/** Chữ nối từ hai thẻ trở lên, nhiều thẻ đứng trước. */
+export const HUBS = [...KANJI.keys()]
+  .map((c) => ({ ...KANJI.get(c), cards: cardsWith(c) }))
+  .filter((x) => x.am && x.cards.length > 1)
+  .sort((a, b) => b.cards.length - a.cards.length || a.cards[0] - b.cards[0]);
+
+// ---------- Đoán âm On ----------
+// pct: đo trên 2.136 chữ Jōyō bằng tools/han-viet.mjs, tính là đúng khi có một âm On theo quy tắc.
+
+export const TAILS = [
+  { vi: 'c, ch', ja: 'く hoặc き', pct: 99, ends: ['c', 'ch'], fits: (on) => /.[クキくき]$/.test(on), ex: ['客', '的', '確'] },
+  { vi: 't', ja: 'つ hoặc ち', pct: 95, ends: ['t'], fits: (on) => /.[ツチつち]$/.test(on), ex: ['結', '一', '質'] },
+  { vi: 'n, m', ja: 'ん', pct: 99, ends: ['n', 'm'], fits: (on) => /[ンん]$/.test(on), ex: ['案', '金', '音'] },
+  { vi: 'ng, nh', ja: 'âm dài う hoặc い', pct: 99, ends: ['ng', 'nh'], fits: (on) => /.[ウイうい]$/.test(on), ex: ['通', '当', '定'] },
+  { vi: 'p', ja: 'âm dài う', pct: 100, ends: ['p'], fits: (on) => /.[ウイうい]$/.test(on), ex: ['合', '業', '入'] },
+];
+export const HEADS = [
+  { vi: 'l', ja: 'r', pct: 98, ex: ['来', '理', '連'] },
+  { vi: 'ng, ngh', ja: 'g, k', pct: 100, ex: ['外', '議', '業'] },
+  { vi: 'b, ph', ja: 'h, b', pct: 97, ex: ['反', '分', '報'] },
+  { vi: 'm', ja: 'm, b', pct: 96, ex: ['明', '目', '売'] },
+  { vi: 'h, c, k, kh, gi, qu', ja: 'k, g', pct: 97, ex: ['会', '開', '感'] },
+  { vi: 'đ', ja: 't, d', pct: 99, ex: ['対', '定', '電'] },
+  { vi: 't, s', ja: 's, z', pct: 93, ex: ['新', '先', '生'] },
+];
+const lastOf = (am) => fold(am).match(/(ng|nh|ch|[ncmtp])$/)?.[1];
+/** Quy tắc hợp với đuôi của một âm Hán Việt, hoặc undefined khi âm không có đuôi phụ âm. */
+export const tailOf = (am) => TAILS.find((t) => t.ends.includes(lastOf(am)));

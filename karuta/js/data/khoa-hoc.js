@@ -31,6 +31,28 @@ export const SCIENCE = [
     ],
   },
   {
+    title: 'Hán Việt làm chỗ bám, nhưng phải hiểu nó trước',
+    text: 'Người Việt nghĩ tới nghĩa của từ Nhật chủ yếu qua tiếng Việt, nên từ nào có âm Hán Việt quen tai thì dịch nhanh hơn. Cách này hợp nhất khi đã qua sơ cấp. Hai chỗ phải cẩn thận: âm Hán Việt nghe lạ thì không giúp được gì, và khoảng 40 tới 50% từ hai chữ Hán không khớp nghĩa. Vì vậy app luôn kèm nghĩa thuần Việt với một từ quen có chữ đó, và báo rõ từ nào lệch nghĩa. Chưa tìm thấy nghiên cứu nào đo người Việt bớt được bao nhiêu giờ học.',
+    links: [
+      ['Hoang và Tamaoka 2021, 38 người Việt trình độ trung và cao cấp', 'https://koidekinen.org/archives/research/2021-hoangtamaoka'],
+      ['Matsuda và cộng sự 2008, so nghĩa khoảng 4.000 từ hai chữ Hán', 'https://ndlsearch.ndl.go.jp/books/R000000004-I9584229'],
+      ['Phan, Michiue và Hiruma 2022', 'https://ir.library.osaka-u.ac.jp/repo/ouka/all/87567/ffle_05_055.pdf'],
+    ],
+  },
+  {
+    title: 'Gỡ từng chữ, rồi ghép lại',
+    text: 'Biết hình ảnh gốc của một thành ngữ thì nhớ nó tốt hơn là học thuộc cả cụm. Tách chữ Hán thành các phần có nghĩa cũng giúp sau một tháng còn nhớ nhiều hơn. Vì vậy mỗi thẻ đều nói từng mảnh nghĩa là gì, rồi vì sao ghép lại thành nghĩa đang dùng.',
+    links: [
+      ['Boers và cộng sự, nghĩa gốc của thành ngữ', 'https://core.ac.uk/download/492563126.pdf'],
+      ['Nghiên cứu về tách chữ Hán, JALT Journal', 'https://jalt-publications.org/sites/default/files/pdf-article/jj-20.2-art4.pdf'],
+    ],
+  },
+  {
+    title: 'Nhìn thấy chỗ lên giọng, hạ giọng',
+    text: 'Khi luyện nghe cao độ tiếng Nhật, nhóm được xem ký hiệu vẽ giọng cao thấp tiến bộ cả ở từ đã luyện lẫn từ mới. Xét chung, các cách luyện trong nghiên cứu này không hơn kém nhau rõ rệt, nên app chỉ thêm một dòng để bạn vừa nghe vừa nhìn, không chấm điểm.',
+    links: [['Hirata và cộng sự 2024', 'https://www.cambridge.org/core/product/AB2195C963F348823C8175220F9F9EA1']],
+  },
+  {
     title: 'Đoán trước khi xem nghĩa',
     text: 'Đoán nghĩa của một từ chưa biết rồi mới xem đáp án thì nhớ tốt hơn là đọc ngay đáp án, kể cả khi đoán sai.',
     links: [['Potts và Shanks 2014', 'https://westminsterresearch.westminster.ac.uk/item/8y95x/the-benefit-of-generating-errors-during-learning']],
@@ -75,6 +97,7 @@ export const SCIENCE = [
 
 export const CREDITS = [
   ['Nội dung và hình', 'File PDF "Karuta công sở N1–N2" của bạn. 11 hình có thêm bản xoá chữ đáp án để dùng lúc hỏi. Phần so sánh các thẻ dễ lẫn, cách sắp lộ trình và các âm đọc sai làm bẫy do app viết thêm.'],
+  ['Hán Việt', 'Phần gỡ từng chữ, nghĩa của chữ và từ lệch nghĩa do app viết thêm, không có trong PDF. Âm Hán Việt và âm On đã đối chiếu với KANJIDIC2 (EDRDG, giấy phép CC BY-SA 4.0) và Unihan của Unicode.'],
   ['Giọng đọc', 'VOICEVOX:玄野武宏, VOICEVOX:No.7, VOICEVOX:猫使アル. Giọng tổng hợp, có thể có chỗ nhấn chưa giống người thật.'],
   ['Font', 'Be Vietnam Pro, Zen Maru Gothic, Yuji Syuku, giấy phép SIL Open Font License.'],
   ['Lịch ôn', 'FSRS-6 của nhóm Open Spaced Repetition, viết lại gọn trong app.'],

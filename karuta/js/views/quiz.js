@@ -1,14 +1,16 @@
-// Hai bài trắc nghiệm ngắn: phân biệt thẻ dễ lẫn và bẫy âm đọc. Trả lời xong là thấy ngay vì sao.
+// Ba bài trắc nghiệm ngắn: phân biệt thẻ dễ lẫn, bẫy âm đọc, bẫy Hán Việt. Trả lời xong là thấy ngay vì sao.
 import * as audio from '../audio.js';
 import { CARDS, CONFUSABLES, card, isPattern, mainVi } from '../cards.js';
 import { READINGS } from '../data/am-doc.js';
 import { dayOf } from '../days.js';
 import { sentence, speak, spoken } from '../face.js';
+import { TRAPS } from '../han.js';
 import { logOf, shuffle } from '../session.js';
 import { save, state } from '../store.js';
-import { plain } from '../text.js';
+import { plain, rubyRuns } from '../text.js';
 import { h, icon, jp, mixed, ruby } from '../ui.js';
 import { openCard } from './card.js';
+import { explain } from './han.js';
 
 // ---------- Phân biệt ----------
 
@@ -44,42 +46,50 @@ function drawDiff(q) {
 
 // ---------- Âm đọc ----------
 
+/** Mọi câu của một thẻ: [mã giọng đọc, câu Nhật, câu Việt]. */
+const textsOf = (c) => [
+  [`s${c.n}`, isPattern(c.n) ? c.sj.map((x) => x[1]).join('') : c.ex[0], mainVi(c.n)],
+  ...(c.alt || []).map(([ja, vi], i) => [`a${c.n}_${i}`, ja, vi]),
+  ...(c.col || []).map(([ja, vi], i) => [`c${c.n}_${i}`, ja, vi]),
+];
+
 /** Mỗi chữ kèm một câu trong PDF có chữ đó. */
 function readingBank() {
   const out = new Map();
   for (const c of CARDS) {
     for (const [w, r, why] of c.notes || []) {
       if (out.has(w)) continue;
-      const texts = [
-        [`s${c.n}`, isPattern(c.n) ? c.sj.map((x) => x[1]).join('') : c.ex[0], mainVi(c.n)],
-        ...(c.alt || []).map(([ja, vi], i) => [`a${c.n}_${i}`, ja, vi]),
-        ...(c.col || []).map(([ja, vi], i) => [`c${c.n}_${i}`, ja, vi]),
-      ];
-      const hit = texts.find(([, ja]) => plain(ja).includes(w));
+      const hit = textsOf(c).find(([, ja]) => plain(ja).includes(w));
       out.set(w, { w, r, why, n: c.n, clip: hit?.[0], jp: hit?.[1], vi: hit?.[2] });
     }
   }
   return [...out.values()];
 }
 
-function readQuestions(st) {
-  const score = (w) => {
-    const r = st.reads[w];
+/** Chữ vừa sai hỏi trước, rồi chữ chưa gặp, chữ đã chắc để sau cùng. */
+const byNeed = (st, list, key) => {
+  const score = (x) => {
+    const r = st.reads[key(x)];
     return !r ? 1 : r[0] >= 2 ? 3 : r[0] === 0 ? 0 : 2;
   };
-  return shuffle(readingBank())
-    .sort((a, b) => score(a.w) - score(b.w))
-    .slice(0, 10);
-}
+  return shuffle(list).sort((a, b) => score(a) - score(b));
+};
+const readKey = (q) => q.w;
+const readQuestions = (st) => byNeed(st, readingBank(), readKey).slice(0, 10);
+
+/** Câu có tô chữ đang hỏi. */
+const marked = (ja, w) => {
+  const text = ja ? plain(ja) : w;
+  const at = text.indexOf(w);
+  return h('p', { lang: 'ja', class: 'jp read-line' }, text.slice(0, at), h('mark', null, w), text.slice(at + w.length));
+};
 
 function drawRead(q) {
   const [good, trap] = READINGS[q.w];
-  const text = q.jp ? plain(q.jp) : q.w;
-  const at = text.indexOf(q.w);
   return {
     cap: 'Bẫy âm đọc',
     ask: 'Chữ được tô đọc là gì?',
-    body: h('div', null, h('p', { lang: 'ja', class: 'jp read-line' }, text.slice(0, at), h('mark', null, q.w), text.slice(at + q.w.length)), q.vi ? h('p', { class: 'vi' }, mixed(q.vi.replace(/\*/g, ''))) : null),
+    body: h('div', null, marked(q.jp, q.w), q.vi ? h('p', { class: 'vi' }, mixed(q.vi.replace(/\*/g, ''))) : null),
     options: shuffle([
       { el: h('span', { lang: 'ja', class: 'jp' }, good), ok: true },
       { el: h('span', { lang: 'ja', class: 'jp' }, trap), ok: false },
@@ -94,13 +104,51 @@ function drawRead(q) {
   };
 }
 
+// ---------- Bẫy Hán Việt ----------
+
+const trapKey = (q) => `hv:${q.w}`;
+/** Sáu từ lệch nghĩa trộn với bốn từ hiểu thẳng được, để phải nghĩ thật chứ không đoán một chiều. */
+function trapQuestions(st) {
+  const texts = CARDS.flatMap(textsOf);
+  const pick = (rel, count) => byNeed(st, TRAPS.filter((x) => x.rel === rel), trapKey).slice(0, count);
+  return shuffle([...pick('!', 6), ...pick('=', 4)]).map((x) => {
+    const [clip, ja, vi] = texts.find(([, t]) => rubyRuns(t).some((r) => r.r && r.t.includes(x.w)));
+    return { ...x, clip, jp: ja, vi };
+  });
+}
+
+function drawTrap(q) {
+  return {
+    cap: 'Bẫy Hán Việt',
+    ask: ['Hiểu là ', h('b', null, `"${q.am}"`), ' như tiếng Việt thì sao?'],
+    body: h('div', null, marked(q.jp, q.w), h('p', { class: 'trap-word' }, h('span', { lang: 'ja', class: 'jp' }, `${q.w} ${q.rd}`), ' ', h('b', { class: 'am' }, q.am))),
+    options: [
+      { el: 'Đúng nghĩa', ok: q.rel === '=' },
+      { el: 'Lệch nghĩa', ok: q.rel === '!' },
+    ],
+    after: () => {
+      const line = h('span', { lang: 'ja', class: 'jp line' }, ruby(q.jp.replace(/\*/g, '')));
+      const run = () => speak(q.clip, null, q.jp);
+      run();
+      return [explain(q), spoken(line, run, h('p', { class: 'vi' }, mixed(q.vi.replace(/\*/g, ''))))];
+    },
+  };
+}
+
 // ---------- Chạy ----------
+
+/** key: chỗ ghi điểm của từng chữ trong st.reads; bài Phân biệt chấm theo nhóm nên không có. */
+const QUIZZES = {
+  'phan-biet': { list: diffQuestions, draw: drawDiff, end: 'Nhóm nào còn lẫn sẽ gặp lại sớm hơn.' },
+  'am-doc': { list: readQuestions, draw: drawRead, key: readKey, end: 'Chữ nào sai sẽ được hỏi lại ở ván sau.' },
+  'han-viet': { list: trapQuestions, draw: drawTrap, key: trapKey, end: 'Từ nào sai sẽ được hỏi lại ở ván sau.' },
+};
 
 function render(root, { name, arg, go }) {
   const st = state();
   const day = dayOf();
-  const reads = name === 'am-doc';
-  const list = reads ? readQuestions(st) : diffQuestions(st, arg);
+  const quiz = QUIZZES[name];
+  const list = quiz.list(st, arg);
   if (!list.length) {
     go('choi', { replace: true });
     return null;
@@ -119,8 +167,8 @@ function render(root, { name, arg, go }) {
     bar.style.width = `${(i / list.length) * 100}%`;
     if (i >= list.length) return end();
     const q = list[i];
-    const d = reads ? drawRead(q) : drawDiff(q);
-    const opts = h('div', { class: `options${reads ? ' two' : ''}` }, d.options.map((o) => h('button', { type: 'button', class: 'opt', onclick: (e) => choose(o, e.currentTarget) }, o.el)));
+    const d = quiz.draw(q);
+    const opts = h('div', { class: `options${quiz.key ? ' two' : ''}` }, d.options.map((o) => h('button', { type: 'button', class: 'opt', onclick: (e) => choose(o, e.currentTarget) }, o.el)));
     body.replaceChildren(h('p', { class: 'cap' }, d.cap), d.body, h('p', { class: 'ask' }, d.ask), opts);
     body.scrollTop = 0;
     dock.replaceChildren();
@@ -134,9 +182,10 @@ function render(root, { name, arg, go }) {
         b.classList.add(d.options[k].ok ? 'yes' : 'off');
       });
       if (!ok) el.classList.add('no');
-      if (reads) {
-        const r = st.reads[q.w] || [0, 0];
-        st.reads[q.w] = ok ? [r[0] + 1, r[1]] : [0, r[1] + 1];
+      if (quiz.key) {
+        const at = quiz.key(q);
+        const r = st.reads[at] || [0, 0];
+        st.reads[at] = ok ? [r[0] + 1, r[1]] : [0, r[1] + 1];
       } else {
         const t = (tally[q.i] ||= [0, 0]);
         t[0] += ok ? 1 : 0;
@@ -163,7 +212,7 @@ function render(root, { name, arg, go }) {
       h(
         'div',
         { class: 'page k-end' },
-        h('div', { class: 'k-verdict' }, h('div', { class: 'hanko big down', 'aria-hidden': 'true' }, h('span', null, all ? '合格' : '検済')), h('div', null, h('h1', null, `Đúng ${right} trên ${list.length}`), h('p', { class: 'lead' }, all ? 'Không sai câu nào.' : reads ? 'Chữ nào sai sẽ được hỏi lại ở ván sau.' : 'Nhóm nào còn lẫn sẽ gặp lại sớm hơn.'))),
+        h('div', { class: 'k-verdict' }, h('div', { class: 'hanko big down', 'aria-hidden': 'true' }, h('span', null, all ? '合格' : '検済')), h('div', null, h('h1', null, `Đúng ${right} trên ${list.length}`), h('p', { class: 'lead' }, all ? 'Không sai câu nào.' : quiz.end))),
         h('div', { class: 'dock' }, h('div', { class: 'pair' }, h('button', { type: 'button', class: 'btn', onclick: () => go('choi') }, 'Xong'), h('button', { type: 'button', class: 'btn main', onclick: () => go(name) }, 'Ván nữa'))),
       ),
     );
