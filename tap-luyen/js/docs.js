@@ -53,6 +53,7 @@ export const REFS = {
   gmb_planche: ['GMB — Planche (tiến trình, tư thế, lịch tập)', 'https://gmb.io/planche/'],
   gmb_parallettes: ['GMB — Tập với parallettes', 'https://gmb.io/parallettes/'],
   antranik: ['Antranik — Steady State Cycle cho bài tĩnh', 'https://antranik.org/?p=21724'],
+  gb_tuck: ['GymnasticBodies — Tuck planche: nghiêng tới khi hông ngang vai', 'https://www.gymnasticbodies.com/exercises/tuck-planche'],
   gb_tuck_help: ['GymnasticBodies forum — Tuck planche help', 'https://www.gymnasticbodies.com/forum/topic/289-tuck-planche-help'],
   gb_elbow: ['GymnasticBodies forum — Bài tay thẳng và gân bắp tay', 'https://gymnasticbodies.com/forum/topic/266-straight-arm-work-through-mild-tendinosisitis'],
   gb_floor_para: ['GymnasticBodies forum — Planche trên sàn hay trên para', 'https://www.gymnasticbodies.com/forum/topic/6829-planche-progressions-floor-vs-parallettes'],
@@ -138,7 +139,7 @@ export const REFS = {
 };
 
 export const SOURCES = [
-  ['Planche — tiến trình, tư thế, lịch tập', ['gmb_planche', 'gmb_parallettes', 'antranik', 'gb_tuck_help', 'gb_elbow', 'gb_floor_para', 'gb_adv', 'gb_lean', 'strongfirst', 'fv_planche', 'caliverse_adv', 'calisthenai_lean', 'yoga_crow']],
+  ['Planche — tiến trình, tư thế, lịch tập', ['gmb_planche', 'gmb_parallettes', 'antranik', 'gb_tuck', 'gb_tuck_help', 'gb_elbow', 'gb_floor_para', 'gb_adv', 'gb_lean', 'strongfirst', 'fv_planche', 'caliverse_adv', 'calisthenai_lean', 'yoga_crow']],
   ['Đẩy: PPPU, HSPU', ['mc_pppu', 'caliverse_pppu', 'barbend_hspu', 'invictus_hspu', 'bb_hspu', 'cf_hspu']],
   ['Kéo, bả vai, khớp vai', ['bb_row', 'tg_row', 'nfpt_row', 'pm_ytw1', 'pm_ytw2', 'pm_er1', 'pm_er2']],
   ['Bụng, L-sit', ['lf_hollow', 'gmb_hollow', 'greatist_hollow', 'gmb_lsit', 'fv_lsit', 'bm_lsit', 'box_lsit']],

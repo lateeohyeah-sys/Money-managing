@@ -23,7 +23,8 @@
   --top-c: #b10f18;
   --key: #ffffff;
   --key-active: #e9e9ec;
-  --bar-bg: rgba(255, 255, 255, 0.88);
+  --bar-bg: rgba(255, 255, 255, 0.96);
+  --tab-ink: #6d6d72; /* màu đặc: nét của biểu tượng chồng nhau không bị đậm hơn */
   --alert-bg: rgba(248, 248, 250, 0.97);
   --shadow: 0 1px 2px rgba(40, 0, 0, 0.04), 0 6px 20px rgba(40, 0, 0, 0.05);
   --r-card: 20px;
@@ -60,7 +61,8 @@
   --top-c: #6e080e;
   --key: #2a2a2e;
   --key-active: #3d3d42;
-  --bar-bg: rgba(20, 20, 22, 0.88);
+  --bar-bg: rgba(20, 20, 22, 0.96);
+  --tab-ink: #9d9da2;
   --alert-bg: rgba(40, 40, 44, 0.97);
   --shadow: none;
 }
@@ -178,7 +180,7 @@ body.modal-open { overflow: hidden; }
 }
 .tab {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  background: none; border: 0; color: var(--text2); font-size: 10.5px; font-weight: 600; padding: 4px 0 0;
+  background: none; border: 0; color: var(--tab-ink); font-size: 10.5px; font-weight: 600; padding: 4px 0 0;
   transition: color 0.2s;
 }
 .tab .ic { width: 25px; height: 25px; }

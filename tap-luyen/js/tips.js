@@ -68,7 +68,7 @@ export const TIPS = {
     sections: [
       ['Cue mỗi lần lên thế, theo thứ tự', [
         'Đẩy sàn ra xa → vai xuống xa tai → cuộn hông, hút rốn → gối sát ngực, gót sát mông → nghiêng vai tới đến khi chân tự nhẹ.',
-        'Đẩy tay chéo 45°: tưởng tượng đẩy sàn về phía chân, không phải đẩy thẳng xuống.',
+        'Vào thế bằng cách nghiêng vai, không phải chống tay đẩy người lên. Hông còn thấp thì nghiêng thêm 3–5 cm, khuỷu vẫn khoá thẳng.',
       ], true],
       ['Bài sửa', [
         'Frog → tuck lift: từ frog trên para, lean tới đến khi gối nhẹ rời tay, giữ 1–3 s.',

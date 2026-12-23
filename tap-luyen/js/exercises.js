@@ -238,7 +238,7 @@ export const EX = {
     ],
     steps: [
       'Trên para, tay thẳng, hai gối tì vào tay, mũi chân chạm sàn.',
-      'Đẩy para xuống và về phía chân, nghiêng vai ra trước từ từ.',
+      'Đẩy para ra xa, giữ vai xa tai, rồi nghiêng vai ra trước từ từ.',
       'Khi chân nhẹ hẳn, kéo gối vào ngực cho rời tay, giữ 1–3 giây.',
       'Lùi vai về, hạ chân. Ba lần như vậy là một set.',
     ],
@@ -251,12 +251,12 @@ export const EX = {
     harder: ['tuck_para'],
     stop: 'Bỏ bài này khi tuck sạch được 8 giây.',
     why: 'Dạy đúng phần bạn đang thiếu: vai ra đủ xa thì hông mới lên được.',
-    ref: ['gmb_planche', 'gb_tuck_help'],
+    ref: ['gb_tuck', 'gmb_planche', 'gb_tuck_help'],
   },
   tuck_para: {
     name: 'Tuck planche trên para',
     group: 'planche',
-    key: 'Nghiêng vai tới khi vai vượt cổ tay khoảng 21 cm (hơn một gang tay), rồi đẩy para xuống và về phía chân để hông lên ngang vai.',
+    key: 'Nghiêng tới khi vai vượt cổ tay khoảng 21 cm (hơn một gang tay): đủ nghiêng thì hông mới lên ngang vai. Khuỷu khoá, lưng tròn.',
     short: 'Vai vượt cổ tay 21 cm, hông ngang vai',
     angles: [
       ['Tay nghiêng', '22°', 'vai vượt cổ tay khoảng 21 cm, hơn một gang tay', 'lean@0'],
@@ -272,7 +272,7 @@ export const EX = {
       'Đẩy para mạnh nhất ngay giây đầu, giữ hông ngang vai.',
     ],
     wrong: [
-      ['Hông tụt, gối chạy ra trước', 'Vai chưa ra đủ xa. Nghiêng thêm 3–5 cm và đẩy para chéo về phía chân.'],
+      ['Hông tụt, gối chạy ra trước', 'Vai chưa ra đủ xa. Nghiêng thêm 3–5 cm; chống tay đẩy người lên không cứu được hông.'],
       ['Khuỷu cong', 'Dừng set, quay về bản mũi chân chạm nhẹ.'],
       ['Vai nhún lên tai', 'Ấn para xuống trước khi nhấc chân.'],
       ['Gối tì vào tay', 'Đó là frog. Kéo gối vào giữa hai tay, sát ngực.'],
@@ -282,7 +282,7 @@ export const EX = {
     harder: ['tuck_floor'],
     stop: 'Dừng set khi hông tụt, khuỷu cong, vai nhún lên tai hoặc đau nhói.',
     why: 'Giữ 3 giây đúng dáng đáng giá hơn 10 giây hông tụt. Giữ ngắn, gồng gần hết sức là cách tăng lực tĩnh nhanh mà gân vẫn theo kịp.',
-    ref: ['gmb_planche', 'gb_tuck_help', 'fv_planche', 'lum2019'],
+    ref: ['gb_tuck', 'gmb_planche', 'gb_tuck_help', 'fv_planche', 'lum2019'],
   },
   tuck_touch: {
     name: 'Tuck, một mũi chân chạm nhẹ',
@@ -302,7 +302,7 @@ export const EX = {
     ],
     wrong: [
       ['Dồn nặng lên chân', 'Giữa set nhấc thử mũi chân 1 giây; không nhấc nổi thì nghiêng thêm.'],
-      ['Hông thấp hơn vai', 'Đẩy sàn mạnh hơn, đưa vai ra trước thêm.'],
+      ['Hông thấp hơn vai', 'Đưa vai ra trước thêm, vẫn đẩy sàn ra xa cho lưng tròn.'],
     ],
     feel: 'Giống hệt tuck nhưng giữ được lâu hơn.',
     easier: ['tuck_chair', 'lean'],
@@ -368,7 +368,7 @@ export const EX = {
     ],
     wrong: [
       ['Cổ tay đau', 'Quay lại para hôm nay.'],
-      ['Gối quét sàn', 'Hông còn thấp: đẩy sàn mạnh hơn, co gối sát ngực hơn.'],
+      ['Gối quét sàn', 'Hông còn thấp: nghiêng vai thêm 2–3 cm, co gối sát ngực hơn.'],
       ['Đổ ra trước', 'Bấm đầu ngón; đổ thật thì thả chân xuống ngay, đừng co khuỷu.'],
     ],
     feel: 'Như trên para, thêm cẳng tay và ngón tay.',
