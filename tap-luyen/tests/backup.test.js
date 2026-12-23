@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildBackup, validateBackup, parseBackupText, toCSV } from '../js/backup.js';
 import { cleanWork, cleanPrefs, cleanStages } from '../js/model.js';
-import { safeLink, cleanMultiline } from '../js/util.js';
+import { safeLink, cleanMultiline, prose } from '../js/util.js';
 
 // Dữ liệu dạng mới (Sổ Tập 3.0, bản sao lưu version 4).
 const TRAINER = { sound: 'voice', prep: 8, auto: 'all', rest: 150, tempo: false };
@@ -363,4 +363,12 @@ test('lịch tập trong cài đặt được làm sạch', async () => {
   assert.deepEqual([p.times.wake, p.times.commute, p.times.bed], ['06:00', 60, '23:00']);
   assert.deepEqual(p.weeks, { '2026-12-28': 'off' }); // chỉ nhận Thứ hai và 2 loại tuần
   assert.equal(p.nowVariant, 'touch');
+});
+
+test('số dính với đơn vị khi xuống dòng, và chữ lạ vẫn được thoát mã', () => {
+  assert.equal(prose('vai vượt cổ tay 21 cm, giữ 3 giây'), 'vai vượt cổ tay 21\u00a0cm, giữ 3\u00a0giây');
+  assert.equal(prose('15 → 24 → 32 cm'), '15 → 24 → 32\u00a0cm');
+  assert.equal(prose('2 sao, 3 mũi, 4 lầnx'), '2 sao, 3 mũi, 4 lầnx');
+  assert.equal(prose('<b>5 cm</b>'), '&lt;b&gt;5\u00a0cm&lt;/b&gt;');
+  assert.equal(prose(null), '');
 });

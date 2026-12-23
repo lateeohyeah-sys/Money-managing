@@ -5,7 +5,7 @@
 // Màu nền nói bạn đang ở đâu, nhìn từ xa cũng thấy: cam = vào thế, xanh lá = đang tập, còn lại = nghỉ, đọc.
 
 import { state, dayRec, saveDay, setSettings } from './store.js';
-import { esc, num, todayKey } from './util.js';
+import { esc, prose, num, todayKey } from './util.js';
 import { I } from './icons.js';
 import { openSheet, closeAllSheets, toast } from './ui.js';
 import { EX } from './exercises.js';
@@ -368,7 +368,7 @@ function run(o) {
       <p class="tr-state">${!st.part ? 'Vào thế' : st.move.side ? 'Đổi bên' : 'Đổi tư thế'}</p>
       <div class="tr-num" data-t></div>
       <p class="tr-sub">${esc([setLabel(st), doseShort(st.move)].filter(Boolean).join(' · '))}</p>
-      <p class="tr-cue">${esc(e.short)}</p>
+      <p class="tr-cue">${prose(e.short)}</p>
     </div>`;
     foot.innerHTML = `<div class="tr-two"><button type="button" class="btn glass" data-tr="back">Khoan đã</button>
       <button type="button" class="btn white" data-tr="now">Bắt đầu ngay</button></div>`;
@@ -388,7 +388,7 @@ function run(o) {
         ${figBox()}
         <div class="tr-num clock" data-t></div>
         <p class="tr-sub" data-bind="extra">${esc(e.name)}</p>
-        <p class="tr-cue big" data-bind="cue">${esc(m.cues?.[0]?.[1] || e.short)}</p>
+        <p class="tr-cue big" data-bind="cue">${prose(m.cues?.[0]?.[1] || e.short)}</p>
         <p class="tr-next-cue" data-bind="next"></p>
       </div>`;
       foot.innerHTML = `<div class="tr-two"><button type="button" class="btn glass" data-tr="pause">Tạm dừng</button>
@@ -412,7 +412,7 @@ function run(o) {
           ${hi > lo ? `<line x1="60" y1="1" x2="60" y2="11" transform="rotate(${(lo / hi) * 360} 60 60)"/>` : ''}</svg><b class="tr-num" data-t>0</b></span>
         <span class="tr-state" data-bind="state">${m.down ? 'Hạ thật đều' : 'Giữ'}</span>
         <span class="tr-sub">${esc([label, doseShort(m)].filter(Boolean).join(' · '))}</span>
-        <span class="tr-cue">${esc(e.short)}</span>
+        <span class="tr-cue">${prose(e.short)}</span>
       </button>`;
       foot.innerHTML = `<button type="button" class="btn white block tr-go" data-tr="stop">${I.stop}<span>Dừng</span></button>`;
       mount(st);
@@ -424,7 +424,7 @@ function run(o) {
       <div class="tr-rep"><b class="tr-num" data-t>${beats ? 1 : span(m.reps || [0, 0])}</b>${beats ? `<small>/${span(m.reps)}</small>` : m.reps ? '<small>lần</small>' : ''}</div>
       ${beats ? '<p class="tr-state" data-bind="state"></p><div class="tr-beat"><span data-bind="beat"></span></div>' : `<p class="tr-state">${m.mode === 'amrap' ? 'Làm tới khi hỏng dáng' : 'Theo nhịp của bạn'}</p>`}
       <p class="tr-sub">${esc(label)}</p>
-      <p class="tr-cue">${esc(e.short)}</p>
+      <p class="tr-cue">${prose(e.short)}</p>
     </div>`;
     foot.innerHTML = `<button type="button" class="btn white block tr-go" data-tr="stop">${I.check}<span>Xong set</span></button>`;
     mount(st, { play: !beats });

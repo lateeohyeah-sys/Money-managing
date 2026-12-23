@@ -2,7 +2,7 @@
 // check-in buổi sáng, gắng sức sau buổi, lịch trong ngày, bảng chi tiết một bài và bảng xem một ngày bất kỳ.
 
 import { state, dayRec, saveDay, toggleCheck, actById, setProgram, subscribe } from './store.js';
-import { esc, num, todayKey, dayLabel, fullDate, WD_SHORT, weekday, addDays, diffDays } from './util.js';
+import { esc, prose, num, todayKey, dayLabel, fullDate, WD_SHORT, weekday, addDays, diffDays } from './util.js';
 import { I } from './icons.js';
 import { openSheet, toast, confirmDialog } from './ui.js';
 import { PLANCHE, timeline, dayAlerts, mondayOf, painText } from './program.js';
@@ -115,7 +115,7 @@ export function startCardHTML(s, day) {
     </button>
     ${ex
       ? `<button type="button" class="go-lead" data-ex="${esc(ex)}">${thumbHTML(ex, { frame: frameOf({ ...m, ex }) })}
-          <span><small>${going ? `Đang tới${sets}` : 'Bài chính hôm nay'}</small><b>${esc(EX[ex].name)}</b><i>${esc(going ? doseText(m) : lead.action === 'test' ? 'test' : doseText(m))}</i><em>${esc(EX[ex].short)}</em></span></button>`
+          <span><small>${going ? `Đang tới${sets}` : 'Bài chính hôm nay'}</small><b>${esc(EX[ex].name)}</b><i>${esc(going ? doseText(m) : lead.action === 'test' ? 'test' : doseText(m))}</i><em>${prose(EX[ex].short)}</em></span></button>`
       : ''}
     <button type="button" class="btn primary block go-btn" data-act="train" data-type="${esc(s.type)}">${I.play}<span>${going ? 'Tập tiếp' : 'Bắt đầu tập'}</span></button>
     ${gear.length && !going ? `<p class="go-gear"><b>Mang theo</b> ${esc(gear.join(' · '))}</p>` : ''}
@@ -303,7 +303,7 @@ function moveRow(m, work) {
   const ex = w?.ex || m.ex;
   const got = w?.v.length && !['time', 'do'].includes(m.mode) ? T.resultText(w, { ...m, ex }) : w?.v.length ? 'xong' : '';
   return `<button type="button" class="ex-card" data-ex="${esc(ex)}" data-frame="${frameOf({ ...m, ex }) ?? ''}">${thumbHTML(ex, { frame: frameOf({ ...m, ex }) })}
-    <span class="ex-card-t"><b>${esc(EX[ex].name)}</b><i>${esc(doseText(m))}${m.opt ? ' · nếu còn sức' : ''}</i><small>${esc(got ? `Đã tập: ${got}` : EX[ex].short)}</small></span></button>`;
+    <span class="ex-card-t"><b>${esc(EX[ex].name)}</b><i>${esc(doseText(m))}${m.opt ? ' · nếu còn sức' : ''}</i><small>${prose(got ? `Đã tập: ${got}` : EX[ex].short)}</small></span></button>`;
 }
 
 export function openItemSheet(k, id) {

@@ -90,6 +90,9 @@ export function fullDate(k) {
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 
+/** Như esc, thêm dấu cách không ngắt giữa số và đơn vị: "21 cm" không bị tách ra hai dòng. */
+export const prose = (s) => esc(s).replace(/(\d) (?=(?:cm|mm|m|kg|L|giây|phút|giờ|tuần|buổi|set|lần|s)(?![\p{L}\d]))/gu, '$1\u00a0');
+
 export function uid() {
   if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
   const a = globalThis.crypto.getRandomValues(new Uint8Array(16));

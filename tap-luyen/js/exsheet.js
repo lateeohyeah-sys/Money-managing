@@ -2,7 +2,7 @@
 // bậc, bản dễ hơn / khó hơn, các lần tập trước, nguồn. Và bảng chọn động tác có hình.
 
 import { state, setSettings, subscribe } from './store.js';
-import { esc, shortDate } from './util.js';
+import { esc, prose, shortDate } from './util.js';
 import { I } from './icons.js';
 import { openSheet } from './ui.js';
 import { EX, GROUPS, gearOf } from './exercises.js';
@@ -13,28 +13,28 @@ import { mountFigure, thumbHTML } from './fig/player.js';
 import { refLinks } from './docs.js';
 import { openPractice, isTraining } from './trainer.js';
 
-export const keyBox = (ex, cls = '') => `<div class="key-box ${cls}"><b>Mấu chốt</b><p>${esc(EX[ex].key)}</p></div>`;
+export const keyBox = (ex, cls = '') => `<div class="key-box ${cls}"><b>Mấu chốt</b><p>${prose(EX[ex].key)}</p></div>`;
 
 /** Bảng góc: bộ phận, con số cần đạt, cách tự kiểm. */
 export const angleTable = (ex) =>
   `<div class="group angles">${EX[ex].angles
-    .map(([part, value, how]) => `<div class="angle-row"><span><b>${esc(part)}</b>${how ? `<small>${esc(how)}</small>` : ''}</span><i>${esc(value)}</i></div>`)
+    .map(([part, value, how]) => `<div class="angle-row"><span><b>${esc(part)}</b>${how ? `<small>${prose(how)}</small>` : ''}</span><i>${prose(value)}</i></div>`)
     .join('')}</div>`;
 
-export const stepsList = (ex) => `<ol class="ex-steps">${EX[ex].steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>`;
+export const stepsList = (ex) => `<ol class="ex-steps">${EX[ex].steps.map((s) => `<li>${prose(s)}</li>`).join('')}</ol>`;
 
 export const wrongList = (ex) =>
-  `<ul class="ex-wrong">${EX[ex].wrong.map(([bad, fix]) => `<li><b>${esc(bad)}</b><span>${esc(fix)}</span></li>`).join('')}</ul>`;
+  `<ul class="ex-wrong">${EX[ex].wrong.map(([bad, fix]) => `<li><b>${prose(bad)}</b><span>${prose(fix)}</span></li>`).join('')}</ul>`;
 
 /** Thẻ nhỏ của một động tác: hình, tên, mấu chốt rút gọn. */
 export const exCard = (id, attr = 'data-ex', cls = '') =>
-  `<button type="button" class="ex-card ${cls}" ${attr}="${esc(id)}">${thumbHTML(id)}<span class="ex-card-t"><b>${esc(EX[id].name)}</b><small>${esc(EX[id].short)}</small></span></button>`;
+  `<button type="button" class="ex-card ${cls}" ${attr}="${esc(id)}">${thumbHTML(id)}<span class="ex-card-t"><b>${esc(EX[id].name)}</b><small>${prose(EX[id].short)}</small></span></button>`;
 
 const linkList = (v) => (Array.isArray(v) ? v.filter((x) => EX[x]) : []);
 
 function relatedHTML(title, v) {
   if (!v || !v.length) return '';
-  if (typeof v === 'string') return `<h4 class="group-title">${title}</h4><p class="ex-text">${esc(v)}</p>`;
+  if (typeof v === 'string') return `<h4 class="group-title">${title}</h4><p class="ex-text">${prose(v)}</p>`;
   const ids = linkList(v);
   return ids.length ? `<h4 class="group-title">${title}</h4><div class="ex-cards">${ids.map((x) => exCard(x)).join('')}</div>` : '';
 }
@@ -93,14 +93,14 @@ export function openExSheet(id, { frame = null } = {}) {
       ${stepsList(id)}
       <h4 class="group-title">Lỗi hay gặp và cách sửa</h4>
       ${wrongList(id)}
-      ${e.feel ? `<h4 class="group-title">Làm đúng thì thấy</h4><p class="ex-text">${esc(e.feel)}</p>` : ''}
+      ${e.feel ? `<h4 class="group-title">Làm đúng thì thấy</h4><p class="ex-text">${prose(e.feel)}</p>` : ''}
       ${e.stop ? `<div class="note ex-stop">${I.warn}<span>${esc(e.stop)}</span></div>` : ''}
       <div data-bind="live"></div>
       ${relatedHTML('Dễ hơn', e.easier)}
       ${relatedHTML('Khó hơn', e.harder)}
-      ${e.load?.how ? `<h4 class="group-title">Đo và tăng dần</h4><p class="ex-text">${esc(e.load.how)}</p>` : ''}
+      ${e.load?.how ? `<h4 class="group-title">Đo và tăng dần</h4><p class="ex-text">${prose(e.load.how)}</p>` : ''}
       ${gear.length ? `<h4 class="group-title">Đồ cần có</h4><p class="ex-text">${esc(gear.join(' · '))}</p>` : ''}
-      ${e.why ? `<h4 class="group-title">Vì sao tập</h4><p class="ex-text">${esc(e.why)}</p>` : ''}
+      ${e.why ? `<h4 class="group-title">Vì sao tập</h4><p class="ex-text">${prose(e.why)}</p>` : ''}
       <h4 class="group-title">Nguồn</h4>
       <div class="doc">${refLinks(e.ref || [])}</div>
       ${isTraining() ? '' : `<div class="sheet-actions"><button type="button" class="btn primary block" data-act="practice">${I.play}<span>Tập thử động tác này</span></button></div>`}`,

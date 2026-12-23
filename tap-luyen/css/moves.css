@@ -24,6 +24,8 @@
 .key-box::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--red); }
 .key-box b { display: block; margin-bottom: 3px; font: italic 800 12.5px/1.2 var(--font-num); letter-spacing: 0.06em; text-transform: uppercase; color: var(--red-text); }
 .key-box p { font-size: 16.5px; line-height: 1.4; font-weight: 600; }
+/* Câu ngắn chia đều các dòng, không rớt lẻ một chữ xuống cuối */
+.key-box p, .angle-row small, .ex-card-t small, .go-lead em, .tr-cue, .ex-steps li, .ex-wrong span { text-wrap: balance; }
 .key-box.slim { padding: 9px 12px 10px 16px; }
 .key-box.slim p { font-size: 15px; font-weight: 500; }
 
