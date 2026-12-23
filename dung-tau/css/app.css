@@ -227,6 +227,8 @@ select { background-image: linear-gradient(45deg, transparent 50%, var(--ink2) 5
 .sum .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .sum .ptext { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
 .trade p + p, .trade details { margin-top: 6px; }
+.shift { display: flex; gap: 10px; margin: 2px 0 10px; }
+.shift .btn { flex: 1 1 0; min-width: 0; }
 .card summary { cursor: pointer; color: var(--act); font-weight: 600; font-size: 15px; min-height: 36px; display: flex; align-items: center; gap: 6px; }
 .card summary::-webkit-details-marker { display: none; }
 .card summary::after { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); flex: none; }

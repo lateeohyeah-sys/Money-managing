@@ -53,6 +53,9 @@ function compare(p) {
   return h('section', { class: 'card trade' }, out.map(x => h('p', null, x)), h('details', null, h('summary', null, t('how')), h('p', { class: 'hint' }, t('howText', { v: S.vot, t: 100, w: 10 }))));
 }
 
+/** Phút của ngày khai thác (24:10 = 0:10 hôm sau) → ngày giờ đồng hồ để hỏi lại. */
+const clock = (date, min, mode) => (min >= 1440 ? { mode, date: addDays(date, 1), min: min - 1440 } : { mode, date, min });
+
 export function results(el, { q: raw }) {
   const q = dec(raw || ''); if (!q) { go('', {}, true); return null; } let dead = false; Object.assign(app.form, { from: q.from, to: q.to, mode: q.mode, date: q.date, min: q.min });
   const body = h('div', { class: 'rbody' }), when = h('span');
@@ -66,6 +69,7 @@ export function results(el, { q: raw }) {
     const order = []; for (const c of CAT) { const i = p.pick[c].route; let g = order.find(x => x.i === i); if (!g) order.push(g = { i, tags: [], prefs: [] }); g.tags.push(c); g.prefs.push(p.pick[c].pref); }
     const la = p.lastAny, best = Math.max(...p.routes.map(R => R.last?.leave ?? -1));
     put(body, ...[compare(p), ...order.map(g => card(p, g.i, g.tags, g.prefs, e => { e.stopPropagation(); go('duong', { q: raw === undefined ? '' : encodeURIComponent(raw), k: p.routes[g.i].key }); })),
+      h('div', { class: 'shift' }, h('button', { class: 'btn', onclick: () => redo(clock(p.date, p.routes[p.pick.fastest.route].arrive - 1, 'arrive')) }, icon('back', 18), t('earlier')), h('button', { class: 'btn', onclick: () => redo(clock(p.date, p.routes[p.pick.fastest.route].depart + 1, 'depart')) }, t('later'), icon('next', 18))),
       la && la.leave > best ? h('p', { class: 'hint center' }, t('lastAny', { t: hm(la.leave) })) : null, p.walk ? h('p', { class: 'hint center' }, icon('walk', 18), ' ', t('walkOnly', { m: dur(p.walk.min), d: walkText(p.walk.m, p.walk.min).split(' · ')[0] })) : null,
       h('p', { class: 'hint center' }, serviceName(p.service), ' · ', dateText(p.date), p.service.holiday ? [' · ', ja(p.service.holiday)] : null), p.service.note === 'yearend' ? h('p', { class: 'warnline center' }, icon('warn', 16), t('dYear')) : null].filter(Boolean));
   };
