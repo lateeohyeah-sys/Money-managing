@@ -8,16 +8,11 @@ from lib.paths import FACTS
 
 KANA = r'[ぁ-ゖゝゞァ-ヺーヽヾ・\s　0-9０-９A-Za-z]+'
 def hira(s): return ''.join(chr(ord(c)-0x60) if 'ァ' <= c <= 'ヶ' else c for c in s)
-def article(s):
-    t = M.STA[s]['title'].get('ja-Wiki')
-    for c in ([t] if t else []) + [M.ja(s) + x for x in ('駅', '停留場', '電停')]:
-        p = wiki.load(c)
-        if p: return p
 def main():
     out = {}; bad = []
     for l, r in M.RAIL.items():
         for s in r['stations']:
-            p = article(s); n = M.ja(s)
+            p = wiki.first(M.articles(s)); n = M.ja(s)
             if not p: bad.append(s); continue
             x = p['text']; head = x[:x.find('\n==') if '\n==' in x else 8000]; k = None
             # 1) mở đầu bài: '''飯田橋駅'''（いいだばしえき）

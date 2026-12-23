@@ -1568,6 +1568,27 @@
 "rev": "111740695",
 "stops": {}
 },
+"JR-East.JobanRapid": {
+"chk": null,
+"code": {
+"JR-East.JobanRapid.Abiko": "JJ08",
+"JR-East.JobanRapid.Kashiwa": "JJ07",
+"JR-East.JobanRapid.KitaSenju": "JJ05",
+"JR-East.JobanRapid.Matsudo": "JJ06",
+"JR-East.JobanRapid.Nippori": "JJ02",
+"JR-East.JobanRapid.Shimbashi": "JT02",
+"JR-East.JobanRapid.Shinagawa": "JT03",
+"JR-East.JobanRapid.Tennodai": "JJ09",
+"JR-East.JobanRapid.Tokyo": "JT01",
+"JR-East.JobanRapid.Toride": "JJ10",
+"JR-East.JobanRapid.Ueno": "JJ01"
+},
+"date": null,
+"km": {},
+"page": "常磐快速線",
+"rev": null,
+"stops": {}
+},
 "JR-East.Joetsu": {
 "chk": 1.0,
 "code": {},
@@ -1892,6 +1913,41 @@
 }
 }
 },
+"JR-East.KeiyoFutamataBranch": {
+"chk": null,
+"code": {
+"JR-East.KeiyoFutamataBranch.Etchujima": "JE03",
+"JR-East.KeiyoFutamataBranch.Hatchobori": "JE02",
+"JR-East.KeiyoFutamataBranch.Ichikawashiohama": "JE09",
+"JR-East.KeiyoFutamataBranch.Kasairinkaikoen": "JE06",
+"JR-East.KeiyoFutamataBranch.Maihama": "JE07",
+"JR-East.KeiyoFutamataBranch.NishiFunabashi": "JM10",
+"JR-East.KeiyoFutamataBranch.ShinKiba": "JE05",
+"JR-East.KeiyoFutamataBranch.ShinUrayasu": "JE08",
+"JR-East.KeiyoFutamataBranch.Shiomi": "JE04",
+"JR-East.KeiyoFutamataBranch.Tokyo": "JE01"
+},
+"date": null,
+"km": {},
+"page": "武蔵野線",
+"rev": null,
+"stops": {}
+},
+"JR-East.KeiyoKoyaBranch": {
+"chk": null,
+"code": {
+"JR-East.KeiyoKoyaBranch.Kaihimmakuhari": "JE14",
+"JR-East.KeiyoKoyaBranch.Makuharitoyosuna": "JE13",
+"JR-East.KeiyoKoyaBranch.MinamiFunabashi": "JE11",
+"JR-East.KeiyoKoyaBranch.NishiFunabashi": "JM10",
+"JR-East.KeiyoKoyaBranch.ShinNarashino": "JE12"
+},
+"date": null,
+"km": {},
+"page": "武蔵野線",
+"rev": null,
+"stops": {}
+},
 "JR-East.Kururi": {
 "chk": 1.0,
 "code": {},
@@ -2040,6 +2096,44 @@
 "rev": "111740883",
 "stops": {}
 },
+"JR-East.MusashinoKunitachiBranch": {
+"chk": null,
+"code": {
+"JR-East.MusashinoKunitachiBranch.Hachioji": "JC22",
+"JR-East.MusashinoKunitachiBranch.Hino": "JC20",
+"JR-East.MusashinoKunitachiBranch.Kunitachi": "JC18",
+"JR-East.MusashinoKunitachiBranch.ShinKodaira": "JM32",
+"JR-East.MusashinoKunitachiBranch.Tachikawa": "JC19",
+"JR-East.MusashinoKunitachiBranch.Toyoda": "JC21"
+},
+"date": null,
+"km": {},
+"page": "武蔵野線",
+"rev": null,
+"stops": {}
+},
+"JR-East.MusashinoNishiUrawaBranch": {
+"chk": null,
+"code": {
+"JR-East.MusashinoNishiUrawaBranch.MusashiUrawa": "JM26"
+},
+"date": null,
+"km": {},
+"page": "武蔵野線",
+"rev": null,
+"stops": {}
+},
+"JR-East.MusashinoOmiyaBranch": {
+"chk": null,
+"code": {
+"JR-East.MusashinoOmiyaBranch.KitaAsaka": "JM28"
+},
+"date": null,
+"km": {},
+"page": "武蔵野線",
+"rev": null,
+"stops": {}
+},
 "JR-East.Nambu": {
 "chk": 1.0,
 "code": {
@@ -2155,7 +2249,11 @@
 },
 "JR-East.Narita": {
 "chk": 1.0,
-"code": {},
+"code": {
+"JR-East.Narita.Narita": "JO35",
+"JR-East.Narita.Sakura": "JO33",
+"JR-East.Narita.Shisui": "JO34"
+},
 "date": "2026-11-30",
 "km": {
 "JR-East.Narita.Choshi": 133.9,
@@ -2571,6 +2669,32 @@
 "rev": "112134508",
 "stops": {}
 },
+"JR-East.ShonanShinjuku": {
+"chk": null,
+"code": {
+"JR-East.ShonanShinjuku.Akabane": "JS22",
+"JR-East.ShonanShinjuku.Ebisu": "JS18",
+"JR-East.ShonanShinjuku.HigashiTotsuka": "JS11",
+"JR-East.ShonanShinjuku.Hodogaya": "JS12",
+"JR-East.ShonanShinjuku.Ikebukuro": "JS21",
+"JR-East.ShonanShinjuku.MusashiKosugi": "JS15",
+"JR-East.ShonanShinjuku.NishiOi": "JS16",
+"JR-East.ShonanShinjuku.Ofuna": "JS09",
+"JR-East.ShonanShinjuku.Omiya": "JS24",
+"JR-East.ShonanShinjuku.Osaki": "JS17",
+"JR-East.ShonanShinjuku.Shibuya": "JS19",
+"JR-East.ShonanShinjuku.ShinKawasaki": "JS14",
+"JR-East.ShonanShinjuku.Shinjuku": "JS20",
+"JR-East.ShonanShinjuku.Totsuka": "JS10",
+"JR-East.ShonanShinjuku.Urawa": "JS23",
+"JR-East.ShonanShinjuku.Yokohama": "JS13"
+},
+"date": null,
+"km": {},
+"page": "湘南新宿ライン",
+"rev": null,
+"stops": {}
+},
 "JR-East.Sobu": {
 "chk": 1.0,
 "code": {
@@ -2674,10 +2798,16 @@
 "JR-East.SobuRapid.Ichikawa": "JO24",
 "JR-East.SobuRapid.Inage": "JO27",
 "JR-East.SobuRapid.Kinshicho": "JO22",
+"JR-East.SobuRapid.Monoi": "JO32",
+"JR-East.SobuRapid.Narita": "JO35",
+"JR-East.SobuRapid.Sakura": "JO33",
 "JR-East.SobuRapid.ShinKoiwa": "JO23",
 "JR-East.SobuRapid.ShinNihombashi": "JO20",
+"JR-East.SobuRapid.Shisui": "JO34",
 "JR-East.SobuRapid.Tokyo": "JO19",
-"JR-East.SobuRapid.Tsudanuma": "JO26"
+"JR-East.SobuRapid.Tsudanuma": "JO26",
+"JR-East.SobuRapid.Tsuga": "JO30",
+"JR-East.SobuRapid.Yotsukaido": "JO31"
 },
 "date": "2026-11-10",
 "km": {
@@ -3444,6 +3574,19 @@
 "rev": "111774144",
 "stops": {}
 },
+"JR-East.YamanoteFreight": {
+"chk": null,
+"code": {
+"JR-East.YamanoteFreight.Shibuya": "JS19",
+"JR-East.YamanoteFreight.Shinagawa": "JO17",
+"JR-East.YamanoteFreight.Tokyo": "JO19"
+},
+"date": null,
+"km": {},
+"page": "横須賀線",
+"rev": null,
+"stops": {}
+},
 "JR-East.Yokohama": {
 "chk": 1.0,
 "code": {
@@ -3521,13 +3664,23 @@
 "JR-East.Yokosuka": {
 "chk": 1.0,
 "code": {
+"JR-East.Yokosuka.HigashiTotsuka": "JO11",
 "JR-East.Yokosuka.HigashiZushi": "JO05",
+"JR-East.Yokosuka.Hodogaya": "JO12",
 "JR-East.Yokosuka.Kamakura": "JO07",
 "JR-East.Yokosuka.Kinugasa": "JO02",
 "JR-East.Yokosuka.KitaKamakura": "JO08",
 "JR-East.Yokosuka.Kurihama": "JO01",
+"JR-East.Yokosuka.MusashiKosugi": "JO15",
+"JR-East.Yokosuka.NishiOi": "JO16",
 "JR-East.Yokosuka.Ofuna": "JO09",
+"JR-East.Yokosuka.Shimbashi": "JO18",
+"JR-East.Yokosuka.ShinKawasaki": "JO14",
+"JR-East.Yokosuka.Shinagawa": "JO17",
 "JR-East.Yokosuka.Taura": "JO04",
+"JR-East.Yokosuka.Tokyo": "JO19",
+"JR-East.Yokosuka.Totsuka": "JO10",
+"JR-East.Yokosuka.Yokohama": "JO13",
 "JR-East.Yokosuka.Yokosuka": "JO03",
 "JR-East.Yokosuka.Zushi": "JO06"
 },
@@ -5082,30 +5235,30 @@
 "Keisei.Matsudo": {
 "chk": 1.0,
 "code": {
-"Keisei.Matsudo.Futawamukodai": "SL14",
-"Keisei.Matsudo.Goko": "SL07",
-"Keisei.Matsudo.Hatsutomi": "SL12",
-"Keisei.Matsudo.KamagayaDaibutsu": "SL13",
-"Keisei.Matsudo.Kamihongo": "SL02",
-"Keisei.Matsudo.KeiseiTsudanuma": "SL24",
-"Keisei.Matsudo.KitaHatsutomi": "SL10",
-"Keisei.Matsudo.KitaNarashino": "SL19",
-"Keisei.Matsudo.Kunugiyama": "SL09",
-"Keisei.Matsudo.Maebara": "SL22",
-"Keisei.Matsudo.Matsudo": "SL01",
-"Keisei.Matsudo.MatsudoShinden": "SL03",
-"Keisei.Matsudo.Minoridai": "SL04",
-"Keisei.Matsudo.Misaki": "SL15",
-"Keisei.Matsudo.Motoyama": "SL08",
-"Keisei.Matsudo.Narashino": "SL20",
-"Keisei.Matsudo.ShinKamagaya": "SL11",
-"Keisei.Matsudo.ShinTsudanuma": "SL23",
-"Keisei.Matsudo.Takanekido": "SL18",
-"Keisei.Matsudo.Takanekodan": "SL17",
-"Keisei.Matsudo.Takifudo": "SL16",
-"Keisei.Matsudo.Tokiwadaira": "SL06",
-"Keisei.Matsudo.Yabashira": "SL05",
-"Keisei.Matsudo.Yakuendai": "SL21"
+"Keisei.Matsudo.Futawamukodai": "KS75",
+"Keisei.Matsudo.Goko": "KS82",
+"Keisei.Matsudo.Hatsutomi": "KS77",
+"Keisei.Matsudo.KamagayaDaibutsu": "KS76",
+"Keisei.Matsudo.Kamihongo": "KS87",
+"Keisei.Matsudo.KeiseiTsudanuma": "KS26",
+"Keisei.Matsudo.KitaHatsutomi": "KS79",
+"Keisei.Matsudo.KitaNarashino": "KS70",
+"Keisei.Matsudo.Kunugiyama": "KS80",
+"Keisei.Matsudo.Maebara": "KS67",
+"Keisei.Matsudo.Matsudo": "KS88",
+"Keisei.Matsudo.MatsudoShinden": "KS86",
+"Keisei.Matsudo.Minoridai": "KS85",
+"Keisei.Matsudo.Misaki": "KS74",
+"Keisei.Matsudo.Motoyama": "KS81",
+"Keisei.Matsudo.Narashino": "KS69",
+"Keisei.Matsudo.ShinKamagaya": "KS78",
+"Keisei.Matsudo.ShinTsudanuma": "KS66",
+"Keisei.Matsudo.Takanekido": "KS71",
+"Keisei.Matsudo.Takanekodan": "KS72",
+"Keisei.Matsudo.Takifudo": "KS73",
+"Keisei.Matsudo.Tokiwadaira": "KS83",
+"Keisei.Matsudo.Yabashira": "KS84",
+"Keisei.Matsudo.Yakuendai": "KS68"
 },
 "date": "2026-12-04",
 "km": {
@@ -6058,7 +6211,14 @@
 },
 "Ryutetsu.Nagareyama": {
 "chk": 1.0,
-"code": {},
+"code": {
+"Ryutetsu.Nagareyama.Heiwadai": "RN5",
+"Ryutetsu.Nagareyama.Hiregasaki": "RN4",
+"Ryutetsu.Nagareyama.KoganeJoshi": "RN3",
+"Ryutetsu.Nagareyama.Koya": "RN2",
+"Ryutetsu.Nagareyama.Mabashi": "RN1",
+"Ryutetsu.Nagareyama.Nagareyama": "RN6"
+},
 "date": "2026-12-03",
 "km": {
 "Ryutetsu.Nagareyama.Heiwadai": 5.1,
@@ -7090,7 +7250,16 @@
 },
 "ShonanMonorail.ShonanMonorail": {
 "chk": 1.0,
-"code": {},
+"code": {
+"ShonanMonorail.ShonanMonorail.Fujimicho": "SMR2",
+"ShonanMonorail.ShonanMonorail.Kataseyama": "SMR6",
+"ShonanMonorail.ShonanMonorail.Mejiroyamashita": "SMR7",
+"ShonanMonorail.ShonanMonorail.NishiKamakura": "SMR5",
+"ShonanMonorail.ShonanMonorail.Ofuna": "SMR1",
+"ShonanMonorail.ShonanMonorail.ShonanEnoshima": "SMR8",
+"ShonanMonorail.ShonanMonorail.ShonanFukasawa": "SMR4",
+"ShonanMonorail.ShonanMonorail.ShonanMachiya": "SMR3"
+},
 "date": "2026-06-11",
 "km": {
 "ShonanMonorail.ShonanMonorail.Fujimicho": 0.9,
@@ -9563,7 +9732,10 @@
 "TokyoMetro.MarunouchiBranch": {
 "chk": 1.0,
 "code": {
-"TokyoMetro.MarunouchiBranch.NakanoSakaue": "M06"
+"TokyoMetro.MarunouchiBranch.Honancho": "Mb03",
+"TokyoMetro.MarunouchiBranch.NakanoFujimicho": "Mb04",
+"TokyoMetro.MarunouchiBranch.NakanoSakaue": "M06",
+"TokyoMetro.MarunouchiBranch.NakanoShimbashi": "Mb05"
 },
 "date": "2026-11-10",
 "km": {
@@ -10785,7 +10957,22 @@
 },
 "YokohamaSeaside.KanazawaSeaside": {
 "chk": 1.0,
-"code": {},
+"code": {
+"YokohamaSeaside.KanazawaSeaside.Fukuura": "8",
+"YokohamaSeaside.KanazawaSeaside.Hakkeijima": "10",
+"YokohamaSeaside.KanazawaSeaside.KanazawaHakkei": "14",
+"YokohamaSeaside.KanazawaSeaside.NambuShijo": "2",
+"YokohamaSeaside.KanazawaSeaside.NamikiChuo": "5",
+"YokohamaSeaside.KanazawaSeaside.NamikiKita": "4",
+"YokohamaSeaside.KanazawaSeaside.Nojimakoen": "13",
+"YokohamaSeaside.KanazawaSeaside.Sachiura": "6",
+"YokohamaSeaside.KanazawaSeaside.SangyoShinkoCenter": "7",
+"YokohamaSeaside.KanazawaSeaside.ShidaiIgakubu": "9",
+"YokohamaSeaside.KanazawaSeaside.ShinSugita": "1",
+"YokohamaSeaside.KanazawaSeaside.Torihama": "3",
+"YokohamaSeaside.KanazawaSeaside.UminokoenMinamiguchi": "12",
+"YokohamaSeaside.KanazawaSeaside.UminokoenShibaguchi": "11"
+},
 "date": "2026-11-13",
 "km": {
 "YokohamaSeaside.KanazawaSeaside.Fukuura": 5.6,

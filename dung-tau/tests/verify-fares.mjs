@@ -3,7 +3,7 @@
 // Chạy: node tests/verify-fares.mjs [số ví dụ sai in ra] [--json]
 import fs from 'node:fs';
 import { load } from './load.mjs';
-const SRC = process.env.SRC_FARECHART || '/home/user/smartfoloo/farechart';
+const SRC = process.env.SRC_FARECHART || new URL('../pipeline/.work/farechart', import.meta.url).pathname;
 const { net, fares } = await load(), strip = s => s.replace('odpt.Station:', ''), stat = {}, show = +process.argv.find(x => /^\d+$/.test(x)) || 4;
 for (const f of ['RailwayFares.ODPT.json', 'RailwayFares.Challenge2026.json']) {
   for (const r of JSON.parse(fs.readFileSync(`${SRC}/data/${f}`))) {

@@ -1,12 +1,11 @@
 """Đọc CSDL → chuyến tàu vật lý đã nối: [(ga, đến, đi)] + các chặng (tuyến, loại, ga cuối, hướng, số hiệu)."""
-import json, os, sqlite3
+import json
 from collections import defaultdict
-from .paths import WORK
-DB = os.path.join(WORK, 'dungtau.sqlite')
+from . import db as dbm
 MASK = {'Weekday': 1, 'Saturday': 2, 'Holiday': 4, 'SaturdayHoliday': 6}
 
 def load(db=None):
-    db = db or sqlite3.connect(DB)
+    db = db or dbm.connect()
     seg = {r[0]: r[1:] for r in db.execute('SELECT id,line_id,number,type_id,direction,calendar_id,destinations,train_name FROM segment')}
     st = defaultdict(list)
     for k, s, a, d in db.execute('SELECT segment_id,stop_id,arr,dep FROM stop_time ORDER BY segment_id,seq'):

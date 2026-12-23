@@ -3,7 +3,7 @@ Với mỗi ga×tuyến i: đoạn đường từ ga đó tới ga kế tiếp c
 Đơn vị 1e-5 độ. Chỉ để vẽ; không dùng để tính giờ hay giá."""
 import json, os, sys, numpy as np
 from lib import pack as PK
-SRC = os.environ.get('SRC_MT3D', '/home/user/nagix/mini-tokyo-3d'); HERE = os.path.dirname(os.path.abspath(__file__)); DATA = os.path.join(HERE, '..', 'data')
+from lib.paths import DATA, MT3D as SRC
 KX, KY = 90200.0, 110900.0   # m trên một độ quanh vĩ độ 35,7
 
 def seglen(P): d = np.diff(P, axis=0) * [KX, KY]; return np.hypot(d[:, 0], d[:, 1])

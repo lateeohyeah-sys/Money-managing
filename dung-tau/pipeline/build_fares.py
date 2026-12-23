@@ -11,7 +11,7 @@ from lib import mt3d as M
 from lib.paths import FACTS, FARECHART
 sys.path.insert(0, FACTS)
 from fare_tables import TABLES, NO_TABLE
-import discounts as DC
+import discounts as DC, ic_cards as IC
 
 WL = json.load(open(os.path.join(FACTS, 'wiki_lines.json'), encoding='utf-8'))
 # 東武小泉線: bảng có hai cột 実キロ và 営業キロ; vé tính theo 営業キロ (bài 東武小泉線, 東武鉄道#運賃)
@@ -219,12 +219,17 @@ def main():
             if t.get('bands'): d['bands'] = t['bands']
             if t.get('local'): d['local'] = t['local']
             if t.get('step'): d['step'] = t['step']
-            if t.get('ic_ok') is False: d['noIC'] = True
         else:
             d['missing'] = NO_TABLE.get(n, 'chưa có bảng giá')
+        if n in IC.NETS: d['noIC'] = True
         if pairs.get(n): d['pairs'] = pairs[n]
         if rules.get(n): d['rules'] = rules[n]
         out['nets'][n] = d
+    # ga JR không có máy quẹt thẻ: đi từ/đến đó phải mua vé giấy cho cả đoạn JR
+    assert not set(IC.NETS) - set(nets), set(IC.NETS) - set(nets)
+    for l, ok in IC.ONLY.items():
+        names = {M.ja(s) for s in M.RAIL[l]['stations']}; assert not set(ok) - names, (l, set(ok) - names)
+        d = out['nets'][net_of_line(l)]; d['noICAt'] = sorted(set(d.get('noICAt', [])) | {stop[s][1] for s in M.RAIL[l]['stations'] if s in stop and M.ja(s) not in ok})
     json.dump(out, open(os.path.join(FACTS, 'fares.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     # kiểm liên thông
     for n, d in out['nets'].items():

@@ -3,12 +3,12 @@
 import json, os, pickle
 from collections import defaultdict
 from lib import runs, mt3d as M
+from lib import db as dbm
 from lib.paths import WORK
 OUT = os.path.join(WORK, 'reach.pkl')
 
 def main():
-    import sqlite3
-    db = sqlite3.connect(runs.DB); asc = {r[0]: r[1] for r in db.execute('SELECT id,dir_asc FROM line')}
+    db = dbm.connect(); asc = {r[0]: r[1] for r in db.execute('SELECT id,dir_asc FROM line')}
     station = {r[0]: r[1] for r in db.execute('SELECT id,station_id FROM stop')}
     reach = defaultdict(lambda: defaultdict(int)); rank = defaultdict(dict); nxt = defaultdict(lambda: defaultdict(int)); starts = defaultdict(int); deps = defaultdict(int); ends = defaultdict(int)
     seen = set()

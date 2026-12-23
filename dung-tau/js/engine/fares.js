@@ -6,7 +6,7 @@ export const NOFARE = 20000;
 export class Fares {
   constructor(pk, net) {
     this.pk = pk; const m = pk.meta; this.ic = pk.ic;
-    this.nets = m.nets.map((n, i) => ({ ...n, i, ex: new Map(Array.from({ length: n.ex.length / 2 }, (_, k) => [n.ex[2 * k], n.ex[2 * k + 1]])) }));
+    this.nets = m.nets.map((n, i) => ({ ...n, i, noAt: new Set(n.noAt), ex: new Map(Array.from({ length: n.ex.length / 2 }, (_, k) => [n.ex[2 * k], n.ex[2 * k + 1]])) }));
     this.ix = new Map(this.nets.map(n => [n.id, n.i]));
     this.netOf = new Int16Array(net.nStops).fill(-1); this.nodeOf = new Int16Array(net.nStops).fill(-1);
     for (const [id, n, k] of m.stops) { const s = net.stopIx.get(id); if (s !== undefined) { this.netOf[s] = n; this.nodeOf[s] = k; } }
@@ -28,6 +28,16 @@ export class Fares {
   raw(n, a, b) { if (a === b) return 0; const v = this.ic[this.nets[n].off + (a > b ? a * (a - 1) / 2 + b : b * (b - 1) / 2 + a)]; return v === 65535 ? NaN : v; }
   // hai luật giảm riêng (Hokusō–Toei 40 yên, Chihara–Keisei tới 80 yên) không nằm trong thuật toán dò: dò dư ra bấy nhiêu rồi tính giá thật
   margin(nets) { return this.chi && nets.has(this.ix.get('KeiseiChihara')) ? 80 : this.hok && nets.has(this.ix.get('Hokuso')) ? this.hok.yen : 0; }
+  /* Chỗ không dùng được thẻ IC trên hành trình: nets = cả hãng/tuyến không nhận thẻ; at = [mạng, ga vé] không có máy quẹt; cross = [mạng, ga vé]
+     nơi đi xuyên từ vùng Suica (JR Đông) sang vùng TOICA (JR Trung), thẻ không tính tiền liền được. */
+  noCard(parts) {
+    const nets = new Set(), at = new Map(), E = this.ix.get('JR-East'), C = this.ix.get('JR-Central'); let cross = null;
+    parts.forEach((p, i) => {
+      const a = p.a0 ?? p.a, b = p.b0 ?? p.b, N = this.nets[p.net], q = parts[i + 1]; if (N.noIC) nets.add(p.net); else for (const k of [a, b]) if (N.noAt.has(k)) at.set(p.net + '|' + k, [p.net, k]);
+      if (q && ((p.net === E && q.net === C) || (p.net === C && q.net === E))) cross = [p.net, b];
+    });
+    return { nets: [...nets], at: [...at.values()], cross };
+  }
   // mạng chưa có bảng giá nào (WataraseKeikoku, Moka): thuật toán coi như rất đắt để chỉ đi khi không còn đường khác; màn hình báo "chưa có giá"
   none(n) { const N = this.nets[n]; return N.none ??= N.n > 1 && this.ic.subarray(N.off, N.off + N.n * (N.n - 1) / 2).every(v => v === 65535); }
   // giá giữa hai ga vé cùng mạng; kind 0 = IC, 1 = vé giấy

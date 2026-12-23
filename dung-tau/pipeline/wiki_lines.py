@@ -125,10 +125,43 @@ def solve(line, skip=()):
             out['stops'].setdefault(head[q], vals)
     return out
 
+# Tuyến mà bảng ga không ghi mã, hoặc bảng khác mẫu: chữ cái của mã theo thứ tự nên tìm trong bài của từng ga ('' = mã chỉ có số)
+LETTER = {'JR-East.JobanRapid': ['JJ', 'JT'], 'JR-East.ShonanShinjuku': ['JS'], 'JR-East.Yokosuka': ['JO'], 'JR-East.SobuRapid': ['JO'], 'JR-East.Narita': ['JO'], 'JR-East.YamanoteFreight': ['JO', 'JS'],
+          'JR-East.KeiyoKoyaBranch': ['JE', 'JM'], 'JR-East.KeiyoFutamataBranch': ['JE', 'JM'], 'JR-East.MusashinoOmiyaBranch': ['JM'], 'JR-East.MusashinoNishiUrawaBranch': ['JM'],
+          'JR-East.MusashinoKunitachiBranch': ['JM', 'JC'], 'Keisei.Matsudo': ['KS'], 'Ryutetsu.Nagareyama': ['RN'], 'ShonanMonorail.ShonanMonorail': ['SMR'], 'TokyoMetro.MarunouchiBranch': ['Mb'], 'YokohamaSeaside.KanazawaSeaside': ['']}
+
+def own_codes(x):
+    """Mã ga trong bài của chính ga đó: {chữ cái: {số}} từ hộp thông tin và câu "駅番号は…"."""
+    out = defaultdict(set); x = re.sub(r'<ref[^>/]*/>|<ref[^>]*>.*?</ref>|<!--.*?-->', '', x, flags=re.S)
+    for m in re.finditer(r"\{\{駅番号[a-z]?\s*\|\s*([A-Za-z]{1,3})\s*\|\s*(\d{1,2})\s*\|", x): out[m[1]].add(m[2])
+    for m in re.finditer(r"駅番号\]*[^\n。]{0,30}?(?:\'{3}|「|「\'{3})\s*([A-Za-z]{0,3})[\s-]*(\d{1,2})\s*(?:\'{3}|」)", x): out[m[1]].add(m[2])
+    return out
+
+def fill_codes(out):
+    """Mã lấy từ bảng của tuyến được đối chiếu với bài của từng ga; chỗ tuyến không ghi thì lấy từ bài của ga."""
+    memo = {}; same = 0; lone = []
+    def of(s):
+        p = wiki.first(M.articles(s)); return memo.setdefault(p['title'], own_codes(p['text'])) if p else {}
+    for l in M.RAIL:
+        for s, c in (out.get(l) or {}).get('code', {}).items():
+            m = re.match(r'([A-Za-z]+)(\d+)$', c); q = of(s).get(m[1])
+            if q: assert int(m[2]) in {int(x) for x in q}, (s, c, q); same += 1
+            else: lone.append(s)
+    for l, L in LETTER.items():
+        v = out.setdefault(l, dict(page=title(l), rev=None, date=None, chk=None, km={}, code={}, stops={}))
+        for s in M.RAIL[l]['stations']:
+            q = of(s)
+            if s in v['code'] and re.match('[A-Za-z]*', v['code'][s])[0] in L: continue
+            for a in L:
+                if len({int(x) for x in q.get(a, ())}) == 1: v['code'][s] = a + max(q[a], key=len); break
+    print('mã ga: khớp với bài của ga', same, '· chỉ có ở bài của tuyến', len(lone), [M.ja(s) for s in lone])
+
+def pages():
+    return {title(l) for l in M.RAIL}
+
 def main():
-    miss = [t for t in {title(l) for l in M.RAIL} if wiki.load(t) is None]
-    if miss:
-        wiki.fetch(miss)
+    miss = [t for t in sorted(pages()) if wiki.load(t) is None]
+    if miss: raise SystemExit(f'thiếu {len(miss)} trang wiki, chạy: python3 fetch_sources.py wiki')
     out = {}
     for l in M.RAIL:
         r = solve(l)
@@ -146,6 +179,7 @@ def main():
         if left or r['chk'] < 0.8:
             print(f"{l}: {len(r['km'])}/{len(M.RAIL[l]['stations'])} chk={r['chk']} thiếu {left[:10]}")
         out[l] = r
+    fill_codes(out)
     json.dump(out, open(os.path.join(FACTS, 'wiki_lines.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0, sort_keys=True)
     print('tuyến', len(out), 'ga có km', sum(len(r['km']) for r in out.values()), 'ga có mã', sum(len(r['code']) for r in out.values()))
 

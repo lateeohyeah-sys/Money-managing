@@ -8,6 +8,7 @@ import json, multiprocessing, os, pickle, re, sys, unicodedata
 from collections import defaultdict, Counter
 from lib import wiki, mt3d as M
 from lib.wikitable import tables, grid, strip
+from lib import db as dbm
 from lib.paths import FACTS, WORK
 
 OPN = {'JR-East': r'JR|東日本旅客鉄道', 'JR-Central': r'JR|東海旅客鉄道', 'TWR': r'りんかい|東京臨海高速', 'TokyoMetro': r'東京メトロ|東京地下鉄', 'Toei': r'都営|東京都交通局|日暮里・舎人',
@@ -139,19 +140,13 @@ def read_page(title):
 
 def main():
     R = pickle.load(open(os.path.join(WORK, 'reach.pkl'), 'rb')); reach, starts, stn, RK = R['reach'], R['starts'], R['station'], R['rank']
-    import sqlite3
-    db = sqlite3.connect(os.path.join(WORK, 'dungtau.sqlite'))
+    db = dbm.connect()
     sname = {i: M.key(n) for i, n in db.execute('SELECT id,name_ja FROM station')}
     lname = {l: re.sub(r'<.*?>', '', r['title']['ja']) for l, r in M.RAIL.items()}
     line_st = defaultdict(set)
     for s, i in stn.items(): line_st[M.line_of(s)].add(i)
     art = defaultdict(list)
-    for s in stn:
-        t = M.STA[s]['title'].get('ja-Wiki')
-        for c in ([t] if t else []) + [M.ja(s) + x for x in ('駅', '停留場', '電停')]:
-            p = wiki.load(c)
-            if p: art[p['title']].append(s); break
-        else: art[None].append(s)
+    for s in stn: art[(wiki.first(M.articles(s)) or {}).get('title')].append(s)
     # tàu qua (ga×tuyến, hướng) đã đi qua những ga nào, tuyến nào, và ga dừng ngay trước là ga nào
     past = defaultdict(set)
     for ev, dirs in R['pats']:

@@ -3,7 +3,8 @@ Chạy sau build_places.py. Toạ độ lấy từ OpenStreetMap/Overture, đã 
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from facts.landmarks import LANDMARKS
-WORK = os.environ.get('WORK', '/tmp/claude-0/s/722846379752/scratchpad/work'); OUT = os.path.join(HERE, '..', 'data', 'places.json')
+from lib.paths import DATA, WORK
+OUT = os.path.join(DATA, 'places.json')
 cat = {l[0]: l[4] for l in LANDMARKS}; L = json.load(open(os.path.join(WORK, 'landmarks.json'))); D = json.load(open(OUT))
 D['marks'] = [[x['ja'], x['en'], x['vi'], x['city'], x['lat'], x['lon'], cat.get(x['ja'], 'landmark')] for x in L]
 json.dump(D, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':')); print(len(D['marks']), 'nơi;', os.path.getsize(OUT) // 1024, 'KB')

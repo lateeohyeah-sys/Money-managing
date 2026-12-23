@@ -2,3 +2,4 @@ __pycache__/
 *.sqlite
 node_modules/
 .env
+.work/

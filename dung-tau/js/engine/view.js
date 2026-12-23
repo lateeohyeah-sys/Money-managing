@@ -47,9 +47,11 @@ export class View {
     const N = this.fr.nets, nm = (n, k) => N[n].nodes[k];
     return {
       yen: f.yen, missing: f.missing, discounts: f.discounts.map(d => ({ yen: d.yen, a: d.a, b: d.b })),
-      parts: f.parts.map(p => ({ net: N[p.net].id, from: nm(p.net, p.a0 ?? p.a), to: nm(p.net, p.b0 ?? p.b), yen: p.yen, full: p.full, pass: p.pass, noIC: !!N[p.net].noIC, rev: N[p.net].rev })),
+      parts: f.parts.map(p => ({ net: N[p.net].id, from: nm(p.net, p.a0 ?? p.a), to: nm(p.net, p.b0 ?? p.b), yen: p.yen, full: p.full, pass: p.pass, noIC: !!N[p.net].noIC, rev: N[p.net].rev ?? null })),
     };
   }
+  // Chỗ nào không quẹt được Suica/PASMO: tên hãng, tên ga, và ga nối hai vùng thẻ
+  card(parts) { const c = this.fr.noCard(parts), nm = ([n, k]) => this.fr.nets[n].nodes[k]; return { nets: c.nets.map(n => this.fr.nets[n].id), stations: c.at.map(nm), cross: c.cross ? nm(c.cross) : null }; }
   route(ctx, j, res) {
     const { o } = ctx, day = this.tt.day(ctx.sd.bit, true), R = j.rides.map(r => this.ride(r, day)), segs = [], n = R.length;
     R.forEach((r, k) => { segs.push(r); if (k + 1 < n) segs.push(this.change(r, R[k + 1], j.links[k], o.buffer)); }); for (const r of R) { delete r._a; delete r._b; }
@@ -62,7 +64,7 @@ export class View {
     const plats = R.map(r => (r.platform ? r.platform.status : -1));
     return {
       key: j.key, yen: j.yen, fare: this.fare(j.fare), depart: j.depart, arrive: j.arrive, dur: j.dur, transfers: j.transfers, walkM: j.walkM, walkMin: j.walkMin, useY: j.useY, access: end(j.access, ctx.from), egress: end(j.egress, ctx.to), segs, next: j.next || [], last,
-      paid: paid.map(r => r.type.ja), noIC: [...new Set(j.fare.parts.filter(p => this.fr.nets[p.net].noIC).map(p => this.fr.nets[p.net].id))],
+      paid: paid.map(r => r.type.ja), noIC: this.card(j.fare.parts),
       data: { old: R.filter(r => r.old).map(r => ({ ja: r.line.ja, en: r.line.en, upd: r.upd })), platforms: { ok: plats.filter(x => x === 2).length, one: plats.filter(x => x === 1).length, none: plats.filter(x => x < 1).length }, fareMissing: j.fare.missing.length > 0, yearend: ctx.sd.note === 'yearend' },
     };
   }

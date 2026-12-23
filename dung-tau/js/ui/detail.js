@@ -58,11 +58,13 @@ function dl(R, p) {
 }
 const NET = { TokyoMetro: '東京メトロ', Toei: '都営', 'JR-East': 'JR東日本', 'JR-Central': 'JR東海', Tobu: '東武', Seibu: '西武', Tokyu: '東急', Keio: '京王', Odakyu: '小田急', Keikyu: '京急', Keisei: '京成', Sotetsu: '相鉄', TWR: 'りんかい線', Minatomirai: 'みなとみらい線', MIR: 'つくばエクスプレス', SaitamaRailway: '埼玉高速鉄道', ToyoRapid: '東葉高速鉄道', Hokuso: '北総鉄道', KeiseiChihara: '京成千原線', YokohamaMunicipal: '横浜市営地下鉄', NipporiToneri: '日暮里・舎人ライナー' };
 export const netName = n => NET[n] || n;
+/** Chỗ không quẹt được Suica/PASMO: phải biết TRƯỚC khi vào cổng. */
+export const cardNote = (R, big) => [R.noIC.nets.length ? t('noIC', { n: R.noIC.nets.map(netName).join('・') }) : 0, R.noIC.stations.length ? t('noICat', { n: R.noIC.stations.join('・') }) : 0, R.noIC.cross ? t('noICx', { n: R.noIC.cross }) : 0].filter(Boolean).map(x => h('p', { class: 'warnline split' + (big ? ' big' : '') }, icon('warn', 18), h('span', null, x)));
 function fareCard(R) {
   return h('section', { class: 'card' }, h('h2', null, t('fareHead')), h('p', { class: 'hint' }, t(S.kind ? 'farePaper' : 'fareIc')),
     R.fare.parts.map(x => h('div', { class: 'kv' }, h('span', null, ja(`${netName(x.net)} ${x.from} → ${x.to}`), x.pass ? h('small', { class: 'pn' }, ' ', x.pass === 2 ? t('passAll') : t('passUsed'), x.full !== x.yen ? ` (${t('was', { y: x.full })})` : '') : null), h('b', null, Number.isFinite(x.full) || x.yen ? yen(x.yen) : t('fareUnknown')))),
     R.fare.discounts.map(d => h('div', { class: 'kv' }, h('span', null, t('discount', { a: netName(d.a), b: netName(d.b) })), h('b', null, `−${yen(d.yen)}`))), h('div', { class: 'kv strong' }, h('span', null, t('total')), h('b', null, fareText(R))),
-    R.paid.length ? h('p', { class: 'warnline' }, icon('warn', 16), t('surcharge', { t: R.paid.join('・') })) : null, R.noIC.length ? h('p', { class: 'warnline' }, icon('warn', 16), t('noIC', { n: R.noIC.map(netName).join('・') })) : null);
+    R.paid.length ? h('p', { class: 'warnline' }, icon('warn', 16), t('surcharge', { t: R.paid.join('・') })) : null);
 }
 function dataCard(R, p) {
   const n = R.segs.filter(s => s.kind === 'ride').length, P = R.data.platforms, upd = R.segs.filter(s => s.kind === 'ride').map(s => s.upd).sort()[0];
@@ -83,7 +85,7 @@ export function detail(el, { q: raw, k }) {
     if (R.egress.m) tl.append(walk(R.egress, false)); tl.append(h('li', { class: 'pt' }, h('time', null, hm(R.arrive)), h('i', { class: 'dot fin' }), h('b', null, place(q.to))));
     const pn = passNote(R);
     put(body, h('section', { class: 'card head' }, h('div', { class: 'tags' }, tags.map(c => h('span', { class: 'tag ' + c }, t(c))), h('span', { class: 'grow' }), h('small', null, dateText(p.date))), h('div', { class: 'big' }, h('span', { class: 'fare' }, fareText(R), pn ? h('small', null, pn) : null), h('span', { class: 'time' }, h('b', null, dur(R.dur)), h('span', null, hm(R.depart), ' → ', hm(R.arrive)))), strip(R),
-      R.next.length ? h('p', { class: 'hint' }, t('alsoAt', { l: R.next.map(x => `${hm(x.board)}→${hm(x.arrive)}`).join(' · ') })) : null,
+      cardNote(R), R.next.length ? h('p', { class: 'hint' }, t('alsoAt', { l: R.next.map(x => `${hm(x.board)}→${hm(x.arrive)}`).join(' · ') })) : null,
       h('div', { class: 'acts' }, h('button', { class: 'btn pri', onclick: () => go('ga', { q: eq, k: R.key }) }, icon('board', 20), t('stMode')), h('button', { class: 'btn', onclick: () => go('bando', { q: eq, k: R.key }) }, icon('map', 20), t('map')), h('button', { class: 'btn', onclick: share(R) }, icon('share', 20), t('share')))),
     tl, dl(R, p), fareCard(R), dataCard(R, p));
   }).catch(e => { if (!dead) put(body, h('section', { class: 'card empty' }, h('p', null, t('loadFail')), h('small', null, String(e.message || e)))); });

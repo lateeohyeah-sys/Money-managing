@@ -6,8 +6,8 @@ Chỉ lấy ref/local_ref dạng số của điểm dừng, hoặc của sân ga
 import json, os, re, sys, pickle
 from collections import defaultdict, Counter
 from lib import mt3d as M
-from lib.paths import FACTS, WORK, OSM
-import sqlite3
+from lib import db as dbm
+from lib.paths import FACTS, OSM
 
 # quan hệ của Shinkansen và tàu phải mua thêm vé: sân của chúng không phải sân của tàu thường cùng tuyến
 SKIP = re.compile(r'新幹線|Shinkansen|^(のぞみ|ひかり|こだま|はやぶさ|はやて|やまびこ|なすの|つばさ|こまち|とき|たにがわ|あさま|はくたか|かがやき|つるぎ|さくら|みずほ)|踊り子|しおさい|さざなみ|わかしお|あずさ|かいじ|富士回遊|はちおうじ|おうめ|'
@@ -22,7 +22,7 @@ def main():
     WL = json.load(open(os.path.join(FACTS, 'wiki_lines.json'), encoding='utf-8'))
     code = {s: re.sub(r'\D', '', c).lstrip('0') for w in WL.values() for s, c in w.get('code', {}).items()}
     R = json.load(open(os.path.join(OSM, 'routes.json'), encoding='utf-8')); F = R['feat']
-    db = sqlite3.connect(os.path.join(WORK, 'dungtau.sqlite'))
+    db = dbm.connect()
     near = defaultdict(list)
     for s, i, la, lo in db.execute('SELECT id,station_id,lat,lon FROM stop'):
         if la: near[(round(la*50), round(lo*50))].append((s, i, la, lo))

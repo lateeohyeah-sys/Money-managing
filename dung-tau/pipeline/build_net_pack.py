@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """CSDL + số sân ga + kana + tỉnh → data/network.bin.gz (mọi thứ trừ giờ tàu, giá vé và địa điểm)."""
-import json, os, pickle, re, sqlite3, sys, time
+import json, os, pickle, re, sys, time
 from collections import defaultdict, Counter
 import numpy as np
 from lib import mt3d as M, pack
+from lib import db as dbm
 from lib.paths import DATA, FACTS, WORK, OVERTURE
 from facts.operators import OPS
 
@@ -24,7 +25,7 @@ def prefectures(pts):
     return out
 
 def main():
-    t0 = time.time(); db = sqlite3.connect(os.path.join(WORK, 'dungtau.sqlite')); q = lambda s: db.execute(s).fetchall()
+    t0 = time.time(); db = dbm.connect(); q = lambda s: db.execute(s).fetchall()
     for k, (ja, en) in OPS.items(): db.execute('UPDATE operator SET name_ja=?, name_en=? WHERE id=?', (ja, en, k))
     ops = q('SELECT id,name_ja,name_en FROM operator WHERE id IN (SELECT operator_id FROM line) ORDER BY rowid'); opi = {o[0]: i for i, o in enumerate(ops)}   # nguồn có cả hãng bay, bỏ
     assert not {o[0] for o in ops} - set(OPS), {o[0] for o in ops} - set(OPS)
@@ -42,8 +43,8 @@ def main():
     for i, s in enumerate(stops):
         first.setdefault(s[1], i); cnt[s[1]] += 1
         if s[4]:
-            m = re.match(r'[A-Za-z]+', s[4]); lc[s[1]][m[0].upper() if m else ''] += 1
-    code = {l: c.most_common(1)[0][0] for l, c in lc.items()}
+            m = re.match(r'[A-Za-z]+', s[4]); lc[s[1]][m[0] if m else ''] += 1
+    code = {l: c.most_common(1)[0][0] for l, c in lc.items()} | {l: 'JM' for l in ('JR-East.KeiyoKoyaBranch', 'JR-East.KeiyoFutamataBranch', 'JR-East.MusashinoKunitachiBranch')}   # tàu 武蔵野線 chạy nhờ ray 京葉線, 中央線: ga mang mã JE/JC nhưng tuyến vẫn là JM
     db.executemany('UPDATE line SET code=? WHERE id=?', [(c, l) for l, c in code.items()])
     dirs = {k: [v['title']['ja'], v['title'].get('en')] for k, v in M.DIRS.items()}
     L = [[l[0], opi[l[1]], re.sub(r'<.*?>', '', l[2]), l[3], l[4], code.get(l[0], ''), dirs.get(l[5]), dirs.get(l[6]), l[7], first[l[0]], cnt[l[0]], int(l[0] in LOOPS)] for l in lines]
@@ -70,7 +71,7 @@ def main():
             plat[node] = [st, [cell(r) for r in rows]]; areas[(s[0], d)] = {r[5] if len(r) > 5 else '' for r in rows}
             pnums[(s[0], d)] = w or set(o); stat[['lệch', 'một nguồn', 'hai nguồn khớp'][st]] += 1
             for r in rows:
-                for n in r[1]: db.execute('INSERT INTO platform(stop_id,number,direction,toward,note,area,source_id,source_ref) VALUES (?,?,?,?,?,?,?,?)', (s[0], n, str(d), json.dumps(r[2]), r[3], r[5] if len(r) > 5 else None, 'jawiki' if w else 'osm', (W['art'].get(s[0]) or '') + '@' + str((W['rev'].get(W['art'].get(s[0]) or '') or [''])[0]) if w else None))
+                for n in r[1]: db.execute('INSERT INTO platform(stop_id,number,direction,toward,note,area,came_from,source_id,source_ref) VALUES (?,?,?,?,?,?,?,?,?)', (s[0], n, str(d), json.dumps(r[2]), r[3], r[5] if len(r) > 5 else None, json.dumps(r[6]) if len(r) > 6 and r[6] else None, 'jawiki' if w else 'osm', (W['art'].get(s[0]) or '') + '@' + str((W['rev'].get(W['art'].get(s[0]) or '') or [''])[0]) if w else None))
             for n in o: db.execute('INSERT INTO platform(stop_id,number,direction,toward,note,source_id,source_ref) VALUES (?,?,?,?,?,?,?)', (s[0], n, str(d), None, None, 'osm', None))
             db.execute('INSERT INTO platform_choice VALUES (?,?,?,?)', (s[0], str(d), json.dumps(sorted(pnums[(s[0], d)], key=nk)), ['conflict', 'single', 'agree'][st]))
     # --- thời gian đổi tàu trong cùng khu ga (ước tính: khoảng cách giữa hai chỗ đỗ + cầu thang + cổng soát vé)

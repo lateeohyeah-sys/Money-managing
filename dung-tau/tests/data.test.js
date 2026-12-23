@@ -19,6 +19,9 @@ test('màu và ký hiệu tuyến: đủ cho mọi tuyến, đúng màu chính t
   const col = (l, r, g, b) => { const c = net.lines[net.lineIx.get(l)].color, d = [1, 3, 5].map((i, k) => Math.abs(parseInt(c.slice(i, i + 2), 16) - [r, g, b][k])); assert.ok(Math.max(...d) <= 40, `${l} ${c}`); };
   col('TokyoMetro.Yurakucho', 0xc1, 0xa4, 0x70); col('TokyoMetro.Marunouchi', 0xf6, 0x2e, 0x36); col('TokyoMetro.Fukutoshin', 0x9c, 0x5e, 0x31); col('JR-East.Yamanote', 0x80, 0xc2, 0x41); col('JR-East.ChuoRapid', 0xf1, 0x5a, 0x22); col('Toei.Oedo', 0xb6, 0x00, 0x7a);
   assert.equal(net.lines[net.lineIx.get('TokyoMetro.Yurakucho')].code, 'Y');
+  // số hiệu ga đối chiếu với bài của chính ga đó; 京成松戸線 đã bỏ mã SL cũ của 新京成
+  for (const [s, c] of Object.entries({ 'JR-East.JobanRapid.Matsudo': 'JJ06', 'JR-East.ShonanShinjuku.Shibuya': 'JS19', 'JR-East.Yokosuka.Shinagawa': 'JO17', 'Keisei.Matsudo.Matsudo': 'KS88', 'Keisei.Matsudo.Tokiwadaira': 'KS83', 'TokyoMetro.MarunouchiBranch.Honancho': 'Mb03', 'Ryutetsu.Nagareyama.Nagareyama': 'RN6', 'ShonanMonorail.ShonanMonorail.Ofuna': 'SMR1' })) assert.equal(net.meta.codes[net.stopIx.get(s)], c, s);
+  for (const L of net.lines) if (L.ja === '武蔵野線') assert.equal(L.code, 'JM', L.id); assert.equal(net.lines[net.lineIx.get('JR-East.JobanRapid')].code, 'JJ'); assert.equal(net.lines[net.lineIx.get('Keisei.Matsudo')].code, 'KS'); assert.ok(!net.meta.codes.some(c => /^SL/.test(c)));
   assert.equal(net.meta.codes[net.stopIx.get(Y + 'ChikatetsuNarimasu')], 'Y02'); assert.equal(net.meta.codes[net.stopIx.get(Y + 'Iidabashi')], 'Y13');
 });
 

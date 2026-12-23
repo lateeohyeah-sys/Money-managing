@@ -4,8 +4,9 @@
   · lưới 250 m cho biết một điểm thuộc quận/thành phố nào (ghi cạnh tên quán cho khỏi nhầm chi nhánh)."""
 import os, sys, time
 from collections import Counter, defaultdict
-import numpy as np, pyarrow as pa, pyarrow.parquet as pq, sqlite3
+import numpy as np, pyarrow as pa, pyarrow.parquet as pq
 from lib import pack
+from lib import db as dbm
 from lib.paths import DATA, OVERTURE, WORK
 from lib.text import chome, key
 KANTO = ['東京都', '神奈川県', '埼玉県', '千葉県', '茨城県', '栃木県', '群馬県']
@@ -18,7 +19,7 @@ def main():
     al = t['address_levels'].combine_chunks(); off = al.offsets.to_numpy(); v = al.values.field('value'); bb = t['bbox'].combine_chunks()
     T = pa.table({'p': v.take(pa.array(off[:-1])), 'c': v.take(pa.array(off[:-1] + 1)), 's': t['street'].combine_chunks(), 'lat': bb.field('ymin'), 'lon': bb.field('xmin')})
     g = T.group_by(['p', 'c', 's']).aggregate([('lat', 'mean'), ('lon', 'mean'), ('lat', 'count')]).to_pylist()
-    db = sqlite3.connect(os.path.join(WORK, 'dungtau.sqlite')); st = np.array(db.execute('SELECT lat,lon FROM station').fetchall())
+    db = dbm.connect(); st = np.array(db.execute('SELECT lat,lon FROM station').fetchall())
     near = {(int(a // .06) + i, int(b // .07) + j) for a, b in st for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2)}
     cities = {}; towns = []
     cc = defaultdict(lambda: [0., 0., 0]);

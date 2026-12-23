@@ -11,10 +11,10 @@ import gzip, json, os, re, struct, sys, time
 from collections import Counter, defaultdict
 from multiprocessing import Pool
 import numpy as np, pyarrow.parquet as pq
+from lib import db as dbm
 from lib.paths import DATA, OVERTURE, WORK
 from lib.text import key, hash_of
 from facts.landmarks import LANDMARKS
-import sqlite3
 
 NS = 1536                                     # số mảnh theo tên
 LA0, LA1, LO0, LO1 = 34.4, 37.3, 138.2, 141.1 # khung lượng tử toạ độ (16 bit)
@@ -107,7 +107,7 @@ def work(rows):
     return res
 
 def main():
-    t0 = time.time(); db = sqlite3.connect(os.path.join(WORK, 'dungtau.sqlite'))
+    t0 = time.time(); db = dbm.connect()
     st = np.array(db.execute('SELECT lat,lon FROM station').fetchall())
     t = pq.read_table(os.path.join(OVERTURE, 'places.parquet'), columns=['names', 'brand', 'basic_category', 'taxonomy', 'confidence', 'operating_status', 'sources', 'bbox'])
     n0 = t.num_rows; bb = t['bbox'].combine_chunks(); lon = bb.field('xmin').to_numpy(); lat = bb.field('ymin').to_numpy(); conf = np.nan_to_num(t['confidence'].to_numpy(), nan=.5)

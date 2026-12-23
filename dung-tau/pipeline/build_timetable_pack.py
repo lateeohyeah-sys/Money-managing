@@ -5,10 +5,10 @@ from collections import defaultdict, Counter
 import numpy as np
 from lib import runs, pack
 from lib.paths import DATA
-import sqlite3
+from lib import db as dbm
 
 def main():
-    t0 = time.time(); db = sqlite3.connect(runs.DB)
+    t0 = time.time(); db = dbm.connect()
     stops = {r[0]: i for i, r in enumerate(db.execute('SELECT s.id FROM stop s ORDER BY s.rowid'))}
     lines = {r[0]: (i, r[1]) for i, r in enumerate(db.execute('SELECT id,dir_asc FROM line ORDER BY rowid'))}
     types = {r[0]: i for i, r in enumerate(db.execute('SELECT id FROM train_type ORDER BY rowid'))}

@@ -21,6 +21,21 @@ def load(t, lang='ja', follow=3):
         return load(m.group(1).strip(), lang, follow - 1)
     return None if d.get('missing') else d
 
+def have(t, lang='ja'):
+    return os.path.exists(_fn(lang, t))
+
+def first(cands, lang='ja'):
+    """Trang đầu tiên có thật trong các tên có thể của một bài."""
+    return next((p for p in (load(c, lang) for c in cands) if p), None)
+
+def todo(cands, lang='ja'):
+    """Tên kế tiếp cần tải để biết bài nào có thật (None = đã rõ)."""
+    for c in cands:
+        if not have(c, lang): return c
+        if load(c, lang): return None
+
+class TooMany(RuntimeError): pass
+
 def fetch(titles, lang='ja', batch=40, pause=2.0):
     """Tải các trang chưa có trong cache (và trang đích của trang đổi hướng)."""
     import requests, xml.etree.ElementTree as ET
@@ -30,11 +45,13 @@ def fetch(titles, lang='ja', batch=40, pause=2.0):
         todo = [t for t in dict.fromkeys(ts) if not os.path.exists(_fn(lang, t))]
         for i in range(0, len(todo), batch):
             b = todo[i:i + batch]
-            for k in range(6):
+            for k in range(3):
                 r = s.post(f'https://{lang}.wikipedia.org/w/index.php?title=Special:Export',
                            data={'pages': '\n'.join(b), 'curonly': '1', 'action': 'submit'}, timeout=120)
                 if r.status_code == 200 and r.text.lstrip().startswith('<mediawiki'):
                     break
+                if r.status_code == 429 or 'too many requests' in r.text.lower():   # máy chủ bảo thôi thì thôi, không cố thêm; phần đã tải vẫn còn
+                    raise TooMany('Wikipedia báo quá nhiều yêu cầu: dừng ở đây, hôm khác chạy tiếp')
                 time.sleep(int(r.headers.get('retry-after') or 10 * (k + 1)))
             else:
                 raise RuntimeError('Special:Export không trả lời')

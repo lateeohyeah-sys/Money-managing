@@ -3,6 +3,7 @@ import json, os, re, unicodedata
 from .paths import MT3D
 
 D = os.path.join(MT3D, 'data')
+if not os.path.isdir(D): raise SystemExit(f'không thấy Mini Tokyo 3D ở {MT3D}: chạy python3 fetch_sources.py git, hoặc đặt SRC_MT3D')
 
 def _load(n):
     with open(os.path.join(D, n), encoding='utf-8') as f:
@@ -39,3 +40,8 @@ def line_of(sid):
 
 def op_of(x):
     return x.split('.')[0]
+
+def articles(s):
+    """Các tên bài ja.wikipedia có thể có của một ga, theo thứ tự nên thử."""
+    t = STA[s]['title'].get('ja-Wiki')
+    return ([t] if t else []) + [ja(s) + x for x in ('駅', '停留場', '電停')]

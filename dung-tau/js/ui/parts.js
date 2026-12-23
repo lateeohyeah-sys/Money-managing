@@ -16,8 +16,8 @@ const ROUND = new Set(['TokyoMetro', 'Toei', 'YokohamaMunicipal']);
 
 /** Ký hiệu ga: vòng tròn (Metro, Toei) hoặc ô vuông bo góc, viền màu tuyến: "Y 13". */
 export function num(code, color, op) {
-  if (!code) return null; const m = code.match(/^([A-Za-z]+)-?(\d.*)$/); if (!m) return null;
-  return h('span', { class: 'num' + (ROUND.has(op) ? ' round' : ''), style: { '--c': color }, 'aria-label': code }, h('b', null, m[1].toUpperCase()), h('i', null, m[2]));
+  const m = (code || '').match(/^([A-Za-z]+)-?(\d.*)$/); if (!m) return null; // mã chỉ có số (シーサイドライン) thì không hiện: dễ nhầm với số sân
+  return h('span', { class: 'num' + (ROUND.has(op) ? ' round' : ''), style: { '--c': color }, 'aria-label': code }, h('b', null, m[1]), h('i', null, m[2]));
 }
 /** Tuyến: ô màu có ký hiệu + tên Nhật + tên La-tinh. Màu luôn đi kèm chữ. */
 export function lineTag(L, opt = {}) {

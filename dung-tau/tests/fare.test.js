@@ -24,3 +24,13 @@ test('ưu tiên Yūrakuchō: dùng khi hợp lý, nói rõ tốn thêm bao nhiê
   const far = go('池袋', '東京', { opts: { prefY: true } }); assert.equal(cat(far, 'fastest').useY, false); assert.equal(far.pick.fastest.pref.state, 'skip'); assert.ok(far.pick.fastest.pref.dt > 0);
   for (const q of questions(25, 12)) { const x = { from: { id: core.stopId(q.a) }, to: { id: core.stopId(q.b) }, date: q.date, min: q.t, mode: 'depart' }, A = core.plan({ ...x, opts: {} }), B = core.plan({ ...x, opts: { prefY: true } }); assert.equal(A.ok, B.ok); if (A.ok) assert.ok(cat(B, 'fastest').arrive - cat(A, 'fastest').arrive <= 15, 'vòng quá 15 phút'); }
 });
+
+test('chỗ không quẹt được Suica/PASMO: nói tên hãng, tên ga, chỗ qua vùng TOICA; và tính theo vé giấy', () => {
+  const card = (a, b) => cat(go(a, b, { min: at(10) }), 'fastest').noIC, none = { nets: [], stations: [], cross: null };
+  assert.deepEqual(card(Y + 'Iidabashi', Y + 'Ikebukuro'), none); assert.deepEqual(card('木更津', '館山'), none); assert.deepEqual(card('中之条', '高崎'), none);
+  assert.deepEqual(card('五井', '上総牛久'), { nets: ['Kominato'], stations: [], cross: null }); assert.deepEqual(card('木更津', '久留里'), { nets: [], stations: ['久留里'], cross: null });
+  assert.deepEqual(card('渋川', '川原湯温泉').stations, ['川原湯温泉']); assert.equal(card('小田原', '沼津').cross, '熱海'); assert.equal(card('国府津', '御殿場').cross, null);
+  const F = core.fares, n = F.ix.get('JR-East'), k = x => F.nets[n].nodes.indexOf(x);
+  for (const [a, b] of [['渋川', '川原湯温泉'], ['東京', '久留里'], ['宝積寺', '烏山']]) assert.equal(F.fare(n, k(a), k(b), 0), F.fare(n, k(a), k(b), 1), `${a}→${b}`);
+  assert.notEqual(F.fare(n, k('高崎'), k('長野原草津口'), 0), F.fare(n, k('高崎'), k('長野原草津口'), 1));
+});

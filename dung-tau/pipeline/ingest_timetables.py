@@ -5,12 +5,13 @@ Nguồn: Mini Tokyo 3D (MIT; dữ liệu gốc từ 公共交通オープンデ�
 Mỗi chuyến tàu vật lý ("run") = chuỗi các đoạn nối bằng nt/pt; tàu tách đôi → hai run cùng phần đầu;
 tàu ghép → hai run cùng phần cuối; tuyến vòng Yamanote → mỗi run là hai vòng liên tiếp.
 """
-import glob, json, os, re, sqlite3, subprocess, sys, time
+import glob, json, os, re, subprocess, sys, time
 from collections import defaultdict, Counter
 from lib import mt3d as M
-from lib.paths import HERE, MT3D, WORK, FACTS
+from lib import db as dbm
+from facts.operators import OPS
+from lib.paths import DB, FACTS, HISTORY, MT3D
 
-DB = os.path.join(WORK, 'dungtau.sqlite')
 CAL = {'Weekday': (1, 0, 0), 'SaturdayHoliday': (0, 1, 1), 'Saturday': (0, 1, 0), 'Holiday': (0, 0, 1)}
 
 # Tàu phải mua thêm vé (đặc cấp, tàu ghế đặt trước). Các "特急" của Keio, Keikyu, Keisei, Tokyu… KHÔNG tính thêm tiền.
@@ -49,9 +50,7 @@ def times(x, start=None):
 
 def main():
     t0 = time.time()
-    if os.path.exists(DB):
-        os.remove(DB)
-    db = sqlite3.connect(DB); db.executescript(open(os.path.join(HERE, 'migrations/001_init.sql'), encoding='utf-8').read())
+    db = dbm.fresh()
     seg = load_segments()
     print('đoạn', len(seg))
     # --- nguồn
@@ -64,20 +63,19 @@ def main():
     ])
     # --- hãng, tuyến
     upd = {}
-    hist = os.environ.get('SRC_MT3D_HISTORY', '/home/user/nagix/mt3d-history')
-    if os.path.isdir(hist):
+    if os.path.isdir(HISTORY):
         cur = None
-        for l in subprocess.run(['git', '-C', hist, 'log', '--format=@%cs', '--name-only', '--', 'data/train-timetables'], capture_output=True, text=True).stdout.splitlines():
+        for l in subprocess.run(['git', '-C', HISTORY, 'log', '--format=@%cs', '--name-only', '--', 'data/train-timetables'], capture_output=True, text=True).stdout.splitlines():
             if l.startswith('@'): cur = l[1:]
             elif l.endswith('.json'): upd.setdefault(os.path.basename(l), cur)
     file_of = {}
     for f in glob.glob(os.path.join(MT3D, 'data/train-timetables/*.json')):
         for x in json.load(open(f, encoding='utf-8')):
             file_of[x['r']] = os.path.basename(f)
-    for o, v in M.OPS.items():
-        db.execute('INSERT INTO operator VALUES (?,?,?,?,1)', (o, v['title']['ja'], v['title'].get('en'), None))
-    for l in {M.op_of(l) for l in M.RAIL} - set(M.OPS):
-        db.execute('INSERT INTO operator VALUES (?,?,?,?,1)', (l, l, l, None))
+    # nguồn liệt kê cả hãng bay: chỉ giữ hãng có tuyến hoặc có loại tàu; thứ tự theo facts/operators.py để lần dựng nào cũng ra y hệt
+    need = {M.op_of(l) for l in M.RAIL} | {M.op_of(t) for t in M.TYPES}
+    for o in [*OPS, *sorted(need - set(OPS))]:
+        if o in need: v = M.OPS.get(o, {}).get('title', {}); db.execute('INSERT INTO operator VALUES (?,?,?,?,1)', (o, OPS.get(o, (v.get('ja') or o,))[0], OPS[o][1] if o in OPS else v.get('en'), None))
     for l, r in M.RAIL.items():
         db.execute('INSERT INTO line VALUES (?,?,?,?,?,?,?,?,?,?)', (l, M.op_of(l), r['title']['ja'], r['title'].get('en'), r.get('color'), None, r.get('ascending'), r.get('descending'), upd.get(file_of.get(l)), 'mt3d'))
     # --- ga vật lý: gộp các "ga × tuyến" cùng tên trong 500 m, cùng khu đổi tàu nếu nằm trong station-groups

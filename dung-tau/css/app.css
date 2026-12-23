@@ -227,7 +227,7 @@ select { background-image: linear-gradient(45deg, transparent 50%, var(--ink2) 5
 .sum .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .sum .ptext { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
 .trade p + p, .trade details { margin-top: 6px; }
-.shift { display: flex; gap: 10px; margin: 2px 0 10px; }
+.shift { display: flex; gap: 10px; margin: 12px 0 10px; }
 .shift .btn { flex: 1 1 0; min-width: 0; }
 .card summary { cursor: pointer; color: var(--act); font-weight: 600; font-size: 15px; min-height: 36px; display: flex; align-items: center; gap: 6px; }
 .card summary::-webkit-details-marker { display: none; }
@@ -368,10 +368,13 @@ time { white-space: nowrap; }
 .dests .dest small { font-size: 17px; margin-top: 2px; }
 .tys { display: flex; flex-wrap: wrap; gap: 6px 12px; }
 .tys .type { font-size: 16px; }
+.offp { display: inline-block; border: 1px solid currentColor; border-radius: 6px; padding: 0 8px; font-size: 16px; line-height: 1.5; white-space: nowrap; }
+.tys .ty { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.live .cd .offp { display: table; margin: 2px 0 2px auto; font-size: 14px; }
 .panel.xl.no .tgm .dest { font-size: 23px; }
 .bm .live { margin: 8px 0 10px; }
 .live li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
-.live li > b { font-size: 21px; width: 56px; flex: none; }
+.live li > b { font-size: 21px; width: 62px; flex: none; }
 .live .grow { line-height: 1.3; }
 .live .grow > small { display: block; }
 .live .l1 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 17px; }
