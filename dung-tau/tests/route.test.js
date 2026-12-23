@@ -69,6 +69,17 @@ test('thẻ nhanh nhất không vừa chậm vừa đắt hơn thẻ khác; hai 
   const f = planner.plan({ from: { lat: 35.7062, lon: 139.7452 }, to: { sta: s }, date: WED, t: at(8, 18), opts: { longWalk: 1000 } }); assert.equal(f.reason, 'walk-only', 'đi bộ ra ga khác xa hơn đi bộ thẳng tới nơi');
 });
 
+test('đi bộ dài ở đầu đi và đầu đến: có ga gần thì không chọn ga xa, trừ ga trong vé tháng hoặc trên tuyến đang ưu tiên', () => {
+  let near = 0, usual = 0; const Q = questions(60, 77).map((q, k) => ({ ...q, d: [(k % 7 - 3) * .0016, (k % 5 - 2) * .002] }));
+  for (const q of Q) {
+    const to = { lat: net.sLat[q.b] + q.d[0], lon: net.sLon[q.b] + q.d[1] }, r = planner.plan({ from: { sta: q.a }, to, date: q.date, t: q.t, rev: q.rev }); if (!r.ok || r.onlyLong) continue; const m = Math.min(...[...planner.access(to, planner.opts({})).values()].map(x => x.m)); if (m >= 600) continue; near++;
+    for (const c of CATS) assert.ok(r[c].j.egress.m < 600, `${net.meta.ja[q.a]}→gần ${net.meta.ja[q.b]} ${c}: đi bộ ${r[c].j.egress.m} m dù có ga cách ${m} m`);
+  }
+  // giữa 池袋 và 東池袋 về phía 雑司が谷: ga Yūrakuchō xa hơn một chút vẫn được dùng khi bật ưu tiên
+  const s = net.sta[net.stopIx.get('TokyoMetro.Yurakucho.HigashiIkebukuro')]; for (let k = 0; k < 40 && !usual; k++) { const p = { lat: net.sLat[s] + (k % 8 - 4) * .0012, lon: net.sLon[s] + (Math.floor(k / 8) - 2) * .002 }, L = [...planner.access(p, planner.opts({})).values()], m = Math.min(...L.map(x => x.m)), y = L.find(x => x.sta === s); if (!y || y.m < 600 || y.m >= m + 300 || m >= 600) continue; const on = planner.context({ from: p, to: p, date: WED, opts: { prefY: true } }), off = planner.context({ from: p, to: p, date: WED, opts: {} }), has = c => [...c.A.values()].some(x => x.sta === s); assert.ok(has(on) && !has(off)); usual++; }
+  assert.ok(near >= 25 && usual, `${near} câu, ${usual} ga quen`);
+});
+
 test('đi bộ dài giữa hai ga: không bao giờ được chọn khi còn đường khác, và luôn được đánh dấu', () => {
   const r = go(NARI, '九段下', { opts: { pass: PASS, prefY: true } }); for (const c of CATS) { const R = cat(r, c); assert.equal(R.long.length, 0); assert.ok(R.walkM < 600, `${c} đi bộ ${R.walkM} m`); }
   const x = r.extra.find(e => e.kind === 'long'), R = r.routes[x.route]; assert.ok(R.long[0].m >= 600 && R.long[0].from.ja === '飯田橋' && x.dy <= -100, 'đường đi bộ 飯田橋 → 九段下 rẻ hơn hẳn: chỉ nằm ở “cách khác”');

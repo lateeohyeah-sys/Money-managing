@@ -146,14 +146,16 @@ export class Planner {
   score(j, mode, o) { const wait = mode.rev ? mode.t - j.depart : j.arrive - mode.t; return j.yen + NOFARE * j.fare.missing.length + o.vot * wait + o.perTransfer * j.transfers + o.walkYen * j.walkMin; }
 
   /* Không ai muốn đi bộ xa giữa hai ga, nên mặc định bỏ hẳn các đoạn đi bộ ngoài đường dài từ `longWalk` mét trở lên
-     (với đoạn từ nhà ra ga: bỏ các ga xa hơn hẳn ga gần nhất). any = true: giữ tất cả, dùng khi không còn đường nào khác. */
+     (với đoạn từ nhà ra ga và từ ga tới nơi cũng vậy, trừ khi quanh đó không có ga nào gần hơn; ga trong vé tháng hoặc trên tuyến
+     đang ưu tiên thì được xa hơn một chút, vì đó là ga người dùng vẫn đi). any = true: giữ tất cả, dùng khi không còn đường nào khác. */
   context(q, any = false) {
     const o = this.opts(q.opts), far = !any && o.longWalk || Infinity; this.setPass(o.pass);
     const sd = serviceDay(q.date), day = this.tt.day(sd.bit, o.paid, this.isPaid);
     const foot = this.router.footpaths({ speed: kmh(o.speedKmh), buffer: o.buffer, maxLink: o.maxLink, far });
-    const near = M => { if (far === Infinity) return M; let m = Infinity; for (const x of M.values()) m = Math.min(m, x.m); return new Map([...M].filter(([, x]) => x.m < far || x.m < m + far / 2)); };
+    const near = M => { if (far === Infinity) return M; let m = Infinity; for (const x of M.values()) m = Math.min(m, x.m); return new Map([...M].filter(([, x]) => x.m < far || x.m < m + far / 2 && (m >= far || this.usual(x.sta, o)))); };
     return { o, sd, day, foot, A: near(this.access(q.from, o)), E: near(this.access(q.to, o)), from: q.from, to: q.to, far };
   }
+  usual(sta, o) { const { netOf, nodeOf } = this.fr; return this.net.staStops[sta].some(s => o.prefY && this.net.line[s] === this.Y || !!this.passNodes?.get(netOf[s])?.has(nodeOf[s])); }
   vec(M) { const a = new Float32Array(this.net.nNodes).fill(Infinity); for (const [v, x] of M) a[v] = x.min; return a; }
   far(M) { const a = new Float32Array(this.net.nNodes); for (const [v, x] of M) a[v] = x.m; return a; }
   list(M) { return [...M].map(([v, x]) => [v, x.min, x.m]); }
