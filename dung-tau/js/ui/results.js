@@ -1,0 +1,84 @@
+// Ba lựa chọn: rẻ nhất, nhanh nhất, cân bằng — và đổi cái này lấy cái kia thì mất gì.
+import { h, put, icon, ja } from './dom.js';
+import { t, yen, dur, dateText, metersText } from '../i18n.js';
+import { S, remember, set } from '../store.js';
+import { app, dec, enc, getPlan } from '../state.js';
+import { bar, destText, hm, iconBtn, ink, lineTag, passed, placeText, plat, spinner, toggle, typeTag, until, walkText } from './parts.js';
+import { back, go } from '../nav.js';
+import { addDays } from '../engine/calendar.js';
+
+const CAT = ['cheapest', 'fastest', 'balanced'];
+export const serviceName = s => t(s.bit === 1 ? 'weekday' : s.bit === 2 ? 'saturday' : 'holiday');
+
+/** Dải tóm tắt: đi bộ → tuyến → đổi → tuyến… */
+export function strip(R) {
+  const out = []; if (R.access.m) out.push(h('span', { class: 'sw' }, icon('walk', 16), R.access.min + '′'));
+  for (const s of R.segs) if (s.kind === 'ride') { out.push(h('span', { class: 'sl', style: { '--c': s.line.color, '--i': ink(s.line.color) } }, s.line.code ? h('b', null, s.line.code) : null, ja(s.line.ja))); for (const x of s.through) if (!x.sameLine) out.push(h('span', { class: 'st', title: t('stay') }, '='), h('span', { class: 'sl', style: { '--c': x.line.color, '--i': ink(x.line.color) } }, x.line.code ? h('b', null, x.line.code) : null, ja(x.line.ja))); } else out.push(h('span', { class: 'sx' }, s.how === 'out' ? [icon('walk', 16), s.min + '′'] : '›'));
+  if (R.egress.m) out.push(h('span', { class: 'sw' }, icon('walk', 16), R.egress.min + '′')); return h('div', { class: 'strip' }, out);
+}
+export function deadline(R, date) { // {el, m}
+  if (!R.last) return h('p', { class: 'dl over' }, icon('clock', 18), t('routeOver')); const m = until(date, R.last.leave);
+  return h('p', { class: 'dl' + (m < 0 ? ' over' : m < 45 ? ' hot' : '') }, icon('clock', 18), h('span', null, t('leaveBy', { t: hm(R.last.leave) }), m < 24 * 60 ? h('b', null, ' · ', passed(m)) : null));
+}
+function delta(a, b, rev) { // a so với b
+  const dy = a.yen - b.yen, dt = rev ? b.depart - a.depart : a.arrive - b.arrive;
+  const dx = a.transfers - b.transfers;
+  return [dy ? t(dy > 0 ? 'dMore' : 'dLess', { y: Math.abs(dy).toLocaleString('en-US') }) : t('dSame'), dt ? t(dt > 0 ? 'dLate' : 'dEarly', { m: dur(Math.abs(dt)) }) : t('dTime'), dx ? t(dx > 0 ? 'dMoreX' : 'dFewer', { n: Math.abs(dx) }) : ''].filter(Boolean).join(', ');
+}
+export function fareText(R) { return R.data.fareMissing ? (R.yen ? h('span', null, yen(R.yen), h('small', null, ' ', t('plus'))) : h('small', null, t('fareUnknown'))) : yen(R.yen); }
+export const passNote = R => { const P = R.fare.parts.filter(p => p.pass); return !P.length ? null : R.fare.parts.every(p => p.pass === 2) ? t('passAll') : t('passUsed'); };
+
+function card(p, i, tags, prefs, open) {
+  const R = p.routes[i], r0 = R.segs[0], pn = passNote(R);
+  const notes = prefs.filter(x => x && x.state !== 'same').map(x => x.state === 'none' || x.state === 'shared' ? null : x.state === 'used' ? t('yUsed', { d: [x.dy ? t(x.dy > 0 ? 'dMore' : 'dLess', { y: Math.abs(x.dy) }) : t('dSame'), x.dt ? t(x.dt > 0 ? 'dLate' : 'dEarly', { m: dur(Math.abs(x.dt)) }) : t('dTime')].join(', '), y: x.base.yen, t: `${hm(x.base.depart)}→${hm(x.base.arrive)}` }) : t('ySkip', { d: [x.dt > 0 ? t('dLate', { m: dur(x.dt) }) : '', x.dy > 0 ? t('dMore', { y: x.dy }) : ''].filter(Boolean).join(', ') || t('dSame') })).filter((x, k, a) => x && a.indexOf(x) === k);
+  return h('article', { class: 'card route', onclick: open },
+    h('div', { class: 'tags' }, tags.map(c => h('span', { class: 'tag ' + c }, t(c))), h('span', { class: 'grow' }), R.useY ? h('span', { class: 'yb' }, h('i', { class: 'lcode round', style: { '--c': '#C1A470', '--i': '#111' } }, 'Y'), t('withY')) : null),
+    h('div', { class: 'big' }, h('span', { class: 'fare' }, fareText(R), pn ? h('small', null, pn) : null), h('span', { class: 'time' }, h('b', null, dur(R.dur)), h('span', null, hm(R.depart), ' → ', hm(R.arrive)))),
+    strip(R),
+    h('div', { class: 'boardline' }, h('p', null, h('span', { class: 'go' }, icon('check', 18)), h('b', null, hm(r0.dep)), h('span', { class: 'grow' }, ja(r0.from.ja)), plat(r0.platform, { bare: true })), h('p', null, h('small', null, t('signs')), destText(r0.dest), typeTag(r0.type))),
+    h('p', { class: 'meta' }, R.transfers ? t('transfers', { n: R.transfers }) : t('direct'), R.walkM ? ' · ' + t('walk', { m: metersText(R.walkM) }) : '', R.useY ? '' : S.prefY ? ' · ' + t('noY') : ''),
+    R.paid.length ? h('p', { class: 'warnline' }, icon('warn', 16), t('surcharge', { t: R.paid.join('・') })) : null, notes.map(x => h('p', { class: 'note' }, x)), deadline(R, p.date),
+    R.data.old.length ? h('p', { class: 'note' }, icon('info', 16), t('dOld', { l: R.data.old[0].ja, d: R.data.old[0].upd })) : null,
+    h('button', { class: 'more', onclick: open }, t('openDetail'), icon('next', 18)));
+}
+
+function compare(p) {
+  const { cheapest: c, fastest: f, balanced: b } = p.pick, R = p.routes, out = []; const A = R[c.route], B = R[f.route], C = R[b.route];
+  if (c.route === f.route && f.route === b.route) out.push(t('same3'));
+  else {
+    if (c.route === f.route) out.push(t('same2')); else { const dt = p.rev ? B.depart - A.depart : A.arrive - B.arrive; out.push(t(p.rev ? 'tradeFrev' : 'tradeF', { m: dur(dt), y: (B.yen - A.yen).toLocaleString('en-US') })); }
+    if (b.route === c.route && c.route !== f.route) out.push(t('sameB', { c: t('cheapest') })); else if (b.route === f.route && c.route !== f.route) out.push(t('sameB', { c: t('fastest') })); else if (c.route === f.route) out.push(t('tradeB1', { a: delta(C, A, p.rev) })); else if (c.route !== b.route) out.push(t('tradeB', { a: delta(C, A, p.rev), b: delta(C, B, p.rev) }));
+  }
+  if (p.prefY && CAT.every(k => p.pick[k].pref?.state === 'none')) out.push(t('yNone')); else if (p.prefY && CAT.some(k => p.pick[k].pref?.state === 'shared')) out.push(t('yShared')); else if (p.prefY && CAT.every(k => p.pick[k].pref?.state === 'same')) out.push(t('ySame'));
+  return h('section', { class: 'card trade' }, out.map(x => h('p', null, x)), h('details', null, h('summary', null, t('how')), h('p', { class: 'hint' }, t('howText', { v: S.vot, t: 100, w: 10 }))));
+}
+
+/** Phút của ngày khai thác (24:10 = 0:10 hôm sau) → ngày giờ đồng hồ để hỏi lại. */
+const clock = (date, min, mode) => (min >= 1440 ? { mode, date: addDays(date, 1), min: min - 1440 } : { mode, date, min });
+
+export function results(el, { q: raw }) {
+  const q = dec(raw || ''); if (!q) { go('', {}, true); return null; } let dead = false; Object.assign(app.form, { from: q.from, to: q.to, mode: q.mode, date: q.date, min: q.min });
+  const body = h('div', { class: 'rbody' }), when = h('span');
+  const redo = patch => go('kq', { q: enc({ ...q, ...patch }) }, true);
+  const draw = p => {
+    when.textContent = q.mode === 'now' ? t('now') : `${t(q.mode)} ${dateText(q.date || p.date)}${q.mode === 'depart' || q.mode === 'arrive' ? ' ' + hm(q.min) : ''}`;
+    if (!p.ok) {
+      const why = { 'no-station-near-start': 'noStart', 'no-station-near-end': 'noEnd', 'same-place': 'samePlace' }[p.reason] || 'noService';
+      put(body, h('section', { class: 'card empty' }, icon('warn', 30), h('p', null, t(why)), why === 'noService' ? h('button', { class: 'btn pri', onclick: () => redo({ mode: 'first', date: addDays(p.date, 1) }) }, t('tryFirst')) : null, p.walk ? h('p', null, t('walkOnly', { m: walkText(p.walk.m, p.walk.min), d: '' }).replace(/ \(\)|（）/, '')) : null)); return;
+    }
+    const order = []; for (const c of CAT) { const i = p.pick[c].route; let g = order.find(x => x.i === i); if (!g) order.push(g = { i, tags: [], prefs: [] }); g.tags.push(c); g.prefs.push(p.pick[c].pref); }
+    const la = p.lastAny, best = Math.max(...p.routes.map(R => R.last?.leave ?? -1));
+    put(body, ...[compare(p), ...order.map(g => card(p, g.i, g.tags, g.prefs, e => { e.stopPropagation(); go('duong', { q: raw === undefined ? '' : encodeURIComponent(raw), k: p.routes[g.i].key }); })),
+      h('div', { class: 'shift' }, h('button', { class: 'btn', onclick: () => redo(clock(p.date, p.routes[p.pick.fastest.route].arrive - 1, 'arrive')) }, icon('back', 18), t('earlier')), h('button', { class: 'btn', onclick: () => redo(clock(p.date, p.routes[p.pick.fastest.route].depart + 1, 'depart')) }, t('later'), icon('next', 18))),
+      la && la.leave > best ? h('p', { class: 'hint center' }, t('lastAny', { t: hm(la.leave) })) : null, p.walk ? h('p', { class: 'hint center' }, icon('walk', 18), ' ', t('walkOnly', { m: dur(p.walk.min), d: walkText(p.walk.m, p.walk.min).split(' · ')[0] })) : null,
+      h('p', { class: 'hint center' }, serviceName(p.service), ' · ', dateText(p.date), p.service.holiday ? [' · ', ja(p.service.holiday)] : null), p.service.note === 'yearend' ? h('p', { class: 'warnline center' }, icon('warn', 16), t('dYear')) : null].filter(Boolean));
+  };
+  const run = async fresh => { put(body, spinner(t('calc'))); try { const p = await getPlan(q, fresh); if (dead) return; draw(p); if (p.ok) remember(q); } catch (e) { if (dead) return; put(body, h('section', { class: 'card empty' }, icon('warn', 30), h('p', null, t('loadFail')), h('small', null, String(e.message || e)), h('button', { class: 'btn pri', onclick: () => run(true) }, t('retry')))); } };
+  const pref = h('div', { class: 'ytoggle slim' }, h('span', { class: 'lcode round', style: { '--c': '#C1A470', '--i': '#111' } }, 'Y'), toggle(S.prefY, t('prefY'), v => { set({ prefY: v }); run(true); }));
+  el.append(h('div', { class: 'res' }, bar(t('results'), back, iconBtn('swap', t('swap'), () => redo({ from: q.to, to: q.from }))),
+    h('button', { class: 'card sum', onclick: () => { go('', {}); } }, h('span', { class: 'grow' }, h('span', { class: 'sr' }, placeText(q.from)), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), h('span', { class: 'sr' }, placeText(q.to))), h('small', null, when, ' · ', t('edit'))), pref, body));
+  run(q.mode === 'now' && Date.now() - app.planAt > 60000);
+  const id = setInterval(() => { if (!document.hidden && app.plan?.ok && body.querySelector('.route')) { const y = scrollY; draw(app.plan); scrollTo(0, y); } }, 30000);
+  return () => { dead = true; clearInterval(id); };
+}
+export { lineTag };

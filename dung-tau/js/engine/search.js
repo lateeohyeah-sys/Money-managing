@@ -1,0 +1,200 @@
+// Tìm điểm đi/đến: ga, địa điểm, địa chỉ, loại địa điểm gần đây. Gõ Kanji, Kana, Romaji, tiếng Anh hoặc tiếng Việt.
+// Chạy hoàn toàn trên máy; chỉ tải mảnh dữ liệu cần cho chữ đang gõ (~13 KB mỗi mảnh). Địa chỉ số nhà hỏi thêm 国土地理院 khi có mạng.
+import { key, hashOf, roma, kanaRoma, romaKana, edit, editPrefix, plain, chome } from './text.js';
+import { CATEGORY_WORDS, ALIASES, STATION_ALIASES, FOOD } from './words.js';
+const EAT = new Set(['restaurant', 'cafe', 'bar', 'fastfood', 'shop', 'supermarket']);
+import { meters } from './network.js';
+
+const td = new TextDecoder();
+const JP = /[\u3041-\u30ff\u3400-\u9fff]/, LATIN = /[a-z\u00c0-\u1ef9]/i;
+export const GSI = 'https://msearch.gsi.go.jp/address-search/AddressSearch?q=';
+
+export function parseShard(buf, withPos, box) {
+  const u = new Uint8Array(buf), m = new DataView(buf).getUint32(0, true); let o = 4; const take = () => { const a = u.subarray(o, o + m); o += m; return a; };
+  const ah = take(), al = take(), bh = take(), bl = take(), cat = take(), sc = take(), pos = withPos ? take() : null, names = td.decode(u.subarray(o)).split('\n');
+  const [a0, a1, b0, b1] = box, lat = new Float32Array(m), lon = new Float32Array(m);
+  for (let i = 0; i < m; i++) { lat[i] = a0 + (ah[i] << 8 | al[i]) / 65535 * (a1 - a0); lon[i] = b0 + (bh[i] << 8 | bl[i]) / 65535 * (b1 - b0); }
+  return { n: m, lat, lon, cat, sc, pos, names, keys: new Array(m) };
+}
+
+export class Search {
+  // get(path) → ArrayBuffer đã giải nén, hoặc null nếu không tải được (mất mạng và chưa lưu)
+  constructor({ net, tt, places, get, getTowns }) {
+    this.net = net; this.pl = places; this.get = get; this.getTowns = getTowns; this.cache = new Map(); this.cells = new Set(places.cells); this.near = new Set(places.near);
+    // độ lớn của ga = số lượt tàu rời ga trong ngày thường
+    const T = new Float64Array(net.nSta), d = tt.day(1, true); for (let p = 0; p < tt.P; p++) { const c = d.trips(p); if (c) for (let i = 0; i < tt.len[p]; i++) T[net.sta[tt.nodes[tt.pOff[p] + i] >> 1]] += c; }
+    this.trips = T; this.live = T.map(x => (x > 0 ? 1 : 0));
+    this.st = Array.from({ length: net.nSta }, (_, s) => {
+      const ja = net.meta.ja[s], en = net.meta.en[s], ka = net.meta.kana[s], w = en.split(/[-\s('"·・]+/).filter(Boolean).map(roma), suf = []; for (let i = 1; i < w.length; i++) suf.push(w.slice(i).join(''));
+      return { ja: key(ja), ka: key(ka), rw: plain(en).replace(/[^a-z0-9]/g, ''), ro: roma(en), rk: roma(kanaRoma(ka)), suf, codes: net.staStops[s].map(x => net.meta.codes[x].toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean), imp: Math.min(14, Math.log2(T[s] + 1) * 1.25) };
+    });
+    this.byJa = new Map(); this.st.forEach((x, s) => { for (const k of new Set([x.ja, x.ja.replace(/^(地下鉄|京成|京急|西武|東武|新|jr|つくばエクスプレス)/, '')])) if (k.length > 1 || x.ja === k) (this.byJa.get(k) || this.byJa.set(k, []).get(k)).push(s); });
+    this.cw = []; for (const [c, w] of Object.entries(CATEGORY_WORDS)) for (const x of w.split('|')) this.cw.push([JP.test(x) ? key(x) : plain(x), c, JP.test(x)]); this.cw.sort((a, b) => b[0].length - a[0].length);
+    this.al = new Map(); for (const [w, t] of Object.entries(ALIASES)) for (const x of w.split('|')) { const k = JP.test(x) ? key(x) : plain(x).replace(/[^a-z0-9]/g, ''); if (k) this.al.set(k, t.split('|')); }
+    this.food = new Set(); for (const [w, t] of Object.entries(FOOD)) for (const x of w.split('|')) { const k = plain(x).replace(/[^a-z0-9]/g, ''); this.al.set(k, t.split('|')); this.food.add(k); }
+    for (const [e, j] of Object.entries(places.brands)) if (!this.al.has(e)) this.al.set(e, [j]);
+    this.sa = new Map(); for (const [w, t] of Object.entries(STATION_ALIASES)) for (const x of w.split('|')) this.sa.set(JP.test(x) ? key(x) : plain(x).replace(/[^a-z0-9]/g, ''), [...new Set(t.map(i => net.stopIx.get(i)).filter(i => i !== undefined).map(i => net.sta[i]))]);
+  }
+
+  // ---------- ga
+  staScore(x, q) {
+    const { k, r, r2, code } = q; let b = 0; const up = v => { if (v > b) b = v; };
+    if (k) { for (const f of [x.ja, x.ka]) { if (f === k) up(100); else if (f.startsWith(k)) up(86 - Math.min(14, (f.length - k.length) * 1.6)); else if (k.length > 1 && f.endsWith(k)) up(f.replace(/^(地下鉄|京成|京急|西武|東武|ちかてつ|けいせい|けいきゆう|せいぶ|とうぶ|しん|新)/, '') === k ? 84 : 58); else if (k.length > 2 && f.includes(k)) up(48); } }
+    if (r && r.length > 1) { for (const f of [x.ro, x.rk]) { if (f === r) up(100); else if (f.startsWith(r)) up(86 - Math.min(16, (f.length - r.length) * 1.1)); } for (const s of x.suf) { if (s === r) up(84); else if (r.length > 2 && s.startsWith(r)) up(66 - Math.min(10, s.length - r.length)); } }
+    if (code && x.codes.includes(code)) up(99);
+    if (b < 64) { // gõ sai: so cả chuỗi gốc lẫn chuỗi đã rút gọn (ō/ou, shi/si…)
+      if (r && r2.length > 4) { const m = r2.length > 7 ? 2 : 1, d = edit(r2, x.rw, m); if (d <= m) up(75 - d * 11); }
+    }
+    if (b < 45) {
+      if (r && r.length > 3) { const m = r.length > 6 ? 2 : 1; for (const f of [x.ro, x.rk, ...x.suf]) { const d = edit(r, f, m); if (d <= m) up(74 - d * 11); else if (r.length > 4) { const e = editPrefix(r, f, 1); if (e <= 1) up(52); } } }
+      if (k && k.length > 2) { const m = k.length > 5 ? 2 : 1; for (const f of [x.ja, x.ka]) { const d = edit(k, f, m); if (d <= m) up(68 - d * 10); } }
+    }
+    return b;
+  }
+  stations(q, ctx, limit = 8) {
+    const out = [], alias = this.sa.get(q.k) || this.sa.get(q.r2) || [];
+    for (let s = 0; s < this.st.length; s++) {
+      if (!this.live[s]) continue; const x = this.st[s]; let b = alias.includes(s) ? 97 : this.staScore(x, q); if (b < 44) continue;
+      const m = ctx.lat != null ? meters(ctx.lat, ctx.lon, this.net.sLat[s], this.net.sLon[s]) : 0; out.push({ kind: 'sta', sta: s, base: b, score: b + x.imp + (q.wantSta ? 25 : 0) - Math.min(9, m / 9000) });
+    }
+    out.sort((a, b) => b.score - a.score || a.sta - b.sta); const top = out[0]?.score ?? 0; return out.filter(x => x.score > top - 45).slice(0, limit);
+  }
+
+  // ---------- nơi nổi tiếng: khớp thẳng tên Nhật, Anh, Việt (nằm sẵn trong máy)
+  marks(q, ctx, limit = 4) {
+    const M = this._mk ||= (this.pl.marks || []).map(([ja, en, vi, city, lat, lon, cat]) => { const o = [en, vi].filter(Boolean); return { ja: key(ja), al: o.map(x => plain(x).replace(/[^a-z0-9]/g, '')), row: { kind: 'poi', name: ja + (o.length ? ` (${o.join(' / ')})` : ''), city, lat, lon, cat } }; }), out = [], jp = JP.test(q.t), w = jp ? q.k : q.r2; if (w.length < 2) return out;
+    for (const m of M) {
+      let b = 0; for (const f of jp ? [m.ja] : m.al) { if (f === w) b = 100; else if (w.length > 2 && f.startsWith(w)) b = Math.max(b, 80 - Math.min(18, f.length - w.length)); else if (w.length > (jp ? 2 : 5)) { const d = edit(w, f, w.length > 9 ? 2 : 1); if (d <= (w.length > 9 ? 2 : 1)) b = Math.max(b, 78 - d * 8); } }
+      if (b) out.push({ ...m.row, base: b, score: b + 10 - Math.min(6, ctx.lat != null ? meters(ctx.lat, ctx.lon, m.row.lat, m.row.lon) / 15000 : 0) });
+    }
+    return out.sort((a, b) => b.score - a.score).slice(0, limit);
+  }
+
+  // ---------- mảnh dữ liệu địa điểm
+  async shard(path, pos) {
+    if (this.cache.has(path)) { const v = this.cache.get(path); this.cache.delete(path); this.cache.set(path, v); return v; }
+    const p = this.get(path).then(b => (b ? parseShard(b, pos, this.pl.box) : null)).catch(() => null); this.cache.set(path, p); const v = await p; if (!v) { this.cache.delete(path); this.missed = true; }
+    if (this.cache.size > 60) this.cache.delete(this.cache.keys().next().value); return v;
+  }
+  k(S, i) { return S.keys[i] ??= key(S.pos && S.pos[i] ? S.names[i].slice(S.pos[i]) : S.names[i]); }
+  city(la, lo) { const T = this.towns; if (!T) return ''; const [a0, a1, b0, b1] = T.meta.box, [R, C] = T.meta.grid, r = Math.floor((la - a0) / (a1 - a0) * R), c = Math.floor((lo - b0) / (b1 - b0) * C); if (r < 0 || c < 0 || r >= R || c >= C) return ''; const g = T.grid[r * C + c]; return g ? T.meta.cities[g - 1][1] : ''; }
+
+  async byName(term, ctx, others, opt = {}) {
+    if ([...term].length < 2) return []; const S = await this.shard(`poi/s/${hashOf(term, this.pl.shards).toString(16).padStart(3, '0')}.bin.gz`, true); if (!S) return [];
+    let lo = 0, hi = S.n; while (lo < hi) { const m = (lo + hi) >> 1; if (this.k(S, m) < term) lo = m + 1; else hi = m; }
+    const out = []; const push = (i, base) => {
+      const la = S.lat[i], ln = S.lon[i], nk = key(S.names[i]); let sc = base + S.sc[i] * 1.7 - (S.pos[i] ? 3 : 0) + (S.sc[i] === 15 ? 14 : 0), miss = 0;
+      for (const w of others) { if (nk.includes(w.k)) sc += 16; else if (w.lat != null) { const d = meters(la, ln, w.lat, w.lon) / 1000; if (d < w.r) sc += 24 - 16 * d / w.r; else if (d < w.r * 4) sc -= 4; else miss++; } else if (w.r2 && roma(kanaRoma(S.names[i])).includes(w.r2)) sc += 10; else miss++; }
+      if (S.names[i].startsWith('LUUP') && !term.startsWith('luup')) sc -= 25; // bãi xe điện thuê đặt theo tên toà nhà
+      if (miss) sc -= 30 * miss; else if (!others.some(w => w.lat != null) && ctx.lat != null) sc += 15 * Math.exp(-meters(la, ln, ctx.lat, ctx.lon) / 7000);
+      out.push({ kind: 'poi', name: S.names[i], lat: la, lon: ln, cat: this.pl.cats[S.cat[i]], score: sc, base });
+    };
+    // "ヨドバシカメラ マルチメディアAkiba (Yodobashi …)": phần trong ngoặc là tên dịch, không tính vào độ dài
+    for (let i = lo; i < S.n; i++) { const k = this.k(S, i); if (!k.startsWith(term)) break; let len = k.length; const nm = S.names[i], z = nm.indexOf(' ('), st = S.pos ? S.pos[i] : 0; if (len > term.length && z > st) { const w = key(nm.slice(st, z)).length; if (w >= term.length) len = w; } push(i, len === term.length ? 62 : 48 - Math.min(14, (len - term.length) * .7)); }
+    if (out.length < 4 && term.length > 3 && !opt.exact) { const m = term.length > 7 ? 2 : 1, a = term[0], n = Math.min(S.n, 9000); for (let i = 0; i < n; i++) { const k = this.k(S, i); if (k[0] !== a || k.startsWith(term)) continue; const e = editPrefix(term, k, m); if (e <= m && e < term.length / 3) push(i, 40 - e * 7 - Math.min(8, Math.abs(k.length - term.length) * .5)); } }
+    return out.sort((x, y) => y.score - x.score).slice(0, 60);
+  }
+  // địa điểm thuộc một nhóm quanh một điểm
+  async byCat(cat, at, limit = 14) {
+    const [ca, co] = this.pl.cell, a = Math.floor(at.lat / ca), b = Math.floor(at.lon / co); let out = [];
+    for (const ring of [0, 1, 2]) {
+      const P = []; for (let i = -ring; i <= ring; i++) for (let j = -ring; j <= ring; j++) if (Math.max(Math.abs(i), Math.abs(j)) === ring && this.cells.has(`${a + i}_${b + j}`)) P.push(this.shard(`poi/n/${a + i}_${b + j}.bin.gz`, false));
+      for (const S of await Promise.all(P)) if (S) for (let i = 0; i < S.n; i++) if (this.pl.cats[S.cat[i]] === cat) { const m = meters(at.lat, at.lon, S.lat[i], S.lon[i]); out.push({ kind: 'poi', name: S.names[i], lat: S.lat[i], lon: S.lon[i], cat, m, score: 60 - m / 250 + S.sc[i] * .5, base: 55 }); }
+      if (ring && out.length >= limit) break;
+    }
+    return out.sort((x, y) => y.score - x.score).slice(0, limit);
+  }
+
+  // ---------- địa chỉ và tên vùng
+  async loadTowns() { if (this.towns) return this.towns; const t = await this.getTowns(); if (!t) return null; t.list = t.meta.names.split('\n'); t.keys = t.list.map(key); const rd = s => new Map(s ? s.split('\n').map(l => { const [i, h] = l.split('\t'); return [+i, h]; }) : []); t.kana = rd(t.meta.kana); t.en = rd(t.meta.en); t.ro = t.list.map((_, i) => { const h = t.kana.get(i), e = t.en.get(i); return h ? roma(kanaRoma(h)) : e ? roma(e) : ''; }); t.kk = t.list.map((_, i) => (t.kana.has(i) ? key(t.kana.get(i)) : ''));
+    t.ck = t.meta.cities.map(c => [key(c[1]), key(c[1].replace(/^.*?郡/, '')), key(c[1].replace(/^.*?市(?=.+区$)/, '')), roma(kanaRoma(c[4])).replace(/(shi|ku|machi|cho|mura|son)$/, ''), roma(c[5])]); this.big = []; for (const [c, w, r] of [['横浜市', '中区', 'yokohama'], ['川崎市', '川崎区', 'kawasaki'], ['さいたま市', '浦和区', 'saitama'], ['千葉市', '中央区', 'chiba'], ['相模原市', '中央区', 'sagamihara'], ['静岡市', '葵区', 'shizuoka']]) { const i = t.meta.cities.findIndex(x => x[1] === c + w); if (i >= 0) this.big.push({ i, name: c, k: key(c), k2: key(c.slice(0, -1)), r: roma(r) }); } const [a0, a1, b0, b1] = t.meta.box; t.la = Float32Array.from(t.lat, x => a0 + x / 65535 * (a1 - a0)); t.lo = Float32Array.from(t.lon, x => b0 + x / 65535 * (b1 - b0)); this.towns = t; return t; }
+  town(i, score) { const T = this.towns, c = T.meta.cities[T.city[i]]; return { kind: 'town', name: c[1] + T.list[i], pref: c[0], lat: T.la[i], lon: T.lo[i], cat: 'town', score, base: score }; }
+  cityRow(i, score) { const c = this.towns.meta.cities[i]; return { kind: 'city', name: c[1], pref: c[0], lat: c[2], lon: c[3], cat: 'town', score, base: score }; }
+  bigRow(b, score) { return { ...this.cityRow(b.i, score), name: b.name }; }
+  address(raw, ctx) {
+    const T = this.towns; if (!T) return []; let s = chome(raw).replace(/^〒?\s*\d{3}-?\d{4}\s*/, '').replace(/^(東京都|神奈川県|埼玉県|千葉県|茨城県|栃木県|群馬県)/, '').trim(); const k = key(s), out = []; if (k.length < 2) return []; for (const b of this.big) if (b.k === k || b.k2 === k) out.push(this.bigRow(b, 88));
+    let cs = []; T.ck.forEach((c, i) => { for (const x of c.slice(0, 3)) if (x && k.startsWith(x)) { cs.push([i, x.length]); break; } }); const mx = Math.max(0, ...cs.map(c => c[1])); cs = cs.filter(c => c[1] === mx);
+    const m = s.match(/^(.*?)(\d+)\s*(?:丁目|[-−ー‐]|番|の|$)/), base = m ? key(m[1]) : k, num = m ? m[2] : null;
+    const find = (tk, only) => { const hit = []; if (!tk) return hit; const a = num ? tk + num + '丁目' : tk; for (let i = 0; i < T.keys.length; i++) { if (only && !only.has(T.city[i])) continue; const x = T.keys[i]; if (x === a) hit.push([i, 90]); else if (x === tk) hit.push([i, num ? 78 : 82]); else if (x.startsWith(a)) hit.push([i, 66 - Math.min(12, x.length - a.length)]); else if (num && x.startsWith(tk) && !x.includes('丁目')) hit.push([i, 50]); } return hit; };
+    if (cs.length) { const only = new Set(cs.map(c => c[0])), rest = base.slice(mx); if (rest) for (const [i, b] of find(rest, only)) out.push(this.town(i, b + 6)); else if (!num) for (const c of cs) out.push(this.cityRow(c[0], 70)); }
+    if (!out.length || !cs.length) for (const [i, b] of find(base, null)) { const r = this.town(i, b - 16 + Math.min(6, Math.log2(T.n[i] + 1) / 2)); if (ctx.lat != null) r.score += 8 * Math.exp(-meters(r.lat, r.lon, ctx.lat, ctx.lon) / 9000); out.push(r); }
+    return out.sort((a, b) => b.score - a.score).slice(0, 12);
+  }
+  townsRoma(r, ctx) { const T = this.towns, out = []; if (!T || r.length < 3) return out; for (const b of this.big) if (b.r === r || b.r + 'shi' === r) out.push(this.bigRow(b, 71)); T.ck.forEach((c, i) => { if (c[3] === r || c[4] === r || roma(c[4]) === r) out.push(this.cityRow(i, 70)); else if (r.length > 3 && c[3].startsWith(r)) out.push(this.cityRow(i, 54)); }); for (let i = 0; i < T.ro.length; i++) { const x = T.ro[i]; if (x && x.startsWith(r)) { const t = this.town(i, (x === r ? 60 : 44) - Math.min(8, x.length - r.length)); if (ctx.lat != null) t.score += 8 * Math.exp(-meters(t.lat, t.lon, ctx.lat, ctx.lon) / 9000); out.push(t); } } return out.sort((a, b) => b.score - a.score).slice(0, 8); }
+  // chữ → vùng (ga, quận, thị trấn) dùng để lọc "スタバ 渋谷", "siêu thị Ikebukuro"
+  area(w) {
+    const k = key(w), r = LATIN.test(w) ? roma(w.replace(/^ga\s+/i, '')) : ''; let best = null;
+    for (const s of this.byJa.get(k) || this.byJa.get(k.replace(/駅$/, '')) || []) if (this.live[s] && (!best || this.trips[s] > this.trips[best.s])) best = { s, lat: this.net.sLat[s], lon: this.net.sLon[s], r: 1.5, name: this.net.meta.ja[s], k };
+    if (!best && (r.length > 2 || (k.length > 2 && !JP.test(w)))) this.st.forEach((x, s) => { if (this.live[s] && (x.ro === r || x.rk === r) && (!best || this.trips[s] > this.trips[best.s])) best = { s, lat: this.net.sLat[s], lon: this.net.sLon[s], r: 1.5, name: this.net.meta.ja[s], k: x.ja }; });
+    if (!best && JP.test(w)) this.st.forEach((x, s) => { if (this.live[s] && x.ka === k && (!best || this.trips[s] > this.trips[best.s])) best = { s, lat: this.net.sLat[s], lon: this.net.sLon[s], r: 1.5, name: this.net.meta.ja[s], k }; });
+    if (!best && this.towns) { const i = this.towns.ck.findIndex(c => c[0] === k || c[1] === k || c[2] === k || c[0].slice(0, -1) === k || (r && (c[3] === r || c[4] === r))); if (i >= 0) { const c = this.towns.meta.cities[i]; best = { lat: c[2], lon: c[3], r: 5, name: c[1], k: key(c[1]) }; } }
+    return best;
+  }
+  category(text) { // → {cat, rest} nếu câu gõ có từ chỉ loại địa điểm
+    const p = plain(text), k = key(text);
+    for (const [w, c, jp] of this.cw) {
+      if (jp) { if (k === w) return { cat: c, rest: '' }; const t = text.normalize('NFKC').trim(), ws = t.split(/[\s\u3000]+|の(?=[^の]*$)/); if (ws.length > 1 && ws.some(x => key(x) === w)) return { cat: c, rest: ws.filter(x => key(x) !== w).join(' ') }; }
+      else { const i = (' ' + p + ' ').indexOf(' ' + w + ' '); if (i >= 0) return { cat: c, rest: (p.slice(0, i) + ' ' + p.slice(i + w.length)).replace(/\b(gan|o|tai|quanh|near|in|at|around|gan day|nearby|nearest|gan nhat|toi|here)\b/g, ' ').replace(/\s+/g, ' ').trim() }; }
+    }
+    return null;
+  }
+  parse(text) {
+    let t = text.normalize('NFKC').replace(/[\u200b-\u200f\ufeff]/g, '').trim(), wantSta = false;
+    const s = t.replace(/^(ga|nhà ga|station)\s+/i, '').replace(/\s*(駅|えき|\s(station|sta\.?|eki))$/i, ''); if (s !== t && s.trim()) { wantSta = true; t = s.trim(); }
+    const p = plain(t), r2 = p.replace(/[^a-z0-9]/g, ''); return { raw: text, t, k: key(t), r: LATIN.test(t) && !JP.test(t) ? roma(t) : '', r2, code: /^[a-z]{1,3}\s?-?\s?\d{1,3}$/.test(p) ? p.replace(/[^a-z0-9]/g, '') : '', wantSta };
+  }
+  latlon(t) { const m = t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || t.match(/^\s*(-?\d{2}\.\d+)[,\s]+(-?\d{3}\.\d+)\s*$/) || t.match(/[?&](?:q|ll|query|destination)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i); return m && +m[1] > 30 && +m[1] < 40 && +m[2] > 135 && +m[2] < 145 ? { lat: +m[1], lon: +m[2] } : null; }
+
+  quick(text, ctx = {}) { const q = this.parse(text); if (!q.t) return []; const ll = this.latlon(q.t); if (ll) return [{ kind: 'point', name: `${ll.lat.toFixed(5)}, ${ll.lon.toFixed(5)}`, ...ll, cat: 'pin', score: 200, city: this.city(ll.lat, ll.lon) }]; return this.fin([...this.stations(q, ctx), ...(q.wantSta ? [] : this.marks(q, ctx))], ctx, 10); }
+
+  /* Kết quả đầy đủ. ctx: {lat, lon} điểm tham chiếu (vị trí hiện tại hoặc điểm đi), limit, online */
+  async find(text, ctx = {}) {
+    const q = this.parse(text), limit = ctx.limit || 20; this.missed = false; if (!q.t) return { list: [] }; const ll = this.latlon(q.t); if (ll) return { list: this.quick(text, ctx) };
+    await this.loadTowns(); let list = this.stations(q, ctx); const bestSta = list[0]?.base ?? 0;
+    const mk = q.wantSta ? [] : this.marks(q, ctx); list.push(...mk);
+    const cq = mk[0]?.base >= 100 ? null : this.category(q.t); let cat = null; // đúng tên một nơi nổi tiếng thì không coi là "loại chỗ + khu vực"
+    if (cq && !q.wantSta) { const a = cq.rest ? this.area(cq.rest) : ctx.lat != null ? { lat: ctx.lat, lon: ctx.lon, name: null } : null; if (a) { const L = this.near.size && !this.near.has(cq.cat) ? [] : await this.byCat(cq.cat, a); cat = L.length ? { cat: cq.cat, at: a.name } : null; L.forEach((x, i) => { x.score = 118 - i * .5; x.near = a.name; }); if (L.length) { list = list.filter(x => x.base > 90).slice(0, 2); list.push(...L); } } else if (!cq.rest) cat = { cat: cq.cat, need: true }; }
+    if (!cat || cat.need) {
+      const jobs = [], words = q.t.split(/[\s\u3000]+/).filter(Boolean), full = q.k, food = this.food.has(q.r2) || !this.al.has(q.r2) && words.some((_, i) => this.food.has(plain(words.slice(0, i + 1).join('')).replace(/[^a-z0-9]/g, '')) || this.food.has(plain(words.slice(i).join('')).replace(/[^a-z0-9]/g, '')));
+      const run = (term, others, plus = 0, opt) => jobs.push(this.byName(term, ctx, others, opt).then(L => { if (food) L = L.filter(x => EAT.has(x.cat)); L.forEach(x => { x.score += plus; }); return L; }));
+      const alias = w => this.al.get(JP.test(w) ? key(w) : plain(w).replace(/[^a-z0-9]/g, '')) || [], oth = w => { const a = this.area(w); return a ? { ...a, k: a.k || key(w) } : { k: key(w), r2: LATIN.test(w) ? roma(w) : '' }; };
+      if (full.length > 1 && !food) run(full, []); for (const a of alias(q.t)) run(key(a), [], 14);
+      if (q.r && !alias(q.t).length) { const h = romaKana(q.t); if (h && key(h).length > 1) run(key(h), [], -2); }
+      if (words.length > 1) {
+        for (let n = words.length - 1; n >= 1; n--) for (const [a, b] of [[words.slice(0, n), words.slice(n)], [words.slice(words.length - n), words.slice(0, words.length - n)]]) {
+          const h = a.join(' '), A = alias(h), O = b.map(oth); for (const x of A) run(key(x), O, 10); if (key(h).length > 1 && (!A.length || JP.test(h))) run(key(h), O, 0); if (!A.length && LATIN.test(h) && !JP.test(h)) { const kn = romaKana(h); if (kn && key(kn).length > 2) run(key(kn), O, -4); }
+        }
+      }
+      const done = []; const settle = async () => { for (const L of await Promise.all(jobs.splice(0))) done.push(...L); }; await settle();
+      if (words.length === 1 && JP.test(q.t) && [...q.t].length > 3 && !alias(q.t).length && done.filter(x => x.base > 40).length < 3) { // viết liền: "渋谷スタバ", "スタバ渋谷"
+        const c = [...q.t]; for (let n = c.length - 2; n >= 2; n--) { const a = c.slice(0, n).join(''), b = c.slice(n).join(''); if (this.byJa.has(key(a)) && key(b).length > 1) { const O = [oth(a)]; run(key(b), O, -6); for (const x of alias(b)) run(key(x), O, 4); break; } } for (let n = 2; n <= c.length - 2; n++) { const a = c.slice(0, n).join(''), b = c.slice(n).join(''); if (this.byJa.has(key(b)) && alias(a).length) { for (const x of alias(a)) run(key(x), [oth(b)], 4); break; } }
+      }
+      if (cq && !cat && !q.wantSta && this.near.size && !this.near.has(cq.cat)) { const jw = this.cw.find(c => c[1] === cq.cat && c[2]), at = cq.rest ? this.area(cq.rest) : null; if (jw && (at || !JP.test(q.t))) run(jw[0], at ? [{ ...at, k: at.k || key(cq.rest) }] : [], 6); } // nhóm chỉ có trong mảnh tên
+      await settle(); list.push(...done);
+      list.push(...this.address(q.t, ctx)); if (q.r) list.push(...this.townsRoma(q.r, ctx));
+    }
+    const isAddr = /\d/.test(q.t) && /[市区町村丁番郡県都]|\d+\s*[-−ー‐]\s*\d+/.test(q.t.normalize('NFKC')) || /[都県].*[市区町村]/.test(q.t);
+    let gsi = 0; if (ctx.online !== false && ctx.fetchJson && (isAddr || (JP.test(q.t) && list.filter(x => x.score > 45).length < 2))) { const L = await this.gsi(q.t, ctx, isAddr); gsi = L.length; list.push(...L); }
+    return { list: this.fin(list, ctx, limit), cat, missed: this.missed, gsi, bestSta };
+  }
+  async gsi(t, ctx, isAddr) {
+    try {
+      const R = await ctx.fetchJson(GSI + encodeURIComponent(t)); const KT = /^(東京都|神奈川県|埼玉県|千葉県|茨城県|栃木県|群馬県|静岡県|山梨県)/, out = [];
+      // máy tra trả về cả nơi chỉ giống một phần: phần chữ (bỏ tỉnh, số nhà) không khớp thì xếp xuống dưới
+      const core = s => key(s.normalize('NFKC').replace(KT, '').replace(/[〇一二三四五六七八九十]+(?=丁目)/g, '').replace(/丁目|番地|番|号|[\d\s\-−ー‐–の]+/g, '')), want = core(t), fit = s => { const a = core(s); return !!a && !!want && (a.includes(want) || want.includes(a)); };
+      for (const f of (R || []).slice(0, 200)) { const [lon, lat] = f.geometry.coordinates, name = f.properties.title; if (!KT.test(name) && !(lat > 34.6 && lat < 37.2 && lon > 138.4 && lon < 141)) continue; const num = /[０-９\d]/.test(name); out.push({ kind: 'addr', name: name.normalize('NFKC').replace(/^東京都/, ''), lat, lon, cat: 'addr', src: 'gsi', base: 60, score: (!fit(name) ? 24 : isAddr ? 104 : 58) + (num ? 4 : 0) - out.length * 1.5 }); if (out.length > 7) break; }
+      return out;
+    } catch { return []; }
+  }
+  // gộp trùng, thêm thông tin phụ (quận, ga gần nhất, khoảng cách)
+  fin(list, ctx, limit) {
+    const net = this.net, out = [], seen = []; list.sort((a, b) => b.score - a.score || (a.name || '').length - (b.name || '').length || (a.lat || 0) - (b.lat || 0));
+    for (const x of list) {
+      if (x.kind === 'sta') { x.name = net.meta.ja[x.sta]; x.lat = net.sLat[x.sta]; x.lon = net.sLon[x.sta]; }
+      const k = key(x.name || ''); if (seen.some(y => (y.k === k || (y.kind !== 'sta' && x.kind !== 'sta' && (y.k.startsWith(k) || k.startsWith(y.k)))) && y.kind !== 'sta' === (x.kind !== 'sta') && meters(y.lat, y.lon, x.lat, x.lon) < (y.k === k ? 260 : 60))) continue;
+      seen.push({ k, lat: x.lat, lon: x.lon, kind: x.kind }); if (x.kind !== 'sta') { x.city ??= this.city(x.lat, x.lon); const n = net.around(x.lat, x.lon, 3000).find(z => this.live[z.sta]); if (n) { x.nearSta = n.sta; x.nearM = Math.round(n.m); } }
+      if (ctx.lat != null) x.dist = Math.round(meters(ctx.lat, ctx.lon, x.lat, x.lon)); out.push(x); if (out.length >= limit) break;
+    }
+    return out;
+  }
+}

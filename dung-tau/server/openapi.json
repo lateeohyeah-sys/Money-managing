@@ -1,0 +1,2960 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Đúng Tàu API",
+  "version": "1.0.0",
+  "description": "Which trains to board and which to avoid, on 179 railway lines of the Kanto region of Japan (docs/COVERAGE.md lists what is missing, such as the Shinkansen). Scheduled timetables only, no live delays. Optional: the app itself runs entirely on the phone and does not call this API.\n\nData: Mini Tokyo 3D (MIT), Japanese Wikipedia (CC BY-SA 4.0), OpenStreetMap (ODbL), Overture Maps (CDLA-Permissive 2.0), published fare tables. See docs/DATA_SOURCES.md for the attribution you must keep.",
+  "license": {
+   "name": "Data under the licences of its sources",
+   "url": "https://github.com/lateeohyeah-sys/Money-managing/blob/main/dung-tau/docs/DATA_SOURCES.md"
+  }
+ },
+ "servers": [
+  {
+   "url": "http://127.0.0.1:8787/api/v1",
+   "description": "Local"
+  }
+ ],
+ "paths": {
+  "/health": {
+   "get": {
+    "summary": "Is the server ready",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          },
+          "trips": {
+           "type": "integer"
+          }
+         },
+         "required": [
+          "ok",
+          "trips"
+         ],
+         "additionalProperties": false
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/info": {
+   "get": {
+    "summary": "Size and age of the data",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Info"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid parameter",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Unknown station or address",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/lines": {
+   "get": {
+    "summary": "Every line with the date of its timetable",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/LineCoverage"
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid parameter",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Unknown station or address",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/search": {
+   "get": {
+    "summary": "Find a station, shop, landmark or address in Japanese, English or Vietnamese",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": true,
+      "description": "What to look for",
+      "schema": {
+       "type": "string",
+       "maxLength": 120
+      }
+     },
+     {
+      "name": "lat",
+      "in": "query",
+      "required": false,
+      "description": "Reference point: nearer places first",
+      "schema": {
+       "type": "number",
+       "minimum": 34,
+       "maximum": 38
+      }
+     },
+     {
+      "name": "lon",
+      "in": "query",
+      "required": false,
+      "description": "Reference point",
+      "schema": {
+       "type": "number",
+       "minimum": 137,
+       "maximum": 142
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "description": "Most results",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 30,
+       "default": 10
+      }
+     },
+     {
+      "name": "quick",
+      "in": "query",
+      "required": false,
+      "description": "Stations and landmarks only, for suggestions while typing",
+      "schema": {
+       "type": "boolean",
+       "default": false
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Search"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid parameter",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Unknown station or address",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/stations/near": {
+   "get": {
+    "summary": "Stations around a point",
+    "parameters": [
+     {
+      "name": "lat",
+      "in": "query",
+      "required": true,
+      "description": "Latitude",
+      "schema": {
+       "type": "number",
+       "minimum": 34,
+       "maximum": 38
+      }
+     },
+     {
+      "name": "lon",
+      "in": "query",
+      "required": true,
+      "description": "Longitude",
+      "schema": {
+       "type": "number",
+       "minimum": 137,
+       "maximum": 142
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "description": "Most results",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 20,
+       "default": 6
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Near"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid parameter",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Unknown station or address",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/stations/{id}": {
+   "get": {
+    "summary": "One station and its lines",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Station id from /search",
+      "schema": {
+       "type": "string"
+      },
+      "example": "TokyoMetro.Yurakucho.Iidabashi"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Station"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid parameter",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Unknown station or address",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/stations/{id}/departures": {
+   "get": {
+    "summary": "Scheduled departures of every line at a station",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "Station id from /search",
+      "schema": {
+       "type": "string"
+      },
+      "example": "TokyoMetro.Yurakucho.Iidabashi"
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "description": "Default today",
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "name": "time",
+      "in": "query",
+      "required": false,
+      "description": "Default now",
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d{1,2}:\\d\\d$"
+      }
+     },
+     {
+      "name": "span",
+      "in": "query",
+      "required": false,
+      "description": "Minutes to cover",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 240,
+       "default": 60
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Departures"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid parameter",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Unknown station or address",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/plan": {
+   "get": {
+    "summary": "Cheapest, fastest and balanced route with the trains to board",
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": true,
+      "description": "Station id, or latitude,longitude",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": true,
+      "description": "Station id, or latitude,longitude",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "when",
+      "in": "query",
+      "required": false,
+      "description": "now, depart at, arrive by, first train of the day, last train of the day",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "now",
+        "depart",
+        "arrive",
+        "first",
+        "last"
+       ],
+       "default": "now"
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "description": "Date in Tokyo. Default today",
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "name": "time",
+      "in": "query",
+      "required": false,
+      "description": "HH:MM, needed for depart and arrive. 24:15 is 0:15 after midnight",
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d{1,2}:\\d\\d$"
+      }
+     },
+     {
+      "name": "preferYurakucho",
+      "in": "query",
+      "required": false,
+      "description": "Prefer the Tokyo Metro Yurakucho Line when reasonable",
+      "schema": {
+       "type": "boolean",
+       "default": false
+      }
+     },
+     {
+      "name": "yurakuchoMaxExtraMin",
+      "in": "query",
+      "required": false,
+      "description": "Most extra minutes accepted for that preference",
+      "schema": {
+       "type": "integer",
+       "default": 15,
+       "minimum": 0,
+       "maximum": 120
+      }
+     },
+     {
+      "name": "yurakuchoMaxExtraYen",
+      "in": "query",
+      "required": false,
+      "description": "Most extra yen accepted for that preference",
+      "schema": {
+       "type": "integer",
+       "default": 200,
+       "minimum": 0,
+       "maximum": 5000
+      }
+     },
+     {
+      "name": "pass",
+      "in": "query",
+      "required": false,
+      "description": "Commuter pass: two station ids of one line joined by ~. Separate several sections with commas",
+      "schema": {
+       "type": "string",
+       "examples": [
+        "TokyoMetro.Yurakucho.ChikatetsuNarimasu~TokyoMetro.Yurakucho.Iidabashi"
+       ]
+      }
+     },
+     {
+      "name": "paidTrains",
+      "in": "query",
+      "required": false,
+      "description": "Also use trains that need an extra ticket",
+      "schema": {
+       "type": "boolean",
+       "default": false
+      }
+     },
+     {
+      "name": "fare",
+      "in": "query",
+      "required": false,
+      "description": "IC card or paper ticket fares",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "ic",
+        "ticket"
+       ],
+       "default": "ic"
+      }
+     },
+     {
+      "name": "walkSpeedKmh",
+      "in": "query",
+      "required": false,
+      "description": "Walking speed",
+      "schema": {
+       "type": "number",
+       "default": 4.5,
+       "minimum": 2,
+       "maximum": 8
+      }
+     },
+     {
+      "name": "transferBufferMin",
+      "in": "query",
+      "required": false,
+      "description": "Extra minutes at every change",
+      "schema": {
+       "type": "number",
+       "default": 1,
+       "minimum": 0,
+       "maximum": 30
+      }
+     },
+     {
+      "name": "safetyMarginMin",
+      "in": "query",
+      "required": false,
+      "description": "Minutes taken off the latest departure for the recommended deadline",
+      "schema": {
+       "type": "number",
+       "default": 5,
+       "minimum": 0,
+       "maximum": 60
+      }
+     },
+     {
+      "name": "maxWalkM",
+      "in": "query",
+      "required": false,
+      "description": "Longest walk to the first and from the last station",
+      "schema": {
+       "type": "number",
+       "default": 1000,
+       "minimum": 100,
+       "maximum": 3000
+      }
+     },
+     {
+      "name": "maxTransferWalkM",
+      "in": "query",
+      "required": false,
+      "description": "Longest walk between two stations",
+      "schema": {
+       "type": "number",
+       "default": 800,
+       "minimum": 0,
+       "maximum": 1500
+      }
+     },
+     {
+      "name": "yenPerMinute",
+      "in": "query",
+      "required": false,
+      "description": "Value of one minute in the balanced choice",
+      "schema": {
+       "type": "number",
+       "default": 25,
+       "minimum": 1,
+       "maximum": 500
+      }
+     },
+     {
+      "name": "boards",
+      "in": "query",
+      "required": false,
+      "description": "Include the BOARD / DO NOT BOARD lists of every ride",
+      "schema": {
+       "type": "boolean",
+       "default": true
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Plan"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid parameter",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Unknown station or address",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Same as GET, with a JSON body",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "from",
+         "to"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "from": {
+          "oneOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "id"
+            ]
+           },
+           {
+            "type": "object",
+            "properties": {
+             "lat": {
+              "type": "number"
+             },
+             "lon": {
+              "type": "number"
+             }
+            },
+            "required": [
+             "lat",
+             "lon"
+            ]
+           }
+          ],
+          "description": "Station id, \"latitude,longitude\", {id} or {lat, lon}"
+         },
+         "to": {
+          "oneOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "id"
+            ]
+           },
+           {
+            "type": "object",
+            "properties": {
+             "lat": {
+              "type": "number"
+             },
+             "lon": {
+              "type": "number"
+             }
+            },
+            "required": [
+             "lat",
+             "lon"
+            ]
+           }
+          ],
+          "description": "Station id, \"latitude,longitude\", {id} or {lat, lon}"
+         },
+         "when": {
+          "type": "string",
+          "enum": [
+           "now",
+           "depart",
+           "arrive",
+           "first",
+           "last"
+          ],
+          "default": "now",
+          "description": "now, depart at, arrive by, first train of the day, last train of the day"
+         },
+         "date": {
+          "type": "string",
+          "format": "date",
+          "description": "Date in Tokyo. Default today"
+         },
+         "time": {
+          "type": "string",
+          "pattern": "^\\d{1,2}:\\d\\d$",
+          "description": "HH:MM, needed for depart and arrive. 24:15 is 0:15 after midnight"
+         },
+         "preferYurakucho": {
+          "type": "boolean",
+          "default": false,
+          "description": "Prefer the Tokyo Metro Yurakucho Line when reasonable"
+         },
+         "yurakuchoMaxExtraMin": {
+          "type": "integer",
+          "default": 15,
+          "minimum": 0,
+          "maximum": 120,
+          "description": "Most extra minutes accepted for that preference"
+         },
+         "yurakuchoMaxExtraYen": {
+          "type": "integer",
+          "default": 200,
+          "minimum": 0,
+          "maximum": 5000,
+          "description": "Most extra yen accepted for that preference"
+         },
+         "pass": {
+          "oneOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          ],
+          "description": "Commuter pass sections, each \"stationId~stationId\" on one line"
+         },
+         "paidTrains": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also use trains that need an extra ticket"
+         },
+         "fare": {
+          "type": "string",
+          "enum": [
+           "ic",
+           "ticket"
+          ],
+          "default": "ic",
+          "description": "IC card or paper ticket fares"
+         },
+         "walkSpeedKmh": {
+          "type": "number",
+          "default": 4.5,
+          "minimum": 2,
+          "maximum": 8,
+          "description": "Walking speed"
+         },
+         "transferBufferMin": {
+          "type": "number",
+          "default": 1,
+          "minimum": 0,
+          "maximum": 30,
+          "description": "Extra minutes at every change"
+         },
+         "safetyMarginMin": {
+          "type": "number",
+          "default": 5,
+          "minimum": 0,
+          "maximum": 60,
+          "description": "Minutes taken off the latest departure for the recommended deadline"
+         },
+         "maxWalkM": {
+          "type": "number",
+          "default": 1000,
+          "minimum": 100,
+          "maximum": 3000,
+          "description": "Longest walk to the first and from the last station"
+         },
+         "maxTransferWalkM": {
+          "type": "number",
+          "default": 800,
+          "minimum": 0,
+          "maximum": 1500,
+          "description": "Longest walk between two stations"
+         },
+         "yenPerMinute": {
+          "type": "number",
+          "default": 25,
+          "minimum": 1,
+          "maximum": 500,
+          "description": "Value of one minute in the balanced choice"
+         },
+         "boards": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include the BOARD / DO NOT BOARD lists of every ride"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Plan"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid parameter",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Unknown station or address",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "Body too large",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "415": {
+      "description": "Not JSON",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/openapi.json": {
+   "get": {
+    "summary": "This document",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Name": {
+    "type": "object",
+    "description": "A name in both scripts",
+    "properties": {
+     "ja": {
+      "type": "string",
+      "description": "Name exactly as shown in Japanese"
+     },
+     "en": {
+      "type": "string",
+      "description": "Romanised or English name"
+     }
+    },
+    "required": [
+     "en",
+     "ja"
+    ],
+    "additionalProperties": false
+   },
+   "Stop": {
+    "type": "object",
+    "description": "A station",
+    "properties": {
+     "sta": {
+      "type": "integer",
+      "description": "Internal station number of this data build (not stable, use ids)"
+     },
+     "ja": {
+      "type": "string"
+     },
+     "en": {
+      "type": "string"
+     },
+     "kana": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "description": "Station numbering such as Y13, empty when the station has none or when the entry stands for the whole station"
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lon": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "code",
+     "en",
+     "ja",
+     "kana",
+     "lat",
+     "lon",
+     "sta"
+    ],
+    "additionalProperties": false
+   },
+   "Line": {
+    "type": "object",
+    "description": "A line, always with operator and official colour",
+    "properties": {
+     "ix": {
+      "type": "integer",
+      "description": "Internal number"
+     },
+     "id": {
+      "type": "string",
+      "examples": [
+       "TokyoMetro.Yurakucho"
+      ]
+     },
+     "ja": {
+      "type": "string"
+     },
+     "en": {
+      "type": "string"
+     },
+     "color": {
+      "type": "string",
+      "description": "Line colour",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+     },
+     "code": {
+      "type": "string",
+      "description": "Line symbol such as Y"
+     },
+     "op": {
+      "type": "string",
+      "description": "Operator id"
+     },
+     "opJa": {
+      "type": "string"
+     },
+     "opEn": {
+      "type": "string"
+     },
+     "upd": {
+      "type": "string",
+      "description": "Date of the timetable this line comes from",
+      "format": "date"
+     }
+    },
+    "required": [
+     "code",
+     "color",
+     "en",
+     "id",
+     "ix",
+     "ja",
+     "op",
+     "opEn",
+     "opJa",
+     "upd"
+    ],
+    "additionalProperties": false
+   },
+   "TrainType": {
+    "type": "object",
+    "properties": {
+     "ix": {
+      "type": "integer"
+     },
+     "id": {
+      "type": "string"
+     },
+     "k": {
+      "type": "string",
+      "description": "Kind without operator: Local, Rapid, Express, SemiExpress, LimitedExpress …"
+     },
+     "ja": {
+      "type": "string",
+      "description": "Label as shown on the board, for example 急行"
+     },
+     "en": {
+      "type": "string"
+     },
+     "paid": {
+      "type": "boolean",
+      "description": "Needs an extra ticket or a reservation"
+     }
+    },
+    "required": [
+     "en",
+     "id",
+     "ix",
+     "ja",
+     "k",
+     "paid"
+    ],
+    "additionalProperties": false
+   },
+   "Platform": {
+    "type": "object",
+    "description": "Where the train stops. Never guessed: unknown stays unknown.",
+    "properties": {
+     "nums": {
+      "type": "array",
+      "description": "Platform numbers for this train as signed at the station. Empty when no published source gives one. Values such as 南側 mean the south side of a stop without numbers.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "alt": {
+      "type": "array",
+      "description": "Other numbers a second source gives",
+      "items": {
+       "type": "string"
+      }
+     },
+     "status": {
+      "type": "integer",
+      "description": "2 = two sources agree, 1 = one source, 0 = sources disagree, -1 = unknown: read the departure board",
+      "enum": [
+       -1,
+       0,
+       1,
+       2
+      ]
+     },
+     "area": {
+      "type": "string",
+      "description": "Part of the station, for example 地下ホーム"
+     },
+     "island": {
+      "type": "boolean",
+      "description": "Two numbers that are the two sides of one platform"
+     }
+    },
+    "required": [
+     "alt",
+     "area",
+     "island",
+     "nums",
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "Service": {
+    "type": "object",
+    "properties": {
+     "bit": {
+      "type": "integer",
+      "description": "1 weekday, 2 Saturday, 4 Sunday and holidays",
+      "enum": [
+       1,
+       2,
+       4
+      ]
+     },
+     "holiday": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Name of the public holiday"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "note": {
+      "type": "string",
+      "description": "yearend: 30 December to 3 January, checked separately by each operator"
+     }
+    },
+    "required": [
+     "bit",
+     "holiday"
+    ],
+    "additionalProperties": false
+   },
+   "Place": {
+    "oneOf": [
+     {
+      "$ref": "#/components/schemas/StationHit"
+     },
+     {
+      "$ref": "#/components/schemas/PointHit"
+     }
+    ]
+   },
+   "Station": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "const": "sta"
+     },
+     "id": {
+      "type": "string",
+      "description": "Station id to use in /plan"
+     },
+     "sta": {
+      "type": "integer"
+     },
+     "ja": {
+      "type": "string"
+     },
+     "en": {
+      "type": "string"
+     },
+     "kana": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string"
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lon": {
+      "type": "number"
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "description": "Line badge",
+       "properties": {
+        "ja": {
+         "type": "string"
+        },
+        "en": {
+         "type": "string"
+        },
+        "color": {
+         "type": "string"
+        },
+        "code": {
+         "type": "string"
+        },
+        "line": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "color",
+        "en",
+        "ja",
+        "line"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "dist": {
+      "type": "integer",
+      "description": "Metres from the reference point"
+     },
+     "score": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "code",
+     "en",
+     "id",
+     "ja",
+     "kana",
+     "kind",
+     "lat",
+     "lines",
+     "lon",
+     "sta"
+    ],
+    "additionalProperties": false
+   },
+   "StationHit": {
+    "$ref": "#/components/schemas/Station"
+   },
+   "PointHit": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "description": "poi, town, addr, city, point …",
+      "not": {
+       "const": "sta"
+      }
+     },
+     "name": {
+      "type": "string"
+     },
+     "cat": {
+      "type": "string"
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lon": {
+      "type": "number"
+     },
+     "city": {
+      "type": "string"
+     },
+     "pref": {
+      "type": "string"
+     },
+     "near": {
+      "anyOf": [
+       {
+        "type": "object",
+        "description": "Nearest station",
+        "properties": {
+         "ja": {
+          "type": "string"
+         },
+         "en": {
+          "type": "string"
+         },
+         "m": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "en",
+         "ja",
+         "m"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dist": {
+      "type": "integer"
+     },
+     "src": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "city",
+     "kind",
+     "lat",
+     "lon",
+     "name",
+     "near",
+     "src"
+    ],
+    "additionalProperties": false
+   },
+   "Search": {
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Place"
+      }
+     }
+    },
+    "required": [
+     "results"
+    ],
+    "additionalProperties": false
+   },
+   "Near": {
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Station"
+      }
+     }
+    },
+    "required": [
+     "results"
+    ],
+    "additionalProperties": false
+   },
+   "Info": {
+    "type": "object",
+    "properties": {
+     "built": {
+      "type": "string",
+      "format": "date"
+     },
+     "src": {
+      "type": "object",
+      "description": "Version of each source",
+      "additionalProperties": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     },
+     "revision": {
+      "type": "string",
+      "description": "Date of the last big timetable change the data must cover",
+      "format": "date"
+     },
+     "stations": {
+      "type": "integer"
+     },
+     "stops": {
+      "type": "integer"
+     },
+     "lines": {
+      "type": "integer"
+     },
+     "ops": {
+      "type": "integer"
+     },
+     "trips": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "built",
+     "lines",
+     "ops",
+     "revision",
+     "src",
+     "stations",
+     "stops",
+     "trips"
+    ],
+    "additionalProperties": false
+   },
+   "LineCoverage": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "ja": {
+      "type": "string"
+     },
+     "en": {
+      "type": "string"
+     },
+     "op": {
+      "type": "string"
+     },
+     "opEn": {
+      "type": "string"
+     },
+     "color": {
+      "type": "string"
+     },
+     "upd": {
+      "type": "string",
+      "description": "Date of this line’s timetable",
+      "format": "date"
+     },
+     "old": {
+      "type": "boolean",
+      "description": "Older than the last big timetable change: departure times may have shifted"
+     },
+     "stops": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "color",
+     "en",
+     "id",
+     "ja",
+     "old",
+     "op",
+     "opEn",
+     "stops",
+     "upd"
+    ],
+    "additionalProperties": false
+   },
+   "Departures": {
+    "type": "object",
+    "properties": {
+     "sta": {
+      "type": "integer"
+     },
+     "ja": {
+      "type": "string"
+     },
+     "en": {
+      "type": "string"
+     },
+     "kana": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string"
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lon": {
+      "type": "number"
+     },
+     "dirs": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "line": {
+         "$ref": "#/components/schemas/Line"
+        },
+        "dir": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Name"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "code": {
+         "type": "string"
+        },
+        "rows": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "dep": {
+            "type": "integer",
+            "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+           },
+           "type": {
+            "$ref": "#/components/schemas/TrainType"
+           },
+           "dest": {
+            "$ref": "#/components/schemas/Name"
+           },
+           "plat": {
+            "anyOf": [
+             {
+              "$ref": "#/components/schemas/Platform"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "required": [
+           "dep",
+           "dest",
+           "plat",
+           "type"
+          ],
+          "additionalProperties": false
+         }
+        }
+       },
+       "required": [
+        "code",
+        "dir",
+        "line",
+        "rows"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "exits": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string"
+        },
+        "lat": {
+         "type": "number"
+        },
+        "lon": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "label",
+        "lat",
+        "lon"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "date": {
+      "type": "string",
+      "format": "date"
+     },
+     "t": {
+      "type": "integer",
+      "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "service": {
+      "$ref": "#/components/schemas/Service"
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "description": "Line badge",
+       "properties": {
+        "ja": {
+         "type": "string"
+        },
+        "en": {
+         "type": "string"
+        },
+        "color": {
+         "type": "string"
+        },
+        "code": {
+         "type": "string"
+        },
+        "line": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "color",
+        "en",
+        "ja",
+        "line"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "code",
+     "date",
+     "dirs",
+     "en",
+     "exits",
+     "ja",
+     "kana",
+     "lat",
+     "lines",
+     "lon",
+     "service",
+     "sta",
+     "t"
+    ],
+    "additionalProperties": false
+   },
+   "Fare": {
+    "type": "object",
+    "properties": {
+     "yen": {
+      "type": "integer",
+      "description": "Fare to pay after the commuter pass and transfer discounts"
+     },
+     "missing": {
+      "type": "array",
+      "description": "Operators without a published fare table in the data. Their fare is not included.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "discounts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "a": {
+         "type": "string"
+        },
+        "b": {
+         "type": "string"
+        },
+        "yen": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "a",
+        "b",
+        "yen"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "parts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "net": {
+         "type": "string",
+         "description": "Fare system"
+        },
+        "from": {
+         "type": "string"
+        },
+        "to": {
+         "type": "string"
+        },
+        "yen": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "full": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "description": "Without the commuter pass"
+        },
+        "pass": {
+         "type": "integer",
+         "description": "0 pass not used, 1 partly, 2 fully covered",
+         "enum": [
+          0,
+          1,
+          2
+         ]
+        },
+        "noIC": {
+         "type": "boolean",
+         "description": "IC cards are not accepted"
+        },
+        "rev": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "Date of the published tariff used; null when the operator has no usable tariff"
+        }
+       },
+       "required": [
+        "from",
+        "full",
+        "net",
+        "noIC",
+        "pass",
+        "rev",
+        "to",
+        "yen"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "discounts",
+     "missing",
+     "parts",
+     "yen"
+    ],
+    "additionalProperties": false
+   },
+   "WalkEnd": {
+    "type": "object",
+    "properties": {
+     "min": {
+      "type": "integer",
+      "description": "Minutes, walking inside the station to the platform included"
+     },
+     "m": {
+      "type": "integer",
+      "description": "Metres, estimated from the straight line"
+     },
+     "sta": {
+      "$ref": "#/components/schemas/Stop"
+     },
+     "exit": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "label": {
+          "type": "string"
+         },
+         "lat": {
+          "type": "number"
+         },
+         "lon": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "label",
+         "lat",
+         "lon"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "pt": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "lat": {
+          "type": "number"
+         },
+         "lon": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "lat",
+         "lon"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "exit",
+     "m",
+     "min",
+     "pt",
+     "sta"
+    ],
+    "additionalProperties": false
+   },
+   "TrainGroup": {
+    "type": "object",
+    "description": "Trains with the same sign on the board",
+    "properties": {
+     "line": {
+      "$ref": "#/components/schemas/Line"
+     },
+     "type": {
+      "$ref": "#/components/schemas/TrainType"
+     },
+     "dest": {
+      "$ref": "#/components/schemas/Name"
+     },
+     "why": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "short = ends before your stop, skip = passes your stop, branch = turns onto another line, paid = needs an extra ticket",
+        "enum": [
+         "short",
+         "skip",
+         "branch",
+         "paid"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "at": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Stop"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "toLine": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Line"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "plats": {
+      "type": "array",
+      "description": "Platforms these trains use",
+      "items": {
+       "type": "string"
+      }
+     },
+     "next": {
+      "type": "array",
+      "description": "Next departures in the hour from your train",
+      "items": {
+       "type": "integer",
+       "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+      }
+     },
+     "first": {
+      "type": "integer",
+      "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "last": {
+      "type": "integer",
+      "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "count": {
+      "type": "integer",
+      "description": "Trains of this kind on this day"
+     },
+     "mixed": {
+      "type": "boolean",
+      "description": "Same sign, but only some of these trains are right: check the time"
+     },
+     "as": {
+      "type": "object",
+      "description": "What the train becomes later",
+      "properties": {
+       "line": {
+        "$ref": "#/components/schemas/Line"
+       },
+       "type": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/TrainType"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "line",
+       "type"
+      ],
+      "additionalProperties": false
+     },
+     "split": {
+      "$ref": "#/components/schemas/Stop"
+     },
+     "own": {
+      "type": "boolean",
+      "description": "The train in this route"
+     }
+    },
+    "required": [
+     "at",
+     "count",
+     "dest",
+     "first",
+     "last",
+     "line",
+     "next",
+     "plats",
+     "toLine",
+     "type",
+     "why"
+    ],
+    "additionalProperties": false
+   },
+   "Board": {
+    "type": "object",
+    "properties": {
+     "valid": {
+      "type": "array",
+      "description": "BOARD THESE TRAINS",
+      "items": {
+       "$ref": "#/components/schemas/TrainGroup"
+      }
+     },
+     "invalid": {
+      "type": "array",
+      "description": "DO NOT BOARD, with the reason",
+      "items": {
+       "$ref": "#/components/schemas/TrainGroup"
+      }
+     }
+    },
+    "required": [
+     "invalid",
+     "valid"
+    ],
+    "additionalProperties": false
+   },
+   "TimedStop": {
+    "type": "object",
+    "description": "A scheduled stop of this very train",
+    "properties": {
+     "sta": {
+      "type": "integer",
+      "description": "Internal station number of this data build (not stable, use ids)"
+     },
+     "ja": {
+      "type": "string"
+     },
+     "en": {
+      "type": "string"
+     },
+     "kana": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "description": "Station numbering such as Y13, empty when the station has none or when the entry stands for the whole station"
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lon": {
+      "type": "number"
+     },
+     "arr": {
+      "type": "integer",
+      "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "dep": {
+      "type": "integer",
+      "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "skip": {
+      "type": "integer",
+      "description": "Stations passed without stopping before this one"
+     }
+    },
+    "required": [
+     "arr",
+     "code",
+     "dep",
+     "en",
+     "ja",
+     "kana",
+     "lat",
+     "lon",
+     "skip",
+     "sta"
+    ],
+    "additionalProperties": false
+   },
+   "Ride": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "const": "ride"
+     },
+     "id": {
+      "type": "integer",
+      "description": "Trip number in this data build"
+     },
+     "no": {
+      "type": "string",
+      "description": "Train number"
+     },
+     "name": {
+      "type": "string",
+      "description": "Train name"
+     },
+     "line": {
+      "$ref": "#/components/schemas/Line"
+     },
+     "lines": {
+      "type": "array",
+      "description": "All lines this train runs on during the ride",
+      "items": {
+       "$ref": "#/components/schemas/Line"
+      }
+     },
+     "type": {
+      "$ref": "#/components/schemas/TrainType"
+     },
+     "dir": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Name"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dest": {
+      "type": "object",
+      "properties": {
+       "ja": {
+        "type": "string",
+        "description": "Destination shown on the train at boarding"
+       },
+       "en": {
+        "type": "string"
+       },
+       "loop": {
+        "type": "boolean",
+        "description": "Loop line: shown as a direction, not a terminal"
+       }
+      },
+      "required": [
+       "en",
+       "ja",
+       "loop"
+      ],
+      "additionalProperties": false
+     },
+     "from": {
+      "$ref": "#/components/schemas/Stop"
+     },
+     "to": {
+      "$ref": "#/components/schemas/Stop"
+     },
+     "dep": {
+      "type": "integer",
+      "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "arr": {
+      "type": "integer",
+      "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "depAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "arrAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "stops": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TimedStop"
+      }
+     },
+     "nStops": {
+      "type": "integer"
+     },
+     "ends": {
+      "type": "boolean",
+      "description": "Your stop is where this train ends"
+     },
+     "platform": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Platform"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "arrPlatform": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Platform"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "through": {
+      "type": "array",
+      "description": "Places where the line changes while you stay on the train",
+      "items": {
+       "type": "object",
+       "properties": {
+        "at": {
+         "$ref": "#/components/schemas/Stop"
+        },
+        "line": {
+         "$ref": "#/components/schemas/Line"
+        },
+        "type": {
+         "$ref": "#/components/schemas/TrainType"
+        },
+        "sameLine": {
+         "type": "boolean",
+         "description": "Only the service type changes"
+        }
+       },
+       "required": [
+        "at",
+        "line",
+        "sameLine",
+        "type"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "split": {
+      "anyOf": [
+       {
+        "type": "object",
+        "description": "The train is divided here: sit in the right cars",
+        "properties": {
+         "at": {
+          "$ref": "#/components/schemas/Stop"
+         },
+         "end": {
+          "$ref": "#/components/schemas/Name"
+         }
+        },
+        "required": [
+         "at",
+         "end"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "upd": {
+      "type": "string",
+      "format": "date"
+     },
+     "old": {
+      "type": "boolean"
+     },
+     "board": {
+      "$ref": "#/components/schemas/Board"
+     }
+    },
+    "required": [
+     "arr",
+     "arrAt",
+     "arrPlatform",
+     "dep",
+     "depAt",
+     "dest",
+     "dir",
+     "ends",
+     "from",
+     "id",
+     "kind",
+     "line",
+     "lines",
+     "nStops",
+     "name",
+     "no",
+     "old",
+     "platform",
+     "split",
+     "stops",
+     "through",
+     "to",
+     "type",
+     "upd"
+    ],
+    "additionalProperties": false
+   },
+   "Change": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "const": "change"
+     },
+     "how": {
+      "type": "string",
+      "description": "same = same platform, cross = other side of the platform, near = same group of platforms, move = other platform, out = leave the station and walk",
+      "enum": [
+       "same",
+       "cross",
+       "near",
+       "move",
+       "out"
+      ]
+     },
+     "min": {
+      "type": "integer"
+     },
+     "need": {
+      "type": "integer",
+      "description": "Minutes needed, buffer included"
+     },
+     "m": {
+      "type": "integer",
+      "description": "Metres walked outside"
+     },
+     "wait": {
+      "type": "integer"
+     },
+     "spare": {
+      "type": "integer"
+     },
+     "gate": {
+      "type": "boolean",
+      "description": "Through the ticket gates"
+     },
+     "from": {
+      "$ref": "#/components/schemas/Stop"
+     },
+     "to": {
+      "$ref": "#/components/schemas/Stop"
+     },
+     "sameArea": {
+      "type": "boolean",
+      "description": "Both platforms belong to the same station complex"
+     }
+    },
+    "required": [
+     "from",
+     "gate",
+     "how",
+     "kind",
+     "m",
+     "min",
+     "need",
+     "sameArea",
+     "spare",
+     "to",
+     "wait"
+    ],
+    "additionalProperties": false
+   },
+   "Last": {
+    "type": "object",
+    "description": "The last chance to make this route today, every connection checked",
+    "properties": {
+     "leave": {
+      "type": "integer",
+      "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "board": {
+      "type": "integer",
+      "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "arrive": {
+      "type": "integer",
+      "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "margin": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "Smallest spare time at a change, in minutes. null when there is no change"
+     },
+     "advise": {
+      "type": "integer",
+      "description": "leave minus your safety margin. Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "legs": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "from": {
+         "$ref": "#/components/schemas/Stop"
+        },
+        "to": {
+         "$ref": "#/components/schemas/Stop"
+        },
+        "dep": {
+         "type": "integer",
+         "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+        },
+        "arr": {
+         "type": "integer",
+         "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+        },
+        "dest": {
+         "$ref": "#/components/schemas/Name"
+        },
+        "line": {
+         "$ref": "#/components/schemas/Line"
+        },
+        "type": {
+         "$ref": "#/components/schemas/TrainType"
+        },
+        "need": {
+         "type": "integer",
+         "description": "Minutes needed at the change before this train"
+        }
+       },
+       "required": [
+        "arr",
+        "dep",
+        "dest",
+        "from",
+        "line",
+        "need",
+        "to",
+        "type"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "leaveAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "adviseAt": {
+      "type": "string",
+      "format": "date-time"
+     }
+    },
+    "required": [
+     "advise",
+     "adviseAt",
+     "arrive",
+     "board",
+     "leave",
+     "leaveAt",
+     "legs",
+     "margin"
+    ],
+    "additionalProperties": false
+   },
+   "Route": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": "string"
+     },
+     "yen": {
+      "type": "integer",
+      "description": "Fare in yen"
+     },
+     "fare": {
+      "$ref": "#/components/schemas/Fare"
+     },
+     "depart": {
+      "type": "integer",
+      "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "arrive": {
+      "type": "integer",
+      "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "departAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "arriveAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "dur": {
+      "type": "integer",
+      "description": "Door-to-door minutes"
+     },
+     "transfers": {
+      "type": "integer"
+     },
+     "walkM": {
+      "type": "integer"
+     },
+     "walkMin": {
+      "type": "integer"
+     },
+     "useY": {
+      "type": "boolean",
+      "description": "Uses the Tokyo Metro Yurakucho Line"
+     },
+     "access": {
+      "$ref": "#/components/schemas/WalkEnd"
+     },
+     "egress": {
+      "$ref": "#/components/schemas/WalkEnd"
+     },
+     "segs": {
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/Ride"
+        },
+        {
+         "$ref": "#/components/schemas/Change"
+        }
+       ]
+      }
+     },
+     "next": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "depart": {
+         "type": "integer",
+         "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+        },
+        "board": {
+         "type": "integer",
+         "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+        },
+        "arrive": {
+         "type": "integer",
+         "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+        }
+       },
+       "required": [
+        "arrive",
+        "board",
+        "depart"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "last": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Last"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "paid": {
+      "type": "array",
+      "description": "Trains that need an extra ticket whose price is not in the fare",
+      "items": {
+       "type": "string"
+      }
+     },
+     "noIC": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "nets",
+       "stations",
+       "cross"
+      ],
+      "description": "Where Suica/PASMO cannot be used on this route",
+      "properties": {
+       "nets": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Fare networks that take no IC cards at all"
+       },
+       "stations": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "JR stations without a card reader where the rider would enter or leave"
+       },
+       "cross": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Station where the route passes from the Suica area into the TOICA area (cards cannot be used across it, and the fare shown is the sum of two tariffs)"
+       }
+      }
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "old": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "ja": {
+           "type": "string"
+          },
+          "en": {
+           "type": "string"
+          },
+          "upd": {
+           "type": "string",
+           "format": "date"
+          }
+         },
+         "required": [
+          "en",
+          "ja",
+          "upd"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "platforms": {
+        "type": "object",
+        "properties": {
+         "ok": {
+          "type": "integer"
+         },
+         "one": {
+          "type": "integer"
+         },
+         "none": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "none",
+         "ok",
+         "one"
+        ],
+        "additionalProperties": false
+       },
+       "fareMissing": {
+        "type": "boolean"
+       },
+       "yearend": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "fareMissing",
+       "old",
+       "platforms",
+       "yearend"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "access",
+     "arrive",
+     "arriveAt",
+     "data",
+     "depart",
+     "departAt",
+     "dur",
+     "egress",
+     "fare",
+     "key",
+     "last",
+     "next",
+     "noIC",
+     "paid",
+     "segs",
+     "transfers",
+     "useY",
+     "walkM",
+     "walkMin",
+     "yen"
+    ],
+    "additionalProperties": false
+   },
+   "Pick": {
+    "type": "object",
+    "properties": {
+     "route": {
+      "type": "integer",
+      "description": "Index in routes"
+     },
+     "pref": {
+      "anyOf": [
+       {
+        "type": "object",
+        "description": "Yurakucho Line preference",
+        "properties": {
+         "state": {
+          "type": "string",
+          "description": "same = the best route already uses it, used = this route is chosen for it, skip = possible but beyond your limits, shared = the track is used by trains of another line, none = no such route",
+          "enum": [
+           "same",
+           "used",
+           "skip",
+           "shared",
+           "none"
+          ]
+         },
+         "dt": {
+          "type": "integer",
+          "description": "Extra minutes against the unrestricted best"
+         },
+         "dy": {
+          "type": "integer",
+          "description": "Extra yen against the unrestricted best"
+         },
+         "base": {
+          "type": "object",
+          "description": "The unrestricted best",
+          "properties": {
+           "yen": {
+            "type": "integer"
+           },
+           "depart": {
+            "type": "integer"
+           },
+           "arrive": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "arrive",
+           "depart",
+           "yen"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "required": [
+         "state"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "pref",
+     "route"
+    ],
+    "additionalProperties": false
+   },
+   "Plan": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Why there is no route",
+        "enum": [
+         "no-station-near-start",
+         "no-station-near-end",
+         "same-place",
+         "no-service"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "date": {
+      "type": "string",
+      "format": "date"
+     },
+     "when": {
+      "type": "string"
+     },
+     "t": {
+      "type": "integer",
+      "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+     },
+     "rev": {
+      "type": "boolean",
+      "description": "true when searching backwards from an arrival time"
+     },
+     "service": {
+      "$ref": "#/components/schemas/Service"
+     },
+     "walk": {
+      "anyOf": [
+       {
+        "type": "object",
+        "description": "Walking all the way",
+        "properties": {
+         "m": {
+          "type": "integer"
+         },
+         "min": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "m",
+         "min"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "prefY": {
+      "type": "boolean"
+     },
+     "routes": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Route"
+      }
+     },
+     "pick": {
+      "type": "object",
+      "properties": {
+       "cheapest": {
+        "$ref": "#/components/schemas/Pick"
+       },
+       "fastest": {
+        "$ref": "#/components/schemas/Pick"
+       },
+       "balanced": {
+        "$ref": "#/components/schemas/Pick"
+       }
+      },
+      "additionalProperties": false
+     },
+     "lastAny": {
+      "anyOf": [
+       {
+        "type": "object",
+        "description": "The very last way to get there today by any route",
+        "properties": {
+         "leave": {
+          "type": "integer",
+          "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+         },
+         "arrive": {
+          "type": "integer",
+          "description": "Minutes since 00:00 of the service day in Asia/Tokyo. 1455 = 0:15 after midnight, still the same service day."
+         },
+         "yen": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         },
+         "transfers": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "arrive",
+         "leave",
+         "transfers",
+         "yen"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dataRevision": {
+      "type": "string",
+      "format": "date"
+     }
+    },
+    "required": [
+     "date",
+     "ok",
+     "pick",
+     "reason",
+     "routes"
+    ],
+    "additionalProperties": false
+   },
+   "Error": {
+    "type": "object",
+    "properties": {
+     "error": {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "message": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "code",
+       "message"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "error"
+    ],
+    "additionalProperties": false
+   }
+  }
+ }
+}
