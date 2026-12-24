@@ -41,14 +41,24 @@ export function grids(net, ways, two, s) {
   for (const i of ways.around(la, lo, (H + .5) * WALK.cells.at(-1))) { const a = ways.lat[i], b = ways.lon[i], [x, y] = local(a, b, la, lo), m = net.straight(s, a, b).m; if (m < WALK.near) continue; const r = Math.min(D[i], REACH) / m; WALK.cells.forEach((c, k) => { const p = Math.round(x / c), q = Math.round(y / c); if (Math.abs(p) <= H && Math.abs(q) <= H) B[k][(q + H) * W + p + H].push(r); }); }
   B.forEach((L, k) => L.forEach((v, j) => { if (v.length) { v.sort((x, y) => x - y); G[k][j] = code(v[v.length >> 1]); } })); return G;
 }
+/** Ga nhiều cửa: tỉ số đường thật / đường chim bay từ từng cửa tới mỗi ô, để chọn đúng cửa ở bên này đường ray. */
+export function gates(net, ways, s) {
+  const E = net.exits[s]; if (E.length < 3) return []; const { cell, half: H, near } = WALK.gate, n = 2 * H + 1, la = net.sLat[s], lo = net.sLon[s];
+  const N = [...ways.around(la, lo, (H + .5) * cell)].map(i => { const [x, y] = local(ways.lat[i], ways.lon[i], la, lo); return [i, Math.round(x / cell), Math.round(y / cell)]; }).filter(([, p, q]) => Math.abs(p) <= H && Math.abs(q) <= H);
+  return E.map(e => {
+    const D = ways.run(ways.snap(e.lat, e.lon, DOOR.exit), 4000), B = Array.from({ length: n * n }, () => []); for (const [i, p, q] of N) { const m = meters(e.lat, e.lon, ways.lat[i], ways.lon[i]); if (m >= near) B[(q + H) * n + p + H].push(Math.min(D[i], 4000) / m); }
+    return Uint8Array.from(B, v => (v.length ? code(v.sort((x, y) => x - y)[v.length >> 1]) : WALK.none));
+  });
+}
 const file = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (!isMainThread && workerData?.walk) {
-  const { net, two } = await network(), ways = new Ways(workerData.walk), out = []; for (let s = workerData.part; s < net.nSta; s += workerData.of) out.push([s, grids(net, ways, two, s)]); parentPort.postMessage(out);
+  const { net, two } = await network(), ways = new Ways(workerData.walk), out = []; for (let s = workerData.part; s < net.nSta; s += workerData.of) out.push([s, grids(net, ways, two, s), gates(net, ways, s)]); parentPort.postMessage(out);
 } else if (file) {
   const t0 = Date.now(), { net } = await network(), ways = new Ways(Ways.read()), walk = ways.share(), of = Math.max(1, Math.min(4, os.cpus().length)), near = new Uint8Array(net.nSta * W * W), wide = new Uint8Array(net.nSta * W * W);
   const parts = await Promise.all(Array.from({ length: of }, (_, part) => new Promise((ok, no) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { walk, part, of } }); w.on('message', ok); w.on('error', no); })));
-  for (const [s, [a, b]] of parts.flat()) { near.set(a, s * W * W); wide.set(b, s * W * W); }
+  const all = parts.flat().sort((x, y) => x[0] - y[0]); for (const [s, [a, b]] of all) { near.set(a, s * W * W); wide.set(b, s * W * W); }
+  const door = all.flatMap(x => x[2]), n2 = (2 * WALK.gate.half + 1) ** 2, gate = new Uint8Array(door.length * n2); door.forEach((g, i) => gate.set(g, i * n2));
   const n = [near, wide].map(a => a.reduce((x, v) => x + (v !== WALK.none), 0)); const at = JSON.parse(fs.readFileSync(path.join(WORK, 'walk/spots.json'))), P = Array.from({ length: net.nStops }, (_, i) => at[net.stopId(i)]);
-  const [raw, gz] = writePack(path.join(DATA, 'walk.bin.gz'), { v: 1, sta: net.nSta }, { near, wide, lat: Float32Array.from(P, p => p[0]), lon: Float32Array.from(P, p => p[1]), floor: Int8Array.from(P, p => p[2]) });
-  console.log(`đi bộ thật quanh ${net.nSta} ga: ${n[0]} ô ${WALK.cells[0]} m, ${n[1]} ô ${WALK.cells[1]} m; ${(raw / 1e3).toFixed(0)} → ${(gz / 1e3).toFixed(0)} KB, ${((Date.now() - t0) / 1e3).toFixed(0)} s`);
+  const [raw, gz] = writePack(path.join(DATA, 'walk.bin.gz'), { v: 1, sta: net.nSta }, { near, wide, lat: Float32Array.from(P, p => p[0]), lon: Float32Array.from(P, p => p[1]), floor: Int8Array.from(P, p => p[2]), gate });
+  console.log(`đi bộ thật quanh ${net.nSta} ga: ${n[0]} ô ${WALK.cells[0]} m, ${n[1]} ô ${WALK.cells[1]} m; ${door.length} cửa; ${(raw / 1e3).toFixed(0)} → ${(gz / 1e3).toFixed(0)} KB, ${((Date.now() - t0) / 1e3).toFixed(0)} s`);
 }

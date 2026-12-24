@@ -52,7 +52,7 @@ export class View {
   fare(f) {
     const N = this.fr.nets, nm = (n, k) => N[n].nodes[k];
     return {
-      yen: f.yen, missing: f.missing, discounts: f.discounts.map(d => ({ yen: d.yen, a: d.a, b: d.b })),
+      yen: f.yen, missing: f.missing, hole: f.hole, discounts: f.discounts.map(d => ({ yen: d.yen, a: d.a, b: d.b })),
       parts: f.parts.map(p => ({ net: N[p.net].id, from: nm(p.net, p.a0 ?? p.a), to: nm(p.net, p.b0 ?? p.b), yen: p.yen, full: p.full, pass: p.pass, noIC: !!N[p.net].noIC, rev: N[p.net].rev ?? null })),
     };
   }
@@ -80,7 +80,7 @@ export class View {
     const out = { ok: res.ok, reason: res.reason || null, date: res.date, t: res.t, rev: res.rev, service: res.service, walk: res.walk || null, prefY: !!res.opts.prefY, routes: [], pick: {}, stats: res.stats }; if (!res.ok) return out;
     const ix = new Map(), add = (j, ctx = res.ctx) => { if (!ix.has(j)) { ix.set(j, out.routes.length); out.routes.push(this.route(ctx, j, res)); } return ix.get(j); };
     for (const c of ['cheapest', 'fastest', 'balanced']) out.pick[c] = { route: add(res[c].j), pref: res[c].pref };
-    out.onlyLong = res.onlyLong; out.floor = res.floor || null; out.quick = res.quick || null; out.extra = res.extra.map(x => ({ kind: x.kind, route: add(x.j, x.ctx), vs: x.vs, dt: x.dt, dd: x.dd, dy: x.dy, dx: x.dx, ...(x.kind === 'near' ? { dw: x.dw } : {}) }));
+    out.onlyLong = res.onlyLong; out.floor = res.floor || null; out.quick = res.quick || null; out.extra = res.extra.map(x => ({ kind: x.kind, route: add(x.j, x.ctx), vs: x.vs, dt: x.dt, dd: x.dd, dy: x.dy, dx: x.dx, ...(x.du ? { du: true } : {}), ...(x.kind === 'near' ? { dw: x.dw } : {}) }));
     out.lastAny = res.lastAny && { leave: res.lastAny.leave, arrive: res.lastAny.arrive, yen: res.lastAny.yen, transfers: res.lastAny.transfers, long: res.lastAny.j.long.length > 0 };
     out.js = [...ix.keys()]; return out;
   }

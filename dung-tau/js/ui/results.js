@@ -20,24 +20,25 @@ export function strip(R) {
 export const longLines = R => R.long.map(x => h('p', { class: 'warnline far' }, icon('walk', 18), h('b', null, t(x.at === 'change' ? 'longChange' : x.at === 'start' ? 'longStart' : 'longEnd', { a: x.from?.ja, b: x.to?.ja, m: metersText(x.m), n: x.min }))));
 // chênh giờ: hỏi theo giờ đi thì nói sớm/chậm hơn; hỏi theo giờ tới (rev) thì thứ khác nhau là giờ ra khỏi nhà, nên nói được đi muộn hơn/phải đi sớm hơn
 const slip = (dt, rev) => (dt ? t(dt > 0 ? (rev ? 'dLateR' : 'dLate') : rev ? 'dEarlyR' : 'dEarly', { m: dur(Math.abs(dt)) }) : t(rev ? 'dTimeR' : 'dTime'));
-const gap = (x, rev) => [x.dw < 0 ? t('dLessW', { m: metersText(-x.dw) }) : '', slip(x.dt, rev), x.dy ? t(x.dy > 0 ? 'dDear' : 'dCheap', { y: Math.abs(x.dy).toLocaleString('en-US') }) : t('dSame'), x.dx > 0 ? t('dMoreX', { n: x.dx }) : x.dx < 0 && x.kind ? t('dFewer', { n: -x.dx, s: x.dx < -1 ? 's' : '' }) : ''].filter(Boolean).join(', ');
+const gap = (x, rev) => [x.dw <= -50 ? t('dLessW', { m: metersText(-x.dw) }) : '', slip(x.dt, rev), x.dd - x.dt >= 10 ? t(rev ? 'dLate' : 'dLateR', { m: dur(x.dd - x.dt) }) : '', x.du ? t('dUnk') : x.dy ? t(x.dy > 0 ? 'dDear' : 'dCheap', { y: Math.abs(x.dy).toLocaleString('en-US') }) : t('dSame'), x.dx > 0 ? t('dMoreX', { n: x.dx }) : x.dx < 0 && x.kind ? t('dFewer', { n: -x.dx, s: x.dx < -1 ? 's' : '' }) : '', x.dw >= 50 ? t('dWalk', { m: metersText(x.dw) }) : ''].filter(Boolean).join(', ');
 export function deadline(R, date) { // {el, m}
   if (!R.last) return h('p', { class: 'dl over' }, icon('clock', 18), t('routeOver')); const m = until(date, R.last.leave);
   return h('p', { class: 'dl' + (m < 0 ? ' over' : m < 45 ? ' hot' : '') }, icon('clock', 18), h('span', null, t('leaveBy', { t: hm(R.last.leave) }), m < 24 * 60 ? h('b', null, ' · ', passed(m)) : null));
 }
+const half = (a, b) => (a.data.fareMissing || b.data.fareMissing) && (a.fare.hole !== b.fare.hole || a.fare.hole === '?'); // có đường chưa biết đủ giá: không so tiền
 function delta(a, b, rev) { // a so với b
   const dy = a.yen - b.yen, dt = rev ? b.depart - a.depart : a.arrive - b.arrive;
   const dx = a.transfers - b.transfers;
-  return [dy ? t(dy > 0 ? 'dMore' : 'dLess', { y: Math.abs(dy).toLocaleString('en-US') }) : t('dSame'), slip(dt, rev), dx ? t(dx > 0 ? 'dMoreX' : 'dFewer', { n: Math.abs(dx) }) : ''].filter(Boolean).join(', ');
+  return [half(a, b) ? t('dUnk') : dy ? t(dy > 0 ? 'dMore' : 'dLess', { y: Math.abs(dy).toLocaleString('en-US') }) : t('dSame'), slip(dt, rev), dx ? t(dx > 0 ? 'dMoreX' : 'dFewer', { n: Math.abs(dx) }) : ''].filter(Boolean).join(', ');
 }
 export function fareText(R) { return R.data.fareMissing ? (R.yen ? h('span', null, yen(R.yen), h('small', null, ' ', t('plus'))) : h('small', null, t('fareUnknown'))) : yen(R.yen); }
 export const passNote = R => { const P = R.fare.parts.filter(p => p.pass); return !P.length ? null : R.fare.parts.every(p => p.pass === 2) ? t('passAll') : t('passUsed'); };
 
 // Có đường rẻ hơn vài yên (hoặc sớm hơn vài phút) mà app không chọn: nói thẳng, kèm cái giá phải trả
-const but = (k, x, rev) => x && t(k === 'butCheap' ? k : x.turn ? (rev ? 'butTurnR' : 'butTurn') : rev ? 'butFastR' : 'butFast', { y: Math.abs(x.dy).toLocaleString('en-US'), m: dur(Math.abs(x.dt)), d: [k === 'butCheap' && x.dt > 0 && slip(x.dt, rev), x.turn && x.dy > 0 && t('dDear', { y: x.dy.toLocaleString('en-US') }), x.dx > 0 && t('dMoreX', { n: x.dx }), x.dw >= 50 && t('dWalk', { m: metersText(x.dw) })].filter(Boolean).join(', ') });
+const but = (k, x, rev) => x && t(k === 'butCheap' ? k : x.turn ? (rev ? 'butTurnR' : 'butTurn') : rev ? 'butFastR' : 'butFast', { y: Math.abs(x.dy).toLocaleString('en-US'), m: dur(Math.abs(x.dt)), d: [k === 'butCheap' && x.dt > 0 && slip(x.dt, rev), x.turn && x.dy > 0 && !x.du && t('dDear', { y: x.dy.toLocaleString('en-US') }), x.dx > 0 && t('dMoreX', { n: x.dx }), x.dw >= 50 && t('dWalk', { m: metersText(x.dw) })].filter(Boolean).join(', ') });
 function card(p, i, tags, prefs, open) {
   const R = p.routes[i], r0 = R.segs[0], pn = passNote(R);
-  const notes = prefs.filter(x => x && x.state !== 'same').map(x => x.state === 'none' || x.state === 'shared' ? null : x.state === 'used' || x.state === 'usedF' ? t(x.state === 'used' ? 'yUsed' : 'yUsedF', { d: gap(x, p.rev), y: x.base.yen, t: `${hm(x.base.depart)}→${hm(x.base.arrive)}` }) : x.kind ? t(x.vs === 'fastest' ? 'vsF' : 'vsC', { d: gap(x, p.rev) }) : p.extra.some(e => e.kind === 'y') ? null : t('ySkip', { d: gap(x, p.rev) })).concat(tags.includes('cheapest') && !prefs.some(x => x?.state === 'skip' && x.dy === p.floor?.dy && x.dt === p.floor?.dt) ? but('butCheap', p.floor, p.rev) : null, tags.includes('fastest') ? but('butFast', p.quick, p.rev) : null).filter((x, k, a) => x && a.indexOf(x) === k);
+  const notes = prefs.filter(x => x && x.state !== 'same').map(x => x.state === 'none' || x.state === 'shared' ? null : x.state === 'used' || x.state === 'usedF' ? t(x.state === 'used' ? 'yUsed' : 'yUsedF', { d: gap(x, p.rev), y: x.base.yen, t: `${hm(x.base.depart)}→${hm(x.base.arrive)}` }) : x.kind ? t(x.vs === 'fastest' ? 'vsF' : 'vsC', { d: gap(x, p.rev) }) : p.extra.some(e => e.kind === 'y') ? null : t('ySkip', { d: gap(x, p.rev) })).concat(tags.includes('cheapest') && !prefs.some(x => p.floor && (x?.state === 'skip' && x.dy === p.floor.dy && x.dt === p.floor.dt || x?.base && x.dy === -p.floor.dy && x.dt === -p.floor.dt)) ? but('butCheap', p.floor, p.rev) : null, tags.includes('fastest') ? but('butFast', p.quick, p.rev) : null).filter((x, k, a) => x && a.indexOf(x) === k);
   return h('article', { class: 'card route', onclick: open },
     h('div', { class: 'tags' }, tags.map(c => h('span', { class: 'tag ' + c }, t(c))), R.long.length && !tags.includes('longWalk') ? h('span', { class: 'tag longWalk' }, t('longWalk')) : null, h('span', { class: 'grow' }), R.useY ? h('span', { class: 'yb' }, h('i', { class: 'lcode round', style: { '--c': '#C1A470', '--i': '#111' } }, 'Y'), t('withY')) : null),
     h('div', { class: 'big' }, h('span', { class: 'fare' }, fareText(R), pn ? h('small', null, pn) : null), h('span', { class: 'time' }, h('b', null, dur(R.dur)), h('span', null, hm(R.depart), ' → ', hm(R.arrive)))),
@@ -54,9 +55,10 @@ function compare(p) {
   const { cheapest: c, fastest: f, balanced: b } = p.pick, R = p.routes, out = []; const A = R[c.route], B = R[f.route], C = R[b.route];
   if (c.route === f.route && f.route === b.route) out.push(t('same3'));
   else {
-    if (c.route === f.route) out.push(t('same2')); else out.push(t('tradeF', { d: gap({ dt: p.rev ? A.depart - B.depart : B.arrive - A.arrive, dy: B.yen - A.yen, dx: B.transfers - A.transfers }, p.rev) }));
+    if (c.route === f.route) out.push(t('same2')); else out.push(t('tradeF', { d: gap({ dt: p.rev ? A.depart - B.depart : B.arrive - A.arrive, dy: B.yen - A.yen, dx: B.transfers - A.transfers, du: half(A, B) }, p.rev) }));
     if (b.route === c.route && c.route !== f.route) out.push(t('sameB', { c: t('cheapest') })); else if (b.route === f.route && c.route !== f.route) out.push(t('sameB', { c: t('fastest') })); else if (c.route === f.route) out.push(t('tradeB1', { a: delta(C, A, p.rev) })); else if (c.route !== b.route) out.push(t('tradeB', { a: delta(C, A, p.rev), b: delta(C, B, p.rev) }));
   }
+  if (!A.data.fareMissing && R.some(r => r.data.fareMissing && r.yen < A.yen)) out.push(t('mayCheap'));
   if (p.onlyLong) out.unshift(t('onlyLong'));
   if (p.prefY && CAT.every(k => p.pick[k].pref?.state === 'none')) out.push(t('yNone')); else if (p.prefY && CAT.some(k => p.pick[k].pref?.state === 'shared')) out.push(t('yShared')); else if (p.prefY && CAT.every(k => p.pick[k].pref?.state === 'same')) out.push(t('ySame'));
   return h('section', { class: 'card trade' }, out.map(x => h('p', null, x)), h('details', null, h('summary', null, t('how')), h('p', { class: 'hint' }, t('howText', { v: S.vot, t: 150, w: 10 }))));
