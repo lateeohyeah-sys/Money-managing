@@ -7,6 +7,9 @@ const BASE = {
   net: { gsi: true, map: true, walk: true },
   fav: [], hist: [], places: [], saved: [], flip: null,
 };
+const ID = x => typeof x === 'string' && x.length > 3, isPlace = p => !!p && typeof p === 'object' && (ID(p.id) ? typeof p.ja === 'string' : Number.isFinite(p.lat) && Number.isFinite(p.lon)), isTrip = q => !!q && isPlace(q.from) && isPlace(q.to);
+// số nằm ngoài khoảng cho phép (dữ liệu hỏng, bản cũ) thì về mặc định
+const RANGE = { speedKmh: [2, 8], buffer: [0, 10], safety: [0, 30], maxWalk: [300, 3000], longWalk: [0, 5000], kind: [0, 1], vot: [5, 100], yMaxMin: [0, 60], yMaxYen: [0, 1000] };
 const clone = x => JSON.parse(JSON.stringify(x));
 export const S = clone(BASE);
 const subs = new Set();
@@ -17,10 +20,14 @@ export function loadStore() {
     const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d || typeof d !== 'object') return;
     for (const k of Object.keys(BASE)) if (d[k] !== undefined && typeof d[k] === typeof BASE[k] || (k === 'flip' && k in d)) S[k] = BASE[k] && typeof BASE[k] === 'object' && !Array.isArray(BASE[k]) ? { ...clone(BASE[k]), ...d[k] } : d[k];
     if (d.longWalk === undefined && d.maxLink < 800) S.longWalk = 400; // bản cũ: đã chọn không muốn đi bộ xa giữa hai ga
-    if (!Array.isArray(S.pass.segs) || !S.pass.segs.length) S.pass.segs = clone(BASE.pass.segs);
-    for (const k of ['fav', 'hist', 'places', 'saved']) if (!Array.isArray(S[k])) S[k] = [];
+    for (const [k, [a, b]] of Object.entries(RANGE)) if (!(S[k] >= a && S[k] <= b)) S[k] = BASE[k];
+    if (!['vi', 'ja', 'en'].includes(S.lang)) S.lang = 'vi'; if (!['auto', 'light', 'dark'].includes(S.theme)) S.theme = 'auto'; if (S.flip && typeof S.flip !== 'object') S.flip = null;
+    const L = Array.isArray(S.pass.segs) ? S.pass.segs.filter(x => x && ID(x.a) && ID(x.b)) : []; S.pass.segs = L.length ? L : clone(BASE.pass.segs);
+    for (const [k, ok] of [['fav', isPlace], ['places', isPlace], ['hist', isTrip], ['saved', isTrip]]) S[k] = Array.isArray(S[k]) ? S[k].filter(ok) : [];
   } catch { /* máy chặn lưu trữ hoặc dữ liệu hỏng: chạy với mặc định */ }
 }
+// mở app ở hai tab: tab kia vừa lưu gì thì tab này theo, để lần lưu sau không ghi đè mất
+globalThis.addEventListener?.('storage', e => { if (e.key === KEY) loadStore(); });
 export function set(patch) { Object.assign(S, patch); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* hết chỗ hoặc bị chặn: vẫn dùng được trong lần mở này */ } for (const f of subs) f(patch); }
 
 export const samePlace = (a, b) => !!a && !!b && (a.id || b.id ? a.id === b.id : Math.abs(a.lat - b.lat) < 2e-4 && Math.abs(a.lon - b.lon) < 2e-4 && a.name === b.name);

@@ -218,14 +218,14 @@ export class Planner {
     const { o, day, foot, A, E } = ctx, R = this.router, net = this.net, { rev } = mode;
     const d = rev ? day.reverse() : day, S = rev ? E : A, D = rev ? A : E, t0 = rev ? FLIP - mode.t : mode.t, src = this.list(S), dst = this.vec(D), st = { lb: 0, labels: 0, runs: 0, cut: false };
     if (!A.size || !E.size) return { reason: !A.size ? 'no-station-near-start' : 'no-station-near-end', st };
-    const r1 = R.fastest(d, foot, src, t0, dst, { rounds: 8 });
+    const r1 = R.fastest(d, foot, src, t0, dst, { rounds: o.straight ? 1 : 8 }); // straight: chỉ tàu đi thẳng (thẻ vé tháng ở màn hình chính)
     let g = 30000, k1 = -1; r1.tgt.forEach(([t], k) => { if (t < g) { g = t; k1 = k; } });
     if (k1 < 0) return { reason: 'no-service', st };
     const cand = new Map(), add = (legs, dd) => { const pairs = legs.map(l => [dd.nodes[dd.pOff[l.p] + l.i], dd.nodes[dd.pOff[l.p] + l.j]]); const pp = (rev ? pairs.reverse().map(([a, b]) => [b, a]) : pairs).map(([a, b]) => [net.phys[a], net.orig[b]]); const key = pp.map(p => p.join('-')).join('|'); if (cand.has(key)) return cand.get(key); const j = this.assemble(ctx, pp, mode); if (j) { j.score = this.score(j, mode, o); if (!cand.has(j.key)) cand.set(j.key, j); } return j; };
     let prevT = 30000; r1.tgt.forEach(([t, v], k) => { if (t < prevT && t < 30000) { prevT = t; add(R.unwind(r1, k + 1, v), d); } });
     // khoảng thời gian chấp nhận thêm để đổi lấy giá rẻ hơn
     const slack = Math.max(45, Math.min(150, Math.round((g - t0) * .75 + 30))), Tmax = g + slack, none = new Float32Array(net.nAll).fill(Infinity), D0 = this.list(D);
-    if (quick !== null && quick < 0) return { all: [...cand.values()], st };
+    if (quick !== null && quick < 0 || o.straight) return { all: [...cand.values()], st };
     // giờ muộn nhất phải có mặt ở từng nút để tới đích không quá T: dò ngược tới tận giờ xuất phát, không dừng sớm khi đã chạm điểm đi
     const until = T => { const b = R.fastest(d._r ? d._r : d.reverse(), foot, D0, FLIP - T, none, { rounds: 8, bound: FLIP - t0 + 1 }), N = net.nAll, L = new Int16Array(N), a = new Uint8Array(N).fill(99), q = new Uint8Array(N).fill(99); for (let v = 0; v < N; v++) { const m = Math.min(b.best[v], b.ready[v]); L[v] = m < 30000 ? FLIP - m : -1; }
       for (let r = b.R.length - 1; r >= 0; r--) { const { rdT, arT } = b.R[r]; for (let v = 0; v < N; v++) { if (rdT[v] < 30000) a[v] = r; if (arT && arT[v] < 30000) q[v] = r; } } return { t: L, a, q }; };
