@@ -2,7 +2,7 @@
 import * as audio from '../audio.js';
 import { CARDS, SETS, SITUATIONS, card, comboOf, extras, imgOf, isPattern, sceneOf, shortVi } from '../cards.js';
 import { dayOf } from '../days.js';
-import { extraRow, headword, kindName, memo, notes, oneExtra, picture, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
+import { extraRow, headword, kindName, look, memo, notes, oneExtra, picture, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
 import { keepAwake } from '../platform.js';
 import { answer, compose, composePractice, preview, rivals, shuffle } from '../session.js';
 import { dropPractice } from '../state.js';
@@ -214,7 +214,7 @@ function render(root, { name, arg, go }) {
     intro({ n }) {
       cardArt(n);
       const hw = headword(n);
-      front([h('p', { class: 'cap' }, 'Thẻ mới · ', kindName(n), ' · ', setTag(n)), hw.el, amHint(n), h('p', { class: 'ask' }, 'Nhìn hình, thử đoán nghĩa rồi hãy lật.')], () => {
+      front([h('p', { class: 'cap' }, 'Thẻ mới · ', kindName(n), ' · ', setTag(n)), hw.el, amHint(n), look(n), h('p', { class: 'ask' }, 'Vậy nghĩa là gì? Đoán thử rồi lật.')], () => {
         shrink();
         const sen = sentence(n);
         // Câu nằm sát nghĩa: giọng đọc đang đọc câu thì mắt phải thấy câu, khỏi cuộn

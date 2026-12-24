@@ -13,7 +13,7 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập và Cổ Hoặc Tử, nh
 
 - **Hôm nay:** một nút cho việc cần làm ngay, và toà nhà 15 tầng × 10 cửa sổ. Mỗi ô là một thẻ, sáng dần theo mức nhớ, đủ 150 ô là xong.
   Dưới đó là một câu để dùng thử ở công ty hôm nay.
-- **Lượt học** (đi tàu một lượt là vừa): thẻ mới đi theo nhóm năm. Xem hình đoán nghĩa → nghe rồi chạm đúng hình → tự nói ra rồi lật →
+- **Lượt học** (đi tàu một lượt là vừa): thẻ mới đi theo nhóm năm. Xem hình, có câu tả và mũi tên chỉ chỗ, đoán nghĩa → nghe rồi chạm đúng hình → tự nói ra rồi lật →
   gặp lại lần cuối trong câu (ghép câu hoặc điền từ). Thẻ ôn xen vào giữa. Quên thì vài thẻ sau hỏi lại, nhớ được mới thôi.
 - **Mỗi lần ôn hỏi một kiểu:** từ hình và nghĩa, chỉ nghe, thay ruột bằng câu khác, nói trọn câu. Tổng cộng 257 câu và cụm từ phụ của PDF đều được dùng tới.
 - **Hán Việt để có chỗ bám:** lật thẻ ra là thấy nghĩa, câu mẫu, rồi từng mảnh nghĩa là gì. 融通が利く gỡ thành 融通 (dung thông: tan ra, chảy
@@ -50,6 +50,7 @@ Trong app: **Tiến độ → Vì sao học kiểu này**, 14 lựa chọn kèm 
   trong một câu nói thật, còn 150 trên 156 cặp dễ lẫn nằm cách nhau từ hai tầng trở lên. Muốn học đúng thứ tự PDF thì đổi trong Cài đặt.
 - **Màu để chỉ chỗ:** giữ nguyên bốn màu chữ của PDF (cùng màu là cùng ý giữa câu Nhật và câu Việt), mảnh câu sáng lên đúng lúc giọng đọc tới.
   Mỗi bộ có một màu riêng ở cửa sổ và lưng thẻ.
+- **Đoán vừa sức.** Thẻ mới có một câu tả trong hình có gì, hình nào khó thấy ý thì có mũi tên chỉ đúng chỗ. Cả hai không nói nghĩa, còn một bước để tự đoán.
 - **Hình không mách đáp án.** 11 hình của PDF có sẵn chữ Nhật của thẻ. Lúc hỏi, app dùng bản đã xoá chữ, lật xong mới hiện hình gốc.
 - **Hán Việt là chỗ bám, không phải đáp án.** Nghiên cứu trên người Việt trình độ trung và cao cấp cho thấy từ có âm Hán Việt quen tai thì dịch
   nhanh hơn, nhưng âm nghe lạ thì không giúp được, và gần một nửa số từ hai chữ Hán không khớp nghĩa. Vì vậy app luôn giải nghĩa bằng tiếng Việt thường.
@@ -131,10 +132,11 @@ karuta/
 │   ├── platform.js         Chỗ duy nhất phân biệt trang web thường và trang trong Claude
 │   ├── audio.js            Cắt từng đoạn từ file của cả tầng, báo mốc để tô sáng, ghép danh sách nghe rảnh tay
 │   ├── han.js              Tra chữ Hán: âm, nghĩa, từ trong câu, thẻ chung chữ, quy tắc đoán âm On
+│   ├── marks.js            Mũi tên, vòng khoanh vẽ đè lên hình · câu tả hình (nguồn: data/nhin-hinh.js)
 │   ├── views/              Mỗi màn hình một file
 │   └── data/               150 thẻ, 15 bộ, thẻ dễ lẫn, lộ trình, Hán Việt, cao độ, mục lục giọng đọc, nghiên cứu
 ├── tools/                  lo-trinh, giong-doc, han-viet, cao-do, make-fonts, make-icons, build-artifact
-└── tests/                  data, han-viet, memory (FSRS, lượt học), state, static + e2e.cjs (Playwright)
+└── tests/                  data, han-viet, nhin-hinh, memory (FSRS, lượt học), state, static + e2e.cjs (Playwright)
 ```
 
 - Kiểm thử đơn vị: `npm test` ở thư mục gốc (chạy cả bốn app).

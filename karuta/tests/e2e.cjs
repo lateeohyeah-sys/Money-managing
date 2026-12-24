@@ -371,8 +371,16 @@ const PARTS = {
     });
     await goto(page, '#hoc', '.run[data-step="intro"]');
     ok(!(await page.$('.run .bits')) && /Hán Việt/.test(await page.textContent('.run .hint-line')), 'Thẻ mới: mặt trước chỉ gợi âm Hán Việt');
+    // Dấu chỉ nằm khít trên hình, câu tả hình có ở mặt đoán và mất đi khi đã biết nghĩa
+    const cue = await page.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect();
+      const [a, b] = [r('.run-art img'), r('.run-art .marks')];
+      return { fit: ['left', 'top', 'width', 'height'].every((k) => Math.abs(a[k] - b[k]) < 0.6), arrows: document.querySelectorAll('.run-art .marks .poke').length, look: document.querySelector('.run .look').textContent };
+    });
+    ok(cue.fit && cue.arrows === 1 && /^Trong hình: vướng hai cây cột/.test(cue.look), 'Thẻ mới: mũi tên nằm khít trên hình, kèm câu tả hình');
     await page.click('.dock .btn');
     await page.waitForSelector('.run .bits .bit');
+    ok(!(await page.$('.run .look')) && (await page.$('.run-art .marks')), 'Lật ra: hết câu tả hình, mũi tên vẫn ở trên hình');
     const seen = await page.evaluate(() => {
       const top = (s) => document.querySelector(`.run ${s}`).getBoundingClientRect();
       return top('.gloss').top < top('.sent').top && top('.sent').bottom <= top('.run-body').bottom && top('.sent').top < top('.bits').top;
