@@ -13,12 +13,12 @@
 | Giờ tàu, đúng từng phút | Bảng giờ tại ga do Toei công bố qua ODPT | 116.658 giờ | 99,3% |
 | Loại tàu nào dừng ga nào | Bảng 停車駅 trên Wikipedia tiếng Nhật, 83 loại tàu | 1.894 ô | 99,15% |
 | Đường nhanh nhất; giờ muộn nhất phải đi để kịp giờ hẹn | Máy tìm đường thứ hai, viết riêng, thuật toán khác | 1.200 câu hỏi | 1.200 / 1.200 |
-| Chuyến cuối trong ngày | như trên | 1.131 câu hỏi | 1.131 / 1.131 |
+| Chuyến cuối trong ngày | như trên | 1.130 câu hỏi | 1.130 / 1.130 |
 | "Rẻ nhất" đúng là rẻ nhất | Vét cạn mọi hành trình trong khung giờ | 240 câu hỏi | 240 / 240 |
 | "Cân bằng" đúng là điểm tốt nhất | như trên | 239 câu hỏi | 239 / 239 |
 | Gõ tên thì đúng nơi nằm trong 3 dòng đầu | Tên lấy ngẫu nhiên từ dữ liệu; nơi nổi tiếng kiểm toạ độ với 国土地理院 | 3.669 lần gõ | 99,6% |
 
-Câu hỏi được rút ngẫu nhiên từ mọi ga, mọi loại ngày, 5:00 đến 23:20, có hạt giống nên chạy lại ra đúng những câu đó (hai phép vét cạn dừng sau 50 giây mỗi lượt nên số câu làm kịp có thể khác). "Nhanh nhất" và "rẻ nhất" ở đây hiểu theo cài đặt mặc định: không tính đường phải đi bộ ngoài đường từ 600 m trở lên khi còn đường khác. Riêng chuyến cuối trong ngày thì tính cả những đường đó. Tính một câu mất 67 ms (nửa số câu), 99% số câu dưới 292 ms trên máy dựng. Điện thoại chậm hơn; chưa đo trên máy thật.
+Câu hỏi được rút ngẫu nhiên từ mọi ga, mọi loại ngày, 5:00 đến 23:20, có hạt giống nên chạy lại ra đúng những câu đó (hai phép vét cạn dừng sau 50 giây mỗi lượt nên số câu làm kịp có thể khác). "Nhanh nhất" và "rẻ nhất" ở đây hiểu theo cài đặt mặc định: không tính đường phải đi bộ ngoài đường từ 600 m trở lên khi còn đường khác. Riêng chuyến cuối trong ngày thì tính cả những đường đó. Có 8 câu app cố ý không chọn đường sớm nhất: đường ấy chỉ sớm hơn 1–4 phút mà phải đi bộ thêm, hoặc phải đi quá rồi quay lại và trả thêm tiền; app nói rõ trên thẻ, và phép đo so với đúng đường ấy. Tính một câu mất 71 ms (nửa số câu), 99% số câu dưới 361 ms trên máy dựng. Điện thoại chậm hơn; chưa đo trên máy thật.
 
 ## Giá vé
 

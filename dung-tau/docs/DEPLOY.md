@@ -6,7 +6,7 @@ App là trang tĩnh, không có bước build. Kho này đã bật Pages kiểu 
 
 1. Gộp nhánh vào `main`.
 2. Đợi 1–2 phút rồi mở `https://lateeohyeah-sys.github.io/Money-managing/dung-tau/`.
-3. Lần đầu mở app tải khoảng 1,8 MB rồi chạy được khi mất mạng.
+3. Lần đầu mở app tải khoảng 2,3 MB rồi chạy được khi mất mạng.
 
 Tệp `.nojekyll` ở thư mục gốc phải giữ nguyên.
 

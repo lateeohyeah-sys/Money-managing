@@ -7,7 +7,7 @@ from lib import mt3d as M, pack
 from lib import db as dbm
 from lib.paths import DATA, FACTS, WORK, OVERTURE
 from facts.operators import OPS
-import change_times
+import change_times, fill_db
 
 LOOPS = {'JR-East.Yamanote'}
 APART = [{'Keisei.NaritaSkyAccess.ShinKamagaya', 'Keisei.Matsudo.ShinKamagaya'}]   # cùng hãng, cùng ga nhưng hai khu sân đánh số riêng: đừng tưởng sân 1 bên này là sân 1 bên kia
@@ -117,7 +117,7 @@ def main():
     ex = q('SELECT station_id,label,lat,lon FROM station_exit ORDER BY station_id,rowid')
     types = q('SELECT id,name_ja,name_en,surcharge FROM train_type ORDER BY rowid')
     terms = q('SELECT id,name_ja,name_en,stop_id FROM terminal ORDER BY rowid')
-    ver = dict(q('SELECT id,version FROM source'))
+    fill_db.sources(db); ver = dict(q('SELECT id,version FROM source'))
     meta = dict(v=1, built=time.strftime('%Y-%m-%d', time.gmtime()), src=ver, ops=[list(o) for o in ops], lines=L, types=[list(t) for t in types],
                 terms=[[t[1], t[2], sti.get(t[3], -1) if t[3] else -1] for t in terms], ja=[s[1] for s in stations], kana=kana, en=[s[2] for s in stations],
                 codes=[s[4] or '' for s in stops], ids=[s[0].split('.', 2)[2] for s in stops], alias=[[sti[s[0]], sti[s[7]]] for s in stops if s[7] and s[7] in sti],

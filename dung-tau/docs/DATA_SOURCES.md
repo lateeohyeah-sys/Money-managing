@@ -8,11 +8,12 @@ Nếu bạn chép lại dữ liệu trong `data/`, hãy giữ các dòng ghi cô
 | Dữ liệu | Nguồn | Giấy phép | Vào tệp |
 |---|---|---|---|
 | Ga, tuyến, màu tuyến, mọi chuyến tàu, nối chạy thẳng, lối ra, hình đường ray | [Mini Tokyo 3D](https://github.com/nagix/mini-tokyo-3d), bản `56f8973` ngày 20/12/2026 | MIT | `network`, `timetable`, `shapes` |
-| Số sân ga, cách đọc tên ga, mã ga, km tính vé, bảng ga dừng (để kiểm tra) | [Wikipedia tiếng Nhật](https://ja.wikipedia.org/), chỉ rút dữ kiện từ bảng | CC BY-SA 4.0 | `network`, `fares` |
+| Số sân ga, cách đọc tên ga, mã ga, km tính vé, ga ra được mấy phía, bảng ga dừng (để kiểm tra) | [Wikipedia tiếng Nhật](https://ja.wikipedia.org/), chỉ rút dữ kiện từ bảng | CC BY-SA 4.0 | `network`, `fares`, `walk` |
 | Số sân ga (nguồn thứ hai), chỗ đỗ và số tầng để tính phút đổi tàu, danh sách ga để đối chiếu | [OpenStreetMap](https://www.openstreetmap.org/copyright), tệp planet ngày 14/12/2026 | ODbL 1.0 | `network`, `docs/COVERAGE.md` |
 | Đồ thị km của JR East và vài hãng, giảm giá đổi hãng | [farechart](https://github.com/smartfoloo/farechart) | MPL-2.0 | `fares` |
 | Bảng giá theo km của từng hãng | Dữ kiện chép từ bảng giá các hãng công bố; nguồn ghi cạnh từng hãng trong `pipeline/facts/fare_tables.py` và `discounts.py` | dữ kiện | `fares` |
 | Quán, cửa hàng, nơi nổi tiếng | [Overture Maps](https://docs.overturemaps.org/attribution/) bản `2026-12-16.0` | CDLA-Permissive 2.0; phần lấy từ OpenStreetMap theo ODbL | `poi/`, `places` |
+| Đường phố để tính quãng đi bộ | [OpenStreetMap](https://www.openstreetmap.org/copyright) qua Overture bản `2026-12-16.0` | ODbL 1.0 | `walk` |
 | Địa chỉ | OpenAddresses qua Overture, gốc 国土交通省 位置参照情報 | CC BY 4.0 | `towns`, `poi/` |
 
 ## Gọi ra ngoài lúc đang dùng app

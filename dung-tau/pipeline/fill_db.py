@@ -26,9 +26,11 @@ def sources(db):
     P = json.load(open(os.path.join(FACTS, 'platforms_wiki.json'), encoding='utf-8'))['rev'].values(); w = [v[1] for v in P if v and len(v) > 1]
     db.execute('UPDATE source SET version=? WHERE id=?', (f'{len(w)} bài về ga, bản {min(w)} … {max(w)}', 'jawiki'))
     if head(FARECHART): db.execute('UPDATE source SET version=? WHERE id=?', (head(FARECHART), 'farechart'))
-    rel = json.load(open(os.path.join(DATA, 'places.json'), encoding='utf-8'))['release']
+    p = os.path.join(DATA, 'places.json')
+    if not os.path.exists(p): return   # chưa dựng địa điểm lần nào
+    rel = json.load(open(p, encoding='utf-8'))['release']
     db.executemany('INSERT OR REPLACE INTO source VALUES (?,?,?,?,?,?,?,?)', [
-        ('overture', 'Overture Maps (địa điểm, địa chỉ, ranh giới, hạ tầng)', 'https://overturemaps.org/', 'CDLA-Permissive 2.0; phần lấy từ OpenStreetMap: ODbL 1.0; phần địa chỉ: xem ghi chú', 'https://docs.overturemaps.org/attribution/', rel, rel[:10], 'Địa điểm gộp từ Meta, Microsoft, Foursquare…; địa chỉ Nhật từ OpenAddresses / 国土交通省 位置参照情報'),
+        ('overture', 'Overture Maps (địa điểm, địa chỉ, ranh giới, hạ tầng, đường phố để tính đi bộ)', 'https://overturemaps.org/', 'CDLA-Permissive 2.0; phần lấy từ OpenStreetMap: ODbL 1.0; phần địa chỉ: xem ghi chú', 'https://docs.overturemaps.org/attribution/', rel, rel[:10], 'Địa điểm gộp từ Meta, Microsoft, Foursquare…; địa chỉ Nhật từ OpenAddresses / 国土交通省 位置参照情報'),
         ('gsi', '国土地理院 アドレスサーチ (chỉ để đối chiếu vị trí nơi nổi tiếng, và tìm địa chỉ khi có mạng)', 'https://msearch.gsi.go.jp/', '国土地理院コンテンツ利用規約 (tương thích CC BY 4.0)', 'https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html', None, None, None),
         ('odpt-check', 'Bảng giá và giờ tàu của ODPT / 都営: CHỈ dùng để chấm điểm, không phát lại', 'https://www.odpt.org/', '公共交通オープンデータ基本ライセンス / チャレンジ限定ライセンス', 'https://developer.odpt.org/terms', None, None, 'Không nằm trong repo và không nằm trong app'),
     ])

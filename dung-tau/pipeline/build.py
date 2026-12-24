@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Dựng lại toàn bộ dữ liệu của app từ các nguồn đã tải. Bước nào không chờ nhau thì chạy song song.
 
-  python3 build.py rail     giờ tàu, ga, sân ga, giá vé, đường vẽ trên bản đồ (dùng dữ kiện có sẵn trong facts/)      ~1 phút
+  python3 build.py rail     giờ tàu, ga, sân ga, giá vé, đường vẽ trên bản đồ, bảng đi bộ (dùng dữ kiện có sẵn trong facts/)  ~2 phút
   python3 build.py facts    đọc lại dữ kiện từ Wikipedia và OpenStreetMap rồi làm như rail (cần bộ nhớ đệm wiki + osm)
   python3 build.py places   địa điểm, địa chỉ, nơi nổi tiếng (cần Overture đầy đủ)                                    ~2 phút
   python3 build.py report   ghi nốt CSDL và viết lại docs/COVERAGE.md
@@ -13,6 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); PY = sys.executable
 S = {   # bước: (lệnh, phải xong trước, thuộc nhóm)
     'dữ kiện tuyến (wiki)': ([PY, 'wiki_lines.py'], [], {'facts'}),
     'cách đọc tên ga (wiki)': ([PY, 'wiki_stations.py'], [], {'facts'}),
+    'ga ra được hai phía (wiki)': ([PY, 'wiki_sides.py'], [], {'facts'}),
     'giá vé': ([PY, 'build_fares.py'], ['dữ kiện tuyến (wiki)'], {'rail'}),
     'gói giá vé': (['node', 'build_fare_pack.mjs'], ['giá vé'], {'rail'}),
     'nạp giờ tàu': ([PY, 'ingest_timetables.py'], ['dữ kiện tuyến (wiki)'], {'rail'}),
@@ -25,6 +26,8 @@ S = {   # bước: (lệnh, phải xong trước, thuộc nhóm)
     'gói mạng lưới': ([PY, 'build_net_pack.py'], ['tàu tới được đâu', 'sân ga (wiki)', 'hai sân chung thềm (wiki)', 'sân ga (osm)', 'chỗ đỗ thật (osm)', 'cách đọc tên ga (wiki)'], {'rail'}),
     'chấm phút đổi tàu': ([PY, 'change_times.py', '--check'], ['gói mạng lưới'], {'rail'}),
     'đường vẽ bản đồ': ([PY, 'build_shapes.py'], ['gói mạng lưới'], {'rail'}),
+    'mạng đường đi bộ': ([PY, 'build_walk_graph.py'], ['gói mạng lưới'], {'rail'}),   # cần số sân trong CSDL, do gói mạng lưới ghi
+    'bảng đi bộ': (['node', 'build_walk.mjs'], ['mạng đường đi bộ', 'ga ra được hai phía (wiki)'], {'rail'}),
     'thị trấn': ([PY, 'build_towns.py'], ['gói mạng lưới'], {'places'}),
     'địa điểm': ([PY, 'build_places.py'], ['thị trấn'], {'places'}),
     'nơi nổi tiếng': ([PY, 'build_marks.py'], ['địa điểm'], {'places'}),

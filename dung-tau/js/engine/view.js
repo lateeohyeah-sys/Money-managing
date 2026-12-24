@@ -29,7 +29,7 @@ export class View {
     const a = tt.nodes[o + r.i] >> 1, b = tt.nodes[o + r.j] >> 1, D = this.tr.dest(r.id, r.i), lines = [...this.pl.rideLines(r)].map(l => this.line(l)), upd = lines.reduce((m, l) => (l.upd < m ? l.upd : m), '9');
     stops[0].code = net.meta.codes[a] || ''; stops[stops.length - 1].code = net.meta.codes[b] || '';
     return {
-      kind: 'ride', id: r.id, no: this.number(r.id), name: tt.names[L.name] || '', line: this.line(L.line), lines, type: this.type(L.type), dir: this.dir(L.line, L.dir), dest: { ja: D.ja, en: D.en, loop: !!D.loop },
+      kind: 'ride', id: r.id, no: this.number(r.id), name: tt.names[L.name] || '', line: this.line(L.line), lines, type: this.type(L.type), dir: this.dir(L.line, L.dir), dest: { ja: D.ja, en: D.en, loop: !!D.loop }, sign: this.tr.sign(r),
       from: this.sta(net.sta[a], a), to: this.sta(net.sta[b], b), dep: r.dep, arr: r.arr, stops, nStops: stops.length - 1, ends: r.j === tt.len[r.p] - 1,
       platform: this.plat(this.tr.platform(r.id, r.i), a), arrPlatform: this.plat(this.tr.arrival(r.id, r.j), net.phys[tt.run.nodes[o + r.j]] >> 1), _a: a,
       through: this.tr.through(r).map(t => ({ at: this.sta(t.sta), line: this.line(t.line), type: this.type(t.type), sameLine: t.sameLine })),

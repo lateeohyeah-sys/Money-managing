@@ -27,7 +27,7 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập, Cổ Hoặc Tử và Ka
 1. Mở **Safari**, vào `https://lateeohyeah-sys.github.io/Money-managing/dung-tau/`.
 2. Bấm **Chia sẻ**. Từ iOS 26, nút này nằm trong nút **•••** ở thanh dưới.
 3. Chọn **Thêm vào MH chính** (không thấy thì kéo xuống hoặc bấm xem thêm), để nguyên các mục khác, bấm **Thêm**.
-4. Mở Đúng Tàu từ biểu tượng mới khi đang có Wi-Fi. Giờ tàu, giá vé, sân ga (khoảng 1,8 MB) tự tải về máy.
+4. Mở Đúng Tàu từ biểu tượng mới khi đang có Wi-Fi. Giờ tàu, giá vé, sân ga (khoảng 2,3 MB) tự tải về máy.
 5. Muốn tìm cả quán xá khi mất mạng: **Cài đặt → Tải sẵn để tìm quán khi mất mạng** (khoảng 40 MB).
 
 Cần iOS 16.4 trở lên. Lịch sử trong Safari và trong app ở màn hình chính nằm ở hai nơi riêng, nên cài rồi hãy dùng.

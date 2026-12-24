@@ -1,14 +1,15 @@
 // Tìm đường: so với máy dò độc lập, ba lựa chọn nhất quán. Phép đo lớn (hàng nghìn câu) nằm ở tests/quality.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Checker } from './csa.mjs';
+import { Checker, rng } from './csa.mjs';
+import { meters } from '../js/engine/network.js';
 import { core, net, tt, planner, WED, SAT, SUN, PASS, Y, at, hm, id, go, cat, rides, questions } from './kit.mjs';
 
 test('đường nhanh nhất trùng với máy dò độc lập (đi lúc, đến trước, lần cuối)', () => {
   const ck = new Checker(net, tt, planner.isPaid), bit = { [WED]: 1, [SAT]: 2, [SUN]: 4 }; let n = 0;
   for (const q of questions(70, 5)) {
     const x = { from: { sta: q.a }, to: { sta: q.b }, date: q.date, t: q.t, rev: q.rev }, r = planner.plan(x), C = planner.context(x), W = planner.context(x, true), E = (t, c = r.onlyLong ? W : C) => ck.earliest(bit[q.date], c.A, c.E, c.foot, t, 1620), name = `${net.meta.ja[q.a]}→${net.meta.ja[q.b]} ${q.date} ${hm(q.t)} ${q.rev}`; n++;
-    if (!q.rev) { const b = E(q.t); if (!r.ok) assert.ok(b > 1e5 && E(q.t, W) > 1e5, name); else { assert.equal(r.fastest.j.arrive + (r.quick?.dt || 0), b, name); if (r.quick) assert.ok(r.quick.dw >= -150 * r.quick.dt && r.quick.dt >= -3, name); } }
+    if (!q.rev) { const b = E(q.t); if (!r.ok) assert.ok(b > 1e5 && E(q.t, W) > 1e5, name); else { assert.equal(r.fastest.j.arrive + (r.quick?.dt || 0), b, name); if (r.quick) assert.ok(r.quick.turn ? r.quick.dt >= -4 && r.quick.dy >= 50 : r.quick.dw >= -150 * r.quick.dt && r.quick.dt >= -3, name); } }
     else if (r.ok) { const d = r.fastest.j.depart - (r.quick?.dt || 0); assert.ok(E(d) <= q.t && E(d + 1) > q.t, name); }
     if (r.lastAny) { const d = r.lastAny.leave; assert.ok(E(d, W) <= 1620 && E(d + 1, W) > 1e5, name + ' lần cuối'); }
   }
@@ -47,7 +48,7 @@ test('bật ưu tiên: từ Narimasu chuyến đầu đi Yūrakuchō tới 池�
 
 test('ưu tiên mà không mục nào hợp để đi Yūrakuchō: đường qua Yūrakuchō vẫn có thẻ riêng nếu nó hơn mỗi thẻ kia một điều gì đó', () => {
   let seen = 0; const S = (a, b, date, t, rev) => ({ a: net.sta[net.stopIx.get(id(a))], b: net.sta[net.stopIx.get(id(b))], date, t, rev });
-  for (const q of [S('下北沢', '神楽坂', WED, at(19, 18), true), S('杉田', '青山一丁目', WED, at(9, 46), true), S('品川', '練馬', WED, at(13, 6), false), S('花小金井', '北千住', SAT, at(10, 38), true), S('吉祥寺', '石神井公園', WED, at(15, 54), false), S('杉田', '門前仲町', WED, at(22, 15), false), ...questions(20, 5)]) {
+  for (const q of [S('東長崎', '浜松町', WED, at(16, 43), false), S('多摩川', '中野', WED, at(6, 12), false), S('荻窪', '池袋', WED, at(14, 1), true), S('花小金井', '北千住', SAT, at(10, 38), true), S('吉祥寺', '石神井公園', WED, at(15, 54), false), S('御徒町', '中野', WED, at(14, 4), false), ...questions(20, 5)]) {
     const r = core.plan({ from: { id: core.stopId(q.a) }, to: { id: core.stopId(q.b) }, date: q.date, min: q.t, mode: q.rev ? 'arrive' : 'depart', opts: { prefY: true } }), x = r.ok && r.extra.find(e => e.kind === 'y'); if (!x) continue; seen++;
     const R = r.routes[x.route], F = cat(r, x.vs), late = (a, b) => (q.rev ? b.depart - a.depart : a.arrive - b.arrive); assert.ok(R.useY && CATS.every(c => !cat(r, c).useY)); assert.deepEqual([x.dt, x.dy, x.dx], [late(R, F), R.yen - F.yen, R.transfers - F.transfers]);
     for (const c of CATS) { const P = cat(r, c); assert.ok(late(R, P) < 0 || R.yen < P.yen || R.transfers < P.transfers, 'thẻ thêm mà thua mọi mặt'); } assert.ok(R.last && R.next, 'thẻ thêm cũng đủ giờ cuối và chuyến sau');
@@ -140,12 +141,12 @@ test('đổi tàu ở chỗ dễ nhất: từ 市ケ谷 về 地下鉄成増, đ
 test('không xuống sớm rồi đi bộ khi chính chuyến đó chạy tới sát nơi đến', () => {
   const tram = ask('地下鉄成増', '王子', '2026-12-25', at(8)).cheapest.j; assert.equal(nameOf(tram.pairs.at(-1)[1]), '王子駅前'); assert.equal(tram.walkM, 0);
   for (const c of CATS) { const j = ask('地下鉄成増', '銀座', SAT, at(8, 10))[c].j; assert.equal(nameOf(j.pairs.at(-1)[1]), '銀座一丁目', c); assert.equal(j.walkM, 0); }
-  const r = ask('王子', '銀座', SUN, at(7, 21)); assert.equal(r.fastest.j.walkM, 0); assert.deepEqual([r.quick.dt, r.quick.dw], [-1, 432], 'và nói rõ là đi bộ thì sớm hơn 1 phút');
+  const r = planner.plan({ from: { sta: net.meta.ja.indexOf('大甕') }, to: { lat: 35.7062, lon: 139.7025, name: 'x' }, date: WED, t: at(6, 44), rev: false, opts: {} }); assert.deepEqual([r.quick.dt, r.quick.dw > 100], [-1, true], 'và nói rõ là đi bộ thì sớm hơn 1 phút');
 });
 test('rẻ nhất: không bắt đi thêm cả tiếng để đỡ 7 yên, nhưng nói rõ là có đường đó', () => {
   const r = ask('有楽町', '大宮', SAT, at(21, 25)); assert.equal(r.cheapest.j, r.fastest.j); assert.equal(r.floor.dy, -7); assert.ok(r.floor.dt >= 40);
   const v = go('有楽町', '大宮', { date: SAT, min: at(21, 25), opts: { pass: PASS, prefY: true } }); assert.deepEqual(v.floor, r.floor);
-  const w = ask('地下鉄成増', '六本木', '2026-12-25', at(8)); assert.ok(w.fastest.j.yen - w.cheapest.j.yen > 200 && !w.floor, 'đỡ được nhiều tiền thì vẫn là rẻ nhất');
+  const w = ask('地下鉄成増', '六本木', '2026-12-25', at(8)); assert.ok(w.fastest.j.yen - w.cheapest.j.yen > 200 && w.cheapest.j.arrive > w.fastest.j.arrive, 'đỡ được nhiều tiền thì vẫn là rẻ nhất'); assert.deepEqual([w.cheapest.j.walkM, w.floor.dy], [0, -31], 'thêm 31 yên thì khỏi đi bộ 570 m từ 乃木坂'); assert.ok(w.floor.dw > 500);
 });
 test('trên các câu hỏi ngẫu nhiên: không thẻ nào đổi tàu ở chỗ khó hơn, hay đi bộ nhiều hơn, khi vẫn những chuyến đó làm được tốt hơn', () => {
   const { nodes, pOff, len } = tt, cx = v => net.cx[net.sta[v >> 1]], hard = l => (l.kind < 2 ? 0 : l.min); let cards = 0;
@@ -159,4 +160,79 @@ test('trên các câu hỏi ngẫu nhiên: không thẻ nào đổi tàu ở ch�
     }
   }
   assert.ok(cards > 80, cards + ' thẻ');
+});
+
+// ---------- bản 1.0.6: đi bộ theo đường phố thật
+const walkTo = (a, lat, lon, o = {}) => go(a, { lat, lon }, { min: at(11), ...o }), end = r => cat(r, 'fastest').egress;
+test('bên kia sông không phải là "gần ga": khoảng cách theo cầu và đường phố, không theo đường chim bay', async () => {
+  // bờ Edogawa-ku nhìn sang 行徳: chim bay 770 m, đi thật phải vòng cầu gần 5 km
+  const L = await core.near(35.688056, 139.908558, 8); assert.equal(L[0].ja, '瑞江'); assert.ok(!L.some(s => s.ja === '行徳' && s.dist < 3000)); assert.equal(end(walkTo('池袋', 35.688056, 139.908558)).sta.ja, '瑞江');
+  // 府中 nhìn sang 中野島 qua Tamagawa
+  const T = await core.near(35.638236, 139.553192, 8); assert.ok(['国領', '布田', '調布'].includes(T[0].ja), T[0].ja); assert.ok(!T.some(s => s.ja === '中野島' && s.dist < 3000));
+  assert.ok(core.walk({ lat: 35.688056, lon: 139.908558 }, { lat: 35.6826, lon: 139.9147 }).m > 4000, 'đi bộ thẳng giữa hai bờ cũng phải vòng cầu');
+  // chỗ bình thường thì vẫn gần
+  assert.ok((await core.near(35.71112, 139.79634, 1))[0].dist < 200, '雷門 sát ga 浅草');
+});
+test('ga lớn ra được cả hai phía: không bắt vòng qua cầu vượt khi trong ga có lối đi', async () => {
+  for (const [n, lat, lon] of [['大宮', 35.90725, 139.62235], ['大宮', 35.90640, 139.62640], ['川口', 35.80230, 139.71560], ['川口', 35.80180, 139.71880]]) { const s = (await core.near(lat, lon, 1))[0]; assert.equal(s.ja, n); assert.ok(s.dist < 520, `${n} ${lat} ${lon}: ${s.dist} m`); }
+});
+test('đi trong ga cũng tính giờ: từ sân 京葉線 ra 丸の内 lâu hơn từ sân 丸ノ内線; cửa ra là cửa người ta đọc được trên biển', () => {
+  const far = end(walkTo('舞浜', 35.6813, 139.76375)), close = end(walkTo('池袋', 35.6813, 139.76375)); assert.ok(far.sta.ja === '東京' && far.min >= 7, `${far.min} phút`); assert.ok(close.min <= 5, `${close.min} phút`);
+  assert.ok(end(walkTo('つくば', 35.71112, 139.79634)).min >= 7, 'つくばエクスプレス 浅草 cách 雷門 hơn 400 m');
+  for (const E of net.exits) for (const e of E) assert.ok(!/^EV/.test(e.label), e.label);
+});
+test('bảng đi bộ: đường phố không bao giờ ngắn hơn đường chim bay, và phủ gần hết quanh ga', () => {
+  let n = 0, m = 0; for (const q of questions(400, 77)) { const la = net.sLat[q.a] + ((q.t % 17) - 8) / 1500, lo = net.sLon[q.a] + ((q.t % 13) - 6) / 1200, d = net.straight(q.a, la, lo).m; n++; assert.ok(net.walk(q.a, la, lo, d) >= Math.floor(d), net.staName(q.a)); if (net.ratio(q.a, la, lo, d)) m++; } assert.ok(m / n > .85, `${m}/${n}`);
+});
+test('ưu tiên Yūrakuchō: thẻ bên cạnh đã đi đúng đoạn chung mà cùng giá, sớm hơn 15 phút thì không đưa đường chậm hơn', () => {
+  const r = go('東吾野', '湯島', { min: at(12, 39), opts: { pass: PASS, prefY: true } }), a = cat(r, 'cheapest'), b = cat(r, 'fastest'); assert.ok(a.arrive - b.arrive <= 7 || a.yen < b.yen, `${hm(a.arrive)} và ${hm(b.arrive)}`);
+});
+test('大江戸線 hình số 6: 若松河田 → 都庁前 → 大門 là đi tiếp cùng chiều, một vé 272¥, không phải quay đầu', () => {
+  for (const m of [at(8, 20), at(11, 40), at(15)]) { const r = go('若松河田', '大門', { min: m }), F = cat(r, 'fastest'); assert.equal(F.yen, 272); assert.equal(F.fare.parts.length, 1); } // 178 + 220 là giá của hai vé
+  const O = net.lines.find(l => l.id === 'Toei.Oedo'), i = [...Array(O.count).keys()].map(k => O.first + k).filter(s => net.staName(net.sta[s]) === '都庁前'); assert.equal(i.length, 2); assert.ok(!net.turns(i[0] * 2 + 1, i[1] * 2 + 1)); assert.ok(net.turns(i[1] * 2 + 1, i[1] * 2), 'cùng tuyến khác chiều thì vẫn là quay đầu');
+});
+test('nhanh nhất: không đi quá rồi quay lại, trả thêm một vé, chỉ để sớm hơn vài phút; và nói rõ là có cách đó', () => {
+  let n = 0; for (const [a, b, m, rev] of [['日比谷', '青山一丁目', at(15, 15)], ['有楽町', '大鳥居', at(12, 46)], ['戸越', '国領', at(12, 32)], ['京成曳舟', '国領', at(10, 58)], ['大森海岸', '北千束', at(8, 56), true]]) {
+    const r = go(a, b, { min: m, ...(rev ? { mode: 'arrive' } : {}) }), F = cat(r, 'fastest'); if (!r.quick?.turn) continue; n++; assert.ok(r.quick.dt < 0 && r.quick.dt >= -4 && r.quick.dy >= 50, JSON.stringify(r.quick)); assert.equal(new Set(F.fare.parts.map(p => p.net)).size, F.fare.parts.length, `${a}→${b}: một hãng một vé`);
+  } assert.ok(n >= 3, `${n}`);
+});
+test('nhãn ba thẻ đúng nghĩa: "rẻ nhất" không đắt hơn thẻ bên cạnh, "nhanh nhất" không tới sau', () => {
+  const r = go('地下鉄成増', '和田塚', { date: '2026-12-27', min: at(8, 33), opts: { pass: PASS, prefY: true } }); assert.ok(cat(r, 'cheapest').yen <= Math.min(cat(r, 'fastest').yen, cat(r, 'balanced').yen));
+  for (const q of questions(70, 41)) for (const prefY of [true, false]) { const x = core.plan({ from: { id: core.stopId(q.a) }, to: { id: core.stopId(q.b) }, date: q.date, min: q.t, mode: q.rev ? 'arrive' : 'depart', opts: { prefY, pass: PASS } }); if (!x.ok) continue; const [c, f, b] = ['cheapest', 'fastest', 'balanced'].map(k => cat(x, k)), T = j => (q.rev ? -j.depart : j.arrive), say = `${net.staName(q.a)}→${net.staName(q.b)} ${hm(q.t)}`; if ([c, f, b].some(j => j.data.fareMissing)) continue;
+    for (const o of [f, b]) assert.ok(c.yen <= o.yen || c.yen <= o.yen + 50 && T(c) < T(o), `${say}: rẻ nhất ${c.yen} > ${o.yen}`); for (const o of [c, b]) assert.ok(T(f) <= T(o) || x.quick, `${say}: nhanh nhất chậm hơn`); }
+});
+test('đứng ở ga cạnh một ga khác: đi bộ sang luôn, không bảo đi tàu ra ga kế rồi vòng về; số mét như lúc đổi tàu', () => {
+  for (const [a, b] of [['本川越', '霞ヶ関'], ['本川越', '坂戸'], ['逸見', '衣笠'], ['川越市', '所沢']]) for (const m of [at(11), at(18, 11)]) {
+    const r = go(a, b, { min: m }); for (const c of ['cheapest', 'fastest', 'balanced']) { const j = cat(r, c), s = rides(j); assert.ok(!s.slice(0, -1).some(x => x.to.ja === a), `${a}→${b} ${c}: quay lại ${a}`); }
+  }
+  const s = n => net.meta.ja.indexOf(n), W = new Map(net.walkLinks(800)[s('本川越')]); assert.ok(W.get(s('川越市')) < 500); assert.ok(cat(go('本川越', '霞ヶ関', { min: at(11) }), 'fastest').walkM <= W.get(s('川越市')));
+});
+test('đường phải nối hơn 8 chuyến tàu vẫn tìm ra, không báo hết tàu', () => {
+  const S = n => ({ sta: net.meta.ja.indexOf(n) }), q = { from: S('北八王子'), to: S('富士山下'), date: '2027-01-11', rev: true, t: at(23, 38), opts: { buffer: 1, speedKmh: 3.6, maxWalk: 600, longWalk: 400 } }, a = planner.plan(q); assert.ok(a.ok);
+  const d = a.fastest.j.depart; assert.ok(d >= at(19, 7), hm(d)); const b = planner.plan({ ...q, rev: false, t: d }); assert.ok(b.ok && b.fastest.j.arrive <= at(23, 38), 'đi đúng giờ đó thì tới kịp');
+});
+test('hai chỗ gần nhau: hết tàu thì bảo đi bộ, không báo "hết tàu"; ga tới ga đo như lúc đổi tàu', () => {
+  const S = n => net.meta.ja.indexOf(n), near = { lat: 35.62647, lon: 139.71866, name: 'x' }; for (const [t, rev] of [[at(4, 56), true], [at(3), false], [at(26), false]]) { const r = planner.plan({ from: { sta: S('五反田') }, to: near, date: '2027-01-04', t, rev, opts: {} }); assert.equal(r.reason, 'walk-only', hm(t)); assert.ok(r.walk.m < 600); }
+  for (const [a, b] of [['新宿三丁目', '新宿'], ['銀座', '東銀座'], ['日本橋', '三越前'], ['本川越', '川越市']]) { const m = new Map(net.walkLinks(800)[S(a)]).get(S(b)), w = planner.walkOnly({ sta: S(a) }, { sta: S(b) }, planner.opts({})).m; assert.equal(w, m, `${a}→${b}`); }
+});
+test('rẻ nhất: không bắt đi bộ sang ga kế để đỡ vài chục yên khi lên ngay ở đây còn tới sớm hơn; vẫn nói còn cách rẻ hơn', () => {
+  for (const [a, b, o] of [['新宿', '西船橋', { date: SUN, min: at(14, 4) }], ['門前仲町', '赤坂', { date: WED, mode: 'arrive', min: at(11, 36) }]]) { const r = go(a, b, o), c = cat(r, 'cheapest'); assert.equal(c.walkM, 0, `${a}→${b}`); assert.ok(r.floor.dy < 0 && r.floor.dy >= -50 && r.floor.dw > 500 && r.floor.dt >= 0, JSON.stringify(r.floor)); }
+  assert.equal(cat(go('日本橋', '西船橋', { date: WED, min: at(9, 19) }), 'cheapest').yen, 252, 'đi bộ 380 m đỡ 41 yên thì vẫn là rẻ nhất');
+});
+test('đi tàu mà vẫn phải đi bộ gần bằng đi bộ thẳng, lại lâu hơn: không đưa ra, bảo đi bộ', () => {
+  const P = (lat, lon) => ({ lat, lon, name: 'x' }), o = { paid: true, buffer: 0, speedKmh: 5.4, maxWalk: 2000, longWalk: 600, safety: 0 }; let r = planner.plan({ from: P(35.69317, 139.7764), to: { sta: net.meta.ja.indexOf('神田') }, date: '2026-12-26', t: at(4, 39), rev: false, opts: o }); assert.equal(r.reason, 'walk-only'); assert.ok(r.walk.min <= 8);
+  r = planner.plan({ from: P(35.61128, 140.11932), to: P(35.61004, 140.11255), date: '2027-01-04', t: at(24, 16), rev: false, opts: { ...o, paid: false, buffer: 5, speedKmh: 3.6 } }); assert.equal(r.reason, 'walk-only', '千葉, hai điểm cách 758 m, nửa đêm: đi bộ được, không phải "hết tàu"'); assert.ok(r.walk.m < 900);
+  const R = rng(77), L = [...Array(net.nSta).keys()].filter(s => net.staStops[s]?.length), off = (la, lo, d) => { const a = R() * 6.283; return P(la + d * Math.cos(a) / 111e3, lo + d * Math.sin(a) / 905e2); }; let n = 0;
+  for (let i = 0; i < 250; i++) { const s = L[Math.floor(R() * L.length)], A = off(net.sLat[s], net.sLon[s], R() * 700), B = off(A.lat, A.lon, 300 + R() * 2e3), x = planner.plan({ from: A, to: B, date: WED, t: 360 + Math.floor(R() * 1e3), rev: R() < .3, opts: {} }), W = planner.walkOnly(A, B, x.opts);
+    if (x.ok) for (const c of CATS) { const j = x[c].j, m = j.access.m + j.egress.m; n++; assert.ok(!m || m <= W.m - 150 || m < W.m && j.dur < W.min, `${net.meta.ja[s]}: bộ ${m} m, ${j.dur}′; đi thẳng ${W.m} m, ${W.min}′`); } else if (x.reason === 'walk-only') assert.ok(x.walk.m > 0); } assert.ok(n > 100, `${n} thẻ`);
+});
+test('đi bộ giữa hai điểm sát một ga không thể dài hơn đi ngang qua chính ga đó', () => {
+  const R = rng(5); let n = 0; for (const g of ['空港第2ビル', '成田空港', '弁天橋', '富士岡', '新宿', '地下鉄成増', '浦安']) { const s = net.meta.ja.indexOf(g); for (let i = 0; i < 60; i++) { const [p, q] = [0, 1].map(() => { const a = R() * 6.283, d = 80 + R() * 400; return [net.sLat[s] + d * Math.cos(a) / 111e3, net.sLon[s] + d * Math.sin(a) / 905e2]; }), w = core.walk({ lat: p[0], lon: p[1] }, { lat: q[0], lon: q[1] }).m; n++; assert.ok(w <= Math.max(net.through(s, p, q), meters(...p, ...q) * 1.45) + 5, `${g}: ${w} m, qua ga ${net.through(s, p, q).toFixed(0)} m`); } } assert.equal(n, 420);
+});
+test('nhanh nhất: không bắt đi bộ cả cây số và trả thêm tiền chỉ để sớm hơn vài phút, nhưng có nói', () => {
+  const r = go('本川越', '西武新宿', { min: at(11, 3) }), F = cat(r, 'fastest'); assert.equal(F.transfers, 0); assert.equal(F.walkM, 0); assert.ok(r.quick.dt < 0 && r.quick.dt >= -3 && r.quick.dw > 600 && !r.quick.turn, JSON.stringify(r.quick));
+});
+test('đường đi bộ dài mà bằng giá, sớm hơn đường rẻ nhất cả nửa tiếng: không chọn, nhưng có ở "cách khác" với nhãn', () => {
+  const r = go('地下鉄成増', '代官山', { date: '2026-12-25', min: at(8), opts: { pass: PASS, prefY: true } }), C = cat(r, 'cheapest'), x = r.extra.find(e => e.kind === 'long'); for (const c of CATS) assert.equal(cat(r, c).long.length, 0, c);
+  assert.ok(x && x.vs === 'cheapest' && x.dy <= 0 && x.dt <= -20, JSON.stringify(x)); const L = r.routes[x.route]; assert.ok(L.long.length === 1 && L.long[0].m >= 600 && L.yen === C.yen);
 });
