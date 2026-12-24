@@ -71,6 +71,7 @@ a { color: var(--act); }
 .warnline.far { font-size: 15px; }
 .tag.longWalk { background: var(--warn); color: var(--card); }
 .rbody > .others { margin: 22px 0 8px; }
+.tag.lessWalk, .tag.lessChange { background: var(--yes); color: var(--card); }
 .tag.viaY { background: #C1A470; color: #111; }
 .strip .far { color: var(--warn); font-weight: 700; }
 .warnline.center { justify-content: center; }
