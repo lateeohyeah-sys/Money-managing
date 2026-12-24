@@ -10,7 +10,7 @@ export const DEFAULTS = {
   prefY: false, yMaxMin: 15, yMaxYen: 200, vot: 25, perTransfer: 150, walkYen: 10, safety: 5, pass: null,
 };
 const CATS = ['fastest', 'cheapest', 'balanced'], END = 1620; // 27:00 — sau giờ này không còn tàu nào của ngày khai thác
-const Y_SAVE = 100;                        // đường qua Yūrakuchō rẻ hơn từ mức này (yên) thì được chậm tới gấp đôi yMaxMin
+const Y_SAVE = 100;                        // đường qua Yūrakuchō rẻ hơn từ mức này (yên) thì ở thẻ rẻ nhất được chậm tới gấp đôi yMaxMin
 const Y_SHOW = { min: 45, yen: 300, x: 1 };      // thua đường nhanh nhất quá mức này (phút, yên, lần đổi) thì khỏi đưa ra
 const EASE = { min: 3, m: 150 };             // cùng chuyến tàu: thà ngồi thêm tối đa chừng này phút, cứ mỗi m mét bớt phải đi bộ thì được trễ 1 phút
 const sitOn = m => Math.max(0, Math.min(EASE.min, Math.floor(m / EASE.m))), hard = l => (l.kind < 2 ? 0 : l.min), onFoot = j => j.access.m + j.egress.m;
@@ -276,16 +276,16 @@ export class Planner {
   bests(all, mode) { const out = {}; for (const c of CATS) out[c] = this.top(this.pool(all, c), c, mode); return out; }
   gap(x, best, mode) { const { time } = this.orders(mode); return { dt: time(x) - time(best), dd: x.dur - best.dur, dy: x.yen - best.yen, dx: x.transfers - best.transfers }; }
   /* Ưu tiên Yūrakuchō: nhận đường qua tuyến này khi không chậm hơn yMaxMin phút, không đắt hơn yMaxYen yên, không thêm quá một lần đổi tàu;
-     nếu nó còn rẻ hơn hẳn (nhờ vé tháng chẳng hạn) thì chấp nhận chậm tới gấp đôi. */
-  worthY(d, o) { return d.dy <= o.yMaxYen && d.dx <= 1 && d.dt <= (d.dy <= -Y_SAVE ? 2 : 1) * o.yMaxMin; }
+     riêng thẻ rẻ nhất: nếu nó còn rẻ hơn hẳn (nhờ vé tháng chẳng hạn) thì chấp nhận chậm tới gấp đôi. */
+  worthY(d, o, c) { return d.dy <= o.yMaxYen && d.dx <= 1 && d.dt <= (c === 'cheapest' && d.dy <= -Y_SAVE ? 2 : 1) * o.yMaxMin; }
   // y có đáng đi so với MỌI đường khác tới sớm hơn hoặc cùng lúc mà không đổi tàu nhiều hơn (không chỉ so với đường tốt nhất)? Nếu không, sẽ có thẻ vừa chậm vừa không rẻ hơn
-  sound(y, all, mode, o) { return all.every(x => { if (x === y) return true; const d = this.gap(y, x, mode); return d.dx < 0 && d.dt <= o.yMaxMin - 10 * d.dx && d.dy <= o.yMaxYen || (x.useY ? d.dt <= 0 || d.dy < 0 : d.dt < 0 || this.worthY(d, o) && !(d.dy >= 0 && this.needless(y, x))); }); }
+  sound(y, all, mode, o, c) { return all.every(x => { if (x === y) return true; const d = this.gap(y, x, mode); return d.dx < 0 && d.dt <= o.yMaxMin - 10 * d.dx && d.dy <= o.yMaxYen || (x.useY ? d.dt <= 0 || d.dy < 0 : d.dt < 0 || this.worthY(d, o, c) && !(d.dy >= 0 && this.needless(y, x))); }); }
   choose(res, all, mode, o) {
     const rank = j => (o.prefY ? j.useY ? 2 : this.alongF(j) ? 1 : 0 : 0), O = this.orders(mode), B = this.bests(all, mode), sat = {}, least = this.pool(all, 'cheapest').reduce((a, b) => O.cheapest(a, b) <= 0 ? a : b);
     for (const c of CATS) {
       const best = B[c], P = this.pool(all, c); let j = best, pref = null;
       if (o.prefY) {
-        const D = x => this.gap(x, best, mode), first = (L, bad) => (L = L.filter(x => !bad(x, best) && this.worthY(D(x), o) && (c !== 'cheapest' || x.yen - least.yen <= o.yMaxYen) && this.sound(x, c === 'cheapest' ? P.filter(z => z.yen <= x.yen + THRIFT.yen) : P, mode, o))).length ? this.top(L, c, mode) : null, Ys = P.filter(x => x.useY), real = Ys.filter(x => !this.needless(x, best)); let y;
+        const D = x => this.gap(x, best, mode), first = (L, bad) => (L = L.filter(x => !bad(x, best) && this.worthY(D(x), o, c) && (c !== 'cheapest' || x.yen - least.yen <= o.yMaxYen) && this.sound(x, c === 'cheapest' ? P.filter(z => z.yen <= x.yen + THRIFT.yen) : P, mode, o, c))).length ? this.top(L, c, mode) : null, Ys = P.filter(x => x.useY), real = Ys.filter(x => !this.needless(x, best)); let y;
         if (best.useY) pref = { state: 'same' };
         else if ((y = first(Ys, (a, b) => this.needless(a, b)))) { // có đường qua Yūrakuchō nào hơn hẳn nó thì lấy đường đó, dù chỉ đi tuyến này một hai ga
           const G = Ys.filter(z => !this.fake(z, best) && O.time(z) <= O.time(y) && z.yen <= y.yen && z.transfers <= y.transfers); if (G.length) y = this.top(G, c, mode); j = y; pref = { state: 'used', ...D(y), base: this.brief(best) };
