@@ -31,16 +31,20 @@ test('chữ Hán nào trên thẻ cũng có âm Hán Việt, âm On hoặc nghĩ
 test('gỡ từng chữ: đủ 150 thẻ, ghép các mảnh lại đủ mọi chữ Hán của mặt thẻ', () => {
   for (const c of CARDS) {
     const { list, whole } = piecesOf(c.n);
-    assert.ok(list.length && whole, `thẻ ${c.n}`);
+    assert.ok(list.length && (whole || list.length === 1), `thẻ ${c.n} nhiều mảnh thì phải có câu ghép lại`);
+    assert.ok(list.length === 1 || whole.length <= 60, `thẻ ${c.n}: câu ghép lại chỉ nói nghĩa đen, thật ngắn`);
     const shown = list.map((p) => plain(p.jp) + p.han).join('');
     for (const x of kanjiIn(plain(c.jp))) assert.ok(shown.includes(x), `thẻ ${c.n} thiếu ${x}`);
     for (const p of list) {
       assert.ok(p.ng, `thẻ ${c.n}: ${p.jp} thiếu nghĩa`);
-      for (const x of kanjiIn(p.han)) assert.ok(KANJI.has(x), x);
+      if (p.am) for (const x of kanjiIn(p.han)) assert.ok(KANJI.get(x).vd, `thẻ ${c.n}: âm của ${x} không có từ quen đi kèm thì đừng hiện`);
+      if (p.like) assert.ok(kanjiIn(p.han).some((x) => ` ${fold(p.like)} `.includes(` ${fold(KANJI.get(x).am)} `)), `thẻ ${c.n}: "${p.like}" không có âm nào của ${p.han}`);
     }
   }
   assert.equal(amLine(123), 'dung thông · lợi');
   assert.equal(amLine(146), '', 'mặt thẻ chỉ có kana thì không gợi âm');
+  assert.equal(amLine(87), '', 'âm lạ tai (khào) thì không gợi');
+  assert.equal(amLine(34), '', 'mẫu câu thì không gợi');
   assert.equal(amOf('部長'), 'bộ trưởng', 'âm quen dùng của người Việt, không ghép từng chữ');
 });
 
@@ -82,6 +86,7 @@ test('tìm thẻ bằng âm Hán Việt, có dấu hoặc không', () => {
   assert.equal(search('dung thong')[0], 123);
   assert.equal(search('dung thông')[0], 123);
   assert.ok(search('quỹ đạo').includes(54));
+  assert.equal(search('khào')[0], 87, 'âm không hiện trên thẻ vẫn tìm được');
 });
 
 test('cao độ: đủ 100 từ, đúng phách cao', () => {

@@ -345,14 +345,14 @@ const PARTS = {
     ok((await page.textContent('.mini')).includes('融通'), 'Gõ "dung thong" ra 融通が利く');
     await page.click('.mini');
     await page.waitForSelector('.detail .bits');
-    ok(/dung thông.*tan ra.*lợi/s.test(await page.textContent('.detail .bits')) && !!(await page.$('.detail .pitch .up')), 'Trang thẻ: có gỡ từng chữ và cao độ');
+    ok(/dung thông.*tan ra.*lợi/s.test(await page.textContent('.detail .bits')) && !!(await page.$('.detail .pitch .up')), 'Trang thẻ: có gỡ từng chữ và lên xuống giọng');
     await page.click('.detail .bit >> nth=0');
     await page.waitForSelector('.kanji-big');
     ok((await page.$$('.kanji')).length === 2, 'Chạm vào 融通 thì xem được cả hai chữ');
     await shot(page, 'han-viet-chu');
-    await page.click('text=Xem quy tắc >> nth=0');
+    await page.click('text=Xem cách đoán >> nth=0');
     await page.waitForSelector('.rules');
-    ok((await page.$$('.rule')).length >= 10, 'Có bảng đoán âm On');
+    ok((await page.$$('.rule')).length >= 10, 'Có bảng đoán cách đọc');
     for (let i = 3; i > 0; i--) {
       await page.keyboard.press('Escape');
       await until(page, (k) => document.querySelectorAll('.sheet').length < k, i);
@@ -363,11 +363,21 @@ const PARTS = {
     await page.waitForSelector('.group[open] .mini');
     ok((await page.$$('.group[open] .mini')).length >= 2, 'Tab Chữ Hán: mở một chữ ra thấy các thẻ của nó');
     // Lượt học: mặt trước chỉ gợi âm, lật rồi mới thấy lời giải
+    await page.evaluate(async () => {
+      const { state, save } = await import('./js/store.js');
+      const { dayOf } = await import('./js/days.js');
+      state().session = { day: dayOf(), kind: 'ride', q: [{ k: 'intro', n: 123 }], i: 0, nw: {}, ok: 0, rv: 0, ms: 0, bad: [] };
+      save();
+    });
     await goto(page, '#hoc', '.run[data-step="intro"]');
     ok(!(await page.$('.run .bits')) && /Hán Việt/.test(await page.textContent('.run .hint-line')), 'Thẻ mới: mặt trước chỉ gợi âm Hán Việt');
     await page.click('.dock .btn');
-    await page.waitForSelector('.run .bits[open]');
-    ok(true, 'Lật ra thì thấy gỡ từng chữ');
+    await page.waitForSelector('.run .bits .bit');
+    const seen = await page.evaluate(() => {
+      const top = (s) => document.querySelector(`.run ${s}`).getBoundingClientRect();
+      return top('.gloss').top < top('.sent').top && top('.sent').bottom <= top('.run-body').bottom && top('.sent').top < top('.bits').top;
+    });
+    ok(seen, 'Lật ra: nghĩa, câu mẫu nằm trọn trong màn hình, rồi tới gỡ từng chữ');
     return p;
   },
 

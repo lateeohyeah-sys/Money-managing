@@ -15,7 +15,7 @@ export const CHU = `
 合|hợp|ゴウ|khớp, gộp lại|kết hợp
 先|tiên|セン|trước, phía trước|ưu tiên
 方|phương|ホウ|phía, cách làm|phương pháp
-返|phản|ヘン|lật lại, trả lại|
+返|phản|ヘン|lật lại, trả lại|phản hồi
 事|sự|ジ|việc|sự kiện
 案|án|アン|phương án, ý đưa ra|phương án
 件|kiện|ケン|vụ, việc|điều kiện
@@ -130,7 +130,7 @@ export const CHU = `
 選|tuyển|セン|chọn|tuyển thủ
 挙|cử|キョ|giơ lên, nêu ra|đề cử
 字|tự|ジ|chữ|văn tự
-回|hồi|カイ|xoay vòng, quay lại; lần|hồi phục
+回|hồi|カイ|xoay vòng, quay lại; lần|thu hồi
 目|mục|モク|mắt|mục tiêu
 時|thời|ジ|giờ, lúc|thời gian
 刻|khắc|コク|khắc; một lúc|thời khắc
@@ -168,7 +168,7 @@ export const CHU = `
 後|hậu|ゴ・コウ|sau|hậu quả
 切|thiết|セツ|cắt; sát, tha thiết|thân thiết
 以|dĩ|イ|lấy, tính từ|sở dĩ
-上|thượng|ジョウ|trên|thượng đế
+上|thượng|ジョウ|trên|thượng lưu
 謝|tạ|シャ|xin lỗi, cảm ơn|cảm tạ
 乗|thừa|ジョウ|lên, cưỡi lên|thừa cơ
 船|thuyền|セン|tàu, thuyền|thuyền trưởng
@@ -274,7 +274,7 @@ export const CHU = `
 軌|quỹ|キ|vệt bánh xe|quỹ đạo
 道|đạo|ドウ|đường|đạo đức
 修|tu|シュウ|sửa cho tốt|trùng tu
-打|đả|ダ|đánh, gõ|đả đảo
+打|đả|ダ|đánh, gõ|ẩu đả
 申|thân|シン|thưa, trình lên|
 売|mại|バイ|bán|khuyến mại
 右|hữu|ウ・ユウ|bên phải|tả hữu
@@ -325,7 +325,7 @@ export const CHU = `
 感|cảm|カン|cảm thấy|cảm giác
 覚|giác|カク|thấy, tỉnh ra|cảm giác
 数|số|スウ|số|đa số
-鶴|hạc|カク|chim hạc|
+鶴|hạc|カク|chim hạc|con hạc
 声|thanh|セイ|tiếng, giọng|âm thanh
 揉|nhu|ジュウ|vò; ở Nhật còn là cãi cọ|
 帰|quy|キ|về|vu quy
@@ -336,7 +336,7 @@ export const CHU = `
 採|thái|サイ|hái, chọn lấy|
 元|nguyên|ゲン・ガン|gốc, đầu|nguyên đán
 願|nguyện|ガン|mong|nguyện vọng
-釘|đinh|テイ|cái đinh|
+釘|đinh|テイ|cái đinh|đóng đinh
 刺|thích|シ|đâm|thích khách
 絶|tuyệt|ゼツ|dứt hẳn|tuyệt đối
 色|sắc|ショク・シキ|màu; nét mặt|nhan sắc
@@ -404,7 +404,7 @@ export const CHU = `
 耳|nhĩ|ジ|tai|mộc nhĩ
 痛|thống|ツウ|đau|thống khổ
 通|thông|ツウ|đi suốt, không tắc|giao thông
-茶|trà|チャ・サ|trà|
+茶|trà|チャ・サ|trà|ấm trà
 濁|trọc|ダク|đục|trọc phú
 適|thích|テキ|vừa, hợp|thích hợp
 角|giác|カク|góc, sừng|tam giác

@@ -103,7 +103,7 @@ export function headword(n, { sound = true, small = false } = {}) {
 export function pitch(n) {
   if (!PITCH[n]) return null;
   const line = pitchRuns(PITCH[n]).map((runs) => h('span', { class: 'pitch-part' }, runs.map((r) => h('span', { class: r.up ? `up${r.drop ? ' drop' : ''}` : null }, r.t))));
-  return h('p', { class: 'hint-line' }, 'Cao độ: ', h('span', { lang: 'ja', class: 'jp pitch' }, line));
+  return h('p', { class: 'hint-line' }, 'Lên xuống giọng: ', h('span', { lang: 'ja', class: 'jp pitch' }, line), h('small', null, 'Có gạch trên đầu thì đọc cao, tới chỗ móc thì hạ xuống.'));
 }
 
 export const kindName = (n) => (isPattern(n) ? 'Mẫu câu' : 'Từ');

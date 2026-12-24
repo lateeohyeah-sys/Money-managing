@@ -32,7 +32,7 @@ export const SCIENCE = [
   },
   {
     title: 'Hán Việt làm chỗ bám, nhưng phải hiểu nó trước',
-    text: 'Người Việt nghĩ tới nghĩa của từ Nhật chủ yếu qua tiếng Việt, nên từ nào có âm Hán Việt quen tai thì dịch nhanh hơn. Cách này hợp nhất khi đã qua sơ cấp. Hai chỗ phải cẩn thận: âm Hán Việt nghe lạ thì không giúp được gì, và khoảng 40 tới 50% từ hai chữ Hán không khớp nghĩa. Vì vậy app luôn kèm nghĩa thuần Việt với một từ quen có chữ đó, và báo rõ từ nào lệch nghĩa. Chưa tìm thấy nghiên cứu nào đo người Việt bớt được bao nhiêu giờ học.',
+    text: 'Người Việt nghĩ tới nghĩa của từ Nhật chủ yếu qua tiếng Việt, nên từ nào có âm Hán Việt quen tai thì dịch nhanh hơn. Cách này hợp nhất khi đã qua sơ cấp. Hai chỗ phải cẩn thận: âm Hán Việt nghe lạ thì không giúp được gì, và khoảng 40 tới 50% từ hai chữ Hán không khớp nghĩa. Vì vậy app luôn kèm nghĩa thuần Việt với một từ quen có chữ đó, âm nào lạ tai thì không hiện trên thẻ, và báo rõ từ nào lệch nghĩa. Chưa tìm thấy nghiên cứu nào đo người Việt bớt được bao nhiêu giờ học.',
     links: [
       ['Hoang và Tamaoka 2021, 38 người Việt trình độ trung và cao cấp', 'https://koidekinen.org/archives/research/2021-hoangtamaoka'],
       ['Matsuda và cộng sự 2008, so nghĩa khoảng 4.000 từ hai chữ Hán', 'https://ndlsearch.ndl.go.jp/books/R000000004-I9584229'],
@@ -41,7 +41,7 @@ export const SCIENCE = [
   },
   {
     title: 'Gỡ từng chữ, rồi ghép lại',
-    text: 'Biết hình ảnh gốc của một thành ngữ thì nhớ nó tốt hơn là học thuộc cả cụm. Tách chữ Hán thành các phần có nghĩa cũng giúp sau một tháng còn nhớ nhiều hơn. Vì vậy mỗi thẻ đều nói từng mảnh nghĩa là gì, rồi vì sao ghép lại thành nghĩa đang dùng.',
+    text: 'Biết hình ảnh gốc của một thành ngữ thì nhớ nó tốt hơn là học thuộc cả cụm. Tách chữ Hán thành các phần có nghĩa cũng giúp sau một tháng còn nhớ nhiều hơn. Vì vậy mỗi thẻ đều nói từng mảnh nghĩa là gì, rồi ghép lại thành nghĩa đen để bạn thấy nghĩa đang dùng từ đâu ra.',
     links: [
       ['Boers và cộng sự, nghĩa gốc của thành ngữ', 'https://core.ac.uk/download/492563126.pdf'],
       ['Nghiên cứu về tách chữ Hán, JALT Journal', 'https://jalt-publications.org/sites/default/files/pdf-article/jj-20.2-art4.pdf'],
@@ -49,7 +49,7 @@ export const SCIENCE = [
   },
   {
     title: 'Nhìn thấy chỗ lên giọng, hạ giọng',
-    text: 'Khi luyện nghe cao độ tiếng Nhật, nhóm được xem ký hiệu vẽ giọng cao thấp tiến bộ cả ở từ đã luyện lẫn từ mới. Xét chung, các cách luyện trong nghiên cứu này không hơn kém nhau rõ rệt, nên app chỉ thêm một dòng để bạn vừa nghe vừa nhìn, không chấm điểm.',
+    text: 'Khi luyện nghe cao độ tiếng Nhật, nhóm được xem ký hiệu vẽ giọng cao thấp tiến bộ cả ở từ đã luyện lẫn từ mới. Xét chung, các cách luyện trong nghiên cứu này không hơn kém nhau rõ rệt, nên app chỉ thêm một dòng ở trang của từng thẻ để bạn vừa nghe vừa nhìn, không chấm điểm.',
     links: [['Hirata và cộng sự 2024', 'https://www.cambridge.org/core/product/AB2195C963F348823C8175220F9F9EA1']],
   },
   {

@@ -1,5 +1,5 @@
 // Xem đủ một thẻ: hình, nghĩa, mẹo, câu, câu phụ, thẻ dễ lẫn, trí nhớ hiện tại.
-import { CONFUSABLES, card, extras, isPattern, jpOf, pdfPage, setOf, shortVi } from '../cards.js';
+import { CONFUSABLES, card, extras, jpOf, pdfPage, setOf, shortVi } from '../cards.js';
 import { dayMonth, dayOf, weekday } from '../days.js';
 import { extraRow, extrasTitle, headword, kindName, memo, notes, picture, pitch, sentence, sky } from '../face.js';
 import { chance, isSolid } from '../session.js';
@@ -26,11 +26,10 @@ function content(n) {
     h('p', { class: 'cap' }, kindName(n), ' · ', h('span', { class: 'set-tag', style: { '--set': setOf(n).color } }, `Bộ ${setOf(n).n}: ${setOf(n).title}`)),
     hw.el,
     h('p', { class: 'gloss' }, c.vi),
-    pitch(n),
-    isPattern(n) ? null : h('p', { class: 'sub' }, 'Gạch trên: giọng cao. Móc xuống: hạ giọng.'),
+    sen.el,
     pieces(n),
     memo(n),
-    sen.el,
+    pitch(n),
     notes(n),
     sentenceWords(n),
     h('h3', null, extrasTitle(n)),

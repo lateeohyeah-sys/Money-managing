@@ -16,16 +16,17 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập và Cổ Hoặc Tử, nh
 - **Lượt học** (đi tàu một lượt là vừa): thẻ mới đi theo nhóm năm. Xem hình đoán nghĩa → nghe rồi chạm đúng hình → tự nói ra rồi lật →
   gặp lại lần cuối trong câu (ghép câu hoặc điền từ). Thẻ ôn xen vào giữa. Quên thì vài thẻ sau hỏi lại, nhớ được mới thôi.
 - **Mỗi lần ôn hỏi một kiểu:** từ hình và nghĩa, chỉ nghe, thay ruột bằng câu khác, nói trọn câu. Tổng cộng 257 câu và cụm từ phụ của PDF đều được dùng tới.
-- **Hán Việt để có chỗ bám:** lật thẻ ra là thấy từng mảnh nghĩa là gì. 融通が利く gỡ thành 融通 (dung thông: tan ra, chảy thông khắp nơi) và
-  利く (lợi: dùng được, có tác dụng), rồi ghép lại thành "linh động". Chữ nào cũng kèm nghĩa thuần Việt và một từ quen có chữ đó.
+- **Hán Việt để có chỗ bám:** lật thẻ ra là thấy nghĩa, câu mẫu, rồi từng mảnh nghĩa là gì. 融通が利く gỡ thành 融通 (dung thông: tan ra, chảy
+  thông khắp nơi) và 利く (lợi: dùng được, như *tiện lợi*), rồi ghép lại: mềm như nước, vướng đâu cũng lách qua được. Mảnh nào cũng có nghĩa thuần Việt;
+  âm Hán Việt chỉ hiện khi có từ quen đi kèm, âm lạ tai (尻 khào, 噛 niết) thì để ở trang của chữ.
   Từ trong câu mẫu được so với tiếng Việt: giống, gần giống, hay **lệch nghĩa** (大丈夫 không phải "đại trượng phu").
   Chạm vào chữ để xem âm On, các từ và các thẻ khác có chữ đó.
-- **Cao độ** của 100 từ: gạch trên là giọng cao, chỗ móc xuống là hạ giọng, đúng theo giọng đọc trong app.
+- **Lên xuống giọng** của 100 từ, ở trang của từng thẻ: gạch trên là giọng cao, chỗ móc xuống là hạ giọng, đúng theo giọng đọc trong app.
 - **15 câu ghép và 16 tình huống** của PDF tự mở khi đã học đủ thẻ.
 - **Chơi:** ván karuta đua với đồng nghiệp máy (ưu tiên đúng những thẻ sắp quên), 37 nhóm thẻ dễ lẫn đặt cạnh nhau để phân biệt,
   49 chữ hay đọc sai, 72 từ Hán Việt cùng nghĩa hay lệch nghĩa, và chế độ nghe rảnh tay kiểu Nhật → lặng để tự nhớ → nghĩa.
 - **Thẻ:** tra cả 150 thẻ bằng chữ Nhật, kana, romaji, tiếng Việt hoặc âm Hán Việt có dấu hay không dấu, số thẻ. Tab **Chữ Hán** gom các thẻ chung một chữ,
-  kèm bảng đoán âm On từ âm Hán Việt. Mỗi thẻ ghi trang trong PDF, có chỗ tự viết mẹo.
+  kèm bảng đoán cách đọc (âm On) từ âm Hán Việt. Mỗi thẻ ghi trang trong PDF, có chỗ tự viết mẹo.
 - **Tiến độ:** bao giờ gặp đủ 150 thẻ, mỗi ngày tới tốn mấy phút, thẻ nào hay quên, sao lưu và khôi phục.
 
 ### Chọn nhịp
@@ -52,6 +53,7 @@ Trong app: **Tiến độ → Vì sao học kiểu này**, 14 lựa chọn kèm 
 - **Hình không mách đáp án.** 11 hình của PDF có sẵn chữ Nhật của thẻ. Lúc hỏi, app dùng bản đã xoá chữ, lật xong mới hiện hình gốc.
 - **Hán Việt là chỗ bám, không phải đáp án.** Nghiên cứu trên người Việt trình độ trung và cao cấp cho thấy từ có âm Hán Việt quen tai thì dịch
   nhanh hơn, nhưng âm nghe lạ thì không giúp được, và gần một nửa số từ hai chữ Hán không khớp nghĩa. Vì vậy app luôn giải nghĩa bằng tiếng Việt thường.
+- **Mỗi phần một việc.** Mặt lật đi theo thứ tự nghĩa → câu → từng mảnh → mẹo, không nhắc lại ý đã nói, và câu mẫu nằm trọn trong màn hình lúc giọng đọc đang đọc.
 - **Trò chơi chỉ để giữ nhịp:** điểm và chức vụ không thay đổi lịch ôn.
 
 ## 3. Quyền riêng tư
