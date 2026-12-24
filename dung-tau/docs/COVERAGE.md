@@ -15,7 +15,7 @@ Nguồn giờ tàu: Mini Tokyo 3D bản `56f8973 2026-12-20`. Đối chiếu ga:
 | Chuyến tàu (trọn hành trình, kể cả chạy thẳng) | 65.787 |
 | Giờ dừng | 1.212.647 |
 | Nối chạy thẳng 直通 | 28.428 |
-| Ga × tuyến × hướng có số sân ga | 4.284 / 4.853 (88%); hai nguồn khớp nhau 1.615; chỉ đúng một số 3.337 |
+| Ga × tuyến × hướng có số sân ga | 4.284 / 4.853 (88%); hai nguồn khớp nhau 1.613; chỉ đúng một số 3.340 |
 | Mạng giá vé | 53 / 55 |
 | Lối ra có tên hoặc số | 1.895 ở 314 ga |
 | Địa điểm tìm được (cửa hàng, trường, bệnh viện, công viên…) | 1.373.554 |
