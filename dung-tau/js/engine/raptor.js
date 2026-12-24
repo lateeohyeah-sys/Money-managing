@@ -152,10 +152,11 @@ export class Router {
      LB: kết quả fareBound; isY(line): tuyến ưu tiên (cờ bật khi tàu chạy qua một đoạn của tuyến đó, kể cả tàu chạy thẳng từ tuyến khác sang); rev: day là bản soi gương.
      latest = {t: giờ muộn nhất còn kịp, a: số chuyến ít nhất còn phải đi khi vừa xuống tàu ở nút đó, q: … khi sắp lên tàu}.
      score {vot, per, max, by, walk, out}: chỉ giữ nhánh còn có thể đạt điểm "cân bằng" ≤ max; quãng đi bộ (walk yên mỗi mét) được cộng vào tiền của nhánh, out[nút] = mét đi bộ từ nút tới đích; by = các mốc giờ tới đích tăng dần {t, a, q, cost: số phút tối thiểu nếu tới trong mốc đó}.
+     walk {yen, out}: cũng cộng quãng đi bộ vào tiền như thế mà không chấm điểm: để đường ít đi bộ không bị một đường rẻ hơn vài yên nhưng đi bộ nhiều hơn che mất.
      Một nhánh chỉ bị bỏ khi nhánh khác không tệ hơn nó ở MỌI cách đi tiếp (xem beats), nên giá rẻ nhất tìm được là rẻ nhất thật.
      tighten: chỉ cần giá rẻ nhất, nên tới được đích lần nào thì hạ trần tiền xuống giá đó.
      loose: so sánh gọn hơn (giờ, giá nếu ra ngay, cận dưới) – nhanh, dùng để gom thêm ứng viên cho ưu tiên Yūrakuchō. */
-  fares(day, foot, src, t0, dst, need, LB, budget, { rounds = 7, kind = 0, isY = null, rev = false, maxLabels = 400000, score = null, loose = false, tighten = false } = {}) {
+  fares(day, foot, src, t0, dst, need, LB, budget, { rounds = 7, kind = 0, isY = null, rev = false, maxLabels = 400000, score = null, walk = null, loose = false, tighten = false } = {}) {
     const { t: latest, a: needA, q: needQ } = need, fr = this.fr, net = this.net, N = this.N, F = fr.nets.map((_, i) => fr.matrix(i, kind)), F0 = fr.nets.map((_, i) => fr.pass && fr.pass.get(i) ? fr.plain(i, kind) : F[i]), sz = fr.nets.map(n => n.n), DF = this.diffs(F, sz, LB, budget);
     const { netOf, nodeOf, M: nM, T: nT, most, pairAt } = fr, cx = net.cx, sta = net.sta, { B: LBb, X: [X0, X1] } = LB;
     // bể nhãn: giờ, tiền đã đóng, mạng đang ở trong, ga vé đã vào, cờ, phần vé trước (để giảm giá cặp hãng), giá nếu ra ngay, cận dưới, cha, loại, nút, 2 số phụ
@@ -192,7 +193,7 @@ export class Router {
     const tooMuch = L => { if (L <= budget) return false; if (L < over) over = L; return true; };
     // cận dưới của điểm: với từng mốc giờ tới đích còn kịp, tính thời gian ít nhất + số chuyến ít nhất. x: số chuyến đã đi; on: sắp lên tàu (true) hay vừa xuống (false)
     const low = score ? (L, t, v, x, on) => { for (const b of score.by) if (t <= b.t[v] && L + score.vot * b.cost + score.per * (x + (on ? b.q : b.a)[v] - 1) <= score.max) return false; return true; } : () => false;
-    const wy = score ? score.walk : 0;
+    const wy = walk ? walk.yen : score ? score.walk : 0, out = (walk || score)?.out;
     for (const [v, m, far] of src) {
       const t = t0 + m, f = wy * far, L = f + LBb[0][cx[sta[v >> 1]]]; if (t > latest[v] || tooMuch(L) || low(L, t, v, 0, true)) continue;
       const bag = Q[v] ||= []; if (dom(bag, t, f, -1, -1, 0, 0, f, L)) continue; const x = mk(t, f, -1, -1, 0, 0, f, L, -1, 0, v, 0, 0); put(bag, x); later(v, x);
@@ -216,7 +217,7 @@ export class Router {
               const t = day.arr[base + r[0] * n + i]; if (t > latest[v] || k + needA[v] > rounds || sta[day.nodes[o + r[8]] >> 1] === sta[s] || r[3] === nd || tooMuch(r[6]) || low(r[6], t, v, k, false)) continue;
               const hh = here(r[1], nt, r[3], nd, r[4], r[5]); if (dom(bag, t, r[1], nt, r[3], r[4], r[5], hh, r[6])) continue;
               const x = mk(t, r[1], nt, r[3], r[4], r[5], hh, r[6], r[7], 1, v, p * 65536 + r[0], r[8] * 256 + i); put(bag, x); (fresh.get(v) || fresh.set(v, []).get(v)).push(x);
-              const e = dst[v]; if (e < Infinity && hh <= budget) { dest.push([t + e, wy ? hh + wy * score.out[v] : hh, k, x, r[4] & 1]); if (tighten) budget = hh; }
+              const e = dst[v]; if (e < Infinity && hh <= budget) { dest.push([t + e, wy ? hh + wy * out[v] : hh, k, x, r[4] & 1]); if (tighten) budget = hh; }
             }
           }
           const rd = mark.get(v);

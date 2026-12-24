@@ -45,6 +45,8 @@ export class Network {
      tt.nodes giữ nguyên để hiển thị; tt.run là bản dành cho bộ tìm đường. */
   join(tt) {
     const at = Uint16Array.from(tt.nodes), W = new Map(), st = q => this.sta[tt.nodes[q] >> 1];
+    this.ends = new Set(); this.alive = new Set(); for (let p = 0; p < tt.P; p++) { const o = tt.pOff[p], e = o + tt.len[p] - 1; this.ends.add(st(o)); this.ends.add(st(e)); for (let q = o; q <= e; q++) this.alive.add(st(q)); }
+    this.crowd = new Map(); for (const s of this.alive) this.crowd.set(this.cx[s], (this.crowd.get(this.cx[s]) || 0) + 1);
     for (let p = 0; p < tt.P; p++) for (let o = tt.pOff[p], e = o + tt.len[p] - 1, q = o; q < e; q++) {
       let z = q; while (z < e && st(z + 1) === st(q)) z++; if (z === q) continue; const k = tt.nodes[q] * 65536 + tt.nodes[z];
       if (!W.has(k)) W.set(k, (this.nStops + W.size) * 2 + (tt.nodes[q] & 1)); at[q] = W.get(k);
@@ -95,6 +97,11 @@ export class Network {
     if (far < Infinity) { const L = this.walkLinks(max).map(x => x.filter(([, m]) => m < far)); this._wl.set(key, L); return L; }
     const L = Array.from({ length: this.nSta }, () => []);
     for (let s = 0; s < this.nSta; s++) for (const o of this.around(this.sLat[s], this.sLon[s], max)) if (o.sta !== s && this.cx[o.sta] !== this.cx[s]) L[s].push([o.sta, this.leg(s, o.sta)]);
+    // ga cuối tuyến mà quanh đó chẳng nối với tuyến nào (中央前橋, 大川…): đi bộ sang ga gần nhất của tuyến khác, tới 1,2 km, là cách duy nhất để đi tiếp; luôn ghi "phải đi bộ dài"
+    if (max >= 800 && this.ends) for (const s of this.ends) {
+      if (L[s].some(([o]) => this.alive.has(o)) || this.crowd.get(this.cx[s]) > 1 || new Set(this.staStops[s].map(x => this.line[x])).size > 1) continue;
+      const o = this.around(this.sLat[s], this.sLon[s], 1200).filter(x => x.sta !== s && this.alive.has(x.sta) && !this.staStops[x.sta].some(a => this.staStops[s].some(b => this.line[a] === this.line[b]))).map(x => [x.sta, this.leg(s, x.sta)]).sort((a, b) => a[1] - b[1])[0]; if (o && o[1] <= 1200) L[s].push(o);
+    }
     // đi được chiều này thì đi được chiều kia, và xa bằng nhau (mỗi chiều đo từ lối ra của một ga nên lấy số ngắn hơn)
     const at = L.map(x => new Map(x)); L.forEach((x, s) => { for (const [o, m] of x) at[o].set(s, Math.min(m, at[o].get(s) ?? m)); }); L.forEach((_, s) => { L[s] = [...at[s]].map(([o, m]) => [o, Math.min(m, at[o].get(s))]); });
     this._wl.set(key, L); return L;
