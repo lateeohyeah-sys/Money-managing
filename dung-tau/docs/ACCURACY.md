@@ -2,7 +2,7 @@
 
 > Tệp này do `tests/write-accuracy.mjs` viết ra từ `docs/quality-full.json`, tức từ lần chạy đo gần nhất. Đừng sửa tay; chạy `node tests/quality.mjs` để đo và viết lại.
 
-Đo ngày 23/12/2026. App chỉ nói những gì bảng dưới đây chứng minh được. Phần chưa đo được ghi ở cuối trang.
+Đo ngày 24/12/2026. App chỉ nói những gì bảng dưới đây chứng minh được. Phần chưa đo được ghi ở cuối trang.
 
 ## Tóm tắt
 
@@ -13,12 +13,12 @@
 | Giờ tàu, đúng từng phút | Bảng giờ tại ga do Toei công bố qua ODPT | 116.658 giờ | 99,3% |
 | Loại tàu nào dừng ga nào | Bảng 停車駅 trên Wikipedia tiếng Nhật, 83 loại tàu | 1.894 ô | 99,15% |
 | Đường nhanh nhất; giờ muộn nhất phải đi để kịp giờ hẹn | Máy tìm đường thứ hai, viết riêng, thuật toán khác | 1.200 câu hỏi | 1.200 / 1.200 |
-| Chuyến cuối trong ngày | như trên | 1.130 câu hỏi | 1.130 / 1.130 |
+| Chuyến cuối trong ngày | như trên | 1.131 câu hỏi | 1.131 / 1.131 |
 | "Rẻ nhất" đúng là rẻ nhất | Vét cạn mọi hành trình trong khung giờ | 240 câu hỏi | 240 / 240 |
 | "Cân bằng" đúng là điểm tốt nhất | như trên | 239 câu hỏi | 239 / 239 |
 | Gõ tên thì đúng nơi nằm trong 3 dòng đầu | Tên lấy ngẫu nhiên từ dữ liệu; nơi nổi tiếng kiểm toạ độ với 国土地理院 | 3.669 lần gõ | 99,6% |
 
-Câu hỏi được rút ngẫu nhiên từ mọi ga, mọi loại ngày, 5:00 đến 23:20, có hạt giống nên chạy lại ra đúng những câu đó (hai phép vét cạn dừng sau 50 giây mỗi lượt nên số câu làm kịp có thể khác). "Nhanh nhất" và "rẻ nhất" ở đây hiểu theo cài đặt mặc định: không tính đường phải đi bộ ngoài đường từ 600 m trở lên khi còn đường khác. Riêng chuyến cuối trong ngày thì tính cả những đường đó. Tính một câu mất 75 ms (nửa số câu), 99% số câu dưới 409 ms trên máy dựng. Điện thoại chậm hơn; chưa đo trên máy thật.
+Câu hỏi được rút ngẫu nhiên từ mọi ga, mọi loại ngày, 5:00 đến 23:20, có hạt giống nên chạy lại ra đúng những câu đó (hai phép vét cạn dừng sau 50 giây mỗi lượt nên số câu làm kịp có thể khác). "Nhanh nhất" và "rẻ nhất" ở đây hiểu theo cài đặt mặc định: không tính đường phải đi bộ ngoài đường từ 600 m trở lên khi còn đường khác. Riêng chuyến cuối trong ngày thì tính cả những đường đó. Tính một câu mất 67 ms (nửa số câu), 99% số câu dưới 311 ms trên máy dựng. Điện thoại chậm hơn; chưa đo trên máy thật.
 
 ## Giá vé
 
@@ -65,7 +65,7 @@ Tuyến Oedo lệch vì bản Toei đặt trên ODPT cũ hơn bản app đang d�
 
 ## Số sân ga
 
-Ngày thường có 603.538 lượt tàu rời ga. 97,1% có số sân. Trong tổng số: 40,7% được hai nguồn (Wikipedia và OpenStreetMap) ghi giống nhau, 54,4% chỉ có một nguồn, 2,1% hai nguồn ghi khác nhau. 83,1% chỉ ra đúng một số sân, phần còn lại app ghi hai số và nhắc xem bảng ở ga. Không có nguồn thì app để trống.
+Ngày thường có 603.538 lượt tàu rời ga. 97,1% có số sân. Trong tổng số: 40,6% được hai nguồn (Wikipedia và OpenStreetMap) ghi giống nhau, 54,4% chỉ có một nguồn, 2,1% hai nguồn ghi khác nhau. 83,9% chỉ ra đúng một số sân, phần còn lại app ghi hai số và nhắc xem bảng ở ga. Không có nguồn thì app để trống.
 
 Các hãng có dưới 90% lượt tàu có số sân: 銚子電気鉄道 0%, 山万 0%, 真岡鐵道 3%, 上信電鉄 9,8%, ひたちなか海浜鉄道 16%, 上毛電気鉄道 20,9%, わたらせ渓谷鐵道 21,4%, いすみ鉄道 27,6%, 江ノ島電鉄 32,2%, 流鉄 40%, 芝山鉄道 50%, 富士山麓電気鉄道 53,5%, 伊豆箱根鉄道 59,6%, 鹿島臨海鉄道 64,2%, 小湊鐵道 70,4%, 湘南モノレール 71,5%, 秩父鉄道 78,5%, JR東海 78,7%, 伊豆急行 81,2%, 小田急箱根 85,1%, 関東鉄道 87,1%.
 

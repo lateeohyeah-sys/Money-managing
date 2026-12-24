@@ -35,6 +35,21 @@ export class Network {
     this.grid = new Map(); for (let i = 0; i < this.nSta; i++) { const k = this.cell(this.sLat[i], this.sLon[i]); (this.grid.get(k) || this.grid.set(k, []).get(k)).push(i); }
     this.exits = Array.from({ length: this.nSta }, () => []); for (let i = 0; i < pk.eSta.length; i++) this.exits[pk.eSta[i]].push({ label: m.exits[i], lat: pk.eLat[i], lon: pk.eLon[i] });
   }
+  /* Ở ga giáp ranh, một đoàn tàu chạy suốt được ghi hai lần liền nhau: vào ga với tên tuyến cũ (nút a), rời ga với tên tuyến mới (nút b), nhưng nó chỉ
+     đứng ở MỘT sân, là sân của b. Người xuống ở đó vì vậy bước ra sân của b (北千住: tàu Tōbu chạy sang Hibiya đứng ở sân 6–7 trên tầng 3, không phải sân
+     3–4 ở tầng trệt), còn vé thì vẫn tính theo hãng của a. Bộ tìm đường dùng một nút riêng cho lần ghi đầu: tuyến, hãng và vé của a (orig), chỗ đứng của b (phys).
+     tt.nodes giữ nguyên để hiển thị; tt.run là bản dành cho bộ tìm đường. */
+  join(tt) {
+    const at = Uint16Array.from(tt.nodes), W = new Map(), st = q => this.sta[tt.nodes[q] >> 1];
+    for (let p = 0; p < tt.P; p++) for (let o = tt.pOff[p], e = o + tt.len[p] - 1, q = o; q < e; q++) {
+      let z = q; while (z < e && st(z + 1) === st(q)) z++; if (z === q) continue; const k = tt.nodes[q] * 65536 + tt.nodes[z];
+      if (!W.has(k)) W.set(k, (this.nStops + W.size) * 2 + (tt.nodes[q] & 1)); at[q] = W.get(k);
+    }
+    const n = this.nStops + W.size, sta = new Uint16Array(n), line = new Uint16Array(n); sta.set(this.sta); line.set(this.line); this.nAll = n * 2;
+    this.orig = Uint16Array.from({ length: n * 2 }, (_, v) => v); this.phys = this.orig.slice(); this.virt = this.staStops.map(() => []); this.like = new Map();
+    for (const [k, w] of W) { const a = Math.floor(k / 65536), b = k % 65536; sta[w >> 1] = sta[a >> 1]; line[w >> 1] = line[a >> 1]; this.orig[w] = a; this.phys[w] = b; this.orig[w ^ 1] = this.phys[w ^ 1] = a ^ 1; this.virt[sta[a >> 1]].push(w); (this.like.get(b) || this.like.set(b, []).get(b)).push(w); }
+    this.sta = sta; this.line = line; tt.run = { nodes: at, ...tt.index(at, n * 2) };
+  }
   cell(la, lo) { return Math.floor(la * 100) * 100000 + Math.floor(lo * 90); }
   // các ga trong bán kính r mét (tính tới lối ra gần nhất nếu biết lối ra)
   around(la, lo, r) {
@@ -58,7 +73,7 @@ export class Network {
   }
   // khu ga của `k` ga kế trên tuyến, tính từ nút v theo chiều tàu chạy (back: ngược chiều, tức các ga vừa đi qua)
   ahead(v, k, back = false) {
-    const s = v >> 1, L = this.lines[this.line[s]], step = (v & 1 ? -1 : 1) * (back ? -1 : 1), out = [];
+    v = this.orig[v]; const s = v >> 1, L = this.lines[this.line[s]], step = (v & 1 ? -1 : 1) * (back ? -1 : 1), out = [];
     for (let i = 1, x = s - L.first; i <= k; i++) { x += step; if (L.loop) x = (x + L.count) % L.count; else if (x < 0 || x >= L.count) break; out.push(this.cx[this.sta[L.first + x]]); }
     return out;
   }

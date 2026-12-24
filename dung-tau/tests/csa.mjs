@@ -13,11 +13,11 @@ export class Checker {
   mirror(bit) { const k = 'r' + bit; if (this.day.has(k)) return this.day.get(k); const c = this.conns(bit), n = c.dep.length, ord = Uint32Array.from({ length: n }, (_, i) => i).sort((a, b) => c.arr[b] - c.arr[a] || c.trip[a] - c.trip[b] || c.i[b] - c.i[a]), r = { trip: Uint32Array.from(ord, i => c.trip[i]), i: Uint8Array.from(ord, i => c.i[i]), dep: Int16Array.from(ord, i => 3000 - c.arr[i]), arr: Int16Array.from(ord, i => 3000 - c.dep[i]) }; this.day.set(k, r); return r; }
   /* giờ đến sớm nhất: A, E là Map nút → {min} (đi bộ từ điểm xuất phát / tới điểm đến), foot là bảng đổi tàu */
   earliest(bit, A, E, foot, t0, limit = 32000) {
-    const { net, tt } = this, c = this.conns(bit), ready = new Int32Array(net.nNodes).fill(1e6), on = new Map(); let best = 1e6;
+    const { net, tt } = this, c = this.conns(bit), ready = new Int32Array(net.nAll).fill(1e6), on = new Map(); let best = 1e6;
     for (const [v, x] of A) ready[v] = Math.min(ready[v], t0 + x.min);
     let lo = 0, hi = c.dep.length; while (lo < hi) { const m = (lo + hi) >> 1; if (c.dep[m] < t0) lo = m + 1; else hi = m; }
     for (let k = lo; k < c.dep.length && c.dep[k] < Math.min(best, limit); k++) {
-      const id = c.trip[k], i = c.i[k], o = tt.pOff[tt.tripPat[id]], u = tt.nodes[o + i], v = tt.nodes[o + i + 1]; let b = on.get(id);
+      const id = c.trip[k], i = c.i[k], o = tt.pOff[tt.tripPat[id]], u = tt.run.nodes[o + i], v = tt.run.nodes[o + i + 1]; let b = on.get(id);
       if (b === undefined) { if (ready[u] > c.dep[k]) continue; b = net.sta[u >> 1]; on.set(id, b); }
       if (net.sta[v >> 1] === b) { if (net.sta[u >> 1] === b) on.set(id, b); continue; } // chưa rời khỏi ga lên tàu
       const a = c.arr[k], e = E.get(v); if (e && a + e.min < best) best = a + e.min;

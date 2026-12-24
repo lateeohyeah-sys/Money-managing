@@ -35,8 +35,8 @@ Câu hỏi gồm điểm đi, điểm đến, ngày giờ và cài đặt. Cùng
 1. **Nhanh nhất** dùng RAPTOR trên giờ tàu thật: mỗi vòng thêm một chuyến tàu, giữ giờ đến sớm nhất của mỗi ga. Hỏi "đến trước mấy giờ" thì chạy trên bảng giờ soi gương, đi lùi từ giờ hẹn.
 2. **Rẻ nhất** và **cân bằng** dùng bản nhiều tiêu chí: mỗi ga giữ mọi nhãn chưa bị nhãn khác hơn hẳn về giờ đến, tiền vé và số lần đổi. Tiền vé nhớ cả hãng đang đi và ga đã vào cổng, vì giá Nhật tính theo từng hãng.
 3. Khung tìm: tối đa 7 chuyến tàu, đến trễ hơn đường nhanh nhất không quá 0,75 × thời gian đi + 30 phút (ít nhất 45, nhiều nhất 150 phút).
-4. Điểm cân bằng quy ra yên: tiền vé + 25 yên mỗi phút + 100 yên mỗi lần đổi + 10 yên mỗi phút đi bộ. Đổi mức quý thời gian trong Cài đặt.
-5. **Ưu tiên Yurakucho** chọn đường qua tuyến này khi nó tốn thêm không quá 15 phút, 200 yên và một lần đổi tàu so với đường tốt nhất của từng loại. Nếu nó còn rẻ hơn từ 100 yên (thường là nhờ vé tháng) thì được chậm tới 30 phút. Vài điểm cần biết:
+4. Điểm cân bằng quy ra yên: tiền vé + 25 yên mỗi phút + 150 yên mỗi lần đổi + 10 yên mỗi phút đi bộ. Đổi mức quý thời gian trong Cài đặt.
+5. **Ưu tiên Yurakucho** chọn đường qua tuyến này khi nó tốn thêm không quá 15 phút, 200 yên và một lần đổi tàu so với đường tốt nhất của từng loại. Nếu nó còn rẻ hơn từ 100 yên (thường là nhờ vé tháng) thì được chậm tới 30 phút, nhưng chỉ ở thẻ "Rẻ nhất" hoặc khi đường kia đi Tobu Tojo. Đường kia là tàu Fukutoshin chạy thẳng thì giới hạn vẫn là 15 phút. Vài điểm cần biết:
    - App dò riêng chuyến qua Yurakucho sớm nhất, nên không bỏ sót đường chỉ vì nó thua đường khác vài phút.
    - Đoạn 和光市–池袋, tàu Fukutoshin chạy chung đường với Yurakucho nên cũng tính là đúng ý bạn. Tàu Tobu Tojo thì không.
    - Không chọn đường phải quay đầu, vòng lại ga cũ, hay thêm một lần đổi chỉ để ngồi Yurakucho một hai ga.
@@ -54,11 +54,16 @@ App đọc danh sách ga dừng của **từng chuyến** rời sân đó, khôn
 
 Hai nguồn đọc riêng: bảng のりば trên Wikipedia và quan hệ tuyến trên OpenStreetMap. Khớp nhau thì hiện số sân. Chỉ một nguồn thì hiện kèm "nhìn lại bảng ở ga". Trái nhau thì nói là trái nhau. Không có nguồn thì để trống. Không chỗ nào tự điền.
 
+- **Ghi chú trong bảng のりば** được đọc cùng số sân: "始発" (chỉ tàu bắt đầu ở đây), "一部" (chỉ vài chuyến), tàu chỉ tới ga nào đó. Nhờ vậy 品川 chẳng hạn báo đúng sân 14 cho tàu Yokosuka bắt đầu ở ga này, sân 13 cho tàu đi qua.
+- **Tàu chạy suốt hai tuyến** (直通) ở ga nối như 渋谷, 小竹向原, 北千住: một chuyến chỉ đỗ một sân, nên app lấy sân của tuyến mà chuyến đó thật sự đỗ, không lấy sân của tuyến kia.
+- **Sân lúc xuống tàu** tính riêng với sân lúc lên. Tàu còn chạy tiếp thì là một. Tàu hết ở đây thì chỉ nói số sân khi có nguồn ghi, hoặc khi đây là ga cuối tuyến; còn lại để trống.
+- **Hai sân chung một thềm** lấy từ câu mô tả nhà ga trên Wikipedia (`wiki_islands.py`), thiếu thì dùng OpenStreetMap. Đổi tàu kiểu này tính 1 phút và ghi "mép bên kia của cùng sân".
+
 ## Dữ liệu
 
 - `pipeline/migrations/` là lược đồ CSDL (SQLite, viết theo cú pháp chung với PostgreSQL): hãng, tuyến, ga, ga × tuyến, loại tàu, lịch, chuyến, giờ dừng, nối chạy thẳng, sân ga theo từng nguồn, mạng giá vé, nguồn và giấy phép, chỗ còn thiếu.
 - Giờ lưu bằng số phút của **ngày khai thác**: 25:15 là 0:15 sáng hôm sau. Trước 3:00 vẫn tính là ngày hôm trước. Mọi giờ theo Tokyo.
-- Ngày 30/12 đến 3/1 chạy theo giờ ngày lễ.
+- Ngày 30/12 đến 3/1 chạy theo giờ ngày lễ, kèm lời nhắc xem thông báo của hãng. Tàu chạy thêm trong đêm giao thừa (JR, Keisei, Keio) không có trong dữ liệu; app nhắc điều này khi hỏi ngày 31/12.
 - Bảng giá mọi cặp ga được tính sẵn lúc dựng, 323.532 cặp trong 113 KB.
 
 ## Vì sao chọn vậy

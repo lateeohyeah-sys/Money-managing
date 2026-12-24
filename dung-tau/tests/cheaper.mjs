@@ -30,13 +30,13 @@ export class Cheaper {
     // đóng vé mạng n từ ga e tới ga x. Trạng thái: f tiền đã đóng, n mạng đang ở trong, e ga vào, u đã giảm 70 yên, ln/le phần vé trước, h điểm phụ (đổi tàu, đi bộ)
     const close = (s, x) => { const { n, e } = s; if (n < 0) return s; const f = F[n][e * K[n] + x]; if (!(f > 0)) return { ...s, n: -1, e: -1 }; let off = 0, u = s.u; if (!u && (s.ln === M && n === T || s.ln === T && n === M)) { off = 70; u = 1; } else if (s.ln >= 0) for (const d of fr.disc) if (d.a === s.ln && d.b === n && d.A.has(s.le) && d.B.has(x) || d.b === s.ln && d.a === n && d.B.has(s.le) && d.A.has(x)) off = Math.max(off, d.yen); return { ...s, f: s.f + f - off, n: -1, e: -1, u, ln: n, le: dn.has(n) ? e : -1 }; };
     const low = (s, cx, just, t) => s.f + s.h + (s.n < 0 ? (just ? Voff : Von)[cx] : X[s.n][s.e]) - (s.u ? 0 : 70) - extra + (sc ? sc.vot * (Math.max(t, sc.g) - t0) : 0), key = s => s.n * 1e9 + s.e * 1e6 + (s.ln + 1) * 1e4 + (s.le + 1) * 2 + s.u + 5e9;
-    const ready = Array.from({ length: net.nNodes }, () => new Map()), got = Array.from({ length: net.nNodes }, () => new Map()), on = new Map(), done = new Set(); let n = 0, best = null, checked = 0;
+    const ready = Array.from({ length: net.nAll }, () => new Map()), got = Array.from({ length: net.nAll }, () => new Map()), on = new Map(), done = new Set(); let n = 0, best = null, checked = 0;
     const put = (map, s, t) => { const k = key(s), g = s.f + s.h, L = map.get(k); if (!L) { map.set(k, [[t, s]]); return true; } for (const [a, x] of L) if (a <= t && x.f + x.h <= g) return false; map.set(k, L.filter(([a, x]) => !(t <= a && g <= x.f + x.h)).concat([[t, s]])); return true; };
     const keep = (B, s, k) => { const y = B.get(k); if (!y || s.f + s.h < y.f + y.h) B.set(k, s); };
     for (const [v, x] of A) { const t = t0 + x.min, s = { f: 0, h: sc ? sc.walk * x.m / sp - sc.per : 0, n: -1, e: -1, u: 0, ln: -1, le: -1, from: null, v }; if (low(s, net.cx[net.sta[v >> 1]], false, t) < max) put(ready[v], s, t); }
     let lo = 0, hi = c.dep.length; while (lo < hi) { const m = (lo + hi) >> 1; if (c.dep[m] < t0) lo = m + 1; else hi = m; }
     for (let q = lo; q < c.dep.length && c.dep[q] < tMax; q++) {
-      const id = c.trip[q], i = c.i[q], p = tt.tripPat[id], off = tt.pOff[p], iu = rev ? i + 1 : i, iw = rev ? i : i + 1, u = tt.nodes[off + iu], w = tt.nodes[off + iw], su = net.sta[u >> 1], sw = net.sta[w >> 1], dep = c.dep[q], arr = c.arr[q]; let B = on.get(id);
+      const id = c.trip[q], i = c.i[q], p = tt.tripPat[id], off = tt.pOff[p], iu = rev ? i + 1 : i, iw = rev ? i : i + 1, u = tt.run.nodes[off + iu], w = tt.run.nodes[off + iw], su = net.sta[u >> 1], sw = net.sta[w >> 1], dep = c.dep[q], arr = c.arr[q]; let B = on.get(id);
       if (ready[u].size) for (const L of ready[u].values()) for (const [t, s0] of L) {
         if (t > dep) continue; if (su === sw && netOf[u >> 1] !== netOf[w >> 1]) { // ga giáp ranh: vé bắt đầu từ hãng sau
           const s = s0.n >= 0 ? close(s0, nodeOf[u >> 1]) : s0; B ||= new Map(); const x = { ...s, h: s.h + (sc ? sc.per : 0), b: iu, st: su, from: s0, wait: 1 }; keep(B, x, key(x) + .5); continue; }

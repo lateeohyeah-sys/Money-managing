@@ -31,9 +31,11 @@ function delta(a, b, rev) { // a so với b
 export function fareText(R) { return R.data.fareMissing ? (R.yen ? h('span', null, yen(R.yen), h('small', null, ' ', t('plus'))) : h('small', null, t('fareUnknown'))) : yen(R.yen); }
 export const passNote = R => { const P = R.fare.parts.filter(p => p.pass); return !P.length ? null : R.fare.parts.every(p => p.pass === 2) ? t('passAll') : t('passUsed'); };
 
+// Có đường rẻ hơn vài yên (hoặc sớm hơn vài phút) mà app không chọn: nói thẳng, kèm cái giá phải trả
+const but = (k, x) => x && t(k, { y: Math.abs(x.dy).toLocaleString('en-US'), m: dur(Math.abs(x.dt)), d: [k === 'butCheap' && x.dt > 0 && t('dLate', { m: dur(x.dt) }), x.dx > 0 && t('dMoreX', { n: x.dx }), x.dw >= 50 && t('dWalk', { m: metersText(x.dw) })].filter(Boolean).join(', ') });
 function card(p, i, tags, prefs, open) {
   const R = p.routes[i], r0 = R.segs[0], pn = passNote(R);
-  const notes = prefs.filter(x => x && x.state !== 'same').map(x => x.state === 'none' || x.state === 'shared' ? null : x.state === 'used' || x.state === 'usedF' ? t(x.state === 'used' ? 'yUsed' : 'yUsedF', { d: gap(x), y: x.base.yen, t: `${hm(x.base.depart)}→${hm(x.base.arrive)}` }) : x.kind ? t(x.vs === 'fastest' ? 'vsF' : 'vsC', { d: gap(x) }) : p.extra.some(e => e.kind === 'y') ? null : t('ySkip', { d: gap(x) })).filter((x, k, a) => x && a.indexOf(x) === k);
+  const notes = prefs.filter(x => x && x.state !== 'same').map(x => x.state === 'none' || x.state === 'shared' ? null : x.state === 'used' || x.state === 'usedF' ? t(x.state === 'used' ? 'yUsed' : 'yUsedF', { d: gap(x), y: x.base.yen, t: `${hm(x.base.depart)}→${hm(x.base.arrive)}` }) : x.kind ? t(x.vs === 'fastest' ? 'vsF' : 'vsC', { d: gap(x) }) : p.extra.some(e => e.kind === 'y') ? null : t('ySkip', { d: gap(x) })).concat(tags.includes('cheapest') && !prefs.some(x => x?.state === 'skip' && x.dy === p.floor?.dy && x.dt === p.floor?.dt) ? but('butCheap', p.floor) : null, tags.includes('fastest') ? but('butFast', p.quick) : null).filter((x, k, a) => x && a.indexOf(x) === k);
   return h('article', { class: 'card route', onclick: open },
     h('div', { class: 'tags' }, tags.map(c => h('span', { class: 'tag ' + c }, t(c))), R.long.length && !tags.includes('longWalk') ? h('span', { class: 'tag longWalk' }, t('longWalk')) : null, h('span', { class: 'grow' }), R.useY ? h('span', { class: 'yb' }, h('i', { class: 'lcode round', style: { '--c': '#C1A470', '--i': '#111' } }, 'Y'), t('withY')) : null),
     h('div', { class: 'big' }, h('span', { class: 'fare' }, fareText(R), pn ? h('small', null, pn) : null), h('span', { class: 'time' }, h('b', null, dur(R.dur)), h('span', null, hm(R.depart), ' → ', hm(R.arrive)))),
@@ -54,11 +56,14 @@ function compare(p) {
   }
   if (p.onlyLong) out.unshift(t('onlyLong'));
   if (p.prefY && CAT.every(k => p.pick[k].pref?.state === 'none')) out.push(t('yNone')); else if (p.prefY && CAT.some(k => p.pick[k].pref?.state === 'shared')) out.push(t('yShared')); else if (p.prefY && CAT.every(k => p.pick[k].pref?.state === 'same')) out.push(t('ySame'));
-  return h('section', { class: 'card trade' }, out.map(x => h('p', null, x)), h('details', null, h('summary', null, t('how')), h('p', { class: 'hint' }, t('howText', { v: S.vot, t: 100, w: 10 }))));
+  return h('section', { class: 'card trade' }, out.map(x => h('p', null, x)), h('details', null, h('summary', null, t('how')), h('p', { class: 'hint' }, t('howText', { v: S.vot, t: 150, w: 10 }))));
 }
 
 /** Phút của ngày khai thác (24:10 = 0:10 hôm sau) → ngày giờ đồng hồ để hỏi lại. */
 const clock = (date, min, mode) => (min >= 1440 ? { mode, date: addDays(date, 1), min: min - 1440 } : { mode, date, min });
+
+// cuối năm: lịch ngày nghỉ, và đêm giao thừa có tàu đêm mà bảng giờ thường không ghi
+const yearNote = p => (p.service?.note !== 'yearend' ? [] : ['dYear', p.date?.slice(5) === '12-31' ? 'dEve' : null].filter(Boolean).map(k => h('p', { class: 'warnline center' }, icon('warn', 16), t(k))));
 
 export function results(el, { q: raw }) {
   const q = dec(raw || ''); if (!q) { go('', {}, true); return null; } let dead = false; Object.assign(app.form, { from: q.from, to: q.to, mode: q.mode, date: q.date, min: q.min });
@@ -68,7 +73,7 @@ export function results(el, { q: raw }) {
     when.textContent = q.mode === 'now' ? t('now') : `${t(q.mode)} ${dateText(q.date || p.date)}${q.mode === 'depart' || q.mode === 'arrive' ? ' ' + hm(q.min) : ''}`;
     if (!p.ok) {
       const why = { 'no-station-near-start': 'noStart', 'no-station-near-end': 'noEnd', 'same-place': 'samePlace', 'walk-only': 'justWalk' }[p.reason] || 'noService';
-      put(body, h('section', { class: 'card empty' }, icon('warn', 30), h('p', null, t(why)), why === 'noService' ? h('button', { class: 'btn pri', onclick: () => redo({ mode: 'first', date: addDays(p.date, 1) }) }, t('tryFirst')) : null, p.walk ? h('p', null, t('walkOnly', { m: walkText(p.walk.m, p.walk.min), d: '' }).replace(/ \(\)|（）/, '')) : null)); return;
+      put(body, h('section', { class: 'card empty' }, icon('warn', 30), h('p', null, t(why)), why === 'noService' ? h('button', { class: 'btn pri', onclick: () => redo({ mode: 'first', date: addDays(p.date, 1) }) }, t('tryFirst')) : null, p.walk ? h('p', null, t('walkOnly', { m: walkText(p.walk.m, p.walk.min), d: '' }).replace(/ \(\)|（）/, '')) : null), ...yearNote(p)); return;
     }
     const order = []; for (const c of CAT) { const i = p.pick[c].route; let g = order.find(x => x.i === i); if (!g) order.push(g = { i, tags: [], prefs: [] }); g.tags.push(c); g.prefs.push(p.pick[c].pref); }
     const show = g => card(p, g.i, g.tags, g.prefs, e => { e.stopPropagation(); go('duong', { q: raw === undefined ? '' : encodeURIComponent(raw), k: p.routes[g.i].key }); });
@@ -76,7 +81,7 @@ export function results(el, { q: raw }) {
     put(body, ...[compare(p), ...order.map(show), ...(p.extra.length ? [h('h2', { class: 'others' }, t('others')), ...p.extra.map(x => show({ i: x.route, tags: [x.kind === 'y' ? 'viaY' : 'longWalk'], prefs: [x] }))] : []),
       h('div', { class: 'shift' }, h('button', { class: 'btn', onclick: () => redo(clock(p.date, p.routes[p.pick.fastest.route].arrive - 1, 'arrive')) }, icon('back', 18), t('earlier')), h('button', { class: 'btn', onclick: () => redo(clock(p.date, p.routes[p.pick.fastest.route].depart + 1, 'depart')) }, t('later'), icon('next', 18))),
       la && la.leave > best ? h('p', { class: 'hint center' }, t(la.long && !p.onlyLong ? 'lastLong' : 'lastAny', { t: hm(la.leave) })) : null, p.walk ? h('p', { class: 'hint center' }, icon('walk', 18), ' ', t('walkOnly', { m: dur(p.walk.min), d: walkText(p.walk.m, p.walk.min).split(' · ')[0] })) : null,
-      h('p', { class: 'hint center' }, serviceName(p.service), ' · ', dateText(p.date), p.service.holiday ? [' · ', ja(p.service.holiday)] : null), p.service.note === 'yearend' ? h('p', { class: 'warnline center' }, icon('warn', 16), t('dYear')) : null].filter(Boolean));
+      h('p', { class: 'hint center' }, serviceName(p.service), ' · ', dateText(p.date), p.service.holiday ? [' · ', ja(p.service.holiday)] : null), ...yearNote(p)].filter(Boolean));
   };
   const run = async fresh => { put(body, spinner(t('calc'))); try { const p = await getPlan(q, fresh); if (dead) return; draw(p); if (p.ok) remember(q); } catch (e) { if (dead) return; put(body, h('section', { class: 'card empty' }, icon('warn', 30), h('p', null, t('loadFail')), h('small', null, String(e.message || e)), h('button', { class: 'btn pri', onclick: () => run(true) }, t('retry')))); } };
   const pref = h('div', { class: 'ytoggle slim' }, h('span', { class: 'lcode round', style: { '--c': '#C1A470', '--i': '#111' } }, 'Y'), toggle(S.prefY, t('prefY'), v => { set({ prefY: v }); run(true); }));

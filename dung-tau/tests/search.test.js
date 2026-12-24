@@ -49,4 +49,11 @@ test('tra địa chỉ qua mạng: kết quả khớp lên đầu, kết quả l
   const off = await ask('板橋区成増3丁目', [item('東京都千代田区九段南一丁目６番', 139.7528, 35.6938)]); assert.match(off.list[0].name, /成増/); const err = await ask('板橋区成増3丁目', new Error('mất mạng')); assert.match(err.list[0].name, /成増/);
 });
 
+test('tên ga viết bằng chữ hiếm: gõ chữ thường dùng vẫn ra (麹町 → 麴町)', async () => { for (const [q, ja] of [['麹町', '麴町'], ['麴町', '麴町'], ['鴬谷', '鶯谷'], ['薮塚', '藪塚'], ['篭原', '籠原'], ['市ヶ谷', '市ケ谷'], ['自由ヶ丘', '自由が丘']]) { assert.equal((await top(q)).ja, ja, q); assert.equal((await core.quick(q, HOME))[0]?.ja, ja, q + ' (gợi ý ngay)'); } });
+
+test('tên gọi tắt và một phần tên của nơi nổi tiếng; chuỗi cửa hàng thì chi nhánh gần đứng trước', async () => {
+  for (const [q, re] of [['ディズニーランド', /東京ディズニーランド/], ['disneyland', /東京ディズニーランド/], ['アメ横', /アメヤ横丁/], ['ベトナム大使館', /ベトナム社会主義共和国大使館/], ['スカイツリー', /スカイツリー/]]) assert.match((await top(q)).name || (await top(q)).ja, re, q);
+  for (const q of ['業務スーパー', 'ニトリ', 'ドンキ', 'ダイソー', '松屋']) { const L = (await find(q)).slice(0, 4), d = L.map(x => x.dist); assert.ok(L.length === 4 && d.every((x, i) => !i || x >= d[i - 1] - 1500), `${q}: ${d}`); }
+});
+
 test('chữ vô nghĩa thì trả lời không có, không bịa', async () => { assert.equal((await find('qzxwvkjhqq')).length, 0); assert.equal((await find('   ')).length, 0); });
