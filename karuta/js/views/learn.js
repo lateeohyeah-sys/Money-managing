@@ -2,7 +2,7 @@
 import * as audio from '../audio.js';
 import { CARDS, SETS, SITUATIONS, card, comboOf, extras, imgOf, isPattern, sceneOf, shortVi } from '../cards.js';
 import { dayOf } from '../days.js';
-import { extraRow, headword, kindName, memo, notes, oneExtra, picture, pitch, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
+import { extraRow, headword, kindName, memo, notes, oneExtra, picture, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
 import { keepAwake } from '../platform.js';
 import { answer, compose, composePractice, preview, rivals, shuffle } from '../session.js';
 import { dropPractice } from '../state.js';
@@ -217,7 +217,8 @@ function render(root, { name, arg, go }) {
       front([h('p', { class: 'cap' }, 'Thẻ mới · ', kindName(n), ' · ', setTag(n)), hw.el, amHint(n), h('p', { class: 'ask' }, 'Nhìn hình, thử đoán nghĩa rồi hãy lật.')], () => {
         shrink();
         const sen = sentence(n);
-        put(hw.el, amHint(n), pitch(n), h('p', { class: 'gloss' }, card(n).vi), memo(n), sen.el, pieces(n), notes(n), sentenceWords(n));
+        // Câu nằm sát nghĩa: giọng đọc đang đọc câu thì mắt phải thấy câu, khỏi cuộn
+        put(hw.el, h('p', { class: 'gloss' }, card(n).vi), sen.el, pieces(n), memo(n), notes(n), sentenceWords(n));
         foot(h('div', { class: 'pair' }, btn('Biết từ trước', () => done({ known: true }), 'quiet'), btn('Tiếp', () => done())));
         setKeys({ Enter: () => done(), r: sen.play });
         sen.play();
@@ -302,7 +303,7 @@ function render(root, { name, arg, go }) {
         shrink();
         const hw = headword(n);
         const sen = sentence(n);
-        put(hw.el, h('p', { class: 'gloss' }, c.vi), sen.el, pieces(n, why === 'new' || why === 'again'), memo(n), why === 'due' || why === 'cram' ? oneExtra(n) : null);
+        put(hw.el, h('p', { class: 'gloss' }, c.vi), sen.el, pieces(n, { shut: why !== 'new' && why !== 'again' }), memo(n), why === 'due' || why === 'cram' ? oneExtra(n) : null);
         gradeDock(item);
         keys.r = sen.play;
         readBoth(hw.play, sen.play);

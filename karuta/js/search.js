@@ -1,6 +1,6 @@
 // Tìm thẻ: gõ chữ Nhật, kana, romaji, tiếng Việt hoặc âm Hán Việt (có dấu hay không đều được).
 import { CARDS } from './cards.js';
-import { amLine, wordsIn } from './han.js';
+import { amAll, wordsIn } from './han.js';
 import { fold, kana, looseRomaji, plain, romaji, toHira } from './text.js';
 
 let index = null;
@@ -17,7 +17,7 @@ const build = () =>
       ro: looseRomaji(romaji(head)),
       ja: ja.map((x) => `${plain(x)} ${toHira(kana(x))}`).join(' '),
       gloss: fold(`${c.vi} ${c.sv || ''}`),
-      am: fold(amLine(c.n)).replace(/ · /g, ' '),
+      am: fold(amAll(c.n)),
       vi: fold(vi.join(' ').replace(/\*/g, '')),
       amIn: fold(wordsIn(c.n).words.map((w) => w.am).join(', ')),
     };

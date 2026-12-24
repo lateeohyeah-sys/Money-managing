@@ -120,11 +120,11 @@ function trapQuestions(st) {
 function drawTrap(q) {
   return {
     cap: 'Bẫy Hán Việt',
-    ask: ['Hiểu là ', h('b', null, `"${q.am}"`), ' như tiếng Việt thì sao?'],
+    ask: ['Nghĩa có giống ', h('b', null, `"${q.am}"`), ' của tiếng Việt không?'],
     body: h('div', null, marked(q.jp, q.w), h('p', { class: 'trap-word' }, h('span', { lang: 'ja', class: 'jp' }, `${q.w} ${q.rd}`), ' ', h('b', { class: 'am' }, q.am))),
     options: [
-      { el: 'Đúng nghĩa', ok: q.rel === '=' },
-      { el: 'Lệch nghĩa', ok: q.rel === '!' },
+      { el: 'Giống', ok: q.rel === '=' },
+      { el: 'Lệch', ok: q.rel === '!' },
     ],
     after: () => {
       const line = h('span', { lang: 'ja', class: 'jp line' }, ruby(q.jp.replace(/\*/g, '')));
@@ -192,7 +192,7 @@ function render(root, { name, arg, go }) {
         t[1]++;
       }
       save();
-      const extra = h('div', { class: 'after' }, d.after());
+      const extra = h('div', { class: 'after' }, h('p', { class: `verdict ${ok ? 'good' : 'bad'}`, role: 'status' }, ok ? 'Đúng rồi.' : 'Chưa đúng.'), d.after());
       body.append(extra);
       extra.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       const next = () => ((i += 1), step());

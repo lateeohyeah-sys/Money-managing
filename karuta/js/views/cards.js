@@ -55,9 +55,9 @@ function render(root) {
     if (tab === 'chu') {
       const all = (x) => h('button', { type: 'button', class: 'link', onclick: () => openKanji(x.c) }, `Xem chữ ${x.c}`);
       out.replaceChildren(
-        h('p', { class: 'sub' }, 'Một chữ nối nhiều thẻ. Nhớ chữ gốc là nhớ được cả chùm.'),
+        h('p', { class: 'sub' }, 'Một chữ nằm trong nhiều thẻ. Nhớ một chữ là nhớ được cả chùm.'),
         ...HUBS.map((x) => fold2([h('span', { lang: 'ja', class: 'jp' }, x.c), ' ', h('span', { class: 'am' }, x.am)], x.ng, x.cards, null, () => all(x))),
-        h('button', { type: 'button', class: 'btn wide rules-btn', onclick: openRules }, 'Đoán âm On từ âm Hán Việt'),
+        h('button', { type: 'button', class: 'btn wide rules-btn', onclick: openRules }, 'Đoán cách đọc từ âm Hán Việt'),
       );
       return;
     }

@@ -15,7 +15,7 @@
 合|hợp|ゴウ|khớp, gộp lại|kết hợp|結合
 先|tiên|セン|trước, phía trước|ưu tiên|優先
 方|phương|ホウ|phía, cách làm|phương pháp|方法
-返|phản|ヘン|lật lại, trả lại||
+返|phản|ヘン|lật lại, trả lại|phản hồi|返回
 事|sự|ジ|việc|sự kiện|事件
 案|án|アン|phương án, ý đưa ra|phương án|方案
 件|kiện|ケン|vụ, việc|điều kiện|条件
@@ -130,7 +130,7 @@
 選|tuyển|セン|chọn|tuyển thủ|選手
 挙|cử|キョ|giơ lên, nêu ra|đề cử|提挙
 字|tự|ジ|chữ|văn tự|文字
-回|hồi|カイ|xoay vòng, quay lại; lần|hồi phục|回復
+回|hồi|カイ|xoay vòng, quay lại; lần|thu hồi|収回
 目|mục|モク|mắt|mục tiêu|目標
 時|thời|ジ|giờ, lúc|thời gian|時間
 刻|khắc|コク|khắc; một lúc|thời khắc|時刻
@@ -168,7 +168,7 @@
 後|hậu|ゴ・コウ|sau|hậu quả|後果
 切|thiết|セツ|cắt; sát, tha thiết|thân thiết|親切
 以|dĩ|イ|lấy, tính từ|sở dĩ|所以
-上|thượng|ジョウ|trên|thượng đế|上帝
+上|thượng|ジョウ|trên|thượng lưu|上流
 謝|tạ|シャ|xin lỗi, cảm ơn|cảm tạ|感謝
 乗|thừa|ジョウ|lên, cưỡi lên|thừa cơ|乗機
 船|thuyền|セン|tàu, thuyền|thuyền trưởng|船長
@@ -274,7 +274,7 @@
 軌|quỹ|キ|vệt bánh xe|quỹ đạo|軌道
 道|đạo|ドウ|đường|đạo đức|道徳
 修|tu|シュウ|sửa cho tốt|trùng tu|重修
-打|đả|ダ|đánh, gõ|đả đảo|打倒
+打|đả|ダ|đánh, gõ|ẩu đả|殴打
 申|thân|シン|thưa, trình lên||
 売|mại|バイ|bán|khuyến mại|勧売
 右|hữu|ウ・ユウ|bên phải|tả hữu|左右
@@ -325,7 +325,7 @@
 感|cảm|カン|cảm thấy|cảm giác|感覚
 覚|giác|カク|thấy, tỉnh ra|cảm giác|感覚
 数|số|スウ|số|đa số|多数
-鶴|hạc|カク|chim hạc||
+鶴|hạc|カク|chim hạc|con hạc|?
 声|thanh|セイ|tiếng, giọng|âm thanh|音声
 揉|nhu|ジュウ|vò; ở Nhật còn là cãi cọ||
 帰|quy|キ|về|vu quy|于帰
@@ -336,7 +336,7 @@
 採|thái|サイ|hái, chọn lấy||
 元|nguyên|ゲン・ガン|gốc, đầu|nguyên đán|元旦
 願|nguyện|ガン|mong|nguyện vọng|願望
-釘|đinh|テイ|cái đinh||
+釘|đinh|テイ|cái đinh|đóng đinh|?
 刺|thích|シ|đâm|thích khách|刺客
 絶|tuyệt|ゼツ|dứt hẳn|tuyệt đối|絶対
 色|sắc|ショク・シキ|màu; nét mặt|nhan sắc|顔色
@@ -404,7 +404,7 @@
 耳|nhĩ|ジ|tai|mộc nhĩ|木耳
 痛|thống|ツウ|đau|thống khổ|痛苦
 通|thông|ツウ|đi suốt, không tắc|giao thông|交通
-茶|trà|チャ・サ|trà||
+茶|trà|チャ・サ|trà|ấm trà|?
 濁|trọc|ダク|đục|trọc phú|濁富
 適|thích|テキ|vừa, hợp|thích hợp|適合
 角|giác|カク|góc, sừng|tam giác|三角

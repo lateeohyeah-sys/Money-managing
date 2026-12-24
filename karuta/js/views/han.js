@@ -1,26 +1,18 @@
 // Hán Việt trên màn hình: gỡ mặt thẻ ra từng mảnh, giải nghĩa từ trong câu, trang của từng chữ, bảng đoán âm On.
-import { HEADS, KANJI, TAILS, amLine, cardsWith, kanjiIn, piecesOf, tailOf, wordsIn, wordsWith } from '../han.js';
+import { HEADS, KANJI, TAILS, WORD, amLine, cardsWith, kanjiIn, known, piecesOf, tailOf, wordsIn, wordsWith } from '../han.js';
 import { plain } from '../text.js';
 import { h, icon, jp, mixed, sheet } from '../ui.js';
 import { miniCard } from './report.js';
 
 const ja = (t, cls = '') => h('span', { lang: 'ja', class: `jp ${cls}` }, t);
 const amTag = (am) => (am ? h('b', { class: 'am' }, am) : null);
-const like = (k, start = 'như ') => (k.vd ? [start, h('b', null, k.vd)] : null);
 
-/** "融 dung: tan ra, như dung hoà". gloss: nghĩa đã ghi ngay phía trên, trùng thì không lặp lại. skip: chữ khỏi giải nghĩa. */
-function roots(han, { gloss = '', skip = '' } = {}) {
-  const list = kanjiIn(han)
+/** Từng chữ của một từ: "融 dung: tan ra, như dung hoà". Âm không có từ quen đi kèm thì chỉ nói nghĩa. skip: chữ khỏi giải. */
+const roots = (han, skip = '') =>
+  kanjiIn(han)
     .filter((c) => c !== skip)
-    .map((c) => KANJI.get(c));
-  const same = (k) => list.length === 1 && gloss && (k.ng.includes(gloss) || gloss.includes(k.ng.split(/[,;(]/)[0].trim()));
-  return list
-    .map((k) => {
-      if (same(k)) return k.vd ? h('span', { class: 'root' }, ja(k.c), ' ', like(k)) : null;
-      return h('span', { class: 'root' }, ja(k.c), k.am ? ` ${k.am}: ` : ': ', k.ng, k.vd ? ', ' : '', like(k));
-    })
-    .filter(Boolean);
-}
+    .map((c) => KANJI.get(c))
+    .map((k) => h('span', { class: 'root' }, ja(k.c), k.vd ? ` ${k.am}: ` : ': ', k.ng, k.vd ? [', như ', h('b', null, k.vd)] : null));
 
 /** Một dòng: chữ Nhật bên trái, âm Hán Việt và nghĩa bên phải. Có chữ Hán thì bấm vào xem trang của chữ. */
 function row(face, han, right) {
@@ -28,31 +20,37 @@ function row(face, han, right) {
   return kanjiIn(han).length ? h('button', { type: 'button', class: 'bit', onclick: (e) => (e.stopPropagation(), openKanji(han)) }, kids, icon('next', 16)) : h('div', { class: 'bit' }, kids);
 }
 
-/** Gỡ từng chữ của mặt thẻ, rồi ghép lại. open: mở sẵn; đóng thì chỉ còn một dòng âm Hán Việt. */
-export function pieces(n, open = true) {
-  const { list, whole } = piecesOf(n);
+/** Vế phải của một mảnh: âm Hán Việt, nghĩa, rồi chỗ bám vào tiếng Việt. */
+function pieceText(p) {
+  const w = p.am && WORD.get(p.han);
+  if (w?.rel) return [...tied(w, p.ng)];
+  const deep = !p.plain && kanjiIn(p.han).length > 1;
+  return [amTag(p.am), p.ng === p.am ? null : h('span', { class: 'mean' }, p.ng, p.like ? [', như ', h('b', null, p.like)] : null), deep ? roots(p.han) : null];
+}
+
+/** Gỡ mặt thẻ ra từng mảnh, rồi ghép lại thành nghĩa đen. shut: gấp thành một dòng, bấm mới mở. */
+export function pieces(n, { shut = false } = {}) {
+  const { list, whole, aside } = piecesOf(n);
   const line = amLine(n);
-  const width = Math.min(118, Math.max(...list.map((p) => plain(p.jp).length)) * 21 + 2);
-  return h(
-    'details',
-    { class: 'bits', open, style: { '--w': `${width}px` } },
-    h('summary', null, h('span', { class: 'when-shut' }, line ? h('b', { class: 'am' }, line) : 'Gỡ từng chữ'), h('span', { class: 'when-open' }, 'Gỡ từng chữ'), icon('next', 18)),
-    list.map((p) => row(jp(p.jp), p.han, [amTag(p.am), h('span', { class: 'mean' }, p.ng), roots(p.han, { gloss: p.ng })])),
-    h('p', { class: 'whole' }, h('span', { class: 'memo-by' }, 'Ghép lại: '), mixed(whole)),
-  );
+  const width = Math.min(130, Math.max(...list.map((p) => plain(p.jp).length)) * 21 + 2);
+  const kids = [
+    list.map((p) => row(jp(p.jp), p.han, pieceText(p))),
+    whole || aside ? h('p', { class: 'whole' }, list.length > 1 ? h('span', { class: 'memo-by' }, 'Ghép lại: ') : null, mixed(whole), aside ? h('span', { class: 'root' }, mixed(aside)) : null) : null,
+  ];
+  const style = { '--w': `${width}px` };
+  return shut ? h('details', { class: 'bits', style }, h('summary', null, h('span', null, 'Gỡ từng chữ ', line ? h('b', { class: 'am' }, line) : null), icon('next', 18)), kids) : h('div', { class: 'bits', style }, kids);
 }
 
 const RELS = { '=': ['same', 'giống tiếng Việt'], '!': ['off', 'coi chừng, lệch nghĩa'] };
+/** Từ mà tiếng Việt cũng có: nói rõ giống, gần hay lệch. */
+const tied = (x, ng = x.ng) => [
+  amTag(x.am),
+  ng === x.am ? null : h('span', { class: 'mean' }, ng),
+  RELS[x.rel] ? h('span', { class: `rel ${RELS[x.rel][0]}` }, RELS[x.rel][1]) : null,
+  x.rel === '!' ? h('span', { class: 'root' }, mixed(x.note)) : x.rel === '~' && x.note !== x.am ? h('span', { class: 'root' }, 'gần với ', h('b', null, x.note)) : null,
+];
 /** Một từ, kèm so sánh với tiếng Việt. skip: chữ đang xem trang, khỏi giải nghĩa lại. */
-function wordRow(x, skip = '') {
-  const rel = RELS[x.rel];
-  return row(ja(h('ruby', null, x.w, h('rt', null, x.rd))), x.w, [
-    amTag(x.am),
-    h('span', { class: 'mean' }, x.ng),
-    rel ? h('span', { class: `rel ${rel[0]}` }, rel[1]) : null,
-    x.rel === '!' ? h('span', { class: 'root' }, mixed(x.note)) : x.rel === '~' ? h('span', { class: 'root' }, 'gần với ', h('b', null, x.note)) : x.rel === '=' ? null : roots(x.w, { skip }),
-  ]);
-}
+const wordRow = (x, skip = '') => row(ja(h('ruby', null, x.w, h('rt', null, x.rd))), x.w, x.rel ? tied(x) : [kanjiIn(x.w).every(known) ? amTag(x.am) : null, h('span', { class: 'mean' }, x.ng), roots(x.w, skip)]);
 
 /** Từ Hán trong câu chính, xếp gọn thành một dòng, bấm mới mở. */
 export function sentenceWords(n, open = false) {
@@ -64,7 +62,7 @@ export function sentenceWords(n, open = false) {
     { class: 'bits quiet', open },
     h('summary', null, h('span', null, 'Chữ Hán trong câu', off ? h('span', { class: 'rel off' }, `${off} từ lệch nghĩa`) : null), icon('next', 18)),
     words.map((x) => wordRow(x)),
-    single.length ? h('div', { class: 'singles' }, single.map((c) => h('button', { type: 'button', class: 'single', onclick: () => openKanji(c) }, ja(c), ' ', KANJI.get(c).am || KANJI.get(c).ng))) : null,
+    single.length ? h('div', { class: 'singles' }, single.map((c) => h('button', { type: 'button', class: 'single', onclick: () => openKanji(c) }, ja(c), ' ', known(c) ? amTag(KANJI.get(c).am) : null, ' ', KANJI.get(c).ng.split(/[,;(]/)[0].trim()))) : null,
   );
 }
 
@@ -81,7 +79,7 @@ function rule(k) {
   if (!t || !k.on.length) return null;
   const hit = k.on.find((o) => t.fits(o));
   const ex = [h('b', null, k.am), ' → ', ja(hit || k.on[0]), '.'];
-  return h('p', { class: 'sub' }, hit ? [`Đuôi ${t.vi} thường thành ${t.ja}: `, ex] : ['Chữ này đọc khác quy tắc thường gặp: ', ex], ' ', h('button', { type: 'button', class: 'link in', onclick: openRules }, 'Xem quy tắc'));
+  return h('p', { class: 'sub' }, hit ? [`Cuối là ${t.vi} thì thường đọc ra ${t.ja}: `, ex] : ['Chữ này đọc khác quy tắc thường gặp: ', ex], ' ', h('button', { type: 'button', class: 'link in', onclick: openRules }, 'Xem cách đoán'));
 }
 
 /** from: từ vừa bấm vào, khi trang gồm nhiều chữ. Khi đó mỗi chữ chỉ kể vài từ và thẻ khác. */
@@ -100,7 +98,7 @@ function kanji(c, from) {
   );
 }
 
-// ---------- Đoán âm On ----------
+// ---------- Đoán cách đọc ----------
 
 export function openRules() {
   const line = (r, part) =>
@@ -112,22 +110,23 @@ export function openRules() {
       h('span', { class: 'rule-pct' }, `${r.pct}%`),
     );
   sheet(
-    'Đoán âm On từ âm Hán Việt',
+    'Đoán cách đọc từ âm Hán Việt',
     () =>
       h(
         'div',
         { class: 'rules' },
-        h('p', null, 'Tiếng Việt và tiếng Nhật cùng mượn âm từ tiếng Hán, nên biết âm Hán Việt là đoán được gần hết âm On. Phần trăm là số chữ đúng quy tắc, đo trên hơn 2.100 chữ thường dùng (Jōyō).'),
-        h('h3', null, 'Nhìn đuôi trước'),
-        TAILS.map((r) => line(r, 'Đuôi')),
-        h('p', { class: 'sub' }, 'Không có đuôi (hoá, ý, lý) thì âm On hầu như cũng không có ん, く, つ. Còn đọc ngắn hay kéo dài thì phải nhớ riêng.'),
-        h('h3', null, 'Rồi nhìn âm đầu'),
-        HEADS.map((r) => line(r, 'Âm đầu')),
-        h('p', null, 'Quy tắc chỉ dùng cho âm On. Âm Nhật như ', ja('きく'), ' (', ja('利く'), '), ', ja('とおる'), ' (', ja('通る'), ') thì học theo từng từ.'),
+        h('p', null, 'Âm Hán Việt và âm On cùng mượn từ tiếng Hán. Nên biết ', ja('通'), ' là ', h('b', null, 'thông'), ' thì đoán được âm On là ', ja('つう'), '.'),
+        h('p', { class: 'sub' }, 'Số bên phải: bao nhiêu phần trăm chữ đúng như vậy, đếm trên hơn 2.100 chữ thường dùng.'),
+        h('h3', null, 'Nhìn phần cuối trước'),
+        TAILS.map((r) => line(r, 'Cuối là')),
+        h('p', { class: 'sub' }, 'Cuối là nguyên âm (hoá, ý, lý) thì âm On hầu như không có ん, く, つ. Đọc ngắn hay kéo dài thì phải nhớ riêng.'),
+        h('h3', null, 'Rồi nhìn phần đầu'),
+        HEADS.map((r) => line(r, 'Đầu là')),
+        h('p', null, 'Cách này chỉ dùng cho âm On, hay gặp trong từ ghép. Cách đọc thuần Nhật như ', ja('利く'), ' (', ja('きく'), ') thì học theo từng từ.'),
       ),
     { full: true },
   );
 }
 
 /** Lời giải của bài "Bẫy Hán Việt". */
-export const explain = (x) => (x.rel === '=' ? h('p', { class: 'memo' }, 'Hiểu thẳng được: ', ja(x.w), ' là ', h('b', null, x.ng), '.') : h('p', { class: 'memo' }, ja(x.w), ' ở đây là ', h('b', null, x.ng), '. ', mixed(x.note)));
+export const explain = (x) => (x.rel === '=' ? h('p', { class: 'memo' }, 'Cứ hiểu như tiếng Việt: ', ja(x.w), ' là ', h('b', null, x.ng), '.') : h('p', { class: 'memo' }, ja(x.w), ' ở đây là ', h('b', null, x.ng), '. ', mixed(x.note)));

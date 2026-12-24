@@ -1,5 +1,5 @@
 // Tra Hán Việt: âm và nghĩa của từng chữ, từng mảnh của thẻ, từng từ trong câu; và quy tắc đoán âm On.
-import { CARDS, card, extras, mainJp } from './cards.js';
+import { CARDS, card, extras, isPattern, mainJp } from './cards.js';
 import { CHU } from './data/chu-han.js';
 import { OWN, PARTS, WORDS } from './data/han-viet.js';
 import { fold, plain, rubyRuns, toHira } from './text.js';
@@ -20,17 +20,42 @@ export const kanjiIn = (t) => [...new Set(t)].filter((c) => KANJI.has(c));
 /** Âm Hán Việt của cả từ: 融通 → "dung thông". 々 đọc lại chữ đứng trước. */
 export const amOf = (t) => OWN[t] || [...t].map((c, i, all) => KANJI.get(c === '々' ? all[i - 1] : c)?.am).filter(Boolean).join(' ');
 
-/** Gỡ thẻ: các mảnh { jp, ng, han, am } và câu ghép lại. han: những chữ Hán của mảnh, kể cả chữ gốc khi thẻ viết bằng kana. */
+/** Chữ có từ Việt quen đi kèm thì âm Hán Việt mới là chỗ bám. "Khào", "niết" thì chỉ thêm việc phải nhớ, nên không hiện. */
+export const known = (c) => !!KANJI.get(c).vd;
+
+/**
+ * Gỡ thẻ: các mảnh { jp, ng, han, am, like } và câu ghép lại.
+ * han: những chữ Hán của mảnh, kể cả chữ gốc khi thẻ viết bằng kana. am: âm Hán Việt, trống khi không giúp gì.
+ * like: từ Việt quen có cùng chữ. plain: nghĩa đã đủ rõ, khỏi giải thêm từng chữ.
+ */
 export function piecesOf(n) {
-  const [list, whole] = PARTS[n];
-  return { whole, list: list.map(([jp, ng, root = '']) => ({ jp, ng, han: root || plain(jp).replace(/[\u3040-\u30ff\u3000\s]/g, ''), am: amOf(root || plain(jp)) })) };
+  const [list, whole = '', aside = ''] = PARTS[n];
+  return {
+    whole,
+    aside,
+    list: list.map(([jp, ng, root = '', like]) => {
+      const han = root || plain(jp).replace(/[\u3040-\u30ff\u3000\s]/g, '');
+      const all = kanjiIn(han);
+      const am = like !== '' && all.length && all.every(known) ? amOf(root || plain(jp)) : '';
+      const said = ` ${ng.toLowerCase()} `.includes(` ${am} `); // nghĩa đã là chính âm đó: 頭 "đầu", 茶 "trà"
+      const own = like === undefined && am && !said && all.length === 1 ? KANJI.get(all[0]).vd : '';
+      return { jp, ng, han, am, like: like === '=' ? '' : like || own, plain: said || like !== undefined };
+    }),
+  };
 }
-/** Chuỗi âm Hán Việt của mặt thẻ: "dung thông · lợi". Chỉ lấy chữ có thật trên mặt thẻ. */
-export const amLine = (n) =>
-  PARTS[n][0]
-    .map(([jp]) => amOf(plain(jp)))
-    .filter(Boolean)
-    .join(' · ');
+/**
+ * Âm Hán Việt của mặt thẻ, chỗ bám để đoán nghĩa hoặc nhớ lại: "dung thông · lợi".
+ * Chỉ có khi âm đủ gợi ra cả thẻ: không phải mẫu câu, chữ nào cũng quen tai, và không chỉ có một chữ lọt giữa đám kana.
+ */
+export function amLine(n) {
+  if (isPattern(n)) return '';
+  const { list } = piecesOf(n);
+  const han = list.filter((p) => kanjiIn(plain(p.jp)).length);
+  const alone = han.length === 1 && list.length > 1 && kanjiIn(han[0].jp).length === 1;
+  return !alone && han.every((p) => p.am) ? han.map((p) => p.am).join(' · ') : '';
+}
+/** Đủ âm của mặt thẻ, kể cả âm lạ tai: chỉ để tìm kiếm. */
+export const amAll = (n) => amOf(plain(card(n).jp));
 
 // ---------- Từ trong câu ----------
 
