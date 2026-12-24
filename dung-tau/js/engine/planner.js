@@ -307,7 +307,7 @@ export class Planner {
      (đúng cái người bật ưu tiên muốn tránh). Đường kia là tàu Fukutoshin chạy thẳng thì không: 地下鉄成増 → 中目黒 đừng chậm thêm nửa tiếng. */
   worthY(d, o, more) { return d.dy <= o.yMaxYen && d.dx <= 1 && Math.max(d.dt, d.dd) <= (more && d.dy <= -Y_SAVE ? 2 : 1) * o.yMaxMin; }
   // y có đáng đi so với MỌI đường khác tới sớm hơn hoặc cùng lúc mà không đổi tàu nhiều hơn (không chỉ so với đường tốt nhất)? Nếu không, sẽ có thẻ vừa chậm vừa không rẻ hơn
-  sound(y, all, mode, o, c) { return all.every(x => { if (x === y) return true; const d = this.gap(y, x, mode); return d.dx < 0 && Math.max(d.dt, d.dd) <= o.yMaxMin - 10 * d.dx && d.dy <= o.yMaxYen || (x.useY ? d.dt <= 0 || d.dy < 0 : d.dt < 0 || this.worthY(d.dy < 0 ? { ...d, dd: d.dt } : d, o, c === 'cheapest' || this.alongT(x)) && !(d.dy >= 0 && this.needless(y, x))); }); }
+  sound(y, all, mode, o, c) { return all.every(x => { if (x === y) return true; const d = this.gap(y, x, mode); return d.dx < 0 && Math.max(d.dt, d.dd) <= o.yMaxMin - 10 * d.dx && d.dy <= o.yMaxYen - 100 * d.dx || (x.useY ? d.dt <= 0 || d.dy < 0 : d.dt < 0 || this.worthY(d.dy < 0 ? { ...d, dd: d.dt } : d, o, c === 'cheapest' || this.alongT(x)) && !(d.dy >= 0 && this.needless(y, x))); }); }
   choose(res, all, mode, o) {
     const rank = j => this.liked(j, o), O = this.orders(mode), B = this.bests(all, mode), sat = {}, least = this.pool(all, 'cheapest').reduce((a, b) => O.cheapest(a, b) <= 0 ? a : b);
     for (const c of CATS) {
@@ -326,9 +326,9 @@ export class Planner {
         const w = s; s = P.filter(x => O.time(x) <= O.time(w) && x.yen <= w.yen && x.transfers <= w.transfers && x.walkMin <= w.walkMin && rank(x) >= rank(w) && (!this.needless(x, best) || this.needless(w, best))).reduce((a, x) => (O[c](x, a) < 0 ? x : a), w); sat[c] = j; j = s; if (pref?.base) Object.assign(pref, this.gap(j, best, mode)); }
       res[c] = { j, pref };
     }
-    // thẻ "nhanh nhất" không được vừa chậm vừa đắt hơn một thẻ khác cũng hợp ý ưu tiên
+    // thẻ "nhanh nhất" không được chậm hơn, hay đắt hơn hẳn mà không được gì, so với một thẻ khác cũng hợp ý ưu tiên
     const over = (x, j) => j.yen < x.yen - THRIFT.yen && O.time(j) <= O.time(x) && j.transfers <= x.transfers && j.dur <= x.dur; // x đắt hơn hẳn j mà không hơn được điều gì
-    if (o.prefY) for (const c of ['cheapest', 'balanced']) { const x = res[c].j, f = res.fastest.j; if ((O.time(x) < O.time(f) && x.yen <= f.yen || over(f, x)) && rank(x)) res.fastest = rank(B.fastest) && B.fastest !== f ? { j: B.fastest, pref: { state: B.fastest.useY ? 'same' : 'shared' } } : { j: x, pref: { state: x.useY ? 'used' : 'usedF', ...this.gap(x, B.fastest, mode), base: this.brief(B.fastest) } }; }
+    if (o.prefY) for (const c of ['cheapest', 'balanced']) { const x = res[c].j, f = res.fastest.j; if ((O.time(x) < O.time(f) || over(f, x)) && rank(x)) res.fastest = rank(B.fastest) && B.fastest !== f ? { j: B.fastest, pref: { state: B.fastest.useY ? 'same' : 'shared' } } : { j: x, pref: { state: x.useY ? 'used' : 'usedF', ...this.gap(x, B.fastest, mode), base: this.brief(B.fastest) } }; }
     // và hai thẻ kia không được thua hẳn thẻ bên cạnh khi thẻ đó cũng đi đúng đoạn khách thích: không rẻ hơn mà chậm hơn nhiều (bớt được một lần đổi tàu thì được chậm thêm 10 phút); hay ghi "rẻ nhất" mà thẻ kia rẻ hơn
     if (o.prefY) for (const c of ['cheapest', 'balanced']) {
       const x = res[c].j, least = c === 'cheapest', worse = j => over(x, j) || (j.yen <= x.yen && O.time(j) <= O.time(x) && Math.max(O.time(x) - O.time(j), j.transfers > x.transfers ? x.dur - j.dur : 0) - 10 * Math.max(0, j.transfers - x.transfers) > o.yMaxMin / 2) || (least && j.yen < x.yen && (O.time(j) <= O.time(x) || j.yen < x.yen - THRIFT.yen));
@@ -342,7 +342,7 @@ export class Planner {
     // có đường rẻ hơn vài yên, hoặc sớm hơn vài phút, nhưng không đáng: không chọn mà nói rõ trên thẻ
     const but = (x, j) => this.gap(x, j, mode), C = res.cheapest.j, F = res.fastest.j;
     if (least.yen < C.yen) { const g = but(least, C); if (!g.du && g.dy < 0 && (g.dt > 0 || g.dx > 0 || g.dw > 0)) res.floor = g; }
-    if (sat.fastest && O.time(sat.fastest) < O.time(F)) res.quick = but(sat.fastest, F); else if (B.over && F === B.fastest) res.quick = { ...but(B.over, F), ...(B.turn ? { turn: true } : {}) };
+    if (sat.fastest && O.time(sat.fastest) < O.time(F)) res.quick = but(sat.fastest === B.fastest && B.over || sat.fastest, F); else if (B.over && F === B.fastest) res.quick = { ...but(B.over, F), ...(B.turn ? { turn: true } : {}) };
     return B;
   }
   // Bật ưu tiên mà cả ba lựa chọn đều không qua Yūrakuchō: đường qua Yūrakuchō tốt nhất vẫn có một thẻ riêng, miễn là nó hơn mỗi thẻ kia ít nhất một điều (giờ, tiền, số lần đổi)
@@ -365,11 +365,12 @@ export class Planner {
   }
   /* Né một đoạn đi bộ dài mà mất nhiều hơn được thì né làm gì. Đường x (có đoạn đi bộ dài) hơn hẳn thẻ j khi: đỡ được từ một "phần" trở lên, mỗi phần là 10 phút,
      100 yên hay hai lần đổi tàu (đắt hơn hay muộn hơn chút ít thì trừ đi, quá 50 yên hay 3 phút thì thôi; đổi tàu thì không được nhiều hơn); và cả chuyến đi bộ thêm
-     không quá SAME mét, cứ thêm một phần thì nới 100 m, tới gấp đôi là hết. */
+     không quá SAME mét, cứ thêm một phần thì nới 100 m, tới gấp đôi là hết. Đỡ được nửa phần trở lên thì cũng tính, nhưng chỉ được đi bộ thêm đúng theo phần ấy
+     (nửa phần: 100 m): 大宮 → gần 上野 đừng đổi tàu đi thêm một ga chỉ để bớt 170 m. */
   gain(x, j, mode) {
     const d = this.gap(x, j, mode); return x === j || d.dy > THRIFT.yen || d.dx > 0 || d.dt > EASE.min || x.fare.missing.length > j.fare.missing.length ? 0 : -d.dt / LONG_GAIN.min - d.dy / LONG_GAIN.yen - d.dx / 2;
   }
-  beats(x, j, mode) { const n = this.gain(x, j, mode); return n >= 1 && x.walkM <= j.walkM + SAME * Math.min(2, (n + 1) / 2); }
+  beats(x, j, mode) { const n = this.gain(x, j, mode), d = this.gap(x, j, mode); return n >= .5 && x.walkM <= j.walkM + SAME * (n < 1 ? n : Math.min(2, (n + 1) / 2)) || n > 0 && d.dt <= 0 && d.dd <= 0 && d.dy <= 0 && d.dw <= 0 && x.long.length <= j.long.length; } // vế sau: thẻ cũng đã bắt đi bộ dài mà x không thua điều gì
   widen(res, L, all, mode, o) { // mỗi thẻ xét riêng, rồi giữ cho nhãn đúng: không thẻ nào rẻ hơn thẻ "rẻ nhất" hay sớm hơn thẻ "nhanh nhất"
     res.wide = []; if (!L) return null; const O = this.orders(mode), { time } = O, was = CATS.map(c => res[c].j), base = Object.fromEntries(CATS.map(c => [c, res[c].j])), set = (c, x, r = {}) => { res[c] = x; res.wide.push(c); const k = { cheapest: 'floor', fastest: 'quick' }[c]; if (k) { delete res[k]; if (r[k]) res[k] = r[k]; } };
     for (const c of CATS) { const X = L.all.filter(x => this.beats(x, base[c], mode)); if (!X.length) continue; let r = {}; this.choose(r, [...all, ...X], mode, o); if (!X.includes(r[c].j)) continue;
