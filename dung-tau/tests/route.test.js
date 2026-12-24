@@ -281,6 +281,14 @@ test('đường chưa biết đủ giá: không lấy phần giá đã biết ra
 test('nhanh nhất: không bắt đi bộ cả cây số và trả thêm tiền chỉ để sớm hơn vài phút, nhưng có nói', () => {
   const r = go('本川越', '西武新宿', { min: at(11, 3) }), F = cat(r, 'fastest'); assert.equal(F.transfers, 0); assert.equal(F.walkM, 0); assert.ok(r.quick.dt < 0 && r.quick.dt >= -3 && r.quick.dw > 600 && !r.quick.turn, JSON.stringify(r.quick));
 });
+test('thẻ bên cạnh sớm hơn thì không ghi "nhanh nhất"; thẻ đã bắt đi bộ dài thì không được thua mọi mặt một đường đi bộ ít hơn', () => {
+  const a = ask('地下鉄成増', '上州新屋', '2026-12-27', at(22, 44), { rev: true, opts: { pass: null } }); for (const c of ['cheapest', 'balanced']) assert.ok(a[c].j.depart <= a.fastest.j.depart, c + ' rời muộn hơn thẻ nhanh nhất');
+  const b = planner.plan({ from: { lat: 35.72871, lon: 139.78456, name: 'x' }, to: { sta: net.sta[net.stopIx.get(id('武蔵小杉'))] }, date: '2026-12-23', t: at(20, 50), rev: false, opts: { prefY: true, pass: PASS } }).balanced.j; assert.ok(b.yen <= 440 && b.arrive <= at(21, 49) && b.walkM <= 1030, `${b.yen}¥, đi bộ ${b.walkM} m`);
+  const u = planner.plan({ from: { sta: net.sta[net.stopIx.get(id('大宮'))] }, to: { lat: 35.7092, lon: 139.7701, name: 'x' }, date: '2026-12-27', t: at(19, 37), rev: false, opts: { prefY: false } }); for (const c of CATS) assert.equal(u[c].j.transfers, 0, c + ': đừng đổi tàu đi thêm một ga chỉ để bớt 160 m đi bộ mà còn tới muộn hơn');
+});
+test('đường qua Yūrakuchō cùng giờ, đổi tàu như nhau, thêm 74 yên: phải nhận, dù có đường rẻ hơn mà đổi tàu thêm hai lần', () => {
+  const r = ask('西早稲田', '行川アイランド', '2026-12-26', at(12, 57), { opts: { pass: null } }); for (const c of ['fastest', 'balanced']) assert.ok(r[c].j.useY && hm(r[c].j.arrive) === '16:20' && r[c].j.transfers === 3, `${c} ${r[c].j.yen}¥`);
+});
 test('đi bộ thêm chưa tới 200 m mà bằng giá, sớm hơn cả nửa tiếng: chọn, và ghi rõ phải đi bộ dài; thẻ bên cạnh vẫn có đường khỏi đi bộ', () => {
   const r = go('地下鉄成増', '代官山', { date: '2026-12-25', min: at(8), opts: { pass: PASS, prefY: true } }), C = cat(r, 'cheapest'), F = cat(r, 'fastest'); assert.equal(C.yen, 209); assert.ok(C.arrive <= at(9), hm(C.arrive)); assert.equal(C.long.length, 1); assert.ok(C.long[0].m >= 600 && C.long[0].m < 800, C.long[0].m); assert.equal(F.walkM, 0); assert.ok(F.useY);
 });
