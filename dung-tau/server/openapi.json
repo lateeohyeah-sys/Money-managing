@@ -3006,6 +3006,80 @@
       "type": "boolean",
       "description": "No route at this time avoids a long street walk, so the picks contain one"
      },
+     "floor": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "dt": {
+        "type": "integer",
+        "description": "Minutes later than the pick (negative = earlier)"
+       },
+       "dd": {
+        "type": "integer",
+        "description": "Minutes longer door to door"
+       },
+       "dy": {
+        "type": "integer",
+        "description": "Yen dearer than the pick (negative = cheaper)"
+       },
+       "dx": {
+        "type": "integer",
+        "description": "Extra transfers"
+       },
+       "dw": {
+        "type": "integer",
+        "description": "Extra metres on foot"
+       }
+      },
+      "required": [
+       "dt",
+       "dd",
+       "dy",
+       "dx",
+       "dw"
+      ],
+      "additionalProperties": false,
+      "description": "A route up to 50 yen cheaper than the cheapest pick exists, but it is not worth the extra time, transfers or walking"
+     },
+     "quick": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "dt": {
+        "type": "integer",
+        "description": "Minutes later than the pick (negative = earlier)"
+       },
+       "dd": {
+        "type": "integer",
+        "description": "Minutes longer door to door"
+       },
+       "dy": {
+        "type": "integer",
+        "description": "Yen dearer than the pick (negative = cheaper)"
+       },
+       "dx": {
+        "type": "integer",
+        "description": "Extra transfers"
+       },
+       "dw": {
+        "type": "integer",
+        "description": "Extra metres on foot"
+       }
+      },
+      "required": [
+       "dt",
+       "dd",
+       "dy",
+       "dx",
+       "dw"
+      ],
+      "additionalProperties": false,
+      "description": "Getting off earlier and walking would be 1-3 minutes faster than the fastest pick, but with a longer walk"
+     },
      "extra": {
       "type": "array",
       "description": "Routes that were not picked but are worth knowing",

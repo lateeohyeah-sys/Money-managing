@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { core, net, tt, trains, planner, Y, PASS, at, hm, go, cat, rides, questions } from './kit.mjs';
 
 test('地下鉄成増 → 飯田橋: tìm chữ 新木場 ở sân 1; tàu 副都心線 và tàu dừng ở 池袋 thì đừng lên', () => {
-  const r = go(Y + 'ChikatetsuNarimasu', Y + 'Iidabashi', { opts: { pass: PASS } }), i = r.pick.fastest.route, R = r.routes[i], b = core.board(r.id, i, 0);
-  assert.equal(R.transfers, 0); assert.equal(R.yen, 0, 'vé tháng phủ cả chặng'); assert.deepEqual(R.segs[0].platform.nums.map(String), ['1']); assert.ok(R.segs[0].platform.status >= 1);
+  const r = go(Y + 'ChikatetsuNarimasu', Y + 'Iidabashi', { opts: { pass: PASS } }), i = r.pick.cheapest.route, R = r.routes[i], b = core.board(r.id, i, 0);
+  assert.equal(R.transfers, 0); assert.equal(r.pick.balanced.route, i, 'cùng giá, hơn kém 5 phút thì đi thẳng, khỏi đổi tàu'); assert.equal(R.yen, 0, 'vé tháng phủ cả chặng'); assert.deepEqual(R.segs[0].platform.nums.map(String), ['1']); assert.ok(R.segs[0].platform.status >= 1);
   assert.equal(b.valid[0].dest.ja, '新木場'); assert.ok(b.valid.every(g => g.line.id === 'TokyoMetro.Yurakucho'), 'chỉ tàu 有楽町線');
   const bad = new Map(b.invalid.map(g => [g.dest.ja + '|' + g.line.id, g])); assert.equal(bad.get('元町・中華街|TokyoMetro.Fukutoshin').why, 'branch'); assert.equal(bad.get('元町・中華街|TokyoMetro.Fukutoshin').at.ja, '池袋'); assert.ok(b.invalid.some(g => g.dest.ja === '池袋' && g.why === 'short'));
 });

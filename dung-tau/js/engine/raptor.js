@@ -8,7 +8,7 @@ import { DETOUR } from './network.js';
 const INF = 30000;
 
 export class Router {
-  constructor(net, tt, fares) { this.net = net; this.tt = tt; this.fr = fares; this.N = net.nNodes; this.foot = new Map(); }
+  constructor(net, tt, fares) { this.net = net; this.tt = tt; this.fr = fares; net.join(tt); fares.join(net); this.N = net.nAll; this.foot = new Map(); }
 
   // mọi đường đi bộ giữa hai nút: trong khu ga + sang khu ga bên cạnh. Trả danh sách kề nén.
   footpaths({ speed, buffer, maxLink, far = Infinity }) {
@@ -16,13 +16,15 @@ export class Router {
     const net = this.net, to = [], mi = [], kd = [], me = [], off = new Uint32Array(this.N + 1), links = net.walkLinks(maxLink, far);
     for (let s = 0; s < net.nStops; s++) for (let d = 0; d < 2; d++) {
       const u = s * 2 + d; off[u] = to.length;
-      const add = (v, m, k, x = 0) => { to.push(v); mi.push(m); kd.push(k); me.push(x); };
+      const one = (v, m, k, x) => { to.push(v); mi.push(m); kd.push(k); me.push(x); }, add = (v, m, k, x = 0) => { one(v, m, k, x); for (const w of net.like.get(v) || []) one(w, m, k, x); };
       const pair = (v, m, k) => { const q = net.near.get(u * 65536 + v); if (q !== undefined) add(v, 1, q); else add(v, m + buffer, k); };
       add(u, net.pk.pSelf[u], 0);         // cùng tuyến cùng hướng, chờ chuyến sau (1 phút; 2–3 phút nếu hướng đó dùng nhiều sân)
       pair(u ^ 1, 2, 2);                  // sân chiều ngược lại
       for (let k = net.xOff[s]; k < net.xOff[s + 1]; k++) for (let e = 0; e < 2; e++) pair(net.xTo[k] * 2 + e, net.xMin[k], 2);
       for (const [o, m] of links[net.sta[s]]) { const w = Math.ceil(m * DETOUR / speed) + 4 + buffer; for (const v of net.staStops[o]) { add(v * 2, w, 3, Math.round(m * DETOUR)); add(v * 2 + 1, w, 3, Math.round(m * DETOUR)); } }
     }
+    // xuống từ tàu chạy suốt: đi tiếp từ đúng chỗ tàu đứng
+    for (let u = net.nNodes; u < this.N; u++) { off[u] = to.length; const b = net.phys[u]; if (net.orig[u] === b) continue; for (let x = off[b], e = off[b + 1]; x < e; x++) if (to[x] < net.nNodes) { to.push(to[x]); mi.push(mi[x]); kd.push(kd[x]); me.push(me[x]); } }
     off[this.N] = to.length;
     const f = { off, to: Uint16Array.from(to), min: Uint8Array.from(mi, x => Math.min(x, 255)), kind: Uint8Array.from(kd), m: Uint16Array.from(me) };
     this.foot.set(key, f); return f;
@@ -111,7 +113,7 @@ export class Router {
     const push = (c, s, v) => { if (v < 0) v = 0; if (v <= limit && v < S[s][c]) { S[s][c] = v; h.push(v, c * 8 + s); } };
     for (const c of freeCx) for (let m = 0; m < 4; m++) push(c, m * 2 + 1, 0);
     // ga vé dùng được: để trống = mọi ga
-    let use = null; if (ok) { use = fr.nets.map(n => new Uint8Array(n.n)); for (let s = 0; s < this.net.nStops; s++) if ((ok[s * 2] || ok[s * 2 + 1]) && fr.netOf[s] >= 0) use[fr.netOf[s]][fr.nodeOf[s]] = 1; }
+    let use = null; if (ok) { use = fr.nets.map(n => new Uint8Array(n.n)); for (let s = 0; s < this.N / 2; s++) if ((ok[s * 2] || ok[s * 2 + 1]) && fr.netOf[s] >= 0) use[fr.netOf[s]][fr.nodeOf[s]] = 1; }
     const F = [];
     while (h.size) {
       const q = h.pop(), K = h.lastKey, c = q >> 3, s = q & 7, m = s >> 1; if (K > S[s][c]) continue;

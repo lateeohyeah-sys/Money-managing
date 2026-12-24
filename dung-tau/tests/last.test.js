@@ -7,9 +7,9 @@ test('giờ muộn nhất: đi đúng giờ đó vẫn kịp cả chuỗi tàu, 
   for (const q of questions(40, 21)) {
     const x = { from: { sta: q.a }, to: { sta: q.b }, date: q.date, t: q.t, rev: false }, r = planner.plan(x); if (!r.ok) continue;
     for (const k of ['cheapest', 'fastest', 'balanced']) {
-      const j = r[k].j, L = j.last; if (!L) continue; const A = j.access.min, foot = r.ctx.foot; assert.ok(L.leave + A <= L.rides[0].dep); L.rides.forEach((x, i) => { assert.ok(x.arr > x.dep); if (i) assert.ok(L.rides[i - 1].arr + j.links[i - 1].min <= x.dep, 'hụt chuyến nối'); });
+      const j = r[k].j, L = j.last; if (!L) continue; const A = j.access.min, foot = r.ctx.foot; assert.ok(L.leave + A <= L.rides[0].dep); L.rides.forEach((x, i) => { assert.ok(x.arr > x.dep); if (i) assert.ok(L.rides[i - 1].arr + L.links[i - 1].min <= x.dep, 'hụt chuyến nối'); });
       assert.ok(L.leave >= j.depart - 0, `${hm(L.leave)} < ${hm(j.depart)}`); assert.ok(L.advise <= L.leave); assert.ok(r.lastAny.leave >= L.leave, 'mọi cách đi: không thể sớm hơn cách này');
-      let t = L.leave + 1 + A, late = false; j.pairs.forEach(([a, b], i) => { if (late) return; const z = planner.next(tt.day(r.ctx.sd.bit, false, planner.isPaid), a, b, t); if (!z || z.arr > 1620) { late = true; return; } t = z.arr + (j.links[i]?.min ?? 0); }); assert.ok(late, `còn đi được sau ${hm(L.leave)}`);
+      let t = L.leave + 1 + A, late = false; j.pairs.forEach(([a, b]) => { if (late) return; const z = planner.next(tt.day(r.ctx.sd.bit, false, planner.isPaid), a, b, t); if (!z || z.arr > 1620) { late = true; return; } t = v => z.arr + (planner.link(foot, planner.stand(z), v)?.min ?? 1e6); }); assert.ok(late, `còn đi được sau ${hm(L.leave)}`);
     }
   }
 });

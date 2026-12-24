@@ -78,10 +78,12 @@ def main():
     # --- thời gian đổi tàu trong cùng khu ga: số người ta đã đi nếu có, không thì ước tính từ chỗ đỗ thật (change_times.py)
     cx = defaultdict(list)
     for i, s in enumerate(stops): cx[stations[s[2]][5]].append(i)
-    isl = {k: {tuple(x) for x in v} for k, v in O['islands'].items()}
+    isl = {k: {tuple(x) for x in v} for k, v in O['islands'].items()}; opof = {l[0]: l[1] for l in lines}
     def dist(a, b):
         return (((stops[a][6]-stops[b][6])*91000)**2 + ((stops[a][5]-stops[b][5])*111000)**2)**.5
     near = []; db.execute('DELETE FROM transfer')
+    # hai tuyến có tàu chạy thông qua nhau ngay tại ga đó thì chắc chắn chung đường ray, chung thềm
+    thru = {frozenset(x) for x in q('SELECT DISTINCT a.stop_id, b.stop_id FROM run_segment x JOIN run_segment y ON y.run_id=x.run_id AND y.ord=x.ord+1 JOIN stop_time a ON a.segment_id=x.segment_id AND a.seq=x.last_seq JOIN stop_time b ON b.segment_id=y.segment_id AND b.seq=y.first_seq')}
     ids = [s[0] for s in stops]; T = change_times.table({s[0]: (s[5], s[6], s[2]) for s in stops}, [(ids[a], ids[b]) for v in cx.values() for a in v for b in v if a != b], change_times.numbers(db))
     xf = [(sti[a], sti[b], m) for (a, b), (m, _, _) in T.items()]; db.executemany('INSERT INTO transfer VALUES (?,?,?,?,?)', [(a, b, m, d, k) for (a, b), (m, d, k) in T.items()])
     for v in cx.values():
@@ -98,7 +100,9 @@ def main():
                         if a != b and dist(a, b) >= 10: continue
                         if areas.get((stops[a][0], x), {''}) != areas.get((stops[b][0], y), {''}): continue
                         if p == r and len(p) == 1: near.append((a*2+x, b*2+y, 0))
-                        elif len(p) == 1 and len(r) == 1 and tuple(sorted(p | r, key=nk)) in isl.get(stops[a][0], set()) | isl.get(stops[b][0], set()): near.append((a*2+x, b*2+y, 1))
+                        # mọi sân của cả hai hướng đều nằm trên một thềm (小竹向原: 3 và 4) thì đỗ sân nào cũng chỉ bước sang mép bên kia;
+                        # khác hãng thì phải có tàu chạy thông mới tin (新横浜: ブルーライン và 東急 đều có sân 1, 2 nhưng ở hai tầng khác nhau)
+                        elif (len(p) == len(r) == 1 or opof[stops[a][1]] == opof[stops[b][1]] or frozenset((stops[a][0], stops[b][0])) in thru) and tuple(sorted(p | r, key=nk)) in isl.get(stops[a][0], set()) | isl.get(stops[b][0], set()): near.append((a*2+x, b*2+y, 1))
     # đổi tàu cùng tuyến cùng hướng (thường ↔ nhanh): cùng sân hoặc hai mép một thềm = 1 phút; hướng đó dùng nhiều sân khác nhau thì phải tính thêm
     self_ = np.ones(len(stops) * 2, 'u1'); islm = {}
     for v, (st, rows) in plat.items():

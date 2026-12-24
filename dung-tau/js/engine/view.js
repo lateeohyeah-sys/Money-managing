@@ -30,7 +30,7 @@ export class View {
     return {
       kind: 'ride', id: r.id, no: this.number(r.id), name: tt.names[L.name] || '', line: this.line(L.line), lines, type: this.type(L.type), dir: this.dir(L.line, L.dir), dest: { ja: D.ja, en: D.en, loop: !!D.loop },
       from: this.sta(net.sta[a], a), to: this.sta(net.sta[b], b), dep: r.dep, arr: r.arr, stops, nStops: stops.length - 1, ends: r.j === tt.len[r.p] - 1,
-      platform: this.plat(this.tr.platform(r.id, r.i), a), arrPlatform: this.plat(this.tr.platform(r.id, r.j), b), _a: a, _b: b,
+      platform: this.plat(this.tr.platform(r.id, r.i), a), arrPlatform: this.plat(this.tr.platform(r.id, r.j), net.phys[tt.run.nodes[o + r.j]] >> 1), _a: a,
       through: this.tr.through(r).map(t => ({ at: this.sta(t.sta), line: this.line(t.line), type: this.type(t.type), sameLine: t.sameLine })),
       split: cut && { at: this.sta(cut.at), end: this.sta(cut.end) }, upd, old: upd < REVISION,
     };
@@ -54,12 +54,12 @@ export class View {
   card(parts) { const c = this.fr.noCard(parts), nm = ([n, k]) => this.fr.nets[n].nodes[k]; return { nets: c.nets.map(n => this.fr.nets[n].id), stations: c.at.map(nm), cross: c.cross ? nm(c.cross) : null }; }
   route(ctx, j, res) {
     const { o } = ctx, day = this.tt.day(ctx.sd.bit, true), R = j.rides.map(r => this.ride(r, day)), segs = [], n = R.length;
-    R.forEach((r, k) => { segs.push(r); if (k + 1 < n) segs.push(this.change(r, R[k + 1], j.links[k], o)); }); for (const r of R) { delete r._a; delete r._b; }
+    R.forEach((r, k) => { segs.push(r); if (k + 1 < n) segs.push(this.change(r, R[k + 1], j.links[k], o)); }); for (const r of R) delete r._a;
     const end = (x, pt) => ({ min: x.min, m: x.m, sta: this.sta(x.sta), exit: x.exit ? { label: x.exit.label, lat: +x.exit.lat.toFixed(5), lon: +x.exit.lon.toFixed(5) } : null, pt: pt.sta != null ? null : { lat: pt.lat, lon: pt.lon } });
     const paid = R.filter(r => r.type.paid || r.through.some(t => t.type.paid)), L = j.last;
     const last = L && {
       leave: L.leave, board: L.board, arrive: L.arrive, margin: L.margin, advise: L.advise,
-      legs: L.rides.map((x, k) => { const D = this.tr.dest(x.id, x.i), g = this.tt.legAt(x.id, x.i); return { from: this.sta(this.net.sta[j.pairs[k][0] >> 1]), to: this.sta(this.net.sta[j.pairs[k][1] >> 1]), dep: x.dep, arr: x.arr, dest: { ja: D.ja, en: D.en }, line: this.line(g.line), type: this.type(g.type), need: k + 1 < n ? j.links[k].min : 0 }; }),
+      legs: L.rides.map((x, k) => { const D = this.tr.dest(x.id, x.i), g = this.tt.legAt(x.id, x.i); return { from: this.sta(this.net.sta[j.pairs[k][0] >> 1]), to: this.sta(this.net.sta[j.pairs[k][1] >> 1]), dep: x.dep, arr: x.arr, dest: { ja: D.ja, en: D.en }, line: this.line(g.line), type: this.type(g.type), need: k + 1 < n ? L.links[k].min : 0 }; }),
     };
     const at = v => this.sta(this.net.sta[v >> 1]), long = j.long.map(x => ({ at: x.at, m: x.m, min: x.at === 'start' ? j.access.min : x.at === 'end' ? j.egress.min : j.links[x.k].min - o.buffer, from: x.at === 'start' ? null : at(j.pairs[x.at === 'end' ? n - 1 : x.k][1]), to: x.at === 'end' ? null : at(j.pairs[x.at === 'start' ? 0 : x.k + 1][0]) }));
     const plats = R.map(r => (r.platform ? r.platform.status : -1));
@@ -74,7 +74,7 @@ export class View {
     const out = { ok: res.ok, reason: res.reason || null, date: res.date, t: res.t, rev: res.rev, service: res.service, walk: res.walk || null, prefY: !!res.opts.prefY, routes: [], pick: {}, stats: res.stats }; if (!res.ok) return out;
     const ix = new Map(), add = (j, ctx = res.ctx) => { if (!ix.has(j)) { ix.set(j, out.routes.length); out.routes.push(this.route(ctx, j, res)); } return ix.get(j); };
     for (const c of ['cheapest', 'fastest', 'balanced']) out.pick[c] = { route: add(res[c].j), pref: res[c].pref };
-    out.onlyLong = res.onlyLong; out.extra = res.extra.map(x => ({ kind: x.kind, route: add(x.j, x.ctx), vs: x.vs, dt: x.dt, dd: x.dd, dy: x.dy, dx: x.dx }));
+    out.onlyLong = res.onlyLong; out.floor = res.floor || null; out.quick = res.quick || null; out.extra = res.extra.map(x => ({ kind: x.kind, route: add(x.j, x.ctx), vs: x.vs, dt: x.dt, dd: x.dd, dy: x.dy, dx: x.dx }));
     out.lastAny = res.lastAny && { leave: res.lastAny.leave, arrive: res.lastAny.arrive, yen: res.lastAny.yen, transfers: res.lastAny.transfers, long: res.lastAny.j.long.length > 0 };
     out.js = [...ix.keys()]; return out;
   }

@@ -20,13 +20,16 @@ export class Timetable {
     // mô tả từng chặng của chuyến: tuyến, loại tàu, hướng, tên, ga cuối hiển thị
     this.desc = []; let q = 0;
     for (const n of pk.dcount) { const a = []; for (let i = 0; i < n; i++) { const [i0, line, type, dir, nm, k] = pk.dlegs.subarray(q, q + 6); a.push({ i0, line, type, dir, name: nm, dest: Array.from(pk.dlegs.subarray(q + 6, q + 6 + k)) }); q += 6 + k; } this.desc.push(a); }
-    // nút → các (mẫu, vị trí)
-    const cnt = new Uint32Array(nNodes + 1);
-    for (let i = 0; i < this.nodes.length; i++) cnt[this.nodes[i] + 1]++;
-    for (let i = 0; i < nNodes; i++) cnt[i + 1] += cnt[i];
-    this.nOff = cnt; const at = cnt.slice(); this.nPat = new Uint16Array(this.nodes.length); this.nPos = new Uint8Array(this.nodes.length);
-    for (let p = 0; p < P; p++) for (let i = 0; i < this.len[p]; i++) { const v = this.nodes[this.pOff[p] + i], k = at[v]++; this.nPat[k] = p; this.nPos[k] = i; }
+    Object.assign(this, this.index(this.nodes, nNodes)); this.run = this; // run: bản dùng để tìm đường (xem Network.join)
     this.days = new Map();
+  }
+  // nút → các (mẫu, vị trí)
+  index(nodes, n) {
+    const nOff = new Uint32Array(n + 1), nPat = new Uint16Array(nodes.length), nPos = new Uint8Array(nodes.length);
+    for (let i = 0; i < nodes.length; i++) nOff[nodes[i] + 1]++;
+    for (let i = 0; i < n; i++) nOff[i + 1] += nOff[i];
+    const at = nOff.slice(); for (let p = 0; p < this.P; p++) for (let i = 0; i < this.len[p]; i++) { const k = at[nodes[this.pOff[p] + i]]++; nPat[k] = p; nPos[k] = i; }
+    return { nOff, nPat, nPos };
   }
   // giờ của một chuyến: [đến, đi, đến, đi, …]
   times(trip) {
@@ -47,7 +50,7 @@ export class Timetable {
 export class Day {
   constructor(tt, bit, paid) {
     this.tt = tt; this.bit = bit; this.rev = false;
-    this.P = tt.P; this.nodes = tt.nodes; this.pOff = tt.pOff; this.len = tt.len; this.nOff = tt.nOff; this.nPat = tt.nPat; this.nPos = tt.nPos;
+    this.P = tt.P; this.pOff = tt.pOff; this.len = tt.len; const { nodes, nOff, nPat, nPos } = tt.run; Object.assign(this, { nodes, nOff, nPat, nPos });
     const { mask, desc } = tt.pk, bad = tt.desc.map(d => paid ? d.some(l => paid(l.type)) : false);
     const ids = []; this.tStart = new Uint32Array(tt.P + 1); this.base = new Uint32Array(tt.P + 1); let ev = 0;
     for (let p = 0; p < tt.P; p++) {

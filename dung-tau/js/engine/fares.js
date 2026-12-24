@@ -29,6 +29,8 @@ export class Fares {
     for (const d of this.disc) { for (const x of d.A) add(d.a, x, [d.b, d.B, d.yen]); for (const x of d.B) add(d.b, x, [d.a, d.A, d.yen]); }
     this.hok = m.discounts.find(d => d.kind === 'hokusoToei'); this.chi = m.discounts.find(d => d.kind === 'chihara');
   }
+  // các nút riêng cho lần ghi đầu ở ga giáp ranh (Network.join) dùng ga vé của tuyến cũ
+  join(net) { for (const k of ['netOf', 'nodeOf']) this[k] = Int16Array.from({ length: net.nAll / 2 }, (_, s) => { const a = net.orig[net.virt[net.sta[s]].find(w => w >> 1 === s) ?? s * 2] >> 1; return this[k][a]; }); }
   // xuống ở nút u rồi lên ở nút v có phải là quay đầu phải trả vé mới không
   back(u, v) { const n = this.net; return n.turns(u, v) && !(TURN_OK.at.has(n.nodeName(u)) && [u, v].some(x => TURN_OK.branch.test(n.lines[n.line[x >> 1]].id))); }
   raw(n, a, b) { if (a === b) return 0; const v = this.ic[this.nets[n].off + (a > b ? a * (a - 1) / 2 + b : b * (b - 1) / 2 + a)]; return v === 65535 ? NaN : v; }
