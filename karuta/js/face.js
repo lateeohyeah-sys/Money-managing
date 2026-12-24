@@ -2,6 +2,7 @@
 import * as audio from './audio.js';
 import { card, extras, imgOf, isPattern, setOf, skyOf } from './cards.js';
 import { PITCH } from './data/cao-do.js';
+import { lookLine, marks } from './marks.js';
 import { save, state } from './store.js';
 import { kana, pitchRuns, plain } from './text.js';
 import { chunks, h, icon, jp, lightUp, mixed, toast } from './ui.js';
@@ -66,9 +67,12 @@ export function toneOf(hex) {
   return 0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255) < 130 ? 'dark' : 'light';
 }
 
-/** asking: đang hỏi, nên dùng bản hình không có chữ của đáp án. */
+/** Hình và dấu chỉ đè lên trên. asking: đang hỏi, nên dùng bản hình không có chữ của đáp án. */
 export const picture = (n, { cls = '', lazy = false, asking = false } = {}) =>
-  h('img', { class: cls, src: imgOf(n, asking), alt: '', width: 900, height: 600, decoding: 'async', loading: lazy ? 'lazy' : null, draggable: 'false' });
+  h('span', { class: `art ${cls}` }, h('img', { src: imgOf(n, asking), alt: '', width: 900, height: 600, decoding: 'async', loading: lazy ? 'lazy' : null, draggable: 'false' }), marks(n));
+
+/** "Trong hình: tay áo dài quá gối…" Tả hình, chưa nói nghĩa. */
+export const look = (n) => h('p', { class: 'look' }, h('span', { class: 'memo-by' }, 'Trong hình: '), lookLine(n)[0].toLowerCase(), lookLine(n).slice(1));
 
 /** Các dải màu ở một mép hình (xem data/mau.js) thành một nền chuyển màu sắc nét. */
 const bands = (edge) => {

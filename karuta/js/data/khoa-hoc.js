@@ -54,7 +54,7 @@ export const SCIENCE = [
   },
   {
     title: 'Đoán trước khi xem nghĩa',
-    text: 'Đoán nghĩa của một từ chưa biết rồi mới xem đáp án thì nhớ tốt hơn là đọc ngay đáp án, kể cả khi đoán sai.',
+    text: 'Đoán nghĩa của một từ chưa biết rồi mới xem đáp án thì nhớ tốt hơn là đọc ngay đáp án, kể cả khi đoán sai. Đoán mò thì mệt, nên hình có mũi tên chỉ chỗ cần nhìn và một câu tả hình, chừa lại đúng một bước để bạn tự nghĩ.',
     links: [['Potts và Shanks 2014', 'https://westminsterresearch.westminster.ac.uk/item/8y95x/the-benefit-of-generating-errors-during-learning']],
   },
   {

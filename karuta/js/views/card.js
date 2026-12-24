@@ -1,7 +1,7 @@
 // Xem đủ một thẻ: hình, nghĩa, mẹo, câu, câu phụ, thẻ dễ lẫn, trí nhớ hiện tại.
-import { CONFUSABLES, card, extras, jpOf, pdfPage, setOf, shortVi } from '../cards.js';
+import { CONFUSABLES, card, extras, isPattern, jpOf, pdfPage, setOf, shortVi } from '../cards.js';
 import { dayMonth, dayOf, weekday } from '../days.js';
-import { extraRow, extrasTitle, headword, kindName, memo, notes, picture, pitch, sentence, sky } from '../face.js';
+import { extraRow, extrasTitle, headword, kindName, look, memo, notes, picture, pitch, sentence, sky } from '../face.js';
 import { chance, isSolid } from '../session.js';
 import { pieces, sentenceWords } from './han.js';
 import { TIP_MAX } from '../state.js';
@@ -28,6 +28,7 @@ function content(n) {
     h('p', { class: 'gloss' }, c.vi),
     sen.el,
     pieces(n),
+    isPattern(n) ? look(n) : null, // thẻ từ đã có mẹo kể chuyện trong hình
     memo(n),
     pitch(n),
     notes(n),
