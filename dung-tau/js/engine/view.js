@@ -5,6 +5,7 @@ import { hm } from './calendar.js';
 // Lần đổi giờ tàu toàn vùng gần nhất (ダイヤ改正 của JR và đa số hãng). Lịch lấy trước ngày này có thể đã đổi vài phút.
 export const REVISION = '2026-03-14';
 
+const PER_LINE = new Set(['TokyoMetro', 'Toei', 'YokohamaMunicipal']);
 export class View {
   constructor({ net, tt, fares, planner, trains, shapes }) { this.net = net; this.tt = tt; this.fr = fares; this.pl = planner; this.tr = trains; this.sh = shapes; }
 
@@ -39,9 +40,12 @@ export class View {
      move = sang sân khác; out = ra khỏi cổng, đi bộ ngoài đường. Số sân hai đầu nói khác thì tin số sân, không tin chữ "cùng tuyến". */
   change(a, b, l, o) {
     let how = ['same', 'cross', 'move', 'out'][l.kind]; const p = a.arrPlatform?.nums || [], q = b.platform?.nums || [];
-    if (l.kind === 0 && p.length && q.length && !(p.length === 1 && q.length === 1 && p[0] === q[0])) { const two = [...new Set([...p, ...q])]; how = two.length === 2 && this.net.island(b._a, ...two) ? 'cross' : p.some(x => q.includes(x)) ? 'near' : 'move'; }
+    if (l.kind === 0 && p.length && q.length && !(p.length === 1 && q.length === 1 && p[0] === q[0])) { const two = [...new Set([...p, ...q])]; how = p.some(x => q.includes(x)) ? 'near' : two.length === 2 && this.net.island(b._a, ...two) ? 'cross' : 'move'; }
+    if (l.kind === 0 && !p.length && a.ends) how = 'near'; // tàu trước hết ở đây, không rõ vào sân nào trong cụm
     // đã biết là cùng thềm: số sân hai đầu trùng nhau thì đứng yên, có thể trùng có thể không thì bảo nhìn bảng
     if (l.kind === 1 && p.some(x => q.includes(x))) how = p.length === 1 && q.length === 1 ? 'same' : 'near';
+    // cùng hãng, cùng khu sân, cùng một số sân (南船橋: 京葉線 và 武蔵野線 sân 4) thì chính là sân đó; ba hãng dưới đây đánh số sân riêng theo từng tuyến nên không suy ra được
+    if (l.kind === 2 && a.to.sta === b.from.sta && p.length === 1 && q.length === 1 && p[0] === q[0] && a.lines[a.lines.length - 1].op === b.line.op && !PER_LINE.has(b.line.op) && (a.arrPlatform.area || '') === (b.platform.area || '')) how = 'same';
     const g = this.net.cx[a.to.sta] === this.net.cx[b.from.sta];
     return { kind: 'change', how, min: l.min, need: l.kind >= 2 ? l.min - o.buffer : l.min, m: l.m, long: !!o.longWalk && l.m >= o.longWalk, wait: b.dep - a.arr, spare: b.dep - a.arr - l.min, from: a.to, to: b.from, gate: how === 'out' || (how === 'move' && a.lines[a.lines.length - 1].op !== b.line.op), sameArea: g };
   }

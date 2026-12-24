@@ -276,19 +276,20 @@ export class Planner {
   bests(all, mode) { const out = {}; for (const c of CATS) out[c] = this.top(this.pool(all, c), c, mode); return out; }
   gap(x, best, mode) { const { time } = this.orders(mode); return { dt: time(x) - time(best), dd: x.dur - best.dur, dy: x.yen - best.yen, dx: x.transfers - best.transfers }; }
   /* Ưu tiên Yūrakuchō: nhận đường qua tuyến này khi không chậm hơn yMaxMin phút, không đắt hơn yMaxYen yên, không thêm quá một lần đổi tàu;
-     riêng thẻ rẻ nhất: nếu nó còn rẻ hơn hẳn (nhờ vé tháng chẳng hạn) thì chấp nhận chậm tới gấp đôi. */
-  worthY(d, o, c) { return d.dy <= o.yMaxYen && d.dx <= 1 && d.dt <= (c === 'cheapest' && d.dy <= -Y_SAVE ? 2 : 1) * o.yMaxMin; }
+     nếu nó còn rẻ hơn hẳn (nhờ vé tháng chẳng hạn) thì chấp nhận chậm tới gấp đôi, nhưng chỉ ở thẻ rẻ nhất, hoặc khi đường kia đi Tōjō
+     (đúng cái người bật ưu tiên muốn tránh). Đường kia là tàu Fukutoshin chạy thẳng thì không: 地下鉄成増 → 中目黒 đừng chậm thêm nửa tiếng. */
+  worthY(d, o, more) { return d.dy <= o.yMaxYen && d.dx <= 1 && d.dt <= (more && d.dy <= -Y_SAVE ? 2 : 1) * o.yMaxMin; }
   // y có đáng đi so với MỌI đường khác tới sớm hơn hoặc cùng lúc mà không đổi tàu nhiều hơn (không chỉ so với đường tốt nhất)? Nếu không, sẽ có thẻ vừa chậm vừa không rẻ hơn
-  sound(y, all, mode, o, c) { return all.every(x => { if (x === y) return true; const d = this.gap(y, x, mode); return d.dx < 0 && d.dt <= o.yMaxMin - 10 * d.dx && d.dy <= o.yMaxYen || (x.useY ? d.dt <= 0 || d.dy < 0 : d.dt < 0 || this.worthY(d, o, c) && !(d.dy >= 0 && this.needless(y, x))); }); }
+  sound(y, all, mode, o, c) { return all.every(x => { if (x === y) return true; const d = this.gap(y, x, mode); return d.dx < 0 && d.dt <= o.yMaxMin - 10 * d.dx && d.dy <= o.yMaxYen || (x.useY ? d.dt <= 0 || d.dy < 0 : d.dt < 0 || this.worthY(d, o, c === 'cheapest' || this.alongT(x)) && !(d.dy >= 0 && this.needless(y, x))); }); }
   choose(res, all, mode, o) {
     const rank = j => (o.prefY ? j.useY ? 2 : this.alongF(j) ? 1 : 0 : 0), O = this.orders(mode), B = this.bests(all, mode), sat = {}, least = this.pool(all, 'cheapest').reduce((a, b) => O.cheapest(a, b) <= 0 ? a : b);
     for (const c of CATS) {
       const best = B[c], P = this.pool(all, c); let j = best, pref = null;
       if (o.prefY) {
-        const D = x => this.gap(x, best, mode), first = (L, bad) => (L = L.filter(x => !bad(x, best) && this.worthY(D(x), o, c) && (c !== 'cheapest' || x.yen - least.yen <= o.yMaxYen) && this.sound(x, c === 'cheapest' ? P.filter(z => z.yen <= x.yen + THRIFT.yen) : P, mode, o, c))).length ? this.top(L, c, mode) : null, Ys = P.filter(x => x.useY), real = Ys.filter(x => !this.needless(x, best)); let y;
+        const D = x => this.gap(x, best, mode), first = (L, bad) => (L = L.filter(x => !bad(x, best) && this.worthY(D(x), o, c === 'cheapest' || this.alongT(best)) && (c !== 'cheapest' || x.yen - least.yen <= o.yMaxYen) && this.sound(x, c === 'cheapest' ? P.filter(z => z.yen <= x.yen + THRIFT.yen) : P, mode, o, c))).length ? this.top(L, c, mode) : null, Ys = P.filter(x => x.useY), real = Ys.filter(x => !this.needless(x, best)); let y;
         if (best.useY) pref = { state: 'same' };
         else if ((y = first(Ys, (a, b) => this.needless(a, b)))) { // có đường qua Yūrakuchō nào hơn hẳn nó thì lấy đường đó, dù chỉ đi tuyến này một hai ga
-          const G = Ys.filter(z => !this.fake(z, best) && O.time(z) <= O.time(y) && z.yen <= y.yen && z.transfers <= y.transfers); if (G.length) y = this.top(G, c, mode); j = y; pref = { state: 'used', ...D(y), base: this.brief(best) };
+          const w = y, G = Ys.filter(z => !this.fake(z, best) && O.time(z) <= O.time(w) && (z.yen <= w.yen && z.transfers <= w.transfers || O[c](z, w) < 0 && !this.needless(z, best) && z.yen < best.yen && z.transfers <= w.transfers)); if (G.length) y = this.top(G, c, mode); j = y; pref = { state: 'used', ...D(y), base: this.brief(best) };
         } else if (this.alongF(best)) pref = { state: 'shared' }; // đi tàu Fukutoshin trên đoạn chung đường với Yūrakuchō
         else if (this.alongT(best) && (y = first(P.filter(x => !x.useY && this.alongF(x)), (a, b) => a.yen > b.yen || this.turns(a) > this.turns(b) || this.loops(a) > this.loops(b)))) { j = y; pref = { state: 'usedF', ...D(y), base: this.brief(best) }; }
         else pref = real.length ? { state: 'skip', ...D(real[0]), y: this.brief(real[0]) } : { state: 'none' };

@@ -63,6 +63,19 @@ test('ưu tiên không làm ra chuyện vô lý: tàu Fukutoshin chung đường
   }
 });
 
+test('ưu tiên không làm thẻ nhanh nhất và cân bằng chậm quá giới hạn: 地下鉄成増 → 中目黒 không vòng qua 有楽町', () => {
+  for (const [to, min] of [['中目黒', at(9)], ['渋谷', at(9)], ['横浜', at(9)], ['中目黒', at(18, 30)]]) {
+    const on = go('地下鉄成増', to, { min, opts: { pass: PASS, prefY: true } }), off = go('地下鉄成増', to, { min, opts: { pass: PASS, prefY: false } }), lim = planner.defaults?.yMaxMin ?? 15;
+    for (const c of ['fastest', 'balanced']) { const a = cat(on, c), b = cat(off, 'fastest'); if (c === 'fastest') assert.ok(a.arrive - b.arrive <= lim, `${to} ${c}: ưu tiên đến ${hm(a.arrive)}, không ưu tiên ${hm(b.arrive)}`); }
+    assert.ok(cat(on, 'cheapest').yen <= cat(on, 'fastest').yen, to);
+  }
+});
+
+test('ưu tiên không vòng vèo: 和光市 → 恵比寿 không đi Tōjō một ga rồi đi bộ sang 地下鉄成増 khi có Yūrakuchō đi thẳng, đến sớm hơn', () => {
+  const r = go('和光市', '恵比寿', { date: '2026-12-26', min: at(21, 30), opts: { pass: PASS, prefY: true } });
+  for (const c of ['fastest', 'balanced']) { const R = cat(r, c); assert.ok(R.useY && !linesOf(R).includes('Tobu.Tojo'), c + ' ' + linesOf(R)); assert.equal(R.long.length, 0); assert.ok(R.arrive <= at(22, 24), hm(R.arrive)); }
+});
+
 test('thẻ nhanh nhất không vừa chậm vừa đắt hơn thẻ khác; hai chỗ gần nhau thì chỉ khuyên đi bộ', () => {
   const r = go('神田', '池袋', { date: WED, min: at(9, 47), opts: { pass: PASS, prefY: true } }); assert.ok(cat(r, 'fastest').arrive <= cat(r, 'cheapest').arrive || cat(r, 'fastest').yen < cat(r, 'cheapest').yen);
   const s = net.sta[net.stopIx.get(id('飯田橋'))], w = planner.plan({ from: { lat: net.sLat[s] + .0045, lon: net.sLon[s] }, to: { sta: s }, date: WED, t: at(8, 18), opts: { pass: PASS, prefY: true } }); assert.equal(w.ok, false); assert.equal(w.reason, 'walk-only'); assert.ok(w.walk.min > 0 && w.walk.min < 20);
