@@ -35,7 +35,7 @@ export class Trains {
     const { tt, net } = this, p = tt.tripPat[trip], o = tt.pOff[p], v = tt.nodes[o + i], e = net.meta.plat[v];
     if (i + 1 < tt.len[p] && net.sta[tt.nodes[o + i + 1] >> 1] === net.sta[v >> 1]) { const x = this.platform(trip, i + 1); if (x) return x; } // ga giáp ranh: tàu đứng ở sân của lần ghi sau (Network.join)
     if (!e) return null;
-    const [status, rows] = e, L = tt.legAt(trip, i), ty = net.types[L.type], paid = ty.paid || /特急/.test(ty.ja), start = i === 0 || (i === 1 && net.sta[tt.nodes[o] >> 1] === net.sta[v >> 1]);
+    const [status, all] = e, rows = all.filter(r => !(r[2] & 8)); if (!rows.length) return null; const L = tt.legAt(trip, i), ty = net.types[L.type], paid = ty.paid || /特急/.test(ty.ja), start = i === 0 || (i === 1 && net.sta[tt.nodes[o] >> 1] === net.sta[v >> 1]);
     if (rows.length === 1) return { nums: rows[0][0], alt: [], status, area: rows[0][4] || '' };
     const fut = new Set(); for (let q = i + 1; q < tt.len[p]; q++) fut.add(net.sta[tt.nodes[o + q] >> 1]); for (const s of this.dest(trip, i).sta) if (s >= 0) fut.add(s);
     let C = rows.map(r => { const f = r[2] || 0; return { n: r[0], f, ar: r[4] || '', fr: r[5], m: r[1].length ? r[1].filter(s => fut.has(s)).length / r[1].length : -0.01, ty: r[3] || '' }; });
@@ -53,6 +53,18 @@ export class Trains {
     if (C.some(c => c.m > 0)) C = C.filter(c => c.m > 0); // bỏ sân chỉ ghi những nơi tàu này không tới; bảng ghi nhiều hay ít ga đến thì không nói lên điều gì (西新井, 品川)
     const main = C.filter(c => !(c.f & 4)), pick = main.length ? main : C, nums = [...new Set(pick.flatMap(c => c.n))].sort((a, b) => a - b), alt = [...new Set(C.flatMap(c => c.n))].filter(x => !nums.includes(x));
     return { nums, alt, status, area: pick.every(c => c.ar === pick[0].ar) ? pick[0].ar : '' };
+  }
+
+  /* Số sân lúc XUỐNG tàu ở vị trí j. Tàu còn chạy tiếp thì là sân nó rời ga. Tàu hết ở đây thì khác: nó hay vào sân riêng (大崎: 山手線 hết ở sân 2, 4; đi tiếp ở sân 1, 3),
+     bảng のりば lại chỉ ghi sân để LÊN tàu, nên chỉ nói khi biết: có ghi sân dành cho tàu hết ở đây (cờ 8); hoặc cả tuyến kết thúc ở ga này – khi đó gộp thêm các sân
+     mà tàu chiều ngược lại xuất phát. Còn lại trả null: không biết thì không nói. */
+  arrival(trip, j) {
+    const { tt, net } = this, p = tt.tripPat[trip], o = tt.pOff[p], v = tt.nodes[o + j]; if (j < tt.len[p] - 1) return this.platform(trip, j);
+    const e = net.meta.plat[v], back = net.meta.plat[v ^ 1]?.[1].filter(r => !(r[2] & 10)) || [], rev = back.some(r => !r[5]) ? back.filter(r => !r[5]) : back, own = e?.[1].filter(r => r[2] & 8); if (own?.length) return { nums: [...new Set(own.flatMap(r => r[0]))], alt: [], status: 1, area: this.net.area(v) };
+    if (!this._go) { this._go = new Uint8Array(net.nNodes); for (let q = 0; q < tt.P; q++) for (let i = tt.pOff[q], z = i + tt.len[q] - 1; i < z; i++) if (net.sta[tt.nodes[i] >> 1] !== net.sta[tt.nodes[i + 1] >> 1]) this._go[tt.nodes[i]] = 1; }
+    const P = this._go[v] ? null : this.platform(trip, j); if (!P) return null;
+    const has = [...P.nums, ...P.alt], num = R => [...new Set(R.flatMap(r => r[0]))].sort((a, b) => a - b), S = rev.filter(r => (r[2] & 5) === 1), M = rev.filter(r => !(r[2] & 4)), B = num(S.length ? S : M.length ? M : rev); if (!B.some(x => has.includes(x))) return net.virt[net.sta[v >> 1]].some(w => net.orig[w] === v) ? null : P;
+    if (S.length) return { ...P, nums: B, alt: num(rev.filter(r => (r[2] & 5) === 5)).filter(x => !B.includes(x)) }; const nums = [...new Set([...P.nums, ...B])].sort((a, b) => a - b); return nums.length > Math.max(3, P.nums.length) ? null : { ...P, nums, alt: P.alt.filter(x => !nums.includes(x)) };
   }
 
   // hai lượt trong dữ liệu cùng rời một ga một lúc: rẽ khác nhau ở ga nào (tàu tách đôi)? null = lượt này chỉ là phần đầu của lượt kia (vẫn một đoàn tàu)
@@ -94,7 +106,7 @@ export class Trains {
     const V = new Set(pl.twins(a)); V.add(a); const op = v => net.lines[net.line[v >> 1]].op;
     for (const s of net.staStops[A]) for (const v of [s * 2, s * 2 + 1]) {
       const e = net.meta.plat[v]; if (!e || !nums.size) continue; const near = (op(v) === op(a) || pl.twins(a).some(x => op(x) === op(v))) && net.sameSpot(s, a >> 1) && (!P0.area || !net.area(v) || net.area(v) === P0.area);
-      if (near && e[1].some(r => r[0].some(x => nums.has(x)))) V.add(v);
+      if (near && e[1].some(r => !(r[2] & 8) && r[0].some(x => nums.has(x)))) V.add(v);
     }
     const t0 = from ?? (k ? j.rides[k - 1].arr + j.links[k - 1].min : ride.dep), // từ lúc hành khách có mặt ở sân
        seen = new Map(), all = [];

@@ -155,11 +155,19 @@ HAND = {
     ('Odakyu.Odawara.ShinYurigaoka', 1): ('新百合ヶ丘駅', ['多摩線から小田原線への直通電車', '全ての快速急行が6番ホームを使用し', '上り5番ホームを使用し'], [['5', '', '', '多摩線'], ['6', '', '各駅停車/快速急行/通勤準急', ''], ['5', 'P', '各駅停車/快速急行/通勤準急', ''], ['5,6', '', '急行/準急/通勤急行', ''], ['5', 'X', '', '']]),
     ('Odakyu.Tama.ShinYurigaoka', 0): ('新百合ヶ丘駅', ['小田原線から直通してくる\'\'\'多摩線唐木田行き', '|当駅始発の各駅停車唐木田行が主に使用', '一部の唐木田行きも使用'], [['4', 'S', '', ''], ['3', 'SP', '', ''], ['3', '', '', ''], ['2', 'P', '', '']]),
     ('JR-East.JobanRapid.Ueno', 0): ('上野駅', ['中距離列車は主に10番線、快速電車は主に12番線を使用', '9番線は一部列車のみ'], [['6', '', '', '東京'], ['8', 'X', '', '東京'], ['10', 'S', '普通/特別快速', ''], ['9,11,12', 'SP', '普通/特別快速', ''], ['12', 'S', '快速', ''], ['9,10,11', 'SP', '快速', '']]),
+    ('JR-East.Yokosuka.Shinagawa', 1): ('品川駅', ['平日朝夕の当駅始発の列車のみ14番線から発車。', 'それ以外の列車はすべて13番線から発車。'], [['14', 'S', '', ''], ['13', '', '', '']]),
     ('JR-East.JobanRapid.Shinagawa', 0): ('品川駅', ['|一部10番線。', '中距離列車は主に10番線。'], [['9', 'X', '', ''], ['10', 'XP', '', ''], ['10', '', '普通/特別快速', ''], ['11', 'P', '普通/特別快速', ''], ['10,11', '', '快速', '']]),
     # 武蔵野線: "基本的に海浜幕張方面からの列車が9番線、東京方面からの列車が10番線"; "基本的に東京方面への列車が11番線、海浜幕張方面への列車が12番線"
     ('JR-East.Musashino.NishiFunabashi', 1): ('西船橋駅', ['基本的に海浜幕張方面からの列車が9番線、東京方面からの列車が10番線'], [['9', '', '', '海浜幕張'], ['10', '', '', '東京'], ['11,12', 'P', '', '海浜幕張・東京'], ['9,10', '', '', ''], ['11,12', 'P', '', '']]),
     ('JR-East.KeiyoFutamataBranch.NishiFunabashi', 1): ('西船橋駅', ['基本的に東京方面への列車が11番線、海浜幕張方面への列車が12番線'], [['11', '', '', ''], ['9,10', 'P', '', '']]),
     ('JR-East.KeiyoKoyaBranch.NishiFunabashi', 0): ('西船橋駅', ['基本的に東京方面への列車が11番線、海浜幕張方面への列車が12番線'], [['12', '', '', ''], ['9,10', 'P', '', '']]),
+}
+# Sân mà tàu HẾT Ở GA NÀY vào (bảng のりば chỉ nói sân lên tàu), khi bài ghi rõ: {(ga×tuyến, hướng): (bài, câu mốc, [sân])}
+ENDS = {
+    ('JR-East.Yamanote.Osaki', 0): ('大崎駅', '!4\n|当駅始発・当駅止まり', ['4']), ('JR-East.Yamanote.Osaki', 1): ('大崎駅', '!2\n|当駅始発・当駅止まり', ['2']),
+    ('JR-East.KeihinTohokuNegishi.Kamata', 0): ('蒲田駅', '南行の当駅止まり到着時降車専用ホームとして使用', ['2']),
+    ('Tobu.TobuSkytree.KitaSenju', 0): ('北千住駅', '当駅始発・当駅止まりの列車も原則として2・3番線を使用する', ['2']),
+    ('TokyoMetro.Chiyoda.YoyogiUehara', 1): ('代々木上原駅', '千代田線の代々木上原止まりの折返し列車は、2番ホームで乗客を降ろした後', ['2']),
 }
 def plain(c):
     """Bỏ chú thích {{Efn|…}} còn sót trong ô (chú thích ở ô 内房線 của ga 千葉 có nhắc 外房線, làm nhận nhầm tuyến)."""
@@ -334,6 +342,9 @@ def main():
         if len(ar) == 1:
             for r in new: r[5:6] = [next(iter(ar))]
         res[e] = [r for r in res.get(e, []) if r[0] != d] + new
+    for (e, d), (t, mark, a) in ENDS.items():
+        x = wiki.load(t)['text']; assert mark in x or mark in re.sub(r'\[\[(?:[^|\]]*\|)?([^\]]*)\]\]', r'\1', x), f'câu mốc ở bài {t} không còn: {mark}; xem lại ENDS'
+        res.setdefault(e, []).append([d, a, [], 'E', ''])
     rev = {t: [wiki.load(t)['rev'], wiki.load(t)['ts'][:10]] for t in art if t}
     json.dump(dict(rows=res, art={e: t for t, v in art.items() if t for e in v}, rev=rev), open(os.path.join(FACTS, 'platforms_wiki.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     need = [k for k in reach]; have = {(e, r[0]) for e, v in res.items() for r in v}

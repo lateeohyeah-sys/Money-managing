@@ -30,7 +30,7 @@ export class View {
     return {
       kind: 'ride', id: r.id, no: this.number(r.id), name: tt.names[L.name] || '', line: this.line(L.line), lines, type: this.type(L.type), dir: this.dir(L.line, L.dir), dest: { ja: D.ja, en: D.en, loop: !!D.loop },
       from: this.sta(net.sta[a], a), to: this.sta(net.sta[b], b), dep: r.dep, arr: r.arr, stops, nStops: stops.length - 1, ends: r.j === tt.len[r.p] - 1,
-      platform: this.plat(this.tr.platform(r.id, r.i), a), arrPlatform: this.plat(this.tr.platform(r.id, r.j), net.phys[tt.run.nodes[o + r.j]] >> 1), _a: a,
+      platform: this.plat(this.tr.platform(r.id, r.i), a), arrPlatform: this.plat(this.tr.arrival(r.id, r.j), net.phys[tt.run.nodes[o + r.j]] >> 1), _a: a,
       through: this.tr.through(r).map(t => ({ at: this.sta(t.sta), line: this.line(t.line), type: this.type(t.type), sameLine: t.sameLine })),
       split: cut && { at: this.sta(cut.at), end: this.sta(cut.end) }, upd, old: upd < REVISION,
     };
@@ -40,6 +40,8 @@ export class View {
   change(a, b, l, o) {
     let how = ['same', 'cross', 'move', 'out'][l.kind]; const p = a.arrPlatform?.nums || [], q = b.platform?.nums || [];
     if (l.kind === 0 && p.length && q.length && !(p.length === 1 && q.length === 1 && p[0] === q[0])) { const two = [...new Set([...p, ...q])]; how = two.length === 2 && this.net.island(b._a, ...two) ? 'cross' : p.some(x => q.includes(x)) ? 'near' : 'move'; }
+    // đã biết là cùng thềm: số sân hai đầu trùng nhau thì đứng yên, có thể trùng có thể không thì bảo nhìn bảng
+    if (l.kind === 1 && p.some(x => q.includes(x))) how = p.length === 1 && q.length === 1 ? 'same' : 'near';
     const g = this.net.cx[a.to.sta] === this.net.cx[b.from.sta];
     return { kind: 'change', how, min: l.min, need: l.kind >= 2 ? l.min - o.buffer : l.min, m: l.m, long: !!o.longWalk && l.m >= o.longWalk, wait: b.dep - a.arr, spare: b.dep - a.arr - l.min, from: a.to, to: b.from, gate: how === 'out' || (how === 'move' && a.lines[a.lines.length - 1].op !== b.line.op), sameArea: g };
   }
