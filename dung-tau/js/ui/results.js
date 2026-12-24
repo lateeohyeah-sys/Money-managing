@@ -40,6 +40,7 @@ function card(p, i, tags, prefs, open) {
     h('div', { class: 'tags' }, tags.map(c => h('span', { class: 'tag ' + c }, t(c))), R.long.length && !tags.includes('longWalk') ? h('span', { class: 'tag longWalk' }, t('longWalk')) : null, h('span', { class: 'grow' }), R.useY ? h('span', { class: 'yb' }, h('i', { class: 'lcode round', style: { '--c': '#C1A470', '--i': '#111' } }, 'Y'), t('withY')) : null),
     h('div', { class: 'big' }, h('span', { class: 'fare' }, fareText(R), pn ? h('small', null, pn) : null), h('span', { class: 'time' }, h('b', null, dur(R.dur)), h('span', null, hm(R.depart), ' → ', hm(R.arrive)))),
     strip(R), longLines(R),
+    until(p.date, r0.dep) < 0 ? h('p', { class: 'warnline gone' }, icon('clock', 16), h('span', null, t('goneTrain', { t: hm(r0.dep) }))) : null,
     h('div', { class: 'boardline' }, h('p', null, h('span', { class: 'go' }, icon('check', 18)), h('b', null, hm(r0.dep)), h('span', { class: 'grow' }, ja(r0.from.ja)), plat(r0.platform, { bare: true })), h('p', null, h('small', null, t('signs')), destText(r0.dest), typeTag(r0.type))),
     h('p', { class: 'meta' }, R.transfers ? t('transfers', { n: R.transfers }) : t('direct'), R.walkM ? ' · ' + t('walk', { m: metersText(R.walkM) }) : '', R.useY ? '' : S.prefY ? ' · ' + t('noY') : ''),
     R.paid.length ? h('p', { class: 'warnline' }, icon('warn', 16), t('surcharge', { t: R.paid.join('・') })) : null, notes.map(x => h('p', { class: 'note' }, x)), deadline(R, p.date),
@@ -63,32 +64,43 @@ function compare(p) {
 const clock = (date, min, mode) => (min >= 1440 ? { mode, date: addDays(date, 1), min: min - 1440 } : { mode, date, min });
 
 // cuối năm: lịch ngày nghỉ, và đêm giao thừa có tàu đêm mà bảng giờ thường không ghi
+// ngày nằm ngoài đợt giờ tàu mà app đang giữ: các hãng đổi giờ vào giữa tháng 3 hằng năm
+const revNote = p => { const r = app.info?.revision; return !r || !p.date || (p.date >= r && p.date < `${+r.slice(0, 4) + 1}-03-10`) ? [] : [h('p', { class: 'warnline center rev' }, icon('warn', 16), t('dRev', { d: r.split('-').reverse().map(Number).join('/') }))]; };
 const yearNote = p => (p.service?.note !== 'yearend' ? [] : ['dYear', p.date?.slice(5) === '12-31' ? 'dEve' : null].filter(Boolean).map(k => h('p', { class: 'warnline center' }, icon('warn', 16), t(k))));
 
 export function results(el, { q: raw }) {
   const q = dec(raw || ''); if (!q) { go('', {}, true); return null; } let dead = false; Object.assign(app.form, { from: q.from, to: q.to, mode: q.mode, date: q.date, min: q.min });
-  const body = h('div', { class: 'rbody' }), when = h('span');
+  const body = h('div', { class: 'rbody' }), when = h('span'); let cur = null, busy = false;
   const redo = patch => go('kq', { q: enc({ ...q, ...patch }) }, true);
   const draw = p => {
     when.textContent = q.mode === 'now' ? t('now') : `${t(q.mode)} ${dateText(q.date || p.date)}${q.mode === 'depart' || q.mode === 'arrive' ? ' ' + hm(q.min) : ''}`;
     if (!p.ok) {
       const why = { 'no-station-near-start': 'noStart', 'no-station-near-end': 'noEnd', 'same-place': 'samePlace', 'walk-only': 'justWalk' }[p.reason] || 'noService';
-      put(body, h('section', { class: 'card empty' }, icon('warn', 30), h('p', null, t(why)), why === 'noService' ? h('button', { class: 'btn pri', onclick: () => redo({ mode: 'first', date: addDays(p.date, 1) }) }, t('tryFirst')) : null, p.walk ? h('p', null, t('walkOnly', { m: walkText(p.walk.m, p.walk.min), d: '' }).replace(/ \(\)|（）/, '')) : null), ...yearNote(p)); return;
+      put(body, h('section', { class: 'card empty' }, icon('warn', 30), h('p', null, t(why)), why === 'noService' ? h('button', { class: 'btn pri', onclick: () => redo({ mode: 'first', date: addDays(p.date, 1) }) }, t('tryFirst')) : null, p.walk ? h('p', null, t('walkOnly', { m: walkText(p.walk.m, p.walk.min), d: '' }).replace(/ \(\)|（）/, '')) : null), ...revNote(p), ...yearNote(p)); return;
     }
     const order = []; for (const c of CAT) { const i = p.pick[c].route; let g = order.find(x => x.i === i); if (!g) order.push(g = { i, tags: [], prefs: [] }); g.tags.push(c); g.prefs.push(p.pick[c].pref); }
-    const show = g => card(p, g.i, g.tags, g.prefs, e => { e.stopPropagation(); go('duong', { q: raw === undefined ? '' : encodeURIComponent(raw), k: p.routes[g.i].key }); });
-    const la = p.lastAny, best = Math.max(...p.routes.map(R => R.last?.leave ?? -1));
-    put(body, ...[compare(p), ...order.map(show), ...(p.extra.length ? [h('h2', { class: 'others' }, t('others')), ...p.extra.map(x => show({ i: x.route, tags: [x.kind === 'y' ? 'viaY' : 'longWalk'], prefs: [x] }))] : []),
+    const show = g => card(p, g.i, g.tags, g.prefs, e => { e.stopPropagation(); go('duong', { q: raw === undefined ? '' : encodeURIComponent(raw), k: p.routes[g.i].key, a: p.at }); });
+    const wide = !!body.querySelector('details[open]'), la = p.lastAny, best = Math.max(...p.routes.map(R => R.last?.leave ?? -1));
+    put(body, ...[...revNote(p), compare(p), ...order.map(show), ...(p.extra.length ? [h('h2', { class: 'others' }, t('others')), ...p.extra.map(x => show({ i: x.route, tags: [x.kind === 'y' ? 'viaY' : 'longWalk'], prefs: [x] }))] : []),
       h('div', { class: 'shift' }, h('button', { class: 'btn', onclick: () => redo(clock(p.date, p.routes[p.pick.fastest.route].arrive - 1, 'arrive')) }, icon('back', 18), t('earlier')), h('button', { class: 'btn', onclick: () => redo(clock(p.date, p.routes[p.pick.fastest.route].depart + 1, 'depart')) }, t('later'), icon('next', 18))),
       la && la.leave > best ? h('p', { class: 'hint center' }, t(la.long && !p.onlyLong ? 'lastLong' : 'lastAny', { t: hm(la.leave) })) : null, p.walk ? h('p', { class: 'hint center' }, icon('walk', 18), ' ', t('walkOnly', { m: dur(p.walk.min), d: walkText(p.walk.m, p.walk.min).split(' · ')[0] })) : null,
-      h('p', { class: 'hint center' }, serviceName(p.service), ' · ', dateText(p.date), p.service.holiday ? [' · ', ja(p.service.holiday)] : null), ...yearNote(p)].filter(Boolean));
+      h('p', { class: 'hint center' }, serviceName(p.service), ' · ', dateText(p.date), p.service.holiday ? [' · ', ja(p.service.holiday)] : null), ...yearNote(p)].filter(Boolean)); if (wide) for (const x of body.querySelectorAll('details')) x.open = true;
   };
-  const run = async fresh => { put(body, spinner(t('calc'))); try { const p = await getPlan(q, fresh); if (dead) return; draw(p); if (p.ok) remember(q); } catch (e) { if (dead) return; put(body, h('section', { class: 'card empty' }, icon('warn', 30), h('p', null, t('loadFail')), h('small', null, String(e.message || e)), h('button', { class: 'btn pri', onclick: () => run(true) }, t('retry')))); } };
+  const run = async fresh => {
+    cur = null; put(body, spinner(t('calc'))); try { const p = await getPlan(q, { fresh }); if (dead) return; cur = p; draw(p); if (p.ok) remember(q); } catch (e) {
+      if (dead) return; const lost = /unknown station|bad point/.test(e.message); // địa chỉ trang cũ, hoặc ga đã đổi mã
+      put(body, h('section', { class: 'card empty' }, icon('warn', 30), h('p', null, t(lost ? 'badLink' : 'loadFail')), lost ? null : h('small', null, String(e.message || e)), h('button', { class: 'btn pri', onclick: () => (lost ? (Object.assign(app.form, { from: null, to: null }), go('', {}, true)) : run(true)) }, t(lost ? 'edit' : 'retry'))));
+    }
+  };
+  // "đi ngay" thì phải là bây giờ: để màn hình đó rồi quay lại sau, tàu đã chạy mất thì tính lại
+  const tick = async () => {
+    if (document.hidden || dead || !cur || busy) return; const y = scrollY; busy = true;
+    try { if (q.mode === 'now' && Date.now() - app.planAt > 60000) { const p = await getPlan(q, { fresh: true }); if (dead || !cur) return; cur = p; } if (cur.ok) { draw(cur); scrollTo(0, y); } } catch { /* lần sau thử lại */ } finally { busy = false; }
+  };
   const pref = h('div', { class: 'ytoggle slim' }, h('span', { class: 'lcode round', style: { '--c': '#C1A470', '--i': '#111' } }, 'Y'), toggle(S.prefY, t('prefY'), v => { set({ prefY: v }); run(true); }));
   el.append(h('div', { class: 'res' }, bar(t('results'), back, iconBtn('swap', t('swap'), () => redo({ from: q.to, to: q.from }))),
     h('button', { class: 'card sum', onclick: () => { go('', {}); } }, h('span', { class: 'grow' }, h('span', { class: 'sr' }, placeText(q.from)), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), h('span', { class: 'sr' }, placeText(q.to))), h('small', null, when, ' · ', t('edit'))), pref, body));
-  run(q.mode === 'now' && Date.now() - app.planAt > 60000);
-  const id = setInterval(() => { if (!document.hidden && app.plan?.ok && body.querySelector('.route')) { const y = scrollY; draw(app.plan); scrollTo(0, y); } }, 30000);
-  return () => { dead = true; clearInterval(id); };
+  run(); const id = setInterval(tick, 30000); document.addEventListener('visibilitychange', tick);
+  return () => { dead = true; clearInterval(id); document.removeEventListener('visibilitychange', tick); };
 }
 export { lineTag };

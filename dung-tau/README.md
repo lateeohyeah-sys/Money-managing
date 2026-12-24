@@ -10,12 +10,12 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập, Cổ Hoặc Tử và Ka
 
 ## 1. Trong app có gì
 
-- **Tìm bằng gì cũng được:** tên ga, tên quán, nơi nổi tiếng, địa chỉ, vị trí của bạn hoặc một điểm trên bản đồ. Gõ tiếng Việt có dấu hay không dấu, chữ Hán, kana, romaji, tiếng Anh; sai một chữ vẫn ra.
+- **Tìm bằng gì cũng được:** tên ga, tên quán, nơi nổi tiếng, địa chỉ, vị trí của bạn hoặc một điểm trên bản đồ. Gõ tiếng Việt có dấu hay không dấu, chữ Hán, kana, romaji, tiếng Anh; sai một chữ vẫn ra. Gõ cả câu ("từ ikebukuro đến shinjuku", "đi shibuya") hoặc dán toạ độ, đường dẫn đầy đủ của Google Maps cũng được.
 - **Luôn có ba lựa chọn:** rẻ nhất, nhanh nhất, cân bằng, và nói rõ hơn kém nhau bao nhiêu phút, bao nhiêu yen.
 - **LÊN TÀU NÀY / ĐỪNG LÊN:** với từng chặng, app liệt kê đúng những chữ hiện trên bảng ở sân, giờ các chuyến sắp tới, và lý do không nên lên: chỉ tới giữa đường, chạy thẳng qua ga của bạn, rẽ sang nhánh khác, phải mua thêm vé.
-- **Chế độ ở ga:** màn hình chữ lớn, một chặng một lần: sân nào, chờ tàu ghi gì, còn mấy phút, tàu kế tiếp có lên được không, xuống ở ga nào.
+- **Chế độ ở ga:** màn hình chữ lớn, một chặng một lần: sân nào, chờ tàu ghi gì, còn mấy phút, tàu kế tiếp có lên được không, xuống ở ga nào. Lỡ chuyến rồi lên chuyến sau thì app tính theo chuyến bạn vừa lên.
 - **Giờ muộn nhất còn kịp:** tính ngược từ chuyến cuối của **từng chặng**, trừ thêm phần dự phòng bạn đặt.
-- **Đi ngay, đi lúc, đến trước, tàu đầu, tàu cuối**, theo ngày thường, thứ bảy, ngày nghỉ.
+- **Đi ngay, đi lúc, đến trước, tàu đầu, tàu cuối**, theo ngày thường, thứ bảy, ngày nghỉ. "Đi ngay" luôn là lúc này: để quên app rồi mở lại, app tự tính lại chứ không đưa ra tàu đã chạy.
 - **Ưu tiên tuyến Yurakucho:** một nút bật tắt. App chọn tuyến này khi không tốn thêm quá nhiều, và nói tốn thêm bao nhiêu.
 - **Tránh đi bộ dài:** đường bắt đi bộ từ 600 m trở lên không được chọn khi còn đường khác. Đường nào như vậy cũng có nhãn "Phải đi bộ dài".
 - **Vé tháng:** đặt sẵn 地下鉄成増 ⇄ 飯田橋. Trong đoạn này 0 yen, đi quá chỉ trả phần ngoài. Vé ghi ga khác thì sửa trong **Cài đặt → Vé tháng**.

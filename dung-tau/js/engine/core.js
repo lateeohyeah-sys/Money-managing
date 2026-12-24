@@ -42,7 +42,7 @@ export class Core {
   async quick(text, ctx = {}) { const S = await this.search(); return S.quick(text, ctx).map(x => this.row(x)); }
   async find(text, ctx = {}) {
     const S = await this.search(), r = await S.find(text, { ...ctx, fetchJson: ctx.online === false ? null : this.json });
-    return { list: r.list.map(x => this.row(x)), cat: r.cat || null, missed: !!r.missed, gsi: r.gsi || 0 };
+    return { list: r.list.map(x => this.row(x)), cat: r.cat || null, missed: !!r.missed, gsi: r.gsi || 0, link: !!r.link, outside: !!r.outside };
   }
   async near(lat, lon, limit = 8) { const L = this.net.around(lat, lon, 4000).filter(x => this.live(x.sta)); return L.slice(0, limit).map(x => ({ ...this.station(x.sta), dist: Math.round(x.m) })); }
   live(s) { return this.net.staStops[s].some(v => this.tt.nOff[v * 2 + 2] > this.tt.nOff[v * 2]); }
@@ -57,6 +57,12 @@ export class Core {
     delete v.js; return { ...v, id, mode: q.mode || 'depart' };
   }
   board(id, route, k, opt) { const p = this.plans.get(id); if (!p) return null; this.planner.setPass(p.r.opts.pass); return this.view.board(p.r.ctx, p.js[route], k, opt); }
+  /* Bấm "đã lên tàu" lúc `now` mà chuyến đã chọn chạy từ trước đó: khách đang ngồi trên chuyến lên được gần nhất vừa rời ga
+     (chưa có chuyến nào thì là chuyến kế tiếp). Trả chặng tàu thật của chuyến ấy; null = vẫn là chuyến đã chọn. */
+  took(id, route, k, now) {
+    const p = this.plans.get(id), j = p?.js[route], r = j?.rides[k]; if (!r || now <= r.dep + 1) return null; const ask = (from, span) => this.view.tr.board(p.r.ctx, j, k, { from, span, limit: 80 }).board.filter(x => x.ok);
+    const x = ask(now - 12, 13).pop() || ask(now, 60)[0]; if (!x || x.id === r.id || x.dep <= r.dep) return null; const m = this.tt.times(x.id), out = this.view.ride({ id: x.id, p: this.tt.tripPat[x.id], i: x.i, j: x.j, dep: x.dep, arr: m[2 * x.j] }, null); delete out._a; return out;
+  }
   // đường ray + đoạn đi bộ để vẽ lên bản đồ
   async track(id, route) {
     await this.shapesReady(); const p = this.plans.get(id); if (!p) return null; const j = p.js[route], n = this.net, at = s => [n.sLon[s], n.sLat[s]], { from, to } = p.r.ctx, foot = [];

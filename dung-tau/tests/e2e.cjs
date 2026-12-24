@@ -9,6 +9,8 @@
 //  offline   service worker thật: mất mạng vẫn mở, tìm đường, xem bản đồ; tải sẵn địa điểm rồi tìm quán khi mất mạng;
 //  cai-dat   vé tháng, tuỳ chọn, ngôn ngữ, xoá dữ liệu, dữ liệu hỏng, thẻ cách cài lên màn hình chính;
 //  doi-tau   đường có đổi tàu cùng sân (ga 御茶ノ水): xem chi tiết rồi đi từng bước, không khối nào đè lên khối khác;
+//  de-quen   để quên app tới hôm sau, lỡ chuyến rồi lên chuyến sau, màn kết quả và chi tiết cũ, ngày ngoài đợt giờ tàu;
+//  bam-loan  bấm, gõ, quay lại lung tung ở bốn múi giờ, địa chỉ trang hỏng: không trắng, không lỗi, không chữ lạ;
 //  man-hinh  mọi màn hình ở máy nhỏ, máy lớn, sáng, tối, ba thứ tiếng: không tràn ngang, đủ tương phản, nút đủ to;
 //  vi-yen    máy còn Ví Yên bản cũ (mặc định git c879401 = 1.2.2, chưa biết thư mục dung-tau/), rồi bản hiện tại được
 //            phát hành lên cùng địa chỉ: mở thẳng Đúng Tàu hay mở Ví Yên trước đều phải vào được.
@@ -167,6 +169,40 @@ const PARTS = {
       await page.click('.acts .btn.pri'); await page.waitForSelector('.bmf'); for (let i = 0; i < 20; i++) { await look(`${lang}/${width} bước ${i + 1}`); if (lang === 'vi' && width === 390 && await page.locator('.bmc.cross').count()) await shot(page, 'doi-tau-o-ga'); if (await page.locator('.bmc.done').count()) break; await page.click('.bmf .btn.pri'); await page.waitForTimeout(80); }
       all.errors.push(...p.errors); all.external.push(...p.external); await p.ctx.close(); } }));
     ok(how.has('cross') && how.has('move'), `Đường thử có đủ kiểu đổi tàu: ${[...how].join(', ')}`); ok(!bad.length, `${n} lượt xem đường có đổi tàu: không khối nào đè lên nhau${bad.length ? `: ${[...new Set(bad)].slice(0, 10).join(' | ')}` : ''}`); return all;
+  },
+
+  async 'de-quen'({ ok, browser, origin }) {
+    const p = await phone(browser, origin), { page } = p, tidy = async s => (await text(page, s)).replace(/\s+/g, ' '), next = async () => { await page.click('.bmf .btn.pri'); await page.waitForTimeout(250); }, station = async () => { await page.click('.pass .pf .btn'); await page.waitForSelector('.panel.yes'); }, first = async () => (await tidy('.pass .deps li')).match(/\d+:\d\d/)[0], mine = async () => (await tidy('.live li.mine')).match(/\d+:\d\d/)[0];
+    await page.goto(p.base); await page.waitForSelector('.pass .deps li'); const a = await first(); await station(); ok(await mine() === a, `Thẻ vé tháng ghi ${a} thì chế độ ở ga cũng là chuyến ${a}`);
+    // lỡ chuyến, lên chuyến sau
+    await page.clock.fastForward('14:00'); await page.waitForTimeout(300); const b = await mine(); await next(); ok(b !== a && (await tidy('.ride-stops')).includes(b) && (await tidy('.took')).includes(a), `Lỡ chuyến ${a}, lên chuyến ${b}: màn trên tàu tính theo ${b} (${(await tidy('.bmo')).slice(0, 60)})`);
+    await page.reload(); await page.waitForSelector('.bmo'); ok((await tidy('.ride-stops')).includes(b), 'Tải lại trang giữa đường vẫn đúng chuyến đang ngồi'); await page.click('.took button'); await page.waitForTimeout(200); ok((await tidy('.ride-stops')).includes(a) && !(await page.locator('.took').count()), `Bấm "mình ngồi tàu ${a}" thì tính lại theo ${a}`);
+    // để nguyên màn hình tới hôm sau
+    await page.clock.fastForward('23:50:00'); await until(page, () => /8:|9:/.test(document.querySelector('.live li')?.innerText || '')); ok(await page.locator('.live li').count() > 3 && await page.locator('.bmp').count() === 1, `Để quên tới hôm sau: tự về bước chờ tàu của hôm nay (${await mine()})`);
+    await page.click('.bmh .iconbtn, .bmh button'); await page.waitForSelector('.pass .deps li'); await page.clock.fastForward('10:00:00'); await page.waitForTimeout(400); const c = await first(); await station(); ok(await mine() === c, `Chiều mở lại: thẻ ghi ${c}, chế độ ở ga cũng ${c}, không phải tàu buổi sáng`);
+    // kết quả "đi ngay" và màn chi tiết để quên
+    const dep = async () => (await tidy('.route .time')).match(/(\d+:\d\d) →/)[1]; await page.goto('about:blank'); await page.goto(`${p.base}#/kq?q=${Q(N, YK)}`); await page.waitForSelector('.route'); const d = await dep(); await page.clock.fastForward('25:00'); await until(page, x => !document.querySelector('.route .time')?.innerText.includes(x), d + ' →'); ok(!(await page.locator('.route .gone').count()), `Để quên màn kết quả 25 phút: ${d} đổi thành ${await dep()}, không còn tàu đã chạy`);
+    await page.locator('.route .more').first().click(); await page.waitForSelector('.panel.yes'); ok(!(await page.locator('.gonebox').isVisible()), 'Vừa mở chi tiết: chưa có gì phải nhắc'); await page.clock.fastForward('20:00'); await page.waitForTimeout(300); ok(/đã chạy/.test(await tidy('.gonebox')), `Để quên màn chi tiết: ${await tidy('.gonebox p')}`); await shot(page, 'de-quen-chi-tiet'); await page.click('.gonebox .btn'); await page.waitForSelector('.route'); ok(!(await page.locator('.route .gone').count()), 'Bấm tìm lại thì ra tàu chưa chạy');
+    await page.goto('about:blank'); await page.goto(`${p.base}#/kq?q=${Q(N, YK, 'depart', '2027-04-05', 600)}`); await page.waitForSelector('.route'); ok(/14\/3\/2026/.test(await tidy('.rev')), 'Hỏi ngày sau đợt đổi giờ tháng 3 tới: nói rõ giờ có thể khác'); await page.goto('about:blank'); await page.goto(`${p.base}#/kq?q=${Q(N, YK, 'depart', '2027-01-20', 600)}`); await page.waitForSelector('.route'); ok(!(await page.locator('.rev').count()), 'Ngày trong đợt giờ hiện tại thì không nhắc');
+    return p;
+  },
+
+  async 'bam-loan'({ ok, browser, origin }) {
+    const all = { errors: [], external: [] }, bad = new Set(), seen = new Set(); let steps = 0; const TEXT = ['shibuya', '池袋😀', 'từ narimasu đến ginza', '35.7,139.7', 'コンビニ', '%%%', '<b>x</b>', 'nhà thuốc', 'zzzzqqq', '新宿 新宿', 'https://maps.app.goo.gl/x'], BAD = ['#/kq?q=rac', '#/duong?q=%7B%7D&k=x', '#/ga?q=1&k=*', '#/gio?', '#/bando?w=xx', '#%%%', '#/tim', '#/ga?s=99'];
+    await Promise.all([[1, T0], [2, '2026-12-24T23:58:00+09:00'], [3, '2027-01-01T02:55:00+09:00'], [4, '2026-12-26T17:05:00+09:00']].map(async ([seed, time]) => {
+      let z = seed * 7919 + 13; const R = () => ((z = (z * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff), pick = a => a[Math.floor(R() * a.length)], p = await phone(browser, origin, { time, timezoneId: ['Asia/Tokyo', 'Asia/Ho_Chi_Minh', 'America/Los_Angeles', 'Pacific/Auckland'][seed - 1] }), { page } = p; page.setDefaultTimeout(2500); page.on('dialog', d => d.dismiss().catch(() => 0)); await page.goto(p.base); await home(page); const log = [];
+      for (let i = 0; i < 90; i++) {
+        steps++; const x = R(); let what = '';
+        try {
+          if (x < .7) { const el = page.locator('button, summary, input, select'), L = await el.evaluateAll(E => E.map((e, k) => { const r = e.getBoundingClientRect(); return { k, ok: r.width > 0 && r.height > 0 && !e.disabled, type: e.type, tag: e.tagName, t: (e.innerText || e.getAttribute('aria-label') || '').slice(0, 20) }; }).filter(e => e.ok)); const e = pick(L); what = `${e.tag}[${e.t}]`;
+            if (e.type === 'search') await el.nth(e.k).fill(pick(TEXT)); else if (e.type === 'date') await el.nth(e.k).fill(pick(['2026-12-25', '2019-01-01', '2035-05-05', '2028-02-29', ''])); else if (e.type === 'time') await el.nth(e.k).fill(pick(['00:00', '02:59', '23:59', ''])); else { await el.nth(e.k).dispatchEvent('click'); if (R() < .2) await el.nth(e.k).dispatchEvent('click'); } }
+          else if (x < .85) { what = 'quay lại'; await page.evaluate(() => { if ((history.state?.d || 0) > 0) history.back(); }); } else if (x < .93) { what = 'chờ'; await page.clock.fastForward(pick(['00:31', '20:00', '03:00:00'])); } else { what = pick(BAD); await page.evaluate(h => { location.hash = h; }, what); }
+        } catch { /* nút vừa biến mất: bấm loạn thì có lúc trượt */ }
+        log.push(what); await page.waitForTimeout(R() < .3 ? 5 : 90); const c = await page.evaluate(() => { const t = document.querySelector('#view').innerText, m = t.match(/.{0,20}\b(undefined|NaN|null|Infinity)\b.{0,20}|.{0,20}\[object.{0,20}|.{0,10}\{[a-z]\}.{0,20}/), W = document.documentElement; return { v: location.hash.split('?')[0], m: m && m[0].replace(/\s+/g, ' '), ov: W.scrollWidth > W.clientWidth, n: document.querySelector('#view').childElementCount }; }).catch(() => null); if (!c) continue; seen.add(c.v);
+        if (c.m) bad.add(`chữ lạ "${c.m}" sau ${log.slice(-3).join(' → ')}`); if (c.ov) bad.add(`tràn ngang ở ${c.v}`); if (!c.n) { await page.waitForTimeout(900); if (await page.evaluate(() => !document.querySelector('#view').childElementCount)) bad.add(`màn hình trắng ở ${c.v}`); }
+      }
+      await page.goto('about:blank'); await page.goto(p.base); await home(page); all.errors.push(...p.errors); all.external.push(...p.external); await p.ctx.close(); }));
+    ok(!bad.size, `${steps} lần bấm loạn ở bốn múi giờ, qua ${seen.size} màn hình: không trắng, không chữ lạ, không tràn, mở lại vẫn chạy${bad.size ? ': ' + [...bad].slice(0, 6).join(' | ') : ''}`); return all;
   },
 
   async 'man-hinh'({ ok, browser, origin }) {

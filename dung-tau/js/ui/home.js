@@ -11,7 +11,8 @@ import { locate } from '../geo.js';
 import { installCard } from './install.js';
 
 export function home(el) {
-  const f = app.form, body = h('div', { class: 'home' }), stop = [];
+  const f = app.form; if (f.mode !== 'now' && f.date && f.date < serviceTime(tokyoNow().date, tokyoNow().min).date) Object.assign(f, { mode: 'now', date: null, min: null }); // ngày đã chọn trôi qua rồi
+  const body = h('div', { class: 'home' }), stop = [];
   const search = () => { if (!f.from || !f.to) { toast(t('pickBoth')); return; } if (samePlace(f.from, f.to)) { toast(t('samePlace')); return; } go('kq', { q: enc(f) }); };
   const field = (k, ph) => { const p = f[k]; return h('button', { class: 'field' + (p ? '' : ' empty'), onclick: () => go('tim', { w: k }) }, h('span', { class: 'fl' }, t(k)), p ? placeText(p) : h('span', { class: 'ph' }, t(ph))); };
   const form = h('section', { class: 'card form' });
@@ -36,7 +37,7 @@ export function home(el) {
     const segs = S.pass.segs; if (!S.pass.on || !segs.length) { pass.hidden = true; return; } pass.hidden = false;
     const a = segs[0].a, b = segs[segs.length - 1].b, n = tokyoNow(), auto = n.min >= 780 || n.min < 180, rev = S.flip === null || S.flip.d !== n.date ? auto : S.flip.v, [x, y] = rev ? [b, a] : [a, b];
     const d = await call('direct', x, y, n.date, n.min, { count: 3 }).catch(() => null); if (!d) { pass.hidden = true; return; }
-    const q = { from: { id: x, ja: d.from.ja, en: d.from.en }, to: { id: y, ja: d.to.ja, en: d.to.en }, mode: 'now' }, Lc = d.list[0]?.line || d.first?.line, open = () => go('ga', { q: enc(q), k: '*' });
+    const q = { from: { id: x, ja: d.from.ja, en: d.from.en }, to: { id: y, ja: d.to.ja, en: d.to.en }, mode: 'now' }, Lc = d.list[0]?.line || d.first?.line, open = () => go('ga', { q: enc(q), k: '0' }); // thẻ này ghi tàu đi thẳng thì chế độ ở ga cũng chỉ tàu đi thẳng
     pass.style.setProperty('--c', Lc?.color || '#888');
     put(pass, 
       h('div', { class: 'ph' }, h('span', { class: 'pt' }, t('commute')), h('span', { class: 'free' }, yen(0)), h('span', { class: 'grow' }), iconBtn('swap', t('swap'), () => { set({ flip: { d: n.date, v: !rev } }); drawPass(); }, 'small')),

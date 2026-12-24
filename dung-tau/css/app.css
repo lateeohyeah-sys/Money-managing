@@ -321,6 +321,8 @@ time { white-space: nowrap; }
 .tgt.strong { font-weight: 700; color: var(--ink); font-size: 15px; }
 .warnline.split { padding: 8px 10px; border: 1px solid currentColor; border-radius: 8px; font-weight: 600; }
 .warnline.big { font-size: 17px; }
+.gonebox:not([hidden]) { display: grid; gap: 10px; justify-items: start; }
+.took .ic { vertical-align: -3px; }
 .tgm em { font-style: normal; font-weight: 700; font-size: 14px; color: var(--yes); }
 .allok { color: var(--yes); font-weight: 600; }
 .stops ol { margin-top: 4px; border-left: 4px solid var(--c); margin-left: 5px; }

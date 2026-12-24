@@ -35,16 +35,16 @@ export function picker(el, { w = 'to' }) {
   };
   const show = (r, text, full) => {
     const L = r.list || r; const kids = [];
-    if (r.cat?.need) kids.push(h('p', { class: 'hint' }, t('needArea', { c: text })));
-    if (L.length) kids.push(h('ul', { class: 'plain results' }, L.map(p => placeRow(p, pick)))); else if (full) kids.push(h('p', { class: 'hint' }, t('noResult')), h('button', { class: 'btn', onclick: () => go('bando', { w }) }, icon('map', 18), t('pickMap')));
+    if (r.outside && full) kids.push(h('p', { class: 'warnline' }, t('outPlace', { c: text }))); if (r.cat?.need) kids.push(h('p', { class: 'hint' }, t('needArea', { c: text })));
+    if (L.length) kids.push(h('ul', { class: 'plain results' }, L.map(p => placeRow(p, pick)))); else if (full) kids.push(h('p', { class: 'hint' }, t(r.link ? 'linkShort' : 'noResult')), h('button', { class: 'btn', onclick: () => go('bando', { w }) }, icon('map', 18), t('pickMap')));
     if (r.missed) kids.push(h('p', { class: 'hint' }, t('missedShard'))); if (!full) kids.push(spinner(t('searching'))); put(out, ...kids); out.dataset.q = full ? text : '';
   };
   const run = async () => {
     const text = input.value.trim(), k = ++seq; clearTimeout(timer); wipeQ.hidden = !input.value; if (!text) { start(); return; }
-    const ctx = { ...ref, online: S.net.gsi && navigator.onLine !== false, limit: 24 }, q = await quick(text, ctx).catch(() => null); if (k !== seq) return; if (q) show(q, text, false);
+    const ctx = { ...ref, w, online: S.net.gsi && navigator.onLine !== false, limit: 24 }, q = await quick(text, ctx).catch(() => null); if (k !== seq) return; if (q) show(q, text, false);
     timer = setTimeout(async () => { const r = await find(text, ctx).catch(e => ({ list: [], error: e })); if (k === seq && r) show(r, text, true); }, 140);
   };
-  input.addEventListener('input', run); input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { const b = $('.results .rowbtn', out); if (b) b.click(); } });
+  input.addEventListener('input', run); input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { const b = out.dataset.q === input.value.trim() && $('.results .rowbtn', out); if (b) b.click(); else input.blur(); } });
   el.append(h('div', { class: 'picker' }, h('header', { class: 'bar' }, iconBtn('back', t('back'), back), h('h1', { class: 'vh' }, t(w === 'from' ? 'pickFrom' : 'pickTo')), h('div', { class: 'qbox' }, input, wipeQ)), out));
   start(); input.focus({ preventScroll: true }); requestAnimationFrame(() => input.focus()); return () => { clearTimeout(timer); seq++; };
 }
