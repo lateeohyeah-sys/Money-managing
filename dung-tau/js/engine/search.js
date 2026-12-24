@@ -221,7 +221,7 @@ export class Search {
     for (const x of list) {
       if (x.kind === 'sta') { x.name = net.meta.ja[x.sta]; x.lat = net.sLat[x.sta]; x.lon = net.sLon[x.sta]; }
       const k = key(x.name || ''); if (seen.some(y => (y.k === k || (y.kind !== 'sta' && x.kind !== 'sta' && (y.k.startsWith(k) || k.startsWith(y.k)))) && y.kind !== 'sta' === (x.kind !== 'sta') && meters(y.lat, y.lon, x.lat, x.lon) < (y.k === k ? 260 : 60))) continue;
-      seen.push({ k, lat: x.lat, lon: x.lon, kind: x.kind }); if (x.kind !== 'sta') { x.city ??= this.city(x.lat, x.lon); const n = net.around(x.lat, x.lon, 3000).find(z => this.live[z.sta]); if (n) { x.nearSta = n.sta; x.nearM = Math.round(n.m); } }
+      seen.push({ k, lat: x.lat, lon: x.lon, kind: x.kind }); if (x.kind !== 'sta') { x.city ??= this.city(x.lat, x.lon); const n = net.around(x.lat, x.lon, 3000).find(z => this.live[z.sta]); if (n) { x.nearSta = n.sta; x.nearM = n.w; } }
       if (ctx.lat != null) x.dist = Math.round(meters(ctx.lat, ctx.lon, x.lat, x.lon)); out.push(x); if (out.length >= limit) break;
     }
     return out;

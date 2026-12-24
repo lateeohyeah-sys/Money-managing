@@ -10,8 +10,8 @@ import { Trains } from '../js/engine/trains.js';
 import { View, Shapes } from '../js/engine/view.js';
 export const read = f => { const b = fs.readFileSync(new URL('../data/' + f, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 export async function load() {
-  const [a, b, c, d] = await Promise.all(['network', 'timetable', 'fares', 'shapes'].map(f => readPack(read(f + '.bin.gz'))));
-  const net = new Network(a), tt = new Timetable(b, net.nNodes), fares = new Fares(c, net);
+  const [a, b, c, d, w] = await Promise.all(['network', 'timetable', 'fares', 'shapes', 'walk'].map(f => readPack(read(f + '.bin.gz'))));
+  const net = new Network(a), tt = new Timetable(b, net.nNodes), fares = new Fares(c, net); net.setWalk(w);
   const e = { net, tt, fares, router: new Router(net, tt, fares) }; e.planner = new Planner(e); e.trains = new Trains(e); e.shapes = new Shapes(d); e.view = new View(e); return e;
 }
 import { gunzip } from '../js/engine/pack.js';

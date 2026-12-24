@@ -11,12 +11,14 @@ import { back, go } from '../nav.js';
 export const lineNames = L => (latin(L) ? `${L.ja} (${latin(L)})` : L.ja);
 export function whyText(g, to) {
   const at = g.at ? g.at.ja : '';
-  if (g.why === 'short') return t('whyShort', { at, to: to.ja }); if (g.why === 'skip') return t('whySkip', { to: to.ja }); if (g.why === 'paid') return t('whyPaid'); if (g.why === 'branch') return g.toLine ? t('whyBranch', { line: g.toLine.ja, at }) : t('whyBranch0', { at }); return '';
+  if (g.why === 'short') return t('whyShort', { at, to: to.ja }); if (g.why === 'skip') return t('whySkip', { to: to.ja }); if (g.why === 'paid') return t('whyPaid'); if (g.why === 'away') return t(g.toLine ? 'whyAway' : 'whyAway0', { line: g.toLine?.ja, to: to.ja }); if (g.why === 'branch') return g.toLine ? t('whyBranch', { line: g.toLine.ja, at }) : t('whyBranch0', { at }); return '';
 }
 /** Tìm đường đang xem trong kết quả; '*' = nhanh nhất, '0' = tàu đi thẳng (kế hoạch chỉ có tàu đi thẳng). */
 export const pickRoute = (p, k) => (!p.ok ? -1 : k === '*' || k === '0' ? p.pick.fastest.route : p.routes.findIndex(r => r.key === k));
 
 const asText = g => (g.as ? (g.as.type ? t('asType', { line: g.as.line.ja, type: g.as.type.ja }) : t('asLine', { line: g.as.line.ja })) : '');
+/** Tên chạy suốt ghi trên bảng ở ga (上野東京ライン). */
+export const signNote = s => (s.sign ? h('p', { class: 'hint sign' }, t('signAs'), ' ', ja(s.sign.ja)) : null);
 /** Tàu tách đôi giữa đường: phải ngồi đúng toa. */
 export const splitNote = (s, big) => (s.split ? h('p', { class: 'warnline split' + (big ? ' big' : '') }, icon('warn', 18), h('span', null, t('splitText', { at: s.split.at.ja, to: s.split.end.ja }))) : null);
 function group(g, to, ok, ownPlat) {
@@ -31,7 +33,7 @@ export function boards(b, limit = 4) {
   const panel = (list, ok) => {
     const soon = list.filter(g => g.next.length), rest = list.filter(g => !g.next.length), L = [...soon, ...rest], n = Math.max(1, Math.min(limit, soon.length || limit)), ul = h('ul', { class: 'tgs' }, L.slice(0, n).map(g => group(g, b.to, ok, own)));
     const more = L.length > n ? h('button', { class: 'link', onclick: () => { put(ul, ...L.map(g => group(g, b.to, ok, own))); more.remove(); } }, t('more'), ` (${L.length - n})`) : null;
-    if (!L.length) return ok ? null : h('p', { class: 'note allok' }, icon('check', 18), t('noInvalid', { to: b.to.ja }));
+    if (!L.length) return ok ? null : h('p', { class: 'note allok' }, icon('check', 18), t(own ? 'noInvalid' : 'noInvalid0', { to: b.to.ja }));
     return h('section', { class: 'panel ' + (ok ? 'yes' : 'no') }, h('h3', null, icon(ok ? 'check' : 'no', 20), t(ok ? 'boardThese' : 'dontBoard')), ul, more);
   };
   return [panel(b.valid, true), panel(b.invalid, false)];
@@ -44,7 +46,7 @@ function ride(p, i, k, s, tl) {
     h('ol', null, s.stops.map((x, j) => h('li', { class: j === 0 || j === s.stops.length - 1 ? 'end' : '' }, h('time', null, hm(j ? x.arr : x.dep)), h('span', { class: 'grow' }, ja(x.ja), latin(x) ? h('small', null, latin(x)) : null), x.skip ? h('small', { class: 'skip' }, t('passes', { n: x.skip })) : null, x.code ? h('small', { class: 'code' }, x.code) : null))));
   tl.append(h('li', { class: 'ride card', style: { '--c': s.line.color } },
     h('div', { class: 'node' }, h('time', null, hm(s.dep)), num(s.from.code, s.line.color, op) || h('i', { class: 'dot' }), h('button', { class: 'stabtn', onclick: () => call('station', s.from.sta).then(x => go('gio', { id: x.id })) }, staName(s.from))),
-    h('div', { class: 'rideinfo' }, h('div', { class: 'rl1' }, lineTag(s.line)), h('div', { class: 'rl2' }, typeTag(s.type), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), destText(s.dest)), plat(s.platform, { full: true }), s.dir && !s.dest.loop && !/^[上下]り$/.test(s.dir.ja) ? h('p', { class: 'hint' }, t('dirFor'), ' ', ja(s.dir.ja)) : null, splitNote(s), box, stops,
+    h('div', { class: 'rideinfo' }, h('div', { class: 'rl1' }, lineTag(s.line)), h('div', { class: 'rl2' }, typeTag(s.type), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), destText(s.dest)), signNote(s), plat(s.platform, { full: true }), s.dir && !s.dest.loop && !/^[上下]り$/.test(s.dir.ja) ? h('p', { class: 'hint' }, t('dirFor'), ' ', ja(s.dir.ja)) : null, splitNote(s), box, stops,
       s.through.map(x => h('div', { class: 'stay' }, icon('stay', 20), h('div', null, h('b', null, t('stay')), h('p', null, t('stayText', { at: x.at.ja, line: x.line.ja + ' ', type: x.type.ja })))))),
     h('div', { class: 'node off' }, h('time', null, hm(s.arr)), num(s.to.code, end.color, end.op) || h('i', { class: 'dot' }), h('div', null, h('small', { class: 'goff' }, t('getOff')), staName(s.to), s.arrPlatform?.nums.length ? h('small', { class: 'hint' }, arrText(s.arrPlatform.nums)) : null))));
 }

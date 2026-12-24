@@ -14,6 +14,7 @@ Những điều app **chưa làm được** hoặc **chưa kiểm được**. S�
 | **Bạn đang ngồi chuyến nào.** App không biết, chỉ đoán theo giờ lúc bạn bấm "Đã lên tàu" | chuyến đã chọn chạy rồi thì tính theo chuyến lên được vừa rời ga, ghi rõ là chuyến mấy giờ và cho đổi lại | nhìn giờ ghi trên màn hình, sai thì bấm đổi |
 | **Toa bị cắt dọc đường** (籠原, 国府津, 小田原, 逗子, 成田…). Không nguồn mở nào ghi số toa | chỉ báo được những chuyến tách đôi có trong dữ liệu | nhìn bảng, nghe loa |
 | **Phút đổi tàu.** Các ga lớn dùng số người ta đã đi và ghi lại, nơi khác ước tính theo khoảng cách và số tầng giữa hai sân; lệch trung bình khoảng một phút ([ACCURACY.md](ACCURACY.md)) | tự cộng 1 phút dư mỗi lần đổi, chỉnh được trong Cài đặt | lần đầu tới ga lớn, có hành lý hoặc phải chờ thang máy thì tăng phần dư |
+| **Phút đi bộ ngoài đường.** Tính theo đường phố của OpenStreetMap, tra theo ô 100–250 m; không tính chờ đèn đỏ, dốc, cổng đóng ban đêm. So với dò đường thật từng cặp điểm thì lệch trung bình 0,4 phút khi dưới 1 km và 0,9 phút khi 1–2,4 km | tính theo tốc độ đi bộ đặt trong Cài đặt | đi với trẻ nhỏ hay hành lý thì chọn tốc độ chậm |
 
 ## Giá vé
 

@@ -2,8 +2,8 @@
 """Tải các nguồn dữ liệu mở về máy dựng. Chạy: python3 fetch_sources.py [git] [overture|overture-base] [osm] [wiki]  (không ghi gì = git overture osm wiki)
 
   git       Mini Tokyo 3D (giờ tàu) và farechart (bảng km, giảm giá đổi hãng)               ~1 GB
-  overture  Overture Maps: địa điểm, địa chỉ, ranh giới, hạ tầng đường sắt — chỉ phần Kantō   ~1 GB tải, ~0,55 GB lưu
-  overture-base  chỉ ranh giới tỉnh và hạ tầng đường sắt (vài chục MB), đủ để cập nhật giờ tàu
+  overture  Overture Maps: địa điểm, địa chỉ, ranh giới, hạ tầng đường sắt, đường phố — chỉ phần Kantō   ~1,5 GB tải, ~1 GB lưu
+  overture-base  chỉ ranh giới tỉnh, hạ tầng đường sắt và đường phố (~0,5 GB), đủ để cập nhật giờ tàu và bảng đi bộ
   osm       OpenStreetMap: riêng phần "quan hệ" của tệp planet, rồi rút các tuyến tàu          ~0,95 GB
   wiki      các trang ja.wikipedia còn thiếu trong bộ nhớ đệm, 40 trang một lần, nghỉ 2 giây; máy chủ báo "quá nhiều yêu cầu" thì dừng hẳn
 
@@ -94,6 +94,7 @@ def fetch_overture_base():
     overture('theme=base/type=infrastructure', ['id', 'geometry', 'sources', 'names', 'level', 'source_tags', 'subtype', 'class'], 'infra.parquet')
     overture('theme=divisions/type=division_area', ['id', 'geometry', 'country', 'region', 'names', 'subtype', 'class', 'division_id'], 'divarea.parquet')
     overture('theme=divisions/type=division', ['id', 'geometry', 'country', 'region', 'names', 'subtype', 'class', 'hierarchies'], 'division.parquet')
+    overture('theme=transportation/type=segment', ['id', 'geometry', 'subtype', 'class', 'subclass', 'connectors', 'access_restrictions', 'road_flags'], 'segment.parquet', workers=10)
 
 def fetch_overture():
     fetch_overture_base()

@@ -1953,11 +1953,12 @@
       "anyOf": [
        {
         "type": "string",
-        "description": "short = ends before your stop, skip = passes your stop, branch = turns onto another line, paid = needs an extra ticket",
+        "description": "short = ends before your stop, skip = passes your stop, branch = turns off after some shared stations, away = goes another way from this station (other direction or other line), paid = needs an extra ticket",
         "enum": [
          "short",
          "skip",
          "branch",
+         "away",
          "paid"
         ]
        },
@@ -2260,6 +2261,26 @@
        }
       ]
      },
+     "sign": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "Name of the through service that station boards show instead of the line name (Ueno-Tokyo Line), when the train still has that section ahead",
+      "properties": {
+       "ja": {
+        "type": "string"
+       },
+       "en": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "ja",
+       "en"
+      ],
+      "additionalProperties": false
+     },
      "through": {
       "type": "array",
       "description": "Places where the line changes while you stay on the train",
@@ -2344,6 +2365,7 @@
      "old",
      "platform",
      "split",
+     "sign",
      "stops",
      "through",
      "to",
@@ -3068,6 +3090,10 @@
        "dw": {
         "type": "integer",
         "description": "Extra metres on foot"
+       },
+       "turn": {
+        "type": "boolean",
+        "description": "true = the faster way rides past and comes back, paying a second ticket; absent = it needs more walking"
        }
       },
       "required": [
@@ -3078,7 +3104,7 @@
        "dw"
       ],
       "additionalProperties": false,
-      "description": "Getting off earlier and walking would be 1-3 minutes faster than the fastest pick, but with a longer walk"
+      "description": "A way that is a few minutes faster than the fastest pick exists, but it was not chosen: it means a longer walk, or riding past and coming back for at least 50 yen more"
      },
      "extra": {
       "type": "array",

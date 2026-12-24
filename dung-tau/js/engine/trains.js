@@ -1,7 +1,8 @@
 // Nhận diện tàu tại sân ga: chuyến nào LÊN ĐƯỢC, chuyến nào ĐỪNG LÊN và vì sao.
 // Mọi kết luận lấy từ danh sách ga dừng thật của từng chuyến, không suy từ bản đồ tuyến.
 
-export const WHY = { short: 'short', skip: 'skip', branch: 'branch', paid: 'paid' };
+// away: ngay từ ga đang đứng đã chạy hướng khác (hướng ngược lại, hoặc tuyến khác) – khác với branch: đi chung vài ga rồi mới rẽ
+export const WHY = { short: 'short', skip: 'skip', branch: 'branch', away: 'away', paid: 'paid' };
 
 export class Trains {
   constructor({ net, tt, planner }) { this.net = net; this.tt = tt; this.pl = planner; }
@@ -93,8 +94,8 @@ export class Trains {
     for (let j = i + 1; j < n; j++) if (net.sta[tt.nodes[o + j] >> 1] === B) { const paid = tt.desc[tt.pk.desc[trip]].some(l => l.i0 <= j && net.types[l.type].paid); return paid && !allowPaid ? { ok: false, why: WHY.paid, j } : { ok: true, j, as: this.as(trip, i, 0, j - 1) }; }
     const path = this.path(trip, i), by = path.find(x => x.sta === B); if (by) return { ok: false, why: WHY.skip, at: B, as: this.as(trip, i, by.line) };
     const on = new Set(vp.map(x => x.sta)), end = path[path.length - 1].sta; if (on.has(end)) return { ok: false, why: WHY.short, at: end };
-    let y = path[0].sta, line = path[0].line; for (const x of path) { if (on.has(x.sta)) y = x.sta; else { line = x.line; break; } }
-    return { ok: false, why: WHY.branch, at: y, toLine: line };
+    let y = 0, line = path[0].line; for (let q = 0; q < path.length; q++) if (on.has(path[q].sta)) y = q; else { line = path[q].line; break; }
+    const at = path[y].sta, k = vp.findIndex(x => x.sta === at); return { ok: false, why: y ? WHY.branch : WHY.away, at, toLine: line === vp[k].line || line === vp[k + 1]?.line ? null : line }; // rẽ mà vẫn cùng tên tuyến thì không nói "rẽ sang tuyến"
   }
 
   /* Bảng tàu cho chặng k của hành trình j.
@@ -133,6 +134,13 @@ export class Trains {
     const own = g => g.mine, soon = (x, y) => own(y) - own(x) || (y.next.length > 0) - (x.next.length > 0) || y.count - x.count;
     const board = rows.filter(r => r.dep >= t0 && r.dep <= t0 + span).slice(0, limit);
     return { from: A, to: B, platform: P0, nodes: [...V], valid: group(true).sort(soon).map(g => ({ ...g, own: own(g) })), invalid: group(false).sort(soon), board };
+  }
+  /* Tên chạy suốt mà bảng ở ga ghi thay cho tên tuyến: tàu 高崎線・宇都宮線・常磐線 đi thẳng 上野–東京 là 上野東京ライン (đứng ở 上野 đi 品川 thì không có bảng nào ghi 高崎線).
+     Chỉ khi đoạn đó còn ở phía trước. */
+  sign(ride) {
+    const { tt, net } = this, o = tt.pOff[ride.p], [U, T] = this._ut ||= ['JR-East.Takasaki.Ueno', 'JR-East.Takasaki.Tokyo'].map(x => net.sta[net.stopIx.get(x)]); if (U === undefined || T === undefined) return null;
+    const joban = net.lines[tt.legAt(ride.id, ride.i).line].id === 'JR-East.JobanRapid'; // tàu 常磐線 đã qua 上野, chạy 東京–品川: chữ trên tàu vẫn là 上野東京ライン
+    for (let q = joban ? 0 : ride.i; q + 1 < tt.len[ride.p]; q++) { const a = net.sta[tt.nodes[o + q] >> 1], b = net.sta[tt.nodes[o + q + 1] >> 1]; if ((a === U && b === T && (q >= ride.i || joban)) || (a === T && b === U && q >= ride.i)) return { ja: '上野東京ライン', en: 'Ueno-Tokyo Line' }; } return null;
   }
   // tàu đổi tên tuyến/hãng giữa đường mà khách vẫn ngồi yên: [{sta, line, type, dest}]
   through(ride) {

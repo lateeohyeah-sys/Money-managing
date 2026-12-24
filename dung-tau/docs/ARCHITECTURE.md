@@ -8,7 +8,7 @@
  Mini Tokyo 3D ─┐                                            index.html ─ js/ui  (giao diện)
  Wikipedia ─────┼─► SQLite chuẩn hoá ─► gói nhị phân nén ─►       │ tin nhắn
  OpenStreetMap ─┤     (migrations/)       data/*.bin.gz       js/worker.js ─ js/engine/core.js
- farechart ─────┤                         1,3 MB                  │
+ farechart ─────┤                         1,8 MB                  │
  Overture ──────┘─► chỉ mục địa điểm ───► data/poi/ 2.644 mảnh   timetable · raptor · planner
                                           40 MB, tải khi cần      fares · trains · search
                                                               sw.js: lưu hết để chạy khi mất mạng
@@ -34,17 +34,29 @@ Câu hỏi gồm điểm đi, điểm đến, ngày giờ và cài đặt. Cùng
 
 1. **Nhanh nhất** dùng RAPTOR trên giờ tàu thật: mỗi vòng thêm một chuyến tàu, giữ giờ đến sớm nhất của mỗi ga. Hỏi "đến trước mấy giờ" thì chạy trên bảng giờ soi gương, đi lùi từ giờ hẹn.
 2. **Rẻ nhất** và **cân bằng** dùng bản nhiều tiêu chí: mỗi ga giữ mọi nhãn chưa bị nhãn khác hơn hẳn về giờ đến, tiền vé và số lần đổi. Tiền vé nhớ cả hãng đang đi và ga đã vào cổng, vì giá Nhật tính theo từng hãng.
-3. Khung tìm: tối đa 7 chuyến tàu, đến trễ hơn đường nhanh nhất không quá 0,75 × thời gian đi + 30 phút (ít nhất 45, nhiều nhất 150 phút).
+3. Khung tìm: nhanh nhất và chuyến cuối dò tối đa 12 chuyến tàu nối nhau; rẻ nhất và cân bằng tối đa 7 chuyến, đến trễ hơn đường nhanh nhất không quá 0,75 × thời gian đi + 30 phút (ít nhất 45, nhiều nhất 150 phút).
 4. Điểm cân bằng quy ra yên: tiền vé + 25 yên mỗi phút + 150 yên mỗi lần đổi + 10 yên mỗi phút đi bộ. Đổi mức quý thời gian trong Cài đặt.
 5. **Ưu tiên Yurakucho** chọn đường qua tuyến này khi nó tốn thêm không quá 15 phút, 200 yên và một lần đổi tàu so với đường tốt nhất của từng loại. Nếu nó còn rẻ hơn từ 100 yên (thường là nhờ vé tháng) thì được chậm tới 30 phút, nhưng chỉ ở thẻ "Rẻ nhất" hoặc khi đường kia đi Tobu Tojo. Đường kia là tàu Fukutoshin chạy thẳng thì giới hạn vẫn là 15 phút. Vài điểm cần biết:
    - App dò riêng chuyến qua Yurakucho sớm nhất, nên không bỏ sót đường chỉ vì nó thua đường khác vài phút.
    - Đoạn 和光市–池袋, tàu Fukutoshin chạy chung đường với Yurakucho nên cũng tính là đúng ý bạn. Tàu Tobu Tojo thì không.
    - Không chọn đường phải quay đầu, vòng lại ga cũ, hay thêm một lần đổi chỉ để ngồi Yurakucho một hai ga.
    - Thẻ kết quả luôn nói tốn thêm bao nhiêu. Khi cả ba loại đều không qua Yurakucho mà vẫn có đường qua đó đáng xem, app đưa thêm một thẻ ở mục "Cách khác".
-6. **Đi bộ dài.** Đoạn đi bộ ngoài đường từ 600 m trở lên (đổi được trong Cài đặt) bị bỏ ra ngoài khi còn đường khác, kể cả đường đó nhanh hay rẻ hơn. Nếu nó sớm hơn 10 phút hoặc rẻ hơn 100 yên trở lên và cả chuyến đi bộ không quá 1,5 km, app nhắc ở mục "Cách khác" với nhãn "Phải đi bộ dài". Nếu chỉ còn đường đó, app chọn nó và nói rõ. Đoạn từ nhà ra ga và từ ga tới nơi cũng theo quy tắc này: có ga cách dưới 600 m thì không dùng ga xa hơn, trừ ga trong vé tháng hoặc trên tuyến đang ưu tiên. Đoạn đi bộ trong nhà ga không tính vào đây.
+6. **Đi bộ dài.** Đoạn đi bộ ngoài đường từ 600 m trở lên (đổi được trong Cài đặt) bị bỏ ra ngoài khi còn đường khác, kể cả đường đó nhanh hay rẻ hơn. Nếu nó sớm hơn 10 phút, hoặc rẻ hơn 100 yên trở lên, hoặc bằng giá mà sớm hơn 20 phút so với đường rẻ nhất, và cả chuyến đi bộ không quá 1,5 km, app nhắc ở mục "Cách khác" với nhãn "Phải đi bộ dài". Nếu chỉ còn đường đó, app chọn nó và nói rõ. Đoạn từ nhà ra ga và từ ga tới nơi cũng theo quy tắc này: có ga cách dưới 600 m thì không dùng ga xa hơn, trừ ga trong vé tháng hoặc trên tuyến đang ưu tiên. Đường nào đi tàu mà bớt chưa tới 150 m đi bộ, lại lâu hơn đi bộ thẳng, thì bỏ; bỏ hết thì app bảo đi bộ. Đổi tàu trong cùng một ga không tính vào đây; từ sân ra tới cửa ga thì tính phần quá 100 m đầu.
 7. **Vé tháng** là một dãy ga đi 0 yen. Đi quá đoạn đó thì chỉ trả phần ngoài.
 8. **Quay đầu trong cùng một hãng** (đi quá rồi quay lại) không được tính thành hai vé rẻ. App bỏ các đường như vậy khi tìm đường rẻ, và nếu vẫn phải dùng thì báo số tiền cao hơn trong hai cách tính.
-9. **Giờ muộn nhất phải đi** tìm chuyến cuối cùng trong ngày còn tới được nơi, rồi trừ phần dự phòng bạn đặt.
+9. **Đi quá rồi quay lại** cũng không được chọn làm "Nhanh nhất" khi phải trả thêm từ 50 yên mà chỉ sớm hơn không quá 4 phút. App nhắc đường đó bằng một câu chứ không đưa lên đầu. Đường nhanh nhất bắt đi bộ nhiều cũng vậy: có đường không đắt hơn, không đổi tàu nhiều hơn, cứ bớt 150 m đi bộ mới trễ thêm 1 phút (tối đa 3 phút) thì lấy đường đó.
+10. **"Rẻ nhất" không keo từng yên.** Đường đắt hơn không quá 50 yên mà không tới muộn hơn được chọn thay, nếu số tiền bớt được không bõ: 1 yên cho mỗi phút, 10 yên cho mỗi lần đổi tàu, 1 yên cho mỗi 13 m đi bộ. Thẻ ghi rõ còn đường rẻ hơn bao nhiêu và vì sao không chọn.
+11. **Giờ muộn nhất phải đi** tìm chuyến cuối cùng trong ngày còn tới được nơi, rồi trừ phần dự phòng bạn đặt.
+
+## Đi bộ bao xa
+
+Quãng đi bộ tính theo đường phố thật, không theo đường chim bay. Lúc dựng dữ liệu, `build_walk_graph.py` ghép mọi đoạn đường quanh các ga thành một mạng, `build_walk.mjs` dò đường ngắn nhất từ từng ga ra xung quanh rồi ghi tỉ số *đường thật / đường chim bay* của từng ô vuông vào `data/walk.bin.gz` (471 KB): ô 100 m ở gần ga, ô 250 m ở xa hơn. Trên điện thoại chỉ cần tra bảng.
+
+- Nhờ vậy app biết phải vòng qua cầu khi có sông, qua hầm hay cầu vượt khi có đường ray.
+- Bản đồ hay thiếu lối đi trong nhà ga. Ga nào Wikipedia ghi có cửa ở cả hai phía đường ray thì được coi là ra được cả hai phía (`facts/station_sides.json`).
+- Từ sân ga ra tới cửa cũng được tính, theo chỗ đỗ và số tầng của sân.
+- Chỗ nào không có trong bảng thì ước tính từ đường chim bay.
+- Giữa hai điểm bất kỳ, app dùng bảng của các ga quanh đó để chặn hai đầu: không ngắn hơn mức mà sông, đường ray bắt phải vòng, cũng không dài hơn đi ngang qua một ga gần đó.
 
 ## "Lên tàu này" và "đừng lên"
 
@@ -71,7 +83,7 @@ Hai nguồn đọc riêng: bảng のりば trên Wikipedia và quan hệ tuyế
 | Chọn | Bỏ | Vì |
 |---|---|---|
 | Tính trên máy | Máy chủ định tuyến (OpenTripPlanner, Valhalla) | miễn phí, chạy khi mất mạng, không lộ nơi đi; OTP không tính được giá vé Nhật và danh sách tàu nên lên |
-| Gói nhị phân tự viết | GTFS, SQLite trên trình duyệt | cả vùng Kantō chỉ 1,3 MB, mở máy là dùng được |
+| Gói nhị phân tự viết | GTFS, SQLite trên trình duyệt | cả vùng Kantō chỉ 1,8 MB, mở máy là dùng được |
 | Không framework | React, Next.js | đưa thẳng lên GitHub Pages như các app khác trong kho này, không có bước build để hỏng |
 | Nền bản đồ OpenFreeMap | Google Maps | không khoá, không phí; bản đồ chỉ là phần phụ, app vẫn chạy khi tắt |
 | SQLite lúc dựng | PostgreSQL + PostGIS | không cần máy chủ cơ sở dữ liệu để dựng lại; lược đồ chuyển sang PostgreSQL được khi cần |

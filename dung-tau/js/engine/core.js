@@ -1,7 +1,7 @@
 // Mọi việc nặng của ứng dụng, tách khỏi giao diện: dùng chung cho Web Worker trên điện thoại, máy chủ API và test.
 // Nơi gọi chỉ cần đưa vào hàm đọc file; ở đây không có gì phụ thuộc trình duyệt.
 import { readPack, gunzip } from './pack.js';
-import { Network, meters, DETOUR, kmh } from './network.js';
+import { Network } from './network.js';
 import { Timetable } from './timetable.js';
 import { Fares } from './fares.js';
 import { Router } from './raptor.js';
@@ -15,8 +15,9 @@ export class Core {
   /* file(path) → ArrayBuffer (hoặc null nếu không có mạng và chưa lưu); json(url) → đối tượng JSON từ dịch vụ ngoài */
   constructor({ file, json }) { this.file = file; this.json = json; this.plans = new Map(); this.n = 0; }
   async init() {
-    const [a, b, c] = await Promise.all(['network', 'timetable', 'fares'].map(f => this.file(`data/${f}.bin.gz`).then(readPack)));
-    this.net = new Network(a); this.tt = new Timetable(b, this.net.nNodes); this.fares = new Fares(c, this.net); this.router = new Router(this.net, this.tt, this.fares);
+    const [a, b, c, w] = await Promise.all(['network', 'timetable', 'fares', 'walk'].map(f => this.file(`data/${f}.bin.gz`, f === 'walk').then(x => x && readPack(x))));
+    this.net = new Network(a); if (w) this.net.setWalk(w); // thiếu bảng đi bộ thì vẫn chạy, chỉ kém chính xác hơn
+    this.tt = new Timetable(b, this.net.nNodes); this.fares = new Fares(c, this.net); this.router = new Router(this.net, this.tt, this.fares);
     this.planner = new Planner(this); this.trains = new Trains(this); this.view = new View(this);
     return this.info();
   }
@@ -44,7 +45,7 @@ export class Core {
     const S = await this.search(), r = await S.find(text, { ...ctx, fetchJson: ctx.online === false ? null : this.json });
     return { list: r.list.map(x => this.row(x)), cat: r.cat || null, missed: !!r.missed, gsi: r.gsi || 0, link: !!r.link, outside: !!r.outside };
   }
-  async near(lat, lon, limit = 8) { const L = this.net.around(lat, lon, 4000).filter(x => this.live(x.sta)); return L.slice(0, limit).map(x => ({ ...this.station(x.sta), dist: Math.round(x.m) })); }
+  async near(lat, lon, limit = 8) { const L = this.net.around(lat, lon, 4000).filter(x => this.live(x.sta)); return L.slice(0, limit).map(x => ({ ...this.station(x.sta), dist: x.w })); }
   live(s) { return this.net.staStops[s].some(v => this.tt.nOff[v * 2 + 2] > this.tt.nOff[v * 2]); }
   async place(lat, lon) { const S = await this.search(); await S.loadTowns(); return { kind: 'point', lat, lon, city: S.city(lat, lon), near: (await this.near(lat, lon, 1)).map(s => ({ ja: s.ja, en: s.en, m: s.dist }))[0] || null }; }
 
@@ -67,7 +68,7 @@ export class Core {
   async track(id, route) {
     await this.shapesReady(); const p = this.plans.get(id); if (!p) return null; const j = p.js[route], n = this.net, at = s => [n.sLon[s], n.sLat[s]], { from, to } = p.r.ctx, foot = [];
     const A = j.access, E = j.egress, r0 = n.sta[j.pairs[0][0] >> 1], r1 = n.sta[j.pairs[j.pairs.length - 1][1] >> 1];
-    if (from.sta == null) foot.push({ a: [from.lon, from.lat], b: A.exit ? [A.exit.lon, A.exit.lat] : at(r0) }); if (to.sta == null) foot.push({ a: E.exit ? [E.exit.lon, E.exit.lat] : at(r1), b: [to.lon, to.lat] });
+    if (from.sta == null || A.m > 0) foot.push({ a: from.sta == null ? [from.lon, from.lat] : at(from.sta), b: A.exit ? [A.exit.lon, A.exit.lat] : at(r0) }); if (to.sta == null || E.m > 0) foot.push({ a: E.exit ? [E.exit.lon, E.exit.lat] : at(r1), b: to.sta == null ? [to.lon, to.lat] : at(to.sta) });
     j.links.forEach((l, k) => { if (l.kind === 3) foot.push({ a: at(n.sta[j.pairs[k][1] >> 1]), b: at(n.sta[j.pairs[k + 1][0] >> 1]) }); });
     return { rides: j.rides.map(r => { const L = n.lines[this.tt.legAt(r.id, r.i).line]; return { color: L.color, ja: L.ja, coords: this.view.track(r), stops: this.trains.path(r.id, r.i, r.j).filter(x => x.stop).map(x => ({ ja: n.meta.ja[x.sta], en: n.meta.en[x.sta], at: at(x.sta) })) }; }), foot };
   }
@@ -88,6 +89,6 @@ export class Core {
   }
   timetable(id, date, min, span) { const s = this.staOf(id); if (s < 0) return null; const w = resolveWhen('depart', date, min), sd = serviceDay(w.date); return { ...this.view.station(s, sd, w.t, span), date: w.date, t: w.t, service: sd, lines: this.badges(s) }; }
   coverage() { const n = this.net; return n.lines.map((L, i) => ({ id: L.id, ja: L.ja, en: L.en, op: n.ops[L.op].ja, opEn: n.ops[L.op].en, color: L.color, upd: L.upd, old: L.upd < REVISION, stops: L.count })); }
-  walk(a, b, speed) { const m = Math.round(meters(a.lat, a.lon, b.lat, b.lon) * DETOUR); return { m, min: Math.ceil(m / kmh(speed || DEFAULTS.speedKmh)) }; }
+  walk(a, b, speed) { return this.planner.walkOnly(a, b, { speedKmh: speed || DEFAULTS.speedKmh }); }
 }
 export { DEFAULTS, tokyoNow };

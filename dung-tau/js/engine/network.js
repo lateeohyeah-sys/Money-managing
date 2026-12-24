@@ -5,7 +5,11 @@ export function meters(la1, lo1, la2, lo2) {
   const x = (lo2 - lo1) * RAD * Math.cos((la1 + la2) / 2 * RAD), y = (la2 - la1) * RAD;
   return Math.sqrt(x * x + y * y) * 6371008.8;
 }
-export const DETOUR = 1.28; // đường bộ thật dài hơn đường chim bay
+export const street = m => Math.round(m * (1.17 + 40 / (m + 400))); // mét đường bộ khi chỉ biết đường chim bay (đo trên 600.000 cặp ga–quán); chỉ dùng ở chỗ bảng đi bộ (WALK) không có số
+/* Bảng đi bộ (data/walk.bin.gz, pipeline/build_walk.mjs): quanh mỗi ga có hai lưới ô vuông, mỗi ô ghi đường đi bộ thật dài gấp mấy lần đường chim bay
+   (qua cầu, vòng đường ray, vòng công viên…). Ô số 15: không có đường nào trong ô. */
+export const WALK = { ratio: [1, 1.12, 1.25, 1.4, 1.6, 1.85, 2.2, 2.7, 3.5, 5, 7.5], half: 10, cells: [100, 250], none: 15, near: 40 };
+export const local = (la, lo, la0, lo0) => [(lo - lo0) * Math.cos(la0 * Math.PI / 180) * 111320, (la - la0) * 110950];
 
 export class Network {
   constructor(pk) {
@@ -33,7 +37,7 @@ export class Network {
     this.sameSpot = (a, b) => a === b || meters(pk.pLat[a], pk.pLon[a], pk.pLat[b], pk.pLon[b]) < 10;
     // lưới ga theo toạ độ (ô ~1,1 km)
     this.grid = new Map(); for (let i = 0; i < this.nSta; i++) { const k = this.cell(this.sLat[i], this.sLon[i]); (this.grid.get(k) || this.grid.set(k, []).get(k)).push(i); }
-    this.exits = Array.from({ length: this.nSta }, () => []); for (let i = 0; i < pk.eSta.length; i++) this.exits[pk.eSta[i]].push({ label: m.exits[i], lat: pk.eLat[i], lon: pk.eLon[i] });
+    this.exits = Array.from({ length: this.nSta }, () => []); for (let i = 0; i < pk.eSta.length; i++) if (!/^EV/.test(m.exits[i])) this.exits[pk.eSta[i]].push({ label: m.exits[i], lat: pk.eLat[i], lon: pk.eLon[i] });
   }
   /* Ở ga giáp ranh, một đoàn tàu chạy suốt được ghi hai lần liền nhau: vào ga với tên tuyến cũ (nút a), rời ga với tên tuyến mới (nút b), nhưng nó chỉ
      đứng ở MỘT sân, là sân của b. Người xuống ở đó vì vậy bước ra sân của b (北千住: tàu Tōbu chạy sang Hibiya đứng ở sân 6–7 trên tầng 3, không phải sân
@@ -55,20 +59,44 @@ export class Network {
   around(la, lo, r) {
     const out = [], n = Math.ceil((r + 500) / 1000), a = Math.floor(la * 100), b = Math.floor(lo * 90);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const s of this.grid.get((a + i) * 100000 + b + j) || []) {
-      let d = meters(la, lo, this.sLat[s], this.sLon[s]), ex = null;
-      for (const e of this.exits[s]) { const q = meters(la, lo, e.lat, e.lon); if (q < d || (!ex && this.exits[s].length > 2)) { d = q; ex = e; } }
-      if (d <= r) out.push({ sta: s, m: d, exit: ex });
+      const x = this.straight(s, la, lo); if (x.m <= r) out.push({ sta: s, ...x, w: this.walk(s, la, lo, x.m) });
     }
-    return out.sort((x, y) => x.m - y.m || x.sta - y.sta);
+    return out.sort((x, y) => x.w - y.w || x.sta - y.sta);
   }
+  // đường chim bay từ một điểm tới ga: tới lối ra gần nhất, không biết lối ra thì tới giữa ga
+  straight(s, la, lo) {
+    let m = meters(la, lo, this.sLat[s], this.sLon[s]), exit = null; const E = this.exits[s];
+    for (const e of E) { const q = meters(la, lo, e.lat, e.lon); if (q < m || (!exit && E.length > 2)) { m = q; exit = e; } } return { m, exit };
+  }
+  // số mét đi bộ thật giữa một ga và một điểm; m: đường chim bay
+  walk(s, la, lo, m = this.straight(s, la, lo).m) { const r = this.ratio(s, la, lo, m); return r ? Math.round(m * r) : street(m); }
+  // từ điểm p tới điểm q đi ngang qua ga s: tới cửa gần p, băng qua ga, ra cửa gần q
+  through(s, p, q) { const at = e => (e ? [e.lat, e.lon] : [this.sLat[s], this.sLon[s]]), [a, b] = [p, q].map(x => this.straight(s, ...x)); return this.walk(s, ...p, a.m) + 1.2 * meters(...at(a.exit), ...at(b.exit)) + this.walk(s, ...q, b.m); }
+  ratio(s, la, lo, m) {
+    let r = 0; if (this.wk && m >= WALK.near) { const [x, y] = local(la, lo, this.sLat[s], this.sLon[s]), H = WALK.half, W = 2 * H + 1; for (let k = 0; k < WALK.cells.length; k++) { const c = WALK.cells[k], i = Math.round(x / c), j = Math.round(y / c); if (Math.abs(i) > H || Math.abs(j) > H) continue; const v = this.wk[k][(s * W + j + H) * W + i + H]; if (v !== WALK.none) { r = WALK.ratio[v]; break; } } }
+    return r;
+  }
+  /* Từ một điểm tới sân của từng tuyến trong ga: đường phố tới cửa + quãng đi trong ga (sân dài 200 m nên 100 m đầu không tính), chọn cửa có tổng ngắn nhất.
+     Trả [ga×tuyến, số mét, cửa, số tầng quá sâu hoặc quá cao so với thường]. Ga không biết đủ cửa thì coi như có cửa ngay trên sân. */
+  doors(s, la, lo) {
+    const E = this.exits[s], r = this.ratio(s, la, lo, this.straight(s, la, lo).m), pk = this.pk, P = this.spot || { lat: pk.pLat, lon: pk.pLon }, out = E.map(e => { const m = meters(la, lo, e.lat, e.lon); return r ? m * r : street(m); });
+    return this.staStops[s].map(v => {
+      const a = P.lat[v], b = P.lon[v]; let m = Infinity, exit = null; if (E.length < 3) { const d = meters(la, lo, a, b); m = r ? d * r : street(d); }
+      E.forEach((e, i) => { const x = out[i] + Math.max(0, meters(a, b, e.lat, e.lon) - 100) * 1.2; if (x < m) { m = x; exit = e; } }); return [v, Math.round(m), exit, P.floor ? Math.max(0, Math.abs(P.floor[v]) - 2) : 0];
+    });
+  }
+  setWalk(pk) { this.wk = [pk.near, pk.wide]; this.spot = pk.lat ? pk : null; if (pk.near.length !== this.nSta * (2 * WALK.half + 1) ** 2) throw Error('bảng đi bộ không khớp mạng lưới'); }
+  // từ ga này sang ga kia, giữa ga tới giữa ga (người đi còn phải ra cổng, vào cổng, nên không đo từ cửa gần nhất)
+  leg(a, b) { const la = this.sLat[b], lo = this.sLon[b], m = meters(this.sLat[a], this.sLon[a], la, lo), r = this.ratio(a, la, lo, m); return r ? Math.round(m * r) : street(m); }
+  apart(a, b) { return Math.min(this.leg(a, b), this.leg(b, a)); }
   // cặp ga khác khu nhưng đi bộ được với nhau (để tiết kiệm tiền hoặc thời gian); far: bỏ các đoạn dài từ `far` mét đường bộ trở lên
   walkLinks(max, far = Infinity) {
     this._wl ||= new Map(); const key = max + '|' + far; if (this._wl.has(key)) return this._wl.get(key);
-    if (far < Infinity) { const L = this.walkLinks(max).map(x => x.filter(([, m]) => Math.round(m * DETOUR) < far)); this._wl.set(key, L); return L; }
+    if (far < Infinity) { const L = this.walkLinks(max).map(x => x.filter(([, m]) => m < far)); this._wl.set(key, L); return L; }
     const L = Array.from({ length: this.nSta }, () => []);
-    for (let s = 0; s < this.nSta; s++) for (const o of this.around(this.sLat[s], this.sLon[s], max)) if (o.sta !== s && this.cx[o.sta] !== this.cx[s]) L[s].push([o.sta, meters(this.sLat[s], this.sLon[s], this.sLat[o.sta], this.sLon[o.sta])]);
-    // đi được chiều này thì đi được chiều kia (khoảng cách tới lối ra gần nhất của mỗi ga khác nhau nên phải ghép hai chiều)
-    const have = L.map(x => new Set(x.map(y => y[0]))); L.forEach((x, s) => { for (const [o, m] of [...x]) if (!have[o].has(s)) { have[o].add(s); L[o].push([s, m]); } });
+    for (let s = 0; s < this.nSta; s++) for (const o of this.around(this.sLat[s], this.sLon[s], max)) if (o.sta !== s && this.cx[o.sta] !== this.cx[s]) L[s].push([o.sta, this.leg(s, o.sta)]);
+    // đi được chiều này thì đi được chiều kia, và xa bằng nhau (mỗi chiều đo từ lối ra của một ga nên lấy số ngắn hơn)
+    const at = L.map(x => new Map(x)); L.forEach((x, s) => { for (const [o, m] of x) at[o].set(s, Math.min(m, at[o].get(s) ?? m)); }); L.forEach((_, s) => { L[s] = [...at[s]].map(([o, m]) => [o, Math.min(m, at[o].get(s))]); });
     this._wl.set(key, L); return L;
   }
   // khu ga của `k` ga kế trên tuyến, tính từ nút v theo chiều tàu chạy (back: ngược chiều, tức các ga vừa đi qua)
@@ -77,10 +105,11 @@ export class Network {
     for (let i = 1, x = s - L.first; i <= k; i++) { x += step; if (L.loop) x = (x + L.count) % L.count; else if (x < 0 || x >= L.count) break; out.push(this.cx[this.sta[L.first + x]]); }
     return out;
   }
-  /* Xuống ở nút u rồi lên ở nút v là quay đầu (折返し)? Tức là tàu sau chạy ngược lại chính đoạn vừa đi qua, kể cả bằng tuyến song song. */
+  /* Xuống ở nút u rồi lên ở nút v là quay đầu (折返し)? Tức là tàu sau chạy ngược lại chính đoạn vừa đi qua, kể cả bằng tuyến song song.
+     Cùng tuyến và cùng chiều thì không bao giờ là quay đầu: 大江戸線 hình số 6, 新宿西口 → 都庁前 → 新宿 là đi tiếp, vẫn một vé. */
   turns(u, v) {
     this._tn ||= new Map(); const k = u * 65536 + v; let r = this._tn.get(k); if (r !== undefined) return r;
-    const P = this.ahead(u, 3, true); r = u !== v && this.ahead(v, 3).some(c => P.includes(c)); this._tn.set(k, r); return r;
+    const a = this.orig[u], b = this.orig[v], P = this.ahead(u, 3, true); r = u !== v && !(this.line[a >> 1] === this.line[b >> 1] && (a & 1) === (b & 1)) && this.ahead(v, 3).some(c => P.includes(c)); this._tn.set(k, r); return r;
   }
   staName(s) { return this.meta.ja[s]; }
   nodeName(v) { return this.meta.ja[this.sta[v >> 1]]; }

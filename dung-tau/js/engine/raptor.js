@@ -3,7 +3,6 @@
 //  · fares():   McRAPTOR nhiều tiêu chí (giờ đến, tiền vé, số lần đổi) với luật giá theo từng hãng.
 // Cả hai chạy được trên giờ tàu xuôi hoặc bản soi gương (đi lùi từ giờ phải đến).
 import { Heap } from './heap.js';
-import { DETOUR } from './network.js';
 
 const INF = 30000;
 
@@ -21,7 +20,7 @@ export class Router {
       add(u, net.pk.pSelf[u], 0);         // cùng tuyến cùng hướng, chờ chuyến sau (1 phút; 2–3 phút nếu hướng đó dùng nhiều sân)
       pair(u ^ 1, 2, 2);                  // sân chiều ngược lại
       for (let k = net.xOff[s]; k < net.xOff[s + 1]; k++) for (let e = 0; e < 2; e++) pair(net.xTo[k] * 2 + e, net.xMin[k], 2);
-      for (const [o, m] of links[net.sta[s]]) { const w = Math.ceil(m * DETOUR / speed) + 4 + buffer; for (const v of net.staStops[o]) { add(v * 2, w, 3, Math.round(m * DETOUR)); add(v * 2 + 1, w, 3, Math.round(m * DETOUR)); } }
+      for (const [o, m] of links[net.sta[s]]) { const w = Math.ceil(m / speed) + 4 + buffer; for (const v of net.staStops[o]) { add(v * 2, w, 3, m); add(v * 2 + 1, w, 3, m); } }
     }
     // xuống từ tàu chạy suốt: đi tiếp từ đúng chỗ tàu đứng
     for (let u = net.nNodes; u < this.N; u++) { off[u] = to.length; const b = net.phys[u]; if (net.orig[u] === b) continue; for (let x = off[b], e = off[b + 1]; x < e; x++) if (to[x] < net.nNodes) { to.push(to[x]); mi.push(mi[x]); kd.push(kd[x]); me.push(me[x]); } }

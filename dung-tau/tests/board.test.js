@@ -65,3 +65,8 @@ test('ga giáp hai tuyến: lên tàu theo giờ RỜI ga, đúng tuyến và s�
   const a = rides(cat(go('新宿', '初台', { min: at(10, 57) }), 'fastest'))[0]; assert.equal(hm(a.dep), '10:58', 'tàu tới 新宿 10:56 nhưng 10:58 mới rời'); assert.equal(a.line.ja, '京王新線'); assert.deepEqual(a.platform.nums, ['4']);
   const b = rides(cat(go('東京', '品川', { min: at(12, 47) }), 'fastest'))[0]; assert.equal(hm(b.dep), '12:47'); assert.equal(b.line.ja, '東海道線'); assert.deepEqual(b.platform.nums, ['9', '10']);
 });
+
+test('tàu ngược chiều dùng chung sân: lý do là "đi hướng khác", không phải "rẽ sang tuyến … từ chính ga đang đứng"', () => {
+  const r = go('酒折', '高尾', { date: '2026-12-25', min: at(11, 40) }), b = core.board(r.id, r.pick.fastest.route, 0, {}), I = b.invalid.filter(g => g.why === 'away'); assert.ok(I.some(g => g.dest.ja === '甲府'), JSON.stringify(b.invalid.map(g => [g.dest.ja, g.why]))); for (const g of I) assert.equal(g.toLine, null);
+  let n = 0; for (const q of questions(90, 23)) { const x = core.plan({ from: { id: core.stopId(q.a) }, to: { id: core.stopId(q.b) }, date: q.date, min: q.t, mode: 'depart' }); if (!x.ok) continue; const R = cat(x, 'fastest'); rides(R).forEach((s, k) => { const B = core.board(x.id, x.pick.fastest.route, k, {}); for (const g of [...B.invalid, ...B.board.filter(z => !z.ok)]) { n++; if (g.why === 'branch') assert.notEqual(g.at.ja, s.from.ja, `${s.from.ja}: rẽ ngay từ ga đang đứng`); if (g.why === 'away') assert.equal(g.at.ja, s.from.ja); if (g.toLine) assert.notEqual(g.toLine.id, g.why === 'away' ? s.line.id : null); } }); } assert.ok(n > 500, `${n}`);
+});

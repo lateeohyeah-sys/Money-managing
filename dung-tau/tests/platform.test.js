@@ -1,7 +1,7 @@
 // Số sân: lên ở sân nào, xuống ở sân nào, đổi sang mép bên kia hay sang sân khác. Mỗi phép thử đối chiếu với câu ghi trong bài của ga đó.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { core, net, tt, trains, planner, WED, at, go } from './kit.mjs';
+import { core, net, tt, trains, planner, WED, at, go, cat, rides } from './kit.mjs';
 
 const day = tt.day(1, true), node = (code, d) => { const v = net.stopIx.get(code); assert.ok(v != null, 'không có ' + code); return v * 2 + d; }, P = x => (x ? x.nums.join() + (x.alt.length ? '~' + x.alt.join() : '') : '?');
 /** Mọi chuyến ngày thường ở một ga×tuyến theo một hướng → {số sân: [chuyến…]}. how: start = bắt đầu ở đây, pass = đi qua hoặc từ tuyến khác vào, end = hết ở đây. */
@@ -36,4 +36,8 @@ test('chữ ghi ở chỗ đổi tàu khớp với số sân hai đầu', () => 
   let n = 0; for (const [a, b] of [['有楽町', '大宮'], ['浅草', '渋谷'], ['千川', '元町・中華街'], ['押上', '新宿'], ['成増', '新木場'], ['西新井', '六本木'], ['立川', '横浜'], ['自由が丘', '大手町'], ['松戸', '川崎'], ['北千住', '春日部'], ['京成大久保', '日暮里'], ['京成佐倉', '上野'], ['新鹿沼', '北千住']]) for (const R of go(a, b, { min: at(9) }).routes) R.segs.forEach((s, i) => { if (s.kind !== 'change' || s.how === 'out') return; const p = R.segs[i - 1].arrPlatform?.nums, q = R.segs[i + 1].platform?.nums; if (!p || !q) return; n++; const hit = p.some(x => q.includes(x)), one = p.length === 1 && q.length === 1, m = `${s.from.ja} ${p}→${q} ${s.how}`;
     if (s.how === 'same') assert.ok(one && hit, m); if (s.how === 'cross') assert.ok(!hit, m); if (s.how === 'near') assert.ok(hit && !one, m); if (one && !hit) assert.notEqual(s.how, 'same', m); });
   assert.ok(n >= 10, n);
+});
+
+test('tàu chạy suốt 上野–東京: thẻ ghi thêm "上野東京ライン" như bảng ở ga, chỉ khi đoạn đó còn ở phía trước', () => {
+  const sg = (a, b, m = 0) => rides(cat(go(a, b, { min: at(11, m) }), 'fastest')).map(s => s.sign?.ja || ''); assert.deepEqual(sg('上野', '小田原'), ['上野東京ライン']); assert.deepEqual(sg('赤羽', '横浜'), ['上野東京ライン']); assert.deepEqual(sg('籠原', '高崎'), ['']); assert.deepEqual(sg('上野', '宇都宮').filter(Boolean), [], 'đã qua đoạn 上野–東京'); assert.deepEqual(sg('東京', '品川', 3), ['上野東京ライン'], 'tàu 常磐線 chạy tới 品川'); assert.deepEqual(sg('新宿', '横浜').filter(Boolean), []);
 });

@@ -4,7 +4,7 @@ import { t, dateText, dur, latin, metersText, typeJa } from '../i18n.js';
 import { dec, enc, getPlan, over } from '../state.js';
 import { call } from '../rpc.js';
 import { area, arrText, destText, hm, iconBtn, lineTag, num, nums, place, platText, sideText, spinner, staName, typeTag, until, ink } from './parts.js';
-import { cardNote, changeText, pickRoute, splitNote, whyText } from './detail.js';
+import { cardNote, changeText, pickRoute, signNote, splitNote, whyText } from './detail.js';
 import { back, go } from '../nav.js';
 
 let lock = null;
@@ -35,7 +35,7 @@ export function boarding(el, { q: raw, k = '*', s: si = '0', a: at, b: on }) {
       const rows = (b?.board || []).filter(r => until(p.date, r.dep) >= 0), off = a => a?.length && P?.nums.length && !a.every(y => P.nums.includes(y)), // tàu này đậu sân khác với sân ghi to ở trên
          your = rows.findIndex(r => r.ok && r.dep >= s.dep), bad = (b?.invalid || []).filter(g => g.next.length).slice(0, 5);
       const twin = d => [...new Set((b?.invalid || []).filter(g => g.next.length && g.dest.ja === d.dest.ja && !d.types.some(y => y.ja === g.type.ja)).map(g => typeJa(g.type)))]; // cùng ga cuối nhưng khác loại tàu: loại đó không dừng ở ga của khách
-      kids.push(head(t('bmWait'), { s: s.from, c, op: s.line.op }), !x.n || L[i - 1]?.s?.gate ? cardNote(R, true) : null, h('div', { class: 'bmline' }, lineTag(s.line)),
+      kids.push(head(t('bmWait'), { s: s.from, c, op: s.line.op }), !x.n || L[i - 1]?.s?.gate ? cardNote(R, true) : null, h('div', { class: 'bmline' }, lineTag(s.line), signNote(s)),
         h('section', { class: 'bmp' + (P?.nums.length > 1 ? ' multi' : ''), style: { '--c': c, '--i': ink(c) } }, P?.nums.length ? [h('small', null, t('bmPlat')), h('b', null, nums(P.nums)), h('span', null, sideText(P.nums) ? h('b', { class: 'area' }, sideText(P.nums)) : null, P.island ? t('platIsl') : P.nums.length > 1 ? t('platAsk') : P.status === 2 ? t('platOk') : P.status === 1 ? t('platOne') : t('platConflict'), P.area ? h('b', { class: 'area' }, area(P.area)) : null)] : [icon('board', 34), h('span', { class: 'askp' }, t('platAsk'))]),
         h('section', { class: 'panel yes xl' }, h('h3', null, icon('check'), t('boardThese')), h('p', { class: 'hint' }, t('bmTake')), h('ul', { class: 'dests' }, dests.slice(0, 6).map(d => h('li', null, destText(d.dest), h('span', { class: 'tys' }, d.types.slice(0, 4).map(y => h('span', { class: 'ty' }, typeTag(y), off(y.plats) ? h('b', { class: 'offp' }, platText(y.plats.sort((a, b) => a - b))) : null))), twin(d).length ? h('p', { class: 'warnline' }, icon('warn', 18), h('span', null, t('onlyType', { bad: twin(d).join('、') }))) : null, d.mixed ? h('p', { class: 'warnline' }, icon('warn', 18), h('span', null, t('mixYes', { to: b.to.ja }), ' ', h('b', null, d.at.sort((y, z) => y - z).slice(0, 5).map(hm).join(' · ')))) : null))), splitNote(s, true), s.through.length ? h('p', { class: 'stay' }, icon('stay', 20), h('span', null, t('stayText', { at: s.through[0].at.ja, line: s.through[0].line.ja + ' ', type: s.through[0].type.ja }))) : null),
         bad.length ? h('section', { class: 'panel no xl' }, h('h3', null, icon('no'), t('dontBoard')), h('ul', { class: 'tgs' }, bad.map(g => h('li', { class: 'tg' }, h('div', { class: 'tgm' }, destText(g.dest), typeTag(g.type)), h('p', { class: 'why' }, whyText(g, b.to)))))) : null,
