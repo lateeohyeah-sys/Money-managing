@@ -88,11 +88,11 @@ export class Fares {
   plain(n, kind = 0) { const p = this.pass; this.pass = null; try { return this.matrix(n, kind); } finally { this.pass = p; } }
   /* Giá thật của cả hành trình.
      parts: [{net, a, b, on:[ga vé đi qua]}] theo thứ tự; hai phần liền nhau cùng mạng đã được gộp nếu đi liền không ra khỏi hệ thống.
-     Trả {yen, parts:[{…, yen, pass}], discounts:[{yen, why}], missing:[tên mạng]} */
+     Trả {yen, parts:[{…, yen, pass}], discounts:[{yen, why}], missing:[tên mạng], hole: các đoạn chưa rõ giá}. Hai hành trình cùng hole thì phần chênh tiền vẫn đúng. */
   journey(parts, kind = 0) {
-    const out = [], ds = [], missing = [];
+    const out = [], ds = [], missing = [], hole = [];
     for (const p of parts) {
-      const r = this.withPass(p.net, p.a, p.b, kind, p.on); if (Number.isNaN(r.yen)) { missing.push(this.nets[p.net].id); r.yen = 0; }
+      const r = this.withPass(p.net, p.a, p.b, kind, p.on); if (Number.isNaN(r.yen)) { missing.push(this.nets[p.net].id); hole.push(`${this.nets[p.net].id}:${p.a}-${p.b}`); r.yen = 0; }
       out.push({ ...p, a0: p.a, b0: p.b, ...r, full: this.fare(p.net, p.a, p.b, kind) });
     }
     let sum = out.reduce((s, p) => s + p.yen, 0);
@@ -110,7 +110,7 @@ export class Fares {
       if (best) ds.push({ yen: best, a: this.nets[x.net].id, b: this.nets[y.net].id });
     }
     const off = ds.reduce((s, d) => s + d.yen, 0);
-    return { yen: Math.max(0, sum - off), parts: out, discounts: ds, missing };
+    return { yen: Math.max(0, sum - off), parts: out, discounts: ds, missing, hole: hole.sort().join() };
   }
   adjacent(out, f, paidOnly) { const s = paidOnly ? out.filter(p => p.yen > 0) : out; for (let i = 0; i + 1 < s.length; i++) if (f(s[i], s[i + 1])) return true; return false; }
 }

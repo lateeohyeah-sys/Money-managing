@@ -1852,10 +1852,15 @@
        ],
        "additionalProperties": false
       }
+     },
+     "hole": {
+      "type": "string",
+      "description": "Legs without a known fare. Two routes with the same value lack the same legs, so their fares can still be compared"
      }
     },
     "required": [
      "discounts",
+     "hole",
      "missing",
      "parts",
      "yen"
@@ -2915,6 +2920,14 @@
          "dx": {
           "type": "integer",
           "description": "Extra transfers"
+         },
+         "du": {
+          "type": "boolean",
+          "description": "True when part of a fare is unknown, so dy means nothing. Left out otherwise"
+         },
+         "dw": {
+          "type": "integer",
+          "description": "Extra metres on foot (negative = less)"
          }
         },
         "required": [
@@ -3053,6 +3066,10 @@
        "dw": {
         "type": "integer",
         "description": "Extra metres on foot"
+       },
+       "du": {
+        "type": "boolean",
+        "description": "True when part of a fare is unknown, so dy means nothing. Left out otherwise"
        }
       },
       "required": [
@@ -3094,6 +3111,10 @@
        "turn": {
         "type": "boolean",
         "description": "true = the faster way rides past and comes back, paying a second ticket; absent = it needs more walking"
+       },
+       "du": {
+        "type": "boolean",
+        "description": "True when part of a fare is unknown, so dy means nothing. Left out otherwise"
        }
       },
       "required": [
@@ -3116,9 +3137,11 @@
          "type": "string",
          "enum": [
           "y",
+          "near",
+          "easy",
           "long"
          ],
-         "description": "y = the best way by the preferred Yurakucho Line when no pick uses it, long = clearly faster or cheaper but with a long street walk"
+         "description": "y = the best way by the preferred Yurakucho Line when no pick uses it, near = much less walking than every pick, easy = fewer transfers than every pick, long = clearly faster or cheaper but with a long street walk"
         },
         "route": {
          "type": "integer",
@@ -3147,6 +3170,14 @@
         "dx": {
          "type": "integer",
          "description": "Extra transfers"
+        },
+        "du": {
+         "type": "boolean",
+         "description": "True when part of a fare is unknown, so dy means nothing. Left out otherwise"
+        },
+        "dw": {
+         "type": "integer",
+         "description": "Extra metres on foot (kind near, negative = less)"
         }
        },
        "required": [

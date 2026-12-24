@@ -15,7 +15,7 @@
 
 | Lần nào | Khoảng |
 |---|--:|
-| Cài lần đầu (mã nguồn, giờ tàu, giá vé, thư viện bản đồ) | 2,3 MB |
+| Cài lần đầu (mã nguồn, giờ tàu, giá vé, thư viện bản đồ) | 2,4 MB |
 | Tìm một quán ở khu mới | 15–100 KB |
 | Tải sẵn mọi địa điểm để dùng khi mất mạng (tự bấm) | 40 MB |
 
