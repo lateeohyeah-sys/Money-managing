@@ -7,8 +7,13 @@ import { area, arrText, destText, hm, iconBtn, lineTag, num, nums, place, platTe
 import { cardNote, changeText, pickRoute, signNote, splitNote, whyText } from './detail.js';
 import { back, go } from '../nav.js';
 
-let lock = null;
-const awake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch { lock = null; } };
+// Giữ màn hình sáng khi đang dò tàu; 3 phút không ai chạm thì thôi, để máy tự tắt như bình thường (mở máy lên là đúng màn này, giờ mới)
+const AWAKE_MS = 3 * 60e3; let lock = null, active = false, asking = false, idle = 0;
+const letGo = () => { active = false; clearTimeout(idle); const l = lock; lock = null; l?.release().catch(() => 0); };
+const awake = async () => {
+  if (document.hidden) return; active = true; clearTimeout(idle); idle = setTimeout(letGo, AWAKE_MS); if (lock || asking || !navigator.wakeLock) return; asking = true;
+  try { const l = await navigator.wakeLock.request('screen'); if (!active) return void l.release().catch(() => 0); lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; }); } catch { /* pin yếu hoặc máy không cho */ } finally { asking = false; }
+};
 
 function steps(R) {
   const out = []; if (R.access.m) out.push({ k: 'walk', x: R.access, first: true }); let n = -1;
@@ -18,7 +23,7 @@ function steps(R) {
 export function boarding(el, { q: raw, k = '*', s: si = '0', a: at, b: on }) {
   const q = dec(raw || ''); if (!q) { go('', {}, true); return null; } let dead = false, timer = 0, i = 0, p = null, R = null, L = [], nr = 0; const eq = encodeURIComponent(raw);
   const main = h('div', { class: 'bm' }, spinner(t('calc'))); el.append(main); document.documentElement.classList.add('station'); awake();
-  const vis = () => { if (!document.hidden) { awake(); draw(); } }; document.addEventListener('visibilitychange', vis);
+  const vis = () => { if (!document.hidden) { awake(); draw(); } }; document.addEventListener('visibilitychange', vis); document.addEventListener('pointerdown', awake, true);
   const where = () => history.replaceState(history.state, '', location.hash.replace(/&[asb]=[^&]*/g, '') + (p.at ? `&a=${p.at}` : '') + `&s=${i}` + (L[i].took ? `&b=${L[i].at}` : '')), move = d => { i = Math.min(L.length - 1, Math.max(0, i + d)); where(); scrollTo(0, 0); draw(); };
   // lên tàu: lỡ chuyến đã chọn thì các màn sau tính theo chuyến vừa lên
   const ride = async now => { const x = L[i], z = L[i + 1]; z.at = now; z.took = await call('took', p.id, nr, x.n, now).catch(() => null); if (!dead && L[i] === x) move(1); };
@@ -64,5 +69,5 @@ export function boarding(el, { q: raw, k = '*', s: si = '0', a: at, b: on }) {
   });
   const fail = e => { if (!dead) put(main, h('p', { class: 'hint' }, String(e.message || e)), h('button', { class: 'btn', onclick: back }, t('back'))); };
   load(at, Math.trunc(+si) || 0).then(() => { if (!dead) timer = setInterval(() => { if (!document.hidden) draw(); }, 20000); }).catch(fail);
-  return () => { dead = true; clearInterval(timer); document.removeEventListener('visibilitychange', vis); document.documentElement.classList.remove('station'); lock?.release?.().catch(() => 0); lock = null; };
+  return () => { dead = true; clearInterval(timer); document.removeEventListener('visibilitychange', vis); document.documentElement.classList.remove('station'); document.removeEventListener('pointerdown', awake, true); letGo(); };
 }

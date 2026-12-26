@@ -46,8 +46,7 @@ export function handlePrefClick(e) {
   save({ [key]: v });
   if (key === 'sound') {
     setSound(v);
-    unlock();
-    if (v !== 'off') beep('low');
+    Promise.resolve(unlock()).then(() => v !== 'off' && beep('low'));
     say('Mình sẽ đọc như thế này khi bạn tập.');
   }
   return true;

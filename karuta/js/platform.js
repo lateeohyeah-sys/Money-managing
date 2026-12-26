@@ -172,18 +172,46 @@ export async function saveFile(name, text, type = 'application/json') {
   return 'ok';
 }
 
+// ---------- Giữ màn hình sáng ----------
+
+// Chỉ giữ sáng khi đang có người học: 2 phút không ai chạm thì thôi, để iPhone tự tắt màn hình như bình thường.
+export const AWAKE_MS = 2 * 60e3;
 let lock = null;
-export async function keepAwake(on) {
-  if (inClaude()) return; // khung xem của Claude không cho giữ màn hình sáng
+let want = false; // đang ở màn học hoặc ván chơi
+let active = false; // vừa có người chạm trong AWAKE_MS
+let asking = false;
+let idle = 0;
+
+function letGo() {
+  active = false;
+  clearTimeout(idle);
+  const l = lock;
+  lock = null;
+  l?.release().catch(() => {});
+}
+async function hold() {
+  if (!want || document.hidden) return;
+  active = true;
+  clearTimeout(idle);
+  idle = setTimeout(letGo, AWAKE_MS);
+  if (lock || asking || !navigator.wakeLock) return;
+  asking = true;
   try {
-    if (on && !lock) {
-      lock = await navigator.wakeLock?.request('screen');
-      lock?.addEventListener('release', () => (lock = null));
-    } else if (!on && lock) {
-      await lock.release();
-      lock = null;
-    }
+    const l = await navigator.wakeLock.request('screen');
+    if (!active) return void l.release().catch(() => {});
+    lock = l;
+    l.addEventListener('release', () => lock === l && (lock = null));
   } catch {
-    lock = null;
+    /* pin yếu hoặc máy không cho */
+  } finally {
+    asking = false;
   }
+}
+const WAKE = ['pointerdown', 'keydown', 'visibilitychange'];
+export function keepAwake(on) {
+  if (inClaude()) return; // khung xem của Claude không cho giữ màn hình sáng
+  if (on !== want) for (const e of WAKE) document[on ? 'addEventListener' : 'removeEventListener'](e, hold, true);
+  want = on;
+  if (on) hold();
+  else letGo();
 }

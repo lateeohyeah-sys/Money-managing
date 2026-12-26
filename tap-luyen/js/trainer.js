@@ -15,7 +15,7 @@ import { programEnv, dayView } from './progstate.js';
 import { mountFigure, thumbHTML } from './fig/player.js';
 import * as T from './trainer-core.js';
 import { recordSet, amendSet, undoSet } from './worklog.js';
-import { setSound, unlock, beep, say, hush, keepAwake } from './sound.js';
+import { setSound, unlock, beep, say, hush, keepAwake, stayAwake } from './sound.js';
 import { prefsHTML, handlePrefClick, handlePrefChange } from './trainerprefs.js';
 import { openExSheet, pickEx, keyBox, stepsList, wrongList } from './exsheet.js';
 import { openProgramTest } from './testsheet.js';
@@ -143,6 +143,7 @@ function run(o) {
 
   // ---------- Chuyển pha ----------
   function go(next, seconds = 0) {
+    if (next !== 'done') stayAwake();
     phase = next;
     t0 = Date.now();
     total = seconds;

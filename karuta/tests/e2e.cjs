@@ -9,6 +9,7 @@
 //  du-lieu   tìm thẻ, tự viết mẹo, luyện riêng, sao lưu, học lại từ đầu, khôi phục;
 //  kho       kho dữ liệu của máy rớt giữa chừng, kẹt, hay trang đóng ngay lúc đang ghi: tiến độ vẫn còn;
 //  choi      chơi trọn một ván karuta, phân biệt, bẫy âm đọc, nghe rảnh tay;
+//  pin       để quên app đang học: 2 phút không chạm thì thôi giữ sáng màn hình, bộ phát tiếng cũng nghỉ;
 //  man-hinh  mọi màn hình ở máy nhỏ, máy lớn, sáng, tối: không tràn ngang, không lỗi; mọi kiểu bước học đủ hình;
 //  vi-yen    máy còn Ví Yên bản cũ (mặc định git 867776c = 1.2.0, chưa biết thư mục karuta/), rồi bản hiện tại
 //            được phát hành lên cùng địa chỉ: mở thẳng Karuta hay mở Ví Yên trước đều phải vào được;
@@ -612,6 +613,44 @@ const PARTS = {
     const a = await at();
     await page.click('[aria-label="Thẻ sau"]');
     ok(a.startsWith('1 trên') && (await at()).startsWith('2 trên'), 'Nghe rảnh tay: phát và chuyển thẻ');
+    return p;
+  },
+
+  async pin({ ok, browser, origin }) {
+    const p = await phone(browser, origin);
+    const { page } = p;
+    await page.clock.install();
+    await page.goto(`${origin}${SUB}karuta/`);
+    await home(page);
+    await page.evaluate(() => {
+      window.held = 0;
+      window.acs = [];
+      const { AudioContext: AC } = window;
+      window.AudioContext = class extends AC { constructor(...a) { super(...a); window.acs.push(this); } };
+      const request = async () => { window.held++; let on = true; const l = new EventTarget(); l.release = async () => { if (on) { on = false; window.held--; l.dispatchEvent(new Event('release')); } }; return l; };
+      Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } });
+    });
+    const held = () => page.waitForTimeout(150).then(() => page.evaluate(() => window.held));
+    const sound = () => page.evaluate(() => window.acs.map((c) => c.state).join());
+    ok((await held()) === 0, 'Màn chính: không giữ sáng');
+    await page.click('.start .btn');
+    await page.waitForSelector('.run[data-step="intro"]');
+    ok((await held()) === 1 && (await sound()) === 'running', 'Đang học: giữ sáng');
+    await page.clock.fastForward(100e3);
+    ok((await held()) === 1, 'Nghĩ hơn một phút rưỡi: vẫn sáng');
+    ok((await sound()) === 'suspended', 'Im tiếng một lúc: bộ phát tiếng đã nghỉ');
+    await page.clock.fastForward(30e3);
+    ok((await held()) === 0, 'Hơn hai phút không chạm: thôi giữ sáng');
+    const before = JSON.stringify(await saved(page));
+    await page.click('.dock .btn');
+    ok((await held()) === 1, 'Chạm lại: giữ sáng tiếp, học tiếp đúng chỗ');
+    ok(JSON.stringify(await saved(page)) === before, 'Tiến độ không đổi khi màn hình nghỉ');
+    await page.evaluate(async () => (await import('./js/audio.js')).sfx('good'));
+    await page.waitForTimeout(200);
+    ok((await sound()) === 'running', 'Có tiếng động thì bộ phát tiếng bật lại');
+    await page.evaluate(() => (location.hash = '#nha'));
+    await page.waitForSelector('.run', { state: 'detached' });
+    ok((await held()) === 0, 'Rời lượt học: thôi giữ sáng');
     return p;
   },
 
