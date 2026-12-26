@@ -5,6 +5,7 @@
 //            sửa giờ, nhật ký, sao lưu / khôi phục, ngoại tuyến
 //  dan-tap   dẫn tập từng set: vào thế, giữ, đếm nhịp, nghỉ, sửa kết quả, đổi bản, tập tiếp, tổng kết
 //  tu-chay   ba kiểu chuyển set: chờ bấm, tự sang set, tự chạy hết cả buổi không chạm máy
+//  pin       để quên màn hình dẫn tập: 5 phút không chạm, không sang bước mới thì thôi giữ sáng; đang tập thì luôn sáng
 //  thu-vien  45 động tác: hình, mấu chốt, bảng góc; tìm kiếm; tập thử
 //  vi-yen    Ví Yên bản cũ (git f537568 = 1.0.1) + Sổ Tập hiện tại: máy còn service worker cũ của Ví Yên,
 //            vốn trả lời thay cho cả thư mục tap-luyen/
@@ -787,6 +788,56 @@ part('tu-chay', 'Dẫn tập: chờ bấm, tự sang set, tự chạy hết', as
   await settle();
   const d = (await readDB(page)).day['2026-12-21'];
   ok(['A.next', 'A.now'].every((x) => d.checks.includes(x)) && Object.values(d.work).every((w) => w.v.every((x) => x > 0)), `Đủ set, tự tích (${Object.values(d.work).reduce((n, w) => n + w.v.length, 0)} lượt)`);
+  ok(errors.length === 0, `Không có lỗi JavaScript${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  await ctx.close();
+});
+
+part('pin', 'Không để màn hình sáng mãi', async ({ ok, browser }) => {
+  const { ctx, page, errors, h } = await freshInstall(browser);
+  const { settle, top, closeSheet, goTo } = h;
+  const phase = () => page.getAttribute('.tr', 'data-phase');
+  const held = () => page.waitForTimeout(150).then(() => page.evaluate(() => window.held));
+  const sound = () => page.evaluate(() => window.acs.map((c) => c.state).join());
+  await page.locator('[data-act="welcome-ok"]').click();
+  await page.locator('[data-act="install-x"]').click();
+  await goTo('2026-12-21T18:41:00');
+  await page.evaluate(() => {
+      window.held = 0;
+      window.acs = [];
+      const { AudioContext: AC } = window;
+      window.AudioContext = class extends AC { constructor(...a) { super(...a); window.acs.push(this); } };
+      const request = async () => { window.held++; let on = true; const l = new EventTarget(); l.release = async () => { if (on) { on = false; window.held--; l.dispatchEvent(new Event('release')); } }; return l; };
+      Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } });
+    });
+  await page.locator('#sess-A [data-short="1"]').click();
+  await settle();
+  ok((await held()) === 0, 'Hôm nay: không giữ sáng');
+  await page.locator('.go-btn').click();
+  await page.waitForSelector('.tr.open');
+  ok((await held()) === 1 && (await sound()) === 'running', 'Mở dẫn tập: giữ sáng');
+  await page.clock.fastForward(280e3);
+  ok((await held()) === 1, 'Đứng chờ gần 5 phút: vẫn sáng');
+  await page.clock.fastForward(30e3);
+  ok((await held()) === 0, 'Hơn 5 phút không ai chạm: thôi giữ sáng');
+  await page.clock.fastForward(4e3);
+  await page.waitForTimeout(150);
+  ok((await sound()) === 'suspended', 'Bộ phát tiếng cũng nghỉ');
+  await page.locator('[data-tr="menu"]').click();
+  await settle();
+  ok((await held()) === 1 && (await sound()) === 'running', 'Chạm lại: sáng và có tiếng');
+  await top().locator('[data-pref="auto"][data-v="all"]').click();
+  await settle();
+  await closeSheet();
+  if ((await phase()) === 'ready') await page.locator('[data-tr="start"]').click();
+  let dark = 0;
+  let sec = 0;
+  for (; sec < 3000 && (await phase()) !== 'done'; sec++) {
+    await page.clock.fastForward(1000);
+    if (!(await page.evaluate(() => window.held)) && (await phase()) !== 'done') dark++;
+  }
+  ok(sec > 300 && sec < 3000 && dark === 0, `Tự chạy hết ${Math.round(sec / 60)} phút không chạm: màn hình luôn sáng${dark ? ` (tắt ${dark} giây)` : ''}`);
+  await page.clock.fastForward(310e3);
+  ok((await held()) === 0, 'Xong buổi mà để quên: thôi giữ sáng');
   ok(errors.length === 0, `Không có lỗi JavaScript${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await ctx.close();
 });

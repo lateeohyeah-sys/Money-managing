@@ -82,6 +82,7 @@ export function unlock() {
       });
   }
   sfxContext()?.resume?.();
+  restSoon();
 }
 
 export function stop() {
@@ -229,6 +230,12 @@ export function frames(b) {
 
 let ctx = null;
 let sfxOn = true;
+let resting = 0;
+/** Bộ phát tiếng động mà để bật thì tốn pin cả khi im: kêu xong một lúc là cho nghỉ, lần sau kêu thì bật lại. */
+function restSoon() {
+  clearTimeout(resting);
+  resting = setTimeout(() => ctx?.state === 'running' && ctx.suspend().catch(() => {}), 20e3);
+}
 export const setSfx = (on) => (sfxOn = on);
 function sfxContext() {
   try {
@@ -292,6 +299,7 @@ export function sfx(name) {
   if (!sfxOn || !sfxContext()) return;
   // iPhone còn có trạng thái 'interrupted' sau khi có cuộc gọi hay khoá máy
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  restSoon();
   try {
     SOUNDS[name]?.(ctx.currentTime + 0.005);
   } catch {

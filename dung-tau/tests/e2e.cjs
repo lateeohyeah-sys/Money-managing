@@ -10,6 +10,7 @@
 //  cai-dat   vé tháng, tuỳ chọn, ngôn ngữ, xoá dữ liệu, dữ liệu hỏng, thẻ cách cài lên màn hình chính;
 //  doi-tau   đường có đổi tàu cùng sân (ga 御茶ノ水): xem chi tiết rồi đi từng bước, không khối nào đè lên khối khác;
 //  de-quen   để quên app tới hôm sau, lỡ chuyến rồi lên chuyến sau, màn kết quả và chi tiết cũ, ngày ngoài đợt giờ tàu;
+//  pin       chế độ ở ga: 3 phút không chạm thì thôi giữ sáng màn hình, chạm lại thì giữ tiếp;
 //  bam-loan  bấm, gõ, quay lại lung tung ở bốn múi giờ, địa chỉ trang hỏng: không trắng, không lỗi, không chữ lạ;
 //  man-hinh  mọi màn hình ở máy nhỏ, máy lớn, sáng, tối, ba thứ tiếng: không tràn ngang, đủ tương phản, nút đủ to;
 //  vi-yen    máy còn Ví Yên bản cũ (mặc định git c879401 = 1.2.2, chưa biết thư mục dung-tau/), rồi bản hiện tại được
@@ -182,6 +183,23 @@ const PARTS = {
     ok(how.has('cross') && how.has('move'), `Đường thử có đủ kiểu đổi tàu: ${[...how].join(', ')}`); ok(!bad.length, `${n} lượt xem đường có đổi tàu: không khối nào đè lên nhau${bad.length ? `: ${[...new Set(bad)].slice(0, 10).join(' | ')}` : ''}`); return all;
   },
 
+  async pin({ ok, browser, origin }) {
+    const p = await phone(browser, origin), { page } = p; await page.goto(p.base); await page.waitForSelector('.pass .deps li');
+    await page.evaluate(() => {
+      window.held = 0;
+      window.acs = [];
+      const { AudioContext: AC } = window;
+      window.AudioContext = class extends AC { constructor(...a) { super(...a); window.acs.push(this); } };
+      const request = async () => { window.held++; let on = true; const l = new EventTarget(); l.release = async () => { if (on) { on = false; window.held--; l.dispatchEvent(new Event('release')); } }; return l; };
+      Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } });
+    });
+    const held = async () => { await page.waitForTimeout(200); return page.evaluate(() => window.held); }; ok(await held() === 0, 'Màn chính: không giữ sáng');
+    await page.click('.pass .pf .btn'); await page.waitForSelector('.panel.yes'); ok(await held() === 1, 'Chế độ ở ga: giữ sáng');
+    await page.clock.fastForward('02:30'); ok(await held() === 1, 'Hai phút rưỡi: vẫn sáng'); await page.clock.fastForward('00:40'); ok(await held() === 0, 'Hơn ba phút không chạm: thôi giữ sáng');
+    await page.click('.bmf .btn.pri'); await page.waitForSelector('.bmo'); ok(await held() === 1, 'Chạm lại: giữ sáng tiếp, sang đúng bước sau');
+    await page.click('.bmh .iconbtn, .bmh button'); await page.waitForSelector('.pass .deps li'); ok(await held() === 0, 'Đóng: thôi giữ sáng'); await page.click('.home h2, .home'); ok(await held() === 0, 'Chạm ở màn chính: không giữ');
+    return p;
+  },
   async 'de-quen'({ ok, browser, origin }) {
     const p = await phone(browser, origin), { page } = p, tidy = async s => (await text(page, s)).replace(/\s+/g, ' '), next = async () => { await page.click('.bmf .btn.pri'); await page.waitForTimeout(250); }, station = async () => { await page.click('.pass .pf .btn'); await page.waitForSelector('.panel.yes'); }, first = async () => (await tidy('.pass .deps li')).match(/\d+:\d\d/)[0], mine = async () => (await tidy('.live li.mine')).match(/\d+:\d\d/)[0];
     await page.goto(p.base); await page.waitForSelector('.pass .deps li'); const a = await first(); await station(); ok(await mine() === a, `Thẻ vé tháng ghi ${a} thì chế độ ở ga cũng là chuyến ${a}`);

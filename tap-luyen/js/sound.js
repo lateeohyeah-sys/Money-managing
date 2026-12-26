@@ -11,22 +11,25 @@ export function setSound(m) {
 
 /** Gọi ngay trong một lần chạm: iPhone chỉ cho phát tiếng sau khi người dùng chạm màn hình. */
 export function unlock() {
-  if (mode === 'off') return;
+  if (mode === 'off') return null;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
+    if (!AC) return null;
     if (!ctx) {
       // 'transient': tiếng bíp chen vào, không tắt nhạc đang phát
       if (navigator.audioSession) navigator.audioSession.type = 'transient';
       ctx = new AC();
     }
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    const on = ctx.state === 'running' ? null : ctx.resume().catch(() => {});
     const src = ctx.createBufferSource();
     src.buffer = ctx.createBuffer(1, 1, 22050);
     src.connect(ctx.destination);
     src.start();
+    restSoon();
+    return on; // chờ được nếu cần kêu ngay
   } catch {
     ctx = null;
+    return null;
   }
 }
 
@@ -106,36 +109,58 @@ export function hush() {
 
 // ---------- Giữ màn hình sáng ----------
 
+// Chỉ giữ sáng khi đang tập thật: 5 phút không chạm và cũng không sang bước mới (giữ thế, nghỉ dài nhất 3 phút)
+// thì thôi, để iPhone tự tắt màn hình như bình thường. Chạm lại là giữ tiếp.
+export const AWAKE_MS = 5 * 60e3;
 let lock = null;
-let want = false;
+let want = false; // màn hình dẫn tập đang mở
+let active = false; // vừa có người chạm hoặc vừa sang bước mới
+let asking = false;
+let idle = 0;
+let resting = 0;
 export const canKeepAwake = () => 'wakeLock' in navigator;
 
-export async function keepAwake(on) {
-  want = on;
-  if (!on) {
-    const l = lock;
-    lock = null;
-    await l?.release().catch(() => {});
-    return;
-  }
-  if (!canKeepAwake() || lock || document.hidden) return;
+/** Bộ phát tiếng để bật thì tốn pin cả khi im: không dẫn tập nữa thì cho nghỉ. */
+function restSoon() {
+  clearTimeout(resting);
+  resting = setTimeout(() => !active && ctx?.state === 'running' && ctx.suspend().catch(() => {}), 3000);
+}
+function letGo() {
+  active = false;
+  clearTimeout(idle);
+  const l = lock;
+  lock = null;
+  l?.release().catch(() => {});
+  restSoon();
+}
+/** Đang tập: chạm màn hình, sang bước mới, hay quay lại app. */
+export async function stayAwake() {
+  if (!want || document.hidden) return;
+  active = true;
+  clearTimeout(idle);
+  idle = setTimeout(letGo, AWAKE_MS);
+  // iPhone tắt tiếng khi rời app
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+  if (!canKeepAwake() || lock || asking) return;
+  asking = true;
   try {
     const l = await navigator.wakeLock.request('screen');
-    if (!want) return void l.release().catch(() => {});
+    if (!active) return void l.release().catch(() => {});
     lock = l;
     l.addEventListener('release', () => {
       if (lock === l) lock = null;
     });
   } catch {
     /* pin yếu hoặc máy không cho: màn hình có thể tự tắt, đồng hồ vẫn tính đúng */
+  } finally {
+    asking = false;
   }
 }
 
-if (typeof document !== 'undefined') {
-  // Quay lại app: xin giữ sáng lại và bật lại tiếng (iPhone tắt cả hai khi rời app)
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
-    if (want) keepAwake(true);
-    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
-  });
+const WAKE = ['pointerdown', 'keydown', 'visibilitychange'];
+export function keepAwake(on) {
+  if (on !== want) for (const e of WAKE) document[on ? 'addEventListener' : 'removeEventListener'](e, stayAwake, true);
+  want = on;
+  if (on) stayAwake();
+  else letGo();
 }
