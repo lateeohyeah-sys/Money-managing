@@ -3,7 +3,7 @@ import { h, put, icon, ja } from './dom.js';
 import { t, yen, dur, dateText, metersText } from '../i18n.js';
 import { S, remember, set } from '../store.js';
 import { app, dec, enc, getPlan } from '../state.js';
-import { bar, destText, hm, iconBtn, ink, lineTag, passed, placeText, plat, spinner, toggle, typeTag, until, walkText } from './parts.js';
+import { bar, destText, hm, iconBtn, ink, lineTag, passed, placeText, plat, spinner, toggle, typeTag, unsure, until, walkText } from './parts.js';
 import { back, go } from '../nav.js';
 import { addDays } from '../engine/calendar.js';
 
@@ -70,6 +70,7 @@ const clock = (date, min, mode) => (min >= 1440 ? { mode, date: addDays(date, 1)
 // cuối năm: lịch ngày nghỉ, và đêm giao thừa có tàu đêm mà bảng giờ thường không ghi
 // ngày nằm ngoài đợt giờ tàu mà app đang giữ: các hãng đổi giờ vào giữa tháng 3 hằng năm
 const revNote = p => { const r = app.info?.revision; return !r || !p.date || (p.date >= r && p.date < `${+r.slice(0, 4) + 1}-03-10`) ? [] : [h('p', { class: 'warnline center rev' }, icon('warn', 16), t('dRev', { d: r.split('-').reverse().map(Number).join('/') }))]; };
+const posNote = q => [q.from, q.to].filter(x => x.doubt != null).map(x => h('p', { class: 'warnline center' }, icon('warn', 16), h('span', null, x.name, ': ', unsure(x))));
 const yearNote = p => (p.service?.note !== 'yearend' ? [] : ['dYear', p.date?.slice(5) === '12-31' ? 'dEve' : null].filter(Boolean).map(k => h('p', { class: 'warnline center' }, icon('warn', 16), t(k))));
 
 export function results(el, { q: raw }) {
@@ -87,7 +88,7 @@ export function results(el, { q: raw }) {
     const wide = !!body.querySelector('details[open]'), la = p.lastAny, best = Math.max(...p.routes.map(R => R.last?.leave ?? -1));
     // gần tới mức đi bộ còn nhanh hơn (tính cả lúc đứng chờ tàu) mà không phải đi bộ dài: nói ngay ở đầu trang
     const F = p.routes[p.pick.fastest.route], quick = p.walk && /now|depart|arrive/.test(q.mode) && p.walk.m < (S.longWalk || 600) && (p.rev ? p.t - p.walk.min > F.depart : p.t + p.walk.min < F.arrive), foot = p.walk ? h('p', { class: 'hint center' }, icon('walk', 18), ' ', t(quick ? 'walkBest' : 'walkOnly', { m: dur(p.walk.min), d: walkText(p.walk.m, p.walk.min).split(' · ')[0] })) : null;
-    put(body, ...[...revNote(p), quick ? foot : null, compare(p), ...order.map(show), ...(p.extra.length ? [h('h2', { class: 'others' }, t('others')), ...p.extra.map(x => show({ i: x.route, tags: [{ y: 'viaY', near: 'lessWalk', easy: 'lessChange' }[x.kind] || 'longWalk'], prefs: [x] }))] : []),
+    put(body, ...[...posNote(q), ...revNote(p), quick ? foot : null, compare(p), ...order.map(show), ...(p.extra.length ? [h('h2', { class: 'others' }, t('others')), ...p.extra.map(x => show({ i: x.route, tags: [{ y: 'viaY', near: 'lessWalk', easy: 'lessChange' }[x.kind] || 'longWalk'], prefs: [x] }))] : []),
       h('div', { class: 'shift' }, h('button', { class: 'btn', onclick: () => redo(clock(p.date, p.routes[p.pick.fastest.route].arrive - 1, 'arrive')) }, icon('back', 18), t('earlier')), h('button', { class: 'btn', onclick: () => redo(clock(p.date, p.routes[p.pick.fastest.route].depart + 1, 'depart')) }, t('later'), icon('next', 18))),
       la && la.leave > best && !(la.long && p.walk && p.walk.m < 1500) ? h('p', { class: 'hint center' }, t(la.long && !p.onlyLong ? 'lastLong' : 'lastAny', { t: hm(la.leave) })) : null, quick ? null : foot,
       h('p', { class: 'hint center' }, serviceName(p.service), ' · ', dateText(p.date), p.service.holiday ? [' · ', ja(p.service.holiday)] : null), ...yearNote(p)].filter(Boolean)); if (wide) for (const x of body.querySelectorAll('details')) x.open = true;

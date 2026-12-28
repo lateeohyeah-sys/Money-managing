@@ -106,6 +106,16 @@ test('địa chỉ kiểu La-tinh: mọi khu phố của 23 quận Tokyo đọc 
   let n = 0; T.list.forEach((x, i) => { const c = C[T.city[i]]; if (c[0] !== '東京都' || !/区$/.test(c[1])) return; const no = x.match(/(\d+)丁目$/)?.[1], q = `${no ? no + ' Chome-3-2' : '3-2'} ${R.get(i)}, ${kanaRoma(c[4]).replace(/ku$/, '')} City, Tokyo 100-0001`; n++; assert.equal(S.postal(q)?.ask, `東京都${c[1]}${x}3-2`, q); }); assert.ok(n > 3000, n);
 });
 
+test('nơi có toạ độ cãi lại địa chỉ: đi theo địa chỉ tới đúng khu phố và nói là chưa chắc', async () => {
+  // ga có trong tên chi nhánh; trước đây kho gốc ghim chúng cách đó từ 2 tới 14 km
+  for (const [q, sta, town] of [['Tamayose 東急プラザ渋谷店', '渋谷', '渋谷区道玄坂1丁目'], ['シャトレーゼ 雪が谷大塚店', '雪が谷大塚', '大田区南雪谷1丁目'], ['牛繁 - ぎゅうしげ西葛西店', '西葛西', '江戸川区西葛西6丁目']]) {
+    const x = (await core.find(q, HOME)).list.find(x => x.doubt !== undefined); assert.equal(x?.doubt, town, q); assert.equal(x.near.ja, sta, q); assert.ok(x.near.m < 700, q);
+  }
+  for (const q of ['Afternoon Tea LOVE&TABLE ルミネ新宿', 'Shibuya Parco', 'Iyoshi Cola', 'JOHN\'S ICE CREAM']) assert.equal((await find(q))[0].doubt, undefined, q + ' chắc chỗ thì không báo');
+  const S = await core.search(); assert.ok(S.doubt.size > 10000 && S.doubt.size < 30000); let odd = 0, n = 0; // mã tính trong app phải khớp mã do pipeline ghi
+  for (let i = 0; i < 1536; i += 48) { const X = await S.shard(`poi/s/${i.toString(16).padStart(3, '0')}.bin.gz`, true); n += X.n; odd += X.odd.size; for (const [k, [c, t]] of X.odd) if (t) assert.ok(c && t && Math.abs(X.lat[k] - 35.8) < 2, X.names[k]); } assert.ok(odd / n > .005 && odd / n < .03, `${odd}/${n}`);
+});
+
 test('chỉ trùng một chữ thì không được đưa nơi nổi tiếng lên đầu, và phải nói là tên gần giống', async () => {
   for (const [q, no] of [['stussy harajuku', /竹下通り/], ['cosme tokyo', /東京タワー|国立/], ['Tokyo Banana', /東京タワー/], ['chiikawa land', /よみうりランド/], ['kinji harajuku', /竹下通り/], ['beams harajuku', /竹下通り/]]) assert.doesNotMatch((await top(q)).name || '', no, q);
   for (const q of ['WORLD BREAKFAST ALLDAY 銀座', 'qwerty shop']) assert.equal((await core.find(q, HOME)).weak, true, q);

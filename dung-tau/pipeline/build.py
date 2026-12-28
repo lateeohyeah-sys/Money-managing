@@ -32,6 +32,7 @@ S = {   # bước: (lệnh, phải xong trước, thuộc nhóm)
     'thị trấn': ([PY, 'build_towns.py'], ['gói mạng lưới'], {'places'}),
     'địa điểm': ([PY, 'build_places.py'], ['thị trấn'], {'places'}),
     'nơi nổi tiếng': ([PY, 'build_marks.py'], ['địa điểm'], {'places'}),
+    'soi toạ độ với địa chỉ': ([PY, 'place_check.py'], ['địa điểm'], {'places'}),
     'ghi nốt CSDL': ([PY, 'fill_db.py'], ['gói mạng lưới', 'giá vé', 'nơi nổi tiếng'], {'report'}),
     'báo cáo độ phủ': ([PY, 'coverage.py'], ['ghi nốt CSDL', 'gói giờ tàu', 'gói giá vé'], {'report'}),
 }

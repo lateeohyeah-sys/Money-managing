@@ -19,7 +19,7 @@ import { Search } from '../js/engine/search.js';
 // bộ tìm địa điểm đọc thẳng tệp trong data/ (không cần mạng)
 export function loadSearch(e) {
   const get = async p => { try { return await gunzip(read(p)); } catch { return null; } };
-  return new Search({ net: e.net, tt: e.tt, places: JSON.parse(fs.readFileSync(new URL('../data/places.json', import.meta.url))), get, getTowns: async () => readPack(read('towns.bin.gz')) });
+  return new Search({ net: e.net, tt: e.tt, places: JSON.parse(fs.readFileSync(new URL('../data/places.json', import.meta.url))), get, getTowns: async () => readPack(read('towns.bin.gz')), getDoubt: () => gunzip(read('doubt.bin.gz')) });
 }
 
 import { Core } from '../js/engine/core.js';

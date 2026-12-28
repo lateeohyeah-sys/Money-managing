@@ -4,20 +4,20 @@ import { t, catName, latin, metersText } from '../i18n.js';
 import { S, recentPlace, isFav, toggleFav } from '../store.js';
 import { app } from '../state.js';
 import { call, latest } from '../rpc.js';
-import { iconBtn, num, placeText, spinner, ink } from './parts.js';
+import { iconBtn, num, placeText, spinner, ink, unsure } from './parts.js';
 import { back, go } from '../nav.js';
 import { locate, refPoint } from '../geo.js';
 
 const ICON = { restaurant: 'pin', city: 'map', town: 'map', addr: 'pin', point: 'pin' };
 /** Nhận nơi đã chọn rồi về màn hình trước; chọn trên bản đồ (mở từ ô tìm) thì lùi hai bước. */
-export function choose(w, p, steps) { const { kind, ...x } = p; app.form[w] = x.id ? { id: x.id, ja: x.ja, en: x.en, lat: x.lat, lon: x.lon } : { name: x.name || t('point'), lat: x.lat, lon: x.lon, city: x.city || '', here: x.here }; recentPlace(app.form[w]); back(steps); }
+export function choose(w, p, steps) { const { kind, ...x } = p; app.form[w] = x.id ? { id: x.id, ja: x.ja, en: x.en, lat: x.lat, lon: x.lon } : { name: x.name || t('point'), lat: x.lat, lon: x.lon, city: x.city || '', here: x.here, ...(x.doubt != null ? { doubt: x.doubt } : {}) }; recentPlace(app.form[w]); back(steps); }
 
 /** Một dòng kết quả. */
 export function placeRow(p, onpick, extra) {
   const fav = iconBtn('star', isFav(p) ? t('favDel') : t('favAdd'), e => { e.stopPropagation(); toggleFav(p); fav.classList.toggle('on', isFav(p)); }, 'small fav' + (isFav(p) ? ' on' : ''));
   if (p.id) return h('li', null, h('button', { class: 'rowbtn res', onclick: () => onpick(p) }, h('span', { class: 'ri sta' }, icon('train', 20)), h('span', { class: 'grow' }, h('span', { class: 'rn' }, ja(p.ja), latin(p) ? h('small', null, latin(p)) : null), p.lines ? h('span', { class: 'rl' }, p.lines.slice(0, 7).map(l => h('span', { class: 'mini', style: { '--c': l.color, '--i': ink(l.color) } }, ja(l.ja))), p.lines.length > 7 ? `+${p.lines.length - 7}` : null) : null, p.inside ? h('span', { class: 'rs' }, t('insideSta', { c: p.inside.name, g: p.inside.gate })) : null), p.dist != null ? h('small', { class: 'rd' }, metersText(p.dist)) : null), fav, extra);
   const sub = [p.cat && p.cat !== 'other' ? catName(p.cat) : '', p.city || p.pref || ''].filter(Boolean).join(' · ');
-  return h('li', null, h('button', { class: 'rowbtn res', onclick: () => onpick(p) }, h('span', { class: 'ri' }, icon(ICON[p.kind] || 'pin', 20)), h('span', { class: 'grow' }, h('span', { class: 'rn' }, h('span', { lang: 'ja' }, p.name)), h('span', { class: 'rs' }, sub, p.near ? h('span', null, sub ? ' · ' : '', t('nearSta', { s: p.near.ja, m: metersText(p.near.m) })) : null)), p.dist != null ? h('small', { class: 'rd' }, metersText(p.dist)) : null), fav);
+  return h('li', null, h('button', { class: 'rowbtn res', onclick: () => onpick(p) }, h('span', { class: 'ri' }, icon(ICON[p.kind] || 'pin', 20)), h('span', { class: 'grow' }, h('span', { class: 'rn' }, h('span', { lang: 'ja' }, p.name)), h('span', { class: 'rs' }, sub, p.near ? h('span', null, sub ? ' · ' : '', t('nearSta', { s: p.near.ja, m: metersText(p.near.m) })) : null), p.doubt != null ? h('span', { class: 'rs' }, unsure(p, true)) : null), p.dist != null ? h('small', { class: 'rd' }, metersText(p.dist)) : null), fav);
 }
 
 export function picker(el, { w = 'to' }) {
