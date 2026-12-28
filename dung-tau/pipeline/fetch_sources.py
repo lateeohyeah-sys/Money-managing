@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Tải các nguồn dữ liệu mở về máy dựng. Chạy: python3 fetch_sources.py [git] [overture|overture-base] [osm] [wiki]  (không ghi gì = git overture osm wiki)
+"""Tải các nguồn dữ liệu mở về máy dựng. Chạy: python3 fetch_sources.py [git] [overture|overture-base] [osm] [gates] [wiki]  (không ghi gì = git overture osm gates wiki)
 
   git       Mini Tokyo 3D (giờ tàu) và farechart (bảng km, giảm giá đổi hãng)               ~1 GB
   overture  Overture Maps: địa điểm, địa chỉ, ranh giới, hạ tầng đường sắt, đường phố — chỉ phần Kantō   ~1,5 GB tải, ~1 GB lưu
   overture-base  chỉ ranh giới tỉnh, hạ tầng đường sắt và đường phố (~0,5 GB), đủ để cập nhật giờ tàu và bảng đi bộ
   osm       OpenStreetMap: riêng phần "quan hệ" của tệp planet, rồi rút các tuyến tàu          ~0,95 GB
+  gates     cửa ra vào của các ga: ô bản đồ OpenFreeMap (gốc OpenStreetMap) quanh từng ga, cần CSDL của ingest_timetables.py   ~0,2 GB tải
   wiki      các trang ja.wikipedia còn thiếu trong bộ nhớ đệm, 40 trang một lần, nghỉ 2 giây; máy chủ báo "quá nhiều yêu cầu" thì dừng hẳn
 
 Mọi nguồn đều có giấy phép cho dùng lại (xem ../docs/DATA_SOURCES.md). Không nguồn nào cần khoá truy cập.
 """
-import concurrent.futures as cf, io, json, os, re, struct, subprocess, sys, threading, time, zlib
+import concurrent.futures as cf, io, json, math, os, re, struct, subprocess, sys, threading, time, zlib
 from lib.paths import FARECHART, MT3D, OSM, OVERTURE
 
 BOX = (138.3, 34.8, 141.0, 37.3)                                # kinh/vĩ độ: Kantō và rìa Shizuoka, Yamanashi
@@ -166,6 +167,48 @@ def extract_osm(path):
             elif ty == 'route_master' and T.get('route_master') in kinds: masters.append(dict(id=r.id, tags=dict(T), mem=mem()))
     H().apply_file(path); json.dump(dict(feat=feat, routes=out, areas=areas, masters=masters), open(os.path.join(OSM, 'routes.json'), 'w'), ensure_ascii=False); print('tuyến', len(out), 'khu ga', len(areas))
 
+# ---------- cửa ga: lớp poi của các ô bản đồ mức 14 (mỗi ô ~2 km) quanh từng ga
+def _packed(b):
+    i, o = 0, []
+    while i < len(b): v, i = _varint(b, i); o.append(v)
+    return o
+
+def _doors(b, x, y, n=1 << 14):
+    """Các điểm subway_entrance / train_station_entrance trong một ô: (vĩ độ, kinh độ, loại, tên)"""
+    for f, _, layer in _fields(b):
+        if f != 3: continue
+        name, K, V, F, ext = None, [], [], [], 4096
+        for g, _, v in _fields(layer):
+            if g == 1: name = v
+            elif g == 2: F.append(v)
+            elif g == 3: K.append(v.decode())
+            elif g == 4: V.append(next((z.decode() for h, _, z in _fields(v) if h == 1), None))
+            elif g == 5: ext = v
+        if name != b'poi': continue
+        for ft in F:
+            t = {g: v for g, _, v in _fields(ft)}; q = _packed(t.get(2, b'')); p = {K[a]: V[c] for a, c in zip(q[::2], q[1::2])}
+            if t.get(3) != 1 or p.get('subclass') not in ('subway_entrance', 'train_station_entrance'): continue
+            dx, dy = [(z >> 1) ^ -(z & 1) for z in _packed(t[4])[1:3]]
+            yield round(math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (y + dy / ext) / n)))), 6), round((x + dx / ext) / n * 360 - 180, 6), p['subclass'][0], p.get('name') or ''
+
+def fetch_gates(n=1 << 14):
+    import gzip
+    from lib import db as D
+    tile = lambda la, lo: (int((lo + 180) / 360 * n), int((1 - math.asinh(math.tan(math.radians(la))) / math.pi) / 2 * n))
+    T = sorted({tile(la + a, lo + b) for la, lo in D.connect().execute('SELECT lat,lon FROM station') if la for a in (-.0032, 0, .0032) for b in (-.0038, 0, .0038)})
+    url = session().get('https://tiles.openfreemap.org/planet', timeout=60).json()['tiles'][0]
+    def one(q):
+        for i in range(5):
+            try:
+                r = session().get(url.format(z=14, x=q[0], y=q[1]), timeout=60)
+                if r.status_code == 200: b = r.content; return list(_doors(gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b, *q))
+                if r.status_code in (204, 404): return []
+            except Exception: pass
+            time.sleep(1.5 * (i + 1))
+        raise RuntimeError(f'không tải được ô bản đồ {q}')
+    with cf.ThreadPoolExecutor(6) as ex: E = sorted({e for L in ex.map(one, T) for e in L})
+    os.makedirs(OSM, exist_ok=True); json.dump(dict(version=url.split('/')[4], doors=E), open(os.path.join(OSM, 'doors.json'), 'w'), ensure_ascii=False); print(len(T), 'ô bản đồ,', len(E), 'cửa ga')
+
 # ---------- Wikipedia: chỉ các trang còn thiếu
 def fetch_wiki():
     import wiki_lines
@@ -179,7 +222,7 @@ def fetch_wiki():
         except wiki.TooMany as e: raise SystemExit(str(e))
 
 if __name__ == '__main__':
-    what = sys.argv[1:] or ['git', 'overture', 'osm', 'wiki']
+    what = sys.argv[1:] or ['git', 'overture', 'osm', 'gates', 'wiki']
     todo = [globals().get('fetch_' + w.replace('-', '_')) for w in what]
     if None in todo: raise SystemExit(__doc__)
     for f in todo: f()

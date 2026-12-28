@@ -2,7 +2,7 @@
 
 > Tệp này do `tests/write-accuracy.mjs` viết ra từ `docs/quality-full.json`, tức từ lần chạy đo gần nhất. Đừng sửa tay; chạy `node tests/quality.mjs` để đo và viết lại.
 
-Đo ngày 24/12/2026. App chỉ nói những gì bảng dưới đây chứng minh được. Phần chưa đo được ghi ở cuối trang.
+Đo ngày 28/12/2026. App chỉ nói những gì bảng dưới đây chứng minh được. Phần chưa đo được ghi ở cuối trang.
 
 ## Tóm tắt
 
@@ -16,9 +16,9 @@
 | Chuyến cuối trong ngày | như trên | 1.130 câu hỏi | 1.130 / 1.130 |
 | "Rẻ nhất" đúng là rẻ nhất | Vét cạn mọi hành trình trong khung giờ | 240 câu hỏi | 240 / 240 |
 | "Cân bằng" đúng là điểm tốt nhất | như trên | 239 câu hỏi | 239 / 239 |
-| Gõ tên thì đúng nơi nằm trong 3 dòng đầu | Tên lấy ngẫu nhiên từ dữ liệu; nơi nổi tiếng kiểm toạ độ với 国土地理院 | 3.669 lần gõ | 99,6% |
+| Gõ tên thì đúng nơi nằm trong 3 dòng đầu | Tên lấy ngẫu nhiên từ dữ liệu; nơi nổi tiếng kiểm toạ độ với 国土地理院 | 3.669 lần gõ | 99,7% |
 
-Câu hỏi được rút ngẫu nhiên từ mọi ga, mọi loại ngày, 5:00 đến 23:20, có hạt giống nên chạy lại ra đúng những câu đó (hai phép vét cạn dừng sau 50 giây mỗi lượt nên số câu làm kịp có thể khác). "Nhanh nhất" và "rẻ nhất" ở đây hiểu theo cài đặt mặc định: không tính đường phải đi bộ ngoài đường từ 600 m trở lên khi còn đường khác, trừ khi né nó chẳng bớt được bao nhiêu bước mà lại chậm hẳn (2 câu; phép đo đòi đường ấy có thật và không muộn hơn đường né). Riêng chuyến cuối trong ngày thì tính cả những đường đó. Có 7 câu app cố ý không chọn đường sớm nhất: đường ấy chỉ sớm hơn 1–4 phút mà phải đi bộ thêm, hoặc phải đi quá rồi quay lại và trả thêm tiền; app nói rõ trên thẻ, và phép đo so với đúng đường ấy. Tính một câu mất 88 ms (nửa số câu), 99% số câu dưới 433 ms trên máy dựng. Điện thoại chậm hơn; chưa đo trên máy thật.
+Câu hỏi được rút ngẫu nhiên từ mọi ga, mọi loại ngày, 5:00 đến 23:20, có hạt giống nên chạy lại ra đúng những câu đó (hai phép vét cạn dừng sau 50 giây mỗi lượt nên số câu làm kịp có thể khác). "Nhanh nhất" và "rẻ nhất" ở đây hiểu theo cài đặt mặc định: không tính đường phải đi bộ ngoài đường từ 600 m trở lên khi còn đường khác, trừ khi né nó chẳng bớt được bao nhiêu bước mà lại chậm hẳn (2 câu; phép đo đòi đường ấy có thật và không muộn hơn đường né). Riêng chuyến cuối trong ngày thì tính cả những đường đó. Có 7 câu app cố ý không chọn đường sớm nhất: đường ấy chỉ sớm hơn 1–4 phút mà phải đi bộ thêm, hoặc phải đi quá rồi quay lại và trả thêm tiền; app nói rõ trên thẻ, và phép đo so với đúng đường ấy. Tính một câu mất 73 ms (nửa số câu), 99% số câu dưới 380 ms trên máy dựng. Điện thoại chậm hơn; chưa đo trên máy thật.
 
 ## Giá vé
 
@@ -88,7 +88,7 @@ Số tham khảo là của người đi quen, dùng thang bộ hoặc thang cu�
 | Nơi nổi tiếng, tên Nhật | 318 | 100,0% | 100,0% |
 | Nơi nổi tiếng, tên Anh | 318 | 100,0% | 100,0% |
 | Nơi nổi tiếng, tên Việt | 183 | 100,0% | 100,0% |
-| Quán, cửa hàng bất kỳ (tên + quận) | 600 | 96,6% | 99,0% |
+| Quán, cửa hàng bất kỳ (tên + quận) | 600 | 97,0% | 99,1% |
 | Địa chỉ tới 丁目 | 450 | 100,0% | 100,0% |
 
 Phép đo này cho biết app tìm ra những nơi **có trong dữ liệu**. Nó không cho biết dữ liệu có đủ mọi quán hay không: chưa có phép đo nào so với Google Maps, nên app không nhận là đầy đủ hay chính xác bằng Google Maps.
@@ -98,7 +98,7 @@ Phép đo này cho biết app tìm ra những nơi **có trong dữ liệu**. N�
 - **Giờ tàu của các hãng ngoài Toei:** không có nguồn mở thứ hai để so. App dựa vào Mini Tokyo 3D, ghi ngày sửa cuối của từng tuyến và gắn cảnh báo cho tuyến có giờ cũ (danh sách ở [COVERAGE.md](COVERAGE.md)).
 - **Tàu chạy thực tế:** trễ, ngưng chạy, đổi sân phút chót. App chỉ biết bảng giờ.
 - **Vé liền tuyến JR–Metro–JR và JR East–JR Central:** app cộng giá từng hãng, giá thật có thể khác.
-- **Lối ra:** lấy theo Mini Tokyo 3D, chưa kiểm từng cửa.
+- **Cửa ga:** cửa đánh số theo Mini Tokyo 3D, cửa của JR và tư nhân theo OpenStreetMap; chưa có ai đi kiểm từng cửa.
 - **Dùng thật ngoài ga:** mọi kết quả ở đây chạy trên máy tính và iPhone giả lập, chưa có người cầm app đi thử.
 
 ## Đo lại

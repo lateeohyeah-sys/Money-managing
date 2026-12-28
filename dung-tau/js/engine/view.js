@@ -61,7 +61,7 @@ export class View {
   route(ctx, j, res) {
     const { o } = ctx, day = this.tt.day(ctx.sd.bit, true), R = j.rides.map(r => this.ride(r, day)), segs = [], n = R.length;
     R.forEach((r, k) => { segs.push(r); if (k + 1 < n) segs.push(this.change(r, R[k + 1], j.links[k], o)); }); for (const r of R) delete r._a;
-    const end = (x, pt) => ({ min: x.min, m: x.m, sta: this.sta(x.sta), exit: x.exit ? { label: x.exit.label, lat: +x.exit.lat.toFixed(5), lon: +x.exit.lon.toFixed(5) } : null, pt: pt.sta != null ? null : { lat: pt.lat, lon: pt.lon } });
+    const end = (x, pt) => ({ min: x.min, m: x.m, sta: this.sta(x.sta), exit: x.exit?.label ? { label: x.exit.label, lat: +x.exit.lat.toFixed(5), lon: +x.exit.lon.toFixed(5) } : null, pt: pt.sta != null ? null : { lat: pt.lat, lon: pt.lon } });
     const paid = R.filter(r => r.type.paid || r.through.some(t => t.type.paid)), L = j.last;
     const last = L && {
       leave: L.leave, board: L.board, arrive: L.arrive, margin: L.margin, advise: L.advise,
@@ -110,7 +110,7 @@ export class View {
       }
       if (rows.length) out.push({ line: this.line(net.line[v0]), dir: this.dir(net.line[v0], d), code: net.meta.codes[v0], rows: rows.sort((a, b) => a.dep - b.dep).slice(0, 30) });
     }
-    return { ...this.sta(s), dirs: out, exits: net.exits[s] };
+    return { ...this.sta(s), dirs: out, exits: net.exits[s].filter(e => e.label) };
   }
 }
 

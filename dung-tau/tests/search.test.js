@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { core } from './kit.mjs';
+import { kanaRoma } from '../js/engine/text.js';
 import { load, loadSearch } from './load.mjs';
 
 const HOME = { lat: 35.7746, lon: 139.6327, limit: 8, online: false }, UENO = { ...HOME, lat: 35.7138, lon: 139.7773 };
@@ -78,3 +79,35 @@ test('loại chỗ và chuỗi cửa hàng: không đưa chỗ sai loại, khôn
 });
 
 test('chữ vô nghĩa thì trả lời không có, không bịa', async () => { assert.equal((await find('qzxwvkjhqq')).length, 0); assert.equal((await find('   ')).length, 0); });
+
+test('cửa hàng đã tra địa chỉ: gõ tên Nhật hay tên Anh như trên Google Maps đều ra đúng chỗ đó đầu tiên', async () => {
+  const S = await core.search(), dist = (a, b) => Math.hypot((a.lat - b[3]) * 111000, (a.lon - b[4]) * 90200), bare = (n, me) => S.pl.shops.some(x => x !== me && [x[0], ...x[1]].some(y => y.toLowerCase().startsWith(n.toLowerCase())));
+  assert.ok(S.pl.shops.length >= 40);
+  for (const s of S.pl.shops) for (const n of [s[0], ...s[1]]) { const r = await core.find(n, HOME), at = s[6] && r.list[0], hit = at ? at.kind === 'sta' && at.ja === '秋葉原' && at.inside?.gate === 'JR' : bare(n, s) ? r.list.slice(0, 8).some(x => dist(x, s) < 60) : dist(r.list[0], s) < 60; assert.ok(hit, `${n}: ${r.list.slice(0, 3).map(x => x.name || x.ja).join(' | ')}`); assert.equal(r.weak, false, n); }
+  for (const [q, re] of [['SHEEP（シープ）', /SHEEP ラフォーレ原宿/], ['COYSEIO PARCO SHIBUYA', /COYSEIO/], ['Meltmoa 新大久保店', /Melt moa/], ['ローストビーフ大野 原宿店', /ローストビーフ大野 原宿/], ['HARBS 有楽町', /HARBS ルミネ有楽町/], ['Junie Moon 原宿', /Junie Moon 原宿/], ['TAKIYA Tea & Yogurt', /TAKIYA/], ['Laforet Harajuku', /^ラフォーレ原宿/]]) assert.match((await top(q)).name, re, q);
+  const H = (await find('HARBS')).filter(x => /harbs/i.test(x.name)); assert.ok(H.length >= 6 && new Set(H.map(x => x.name)).size >= 6, 'các chi nhánh HARBS phải phân biệt được bằng tên');
+});
+
+test('địa chỉ chép từ Google Maps: tiếng Nhật, tiếng Anh, giao diện tiếng Việt đều ra đúng khu, có mạng thì ra đúng số nhà', async () => {
+  const asked = [], fetchJson = async u => { const q = decodeURIComponent(u.split('q=')[1]); asked.push(q); return q.includes('神宮前') ? [{ geometry: { coordinates: [139.70862, 35.66937] }, properties: { title: '東京都渋谷区神宮前四丁目２５番３号' } }] : [{ geometry: { coordinates: [139.7, 35.6] }, properties: { title: '東京都渋谷区恵比寿西二丁目' } }]; };
+  const S = await core.search(), get = async (q, on) => { core.json = fetchJson; return core.find(q, { ...HOME, online: on }); };
+  for (const q of ['4 Chome-25-3 Jingumae, Shibuya, Tokyo 150-0001', '4-chōme-25-3 Jingūmae, Shibuya, Tokyo 150-0001, Japan', 'Nhật Bản, 〒150-0001 Tokyo, Shibuya, Jingumae, 4-chōme−25−3 AG神宮前 1A', '日本、〒150-0001 東京都渋谷区神宮前４丁目２５−３ AG神宮前 1A', 'Junie Moon\n4 Chome-25-3 Jingumae, Shibuya, Tokyo 150-0001', 'Junie Moon 4 Chome-25-3 Jingumae, Shibuya, Tokyo 150-0001 https://maps.app.goo.gl/abc']) {
+    const off = await get(q, false); assert.deepEqual(off.list.map(x => [x.kind, x.name]), [['town', '渋谷区神宮前4丁目']], q); assert.equal(off.near, true, 'chưa tra được số nhà thì phải nói');
+    const on = await get(q, true); assert.equal(on.list.length, 1); assert.equal(on.list[0].name, '渋谷区神宮前四丁目25番3号', q); assert.equal(on.near, false); assert.equal(asked.at(-1), '東京都渋谷区神宮前4丁目25-3');
+  }
+  const other = await get('1 Chome-15-8 Ebisunishi, Shibuya, Tokyo 150-0021', true); assert.deepEqual(other.list.map(x => x.name), ['渋谷区恵比寿西1丁目'], 'máy tra trả về chỗ khác thì không nhận'); assert.equal(other.near, true);
+  for (const [q, ask] of [['4-3 Sarugakucho, Shibuya, Tokyo 150-0033', '東京都渋谷区猿楽町4-3'], ['Shibuya Parco 15-1 Udagawacho, Shibuya, Tokyo 150-0042', '東京都渋谷区宇田川町15-1'], ['4 Chome-6-3 Kichijoji Honcho, Musashino, Tokyo 180-0004', '東京都武蔵野市吉祥寺本町4丁目6-3'], ['4 Chome-5-5 Taito, Taito City, Tokyo 110-0016', '東京都台東区台東4丁目5-5'], ['2 Chome-2-1 Minatomirai, Nishi Ward, Yokohama, Kanagawa 220-0012', '神奈川県横浜市西区みなとみらい2丁目2-1'], ['1 Chome-4-1 Hanakawado, Taito City, Tokyo 111-0033', '東京都台東区花川戸1丁目4-1'], ['1-1 Maihama, Urayasu, Chiba 279-0031', '千葉県浦安市舞浜1-1']]) assert.equal(S.postal(q)?.ask, ask, q);
+  for (const q of ['Shibuya Parco', '109 Shibuya', 'HARBS Tokyo Midtown', '3 Bikinokoneko Ikebukuro', '365 Sakaba Ikebukuro', '1 chome', 'từ ikebukuro đến shinjuku', '東京都']) assert.equal(S.postal(q), null, q + ' không phải địa chỉ');
+  const lost = await get('5 Chome-1-1 Khongcotenay, Shibuya, Tokyo 150-9999', false); assert.equal(lost.list.length, 0, 'không nhận ra khu thì nói không có, không đưa ga Tokyo');
+});
+
+test('địa chỉ kiểu La-tinh: mọi khu phố của 23 quận Tokyo đọc ngược lại đúng', async () => {
+  const S = await core.search(); await S.loadTowns(); S.postal('1-1 Maihama, Urayasu, Chiba 279-0031'); const T = S.towns, C = T.meta.cities, R = new Map(); for (const [k, L] of S._kana) for (const i of L) if (!R.has(i)) R.set(i, k.split('|')[1]);
+  let n = 0; T.list.forEach((x, i) => { const c = C[T.city[i]]; if (c[0] !== '東京都' || !/区$/.test(c[1])) return; const no = x.match(/(\d+)丁目$/)?.[1], q = `${no ? no + ' Chome-3-2' : '3-2'} ${R.get(i)}, ${kanaRoma(c[4]).replace(/ku$/, '')} City, Tokyo 100-0001`; n++; assert.equal(S.postal(q)?.ask, `東京都${c[1]}${x}3-2`, q); }); assert.ok(n > 3000, n);
+});
+
+test('chỉ trùng một chữ thì không được đưa nơi nổi tiếng lên đầu, và phải nói là tên gần giống', async () => {
+  for (const [q, no] of [['stussy harajuku', /竹下通り/], ['cosme tokyo', /東京タワー|国立/], ['Tokyo Banana', /東京タワー/], ['chiikawa land', /よみうりランド/], ['kinji harajuku', /竹下通り/], ['beams harajuku', /竹下通り/]]) assert.doesNotMatch((await top(q)).name || '', no, q);
+  for (const q of ['WORLD BREAKFAST ALLDAY 銀座', 'qwerty shop']) assert.equal((await core.find(q, HOME)).weak, true, q);
+  for (const q of ['スタバ 渋谷', 'uniqlo ginza', 'tokyo tower', 'ramen shibuya', 'narimasu', 'ueno park', '神宮前4丁目', 'nhà thuốc ueno', 'ichiran shinjuku']) assert.equal((await core.find(q, HOME)).weak, false, q);
+});

@@ -257,6 +257,8 @@ export class Planner {
       for (let i = 1; i <= n && from <= last; i++) { const T = i === n ? last : g + Math.floor((last - g) * i / n); if (T < from) continue; by.push({ ...until(T), cost: from - t0 }); from = T + 1; }
       latest = by[by.length - 1] || latest; take(run(max + 5 - o.vot * (g - t0), { score: { vot: o.vot, per: o.perTransfer, max: max + 5, by, walk: o.walkYen / kmh(o.speedKmh), out: this.far(D) } })); latest = keep; }
     // 3. Ưu tiên Yūrakuchō: đường nhanh nhất có đi tuyến này, và các đường qua tuyến này không đắt quá mức chấp nhận.
+    // Chưa tính tuyến ưu tiên mà đã nên đi bộ thì ưu tiên không biến đoạn đi bộ thành đi tàu vòng
+    if (o.prefY && this.walkOnly(ctx.from, ctx.to, o).min <= 45) { const plain = this.useful(ctx, mode, new Map(cand), st); if (plain.reason) return plain; }
     if (o.prefY) { const b = this.bests([...cand.values()], mode), { isY, isF } = this; if (CATS.some(c => !b[c].useY)) { for (const f of [isY, isF]) for (const L of R.through(d, foot, f1, t0, dst, f)) add(L, d); take(run(Math.max(...CATS.map(c => full(b[c]))) + o.yMaxYen, { isY, loose: true }), true); } }
     return this.useful(ctx, mode, cand, st);
   }
@@ -376,6 +378,10 @@ export class Planner {
     for (const c of CATS) { const X = L.all.filter(x => this.beats(x, base[c], mode)); if (!X.length) continue; let r = {}; this.choose(r, [...all, ...X], mode, o); if (!X.includes(r[c].j)) continue;
       const w = r[c].j.walkM, r2 = {}; this.choose(r2, [...all, ...L.all.filter(x => X.includes(x) || x.walkM <= w)], mode, o); if (L.all.includes(r2[c].j)) r = r2; set(c, r[c], r); } // đã chịu đi bộ chừng ấy thì mọi đường đi bộ không hơn thế đều được xét
     for (const [c, bad] of [['cheapest', (x, j) => x.yen < j.yen && (time(x) <= time(j) || x.yen < j.yen - THRIFT.yen)], ['fastest', (x, j) => time(x) < time(j)]]) { const Z = res.wide.map(k => res[k].j).filter(x => bad(x, res[c].j)); if (Z.length && !res.wide.includes(c)) set(c, { j: Z.reduce((a, b) => (O[c](a, b) <= 0 ? a : b)), pref: null }); }
+    // ba thẻ phải nhất quán với nhau: cùng giá mà thẻ bên cạnh đỡ đi bộ hẳn thì đừng giữ đường đi bộ dài (trừ khi nó đáng); ngược lại, thẻ bên cạnh đi bộ thêm chút ít mà
+    // hơn hẳn (大宮 → gần 上野: cùng giá, sớm hơn, khỏi đổi tàu) thì dùng chung đường ấy
+    const share = (C, ok) => { for (const c of C) { const x = res[c].j, Z = CATS.map(k => res[k].j).filter(j => j !== x && x.long.length && this.liked(j, o) >= this.liked(x, o) && ok(j, x, c)); if (Z.length) set(c, { j: Z.reduce((a, b) => (O[c](a, b) <= 0 ? a : b)), pref: null }); } };
+    share(['cheapest', 'balanced'], (j, x) => x.walkM - j.walkM >= EASE.m && j.yen <= x.yen && !this.beats(x, j, mode)); share(CATS, (j, x, c) => O[c](j, x) < 0 && this.beats(j, x, mode));
     // cả ba thẻ đều đi bộ nhiều hơn hẳn đường đã bị thay: giữ đường ít đi bộ ấy ở "cách khác" cho người ngại đi bộ
     const now = CATS.map(c => res[c].j), least = Math.min(...now.map(j => j.walkM)), like = Math.min(...now.map(j => this.liked(j, o)));
     if (!like && o.prefY) { const r = {}; this.choose(r, all, mode, { ...o, prefY: false }); was.push(...CATS.map(c => r[c].j)); } // các thẻ đã không theo tuyến ưu tiên thì đường này cũng không cần theo

@@ -1,6 +1,6 @@
 // Chi tiết một đường đi: mỗi chặng có bảng LÊN TÀU NÀY / ĐỪNG LÊN, các ga dừng, chỗ đổi, giờ muộn nhất, tiền vé.
 import { h, put, icon, ja, toast } from './dom.js';
-import { t, yen, dur, dateText, latin, metersText } from '../i18n.js';
+import { t, yen, dur, dateText, latin, metersText, exitText } from '../i18n.js';
 import { S, samePlace, set, slim } from '../store.js';
 import { dec, enc, getPlan, over } from '../state.js';
 import { call } from '../rpc.js';
@@ -83,7 +83,7 @@ export function detail(el, { q: raw, k, a }) {
   getPlan(q, { at: a }).then(p => {
     if (dead) return; const i = pickRoute(p, k); if (i < 0 || (a && q.mode === 'now' && over(p, p.routes[i], 180))) { toast(t('reopen')); go('kq', { q: eq }, true); return; }
     const R = p.routes[i], tags = [...['cheapest', 'fastest', 'balanced'].filter(c => p.pick[c].route === i), ...p.extra.filter(x => x.route === i && x.kind !== 'long').map(x => ({ y: 'viaY', near: 'lessWalk', easy: 'lessChange' })[x.kind]), ...(p.routes[i].long.length ? ['longWalk'] : [])], tl = h('ol', { class: 'tl' }); let n = -1;
-    const walk = (x, first) => h('li', { class: 'walkrow' }, icon('walk'), h('div', null, h('b', null, t(first ? 'walkTo' : 'walkFrom', { s: x.sta.ja })), R.long.some(l => l.at === (first ? 'start' : 'end')) ? h('p', { class: 'warnline far' }, h('b', null, t('longWalk'))) : null, h('p', { class: 'hint' }, `${metersText(x.m)} · ${t('min', { n: x.min })} (${t('est')})`), x.exit ? h('span', { class: 'exit' }, t('exit', { n: x.exit.label })) : null));
+    const walk = (x, first) => h('li', { class: 'walkrow' }, icon('walk'), h('div', null, h('b', null, t(first ? 'walkTo' : 'walkFrom', { s: x.sta.ja })), R.long.some(l => l.at === (first ? 'start' : 'end')) ? h('p', { class: 'warnline far' }, h('b', null, t('longWalk'))) : null, h('p', { class: 'hint' }, `${metersText(x.m)} · ${t('min', { n: x.min })} (${t('est')})`), x.exit ? h('span', { class: 'exit' }, exitText(x.exit.label)) : null));
     tl.append(h('li', { class: 'pt' }, h('time', null, hm(R.depart)), h('i', { class: 'dot' }), h('b', null, place(q.from)))); if (R.access.m) tl.append(walk(R.access, true));
     for (const s of R.segs) if (s.kind === 'ride') ride(p, i, ++n, s, tl); else tl.append(h('li', { class: 'change ' + s.how }, icon(s.how === 'out' ? 'walk' : 'swap'), h('div', null, h('b', null, changeText(s)), h('p', { class: 'hint' }, t('chMin', { n: s.need, w: s.wait }), s.m ? ` · ${metersText(s.m)}` : ''), s.long ? h('p', { class: 'warnline far' }, h('b', null, t('longWalk'))) : null, s.gate && s.how === 'move' ? h('p', { class: 'hint' }, t('gate')) : null)));
     if (R.egress.m) tl.append(walk(R.egress, false)); tl.append(h('li', { class: 'pt' }, h('time', null, hm(R.arrive)), h('i', { class: 'dot fin' }), h('b', null, place(q.to))));

@@ -15,7 +15,7 @@ export function choose(w, p, steps) { const { kind, ...x } = p; app.form[w] = x.
 /** Một dòng kết quả. */
 export function placeRow(p, onpick, extra) {
   const fav = iconBtn('star', isFav(p) ? t('favDel') : t('favAdd'), e => { e.stopPropagation(); toggleFav(p); fav.classList.toggle('on', isFav(p)); }, 'small fav' + (isFav(p) ? ' on' : ''));
-  if (p.id) return h('li', null, h('button', { class: 'rowbtn res', onclick: () => onpick(p) }, h('span', { class: 'ri sta' }, icon('train', 20)), h('span', { class: 'grow' }, h('span', { class: 'rn' }, ja(p.ja), latin(p) ? h('small', null, latin(p)) : null), p.lines ? h('span', { class: 'rl' }, p.lines.slice(0, 7).map(l => h('span', { class: 'mini', style: { '--c': l.color, '--i': ink(l.color) } }, ja(l.ja))), p.lines.length > 7 ? `+${p.lines.length - 7}` : null) : null), p.dist != null ? h('small', { class: 'rd' }, metersText(p.dist)) : null), fav, extra);
+  if (p.id) return h('li', null, h('button', { class: 'rowbtn res', onclick: () => onpick(p) }, h('span', { class: 'ri sta' }, icon('train', 20)), h('span', { class: 'grow' }, h('span', { class: 'rn' }, ja(p.ja), latin(p) ? h('small', null, latin(p)) : null), p.lines ? h('span', { class: 'rl' }, p.lines.slice(0, 7).map(l => h('span', { class: 'mini', style: { '--c': l.color, '--i': ink(l.color) } }, ja(l.ja))), p.lines.length > 7 ? `+${p.lines.length - 7}` : null) : null, p.inside ? h('span', { class: 'rs' }, t('insideSta', { c: p.inside.name, g: p.inside.gate })) : null), p.dist != null ? h('small', { class: 'rd' }, metersText(p.dist)) : null), fav, extra);
   const sub = [p.cat && p.cat !== 'other' ? catName(p.cat) : '', p.city || p.pref || ''].filter(Boolean).join(' · ');
   return h('li', null, h('button', { class: 'rowbtn res', onclick: () => onpick(p) }, h('span', { class: 'ri' }, icon(ICON[p.kind] || 'pin', 20)), h('span', { class: 'grow' }, h('span', { class: 'rn' }, h('span', { lang: 'ja' }, p.name)), h('span', { class: 'rs' }, sub, p.near ? h('span', null, sub ? ' · ' : '', t('nearSta', { s: p.near.ja, m: metersText(p.near.m) })) : null)), p.dist != null ? h('small', { class: 'rd' }, metersText(p.dist)) : null), fav);
 }
@@ -35,7 +35,7 @@ export function picker(el, { w = 'to' }) {
   };
   const show = (r, text, full) => {
     const L = r.list || r; const kids = [];
-    if (r.outside && full) kids.push(h('p', { class: 'warnline' }, t('outPlace', { c: text }))); if (r.cat?.need) kids.push(h('p', { class: 'hint' }, t('needArea', { c: text })));
+    if (r.outside && full) kids.push(h('p', { class: 'warnline' }, t('outPlace', { c: text }))); else if (r.weak && full) kids.push(h('p', { class: 'warnline' }, t('weakHit', { c: text }))); if (r.near && full) kids.push(h('p', { class: 'hint' }, t('addrNear'))); if (r.cat?.need) kids.push(h('p', { class: 'hint' }, t('needArea', { c: text })));
     if (L.length) kids.push(h('ul', { class: 'plain results' }, L.map(p => placeRow(p, pick)))); else if (full) kids.push(h('p', { class: 'hint' }, t(r.link ? 'linkShort' : 'noResult')), h('button', { class: 'btn', onclick: () => go('bando', { w }) }, icon('map', 18), t('pickMap')));
     if (r.missed) kids.push(h('p', { class: 'hint' }, t('missedShard'))); if (!full) kids.push(spinner(t('searching'))); put(out, ...kids); out.dataset.q = full ? text : '';
   };

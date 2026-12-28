@@ -41,9 +41,9 @@ export function grids(net, ways, two, s) {
   for (const i of ways.around(la, lo, (H + .5) * WALK.cells.at(-1))) { const a = ways.lat[i], b = ways.lon[i], [x, y] = local(a, b, la, lo), m = net.straight(s, a, b).m; if (m < WALK.near) continue; const r = Math.min(D[i], REACH) / m; WALK.cells.forEach((c, k) => { const p = Math.round(x / c), q = Math.round(y / c); if (Math.abs(p) <= H && Math.abs(q) <= H) B[k][(q + H) * W + p + H].push(r); }); }
   B.forEach((L, k) => L.forEach((v, j) => { if (v.length) { v.sort((x, y) => x - y); G[k][j] = code(v[v.length >> 1]); } })); return G;
 }
-/** Ga nhiều cửa: tỉ số đường thật / đường chim bay từ từng cửa tới mỗi ô, để chọn đúng cửa ở bên này đường ray. */
+/** Tỉ số đường thật / đường chim bay từ từng cửa tới mỗi ô, để chọn đúng cửa ở bên này đường ray. */
 export function gates(net, ways, s) {
-  const E = net.exits[s]; if (E.length < 3) return []; const { cell, half: H, near } = WALK.gate, n = 2 * H + 1, la = net.sLat[s], lo = net.sLon[s];
+  const E = net.doorsOf(s); if (!E.length) return []; const { cell, half: H, near } = WALK.gate, n = 2 * H + 1, la = net.sLat[s], lo = net.sLon[s];
   const N = [...ways.around(la, lo, (H + .5) * cell)].map(i => { const [x, y] = local(ways.lat[i], ways.lon[i], la, lo); return [i, Math.round(x / cell), Math.round(y / cell)]; }).filter(([, p, q]) => Math.abs(p) <= H && Math.abs(q) <= H);
   return E.map(e => {
     const D = ways.run(ways.snap(e.lat, e.lon, DOOR.exit), 4000), B = Array.from({ length: n * n }, () => []); for (const [i, p, q] of N) { const m = meters(e.lat, e.lon, ways.lat[i], ways.lon[i]); if (m >= near) B[(q + H) * n + p + H].push(Math.min(D[i], 4000) / m); }

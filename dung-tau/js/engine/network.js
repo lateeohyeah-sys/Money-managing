@@ -9,6 +9,7 @@ export const street = m => Math.round(m * (1.17 + 40 / (m + 400))); // mét đư
 /* Bảng đi bộ (data/walk.bin.gz, pipeline/build_walk.mjs): quanh mỗi ga có hai lưới ô vuông, mỗi ô ghi đường đi bộ thật dài gấp mấy lần đường chim bay
    (qua cầu, vòng đường ray, vòng công viên…). Ô số 15: không có đường nào trong ô. */
 export const WALK = { ratio: [1, 1.12, 1.25, 1.4, 1.6, 1.85, 2.2, 2.7, 3.5, 5, 7.5], half: 10, cells: [100, 250], none: 15, near: 40, gate: { cell: 100, half: 8, near: 25 } };
+const OPEN = /^(?!.*(正面|連絡))[^0-9A-Za-z]+口$/;     // 東口, 北口…: tên chung của cả ga, hãng nào cũng gọi vậy
 export const local = (la, lo, la0, lo0) => [(lo - lo0) * Math.cos(la0 * Math.PI / 180) * 111320, (la - la0) * 110950];
 
 export class Network {
@@ -37,7 +38,9 @@ export class Network {
     this.sameSpot = (a, b) => a === b || meters(pk.pLat[a], pk.pLon[a], pk.pLat[b], pk.pLon[b]) < 10;
     // lưới ga theo toạ độ (ô ~1,1 km)
     this.grid = new Map(); for (let i = 0; i < this.nSta; i++) { const k = this.cell(this.sLat[i], this.sLon[i]); (this.grid.get(k) || this.grid.set(k, []).get(k)).push(i); }
-    this.exits = Array.from({ length: this.nSta }, () => []); for (let i = 0; i < pk.eSta.length; i++) if (!/^EV/.test(m.exits[i])) this.exits[pk.eSta[i]].push({ label: m.exits[i], lat: pk.eLat[i], lon: pk.eLon[i] });
+    // exits: cửa đánh số. own: ga×tuyến → các cửa đánh số của chính nó (số cửa của Metro không phải số cửa của JR). side: cửa của những tuyến không có danh sách đánh số; không biết tên thì label rỗng.
+    const E = Array.from(pk.eSta, (s, i) => ({ label: m.exits[i] === '出口' ? '' : m.exits[i], lat: pk.eLat[i], lon: pk.eLon[i] })), lift = i => /^EV/.test(m.exits[i]); this.exits = this.staStops.map(() => []); E.forEach((e, i) => { if (!lift(i)) this.exits[pk.eSta[i]].push(e); });
+    this.own = Array.from({ length: this.nStops }, (_, v) => { const L = m.own?.[v]?.filter(i => !lift(i)); return L?.length ? L.map(i => E[i]) : undefined; }); this.side = this.staStops.map(() => []); pk.gSta?.forEach((s, i) => this.side[s].push({ label: m.gates[i], lat: pk.gLat[i], lon: pk.gLon[i], ops: m.gop[i] }));
   }
   /* Ở ga giáp ranh, một đoàn tàu chạy suốt được ghi hai lần liền nhau: vào ga với tên tuyến cũ (nút a), rời ga với tên tuyến mới (nút b), nhưng nó chỉ
      đứng ở MỘT sân, là sân của b. Người xuống ở đó vì vậy bước ra sân của b (北千住: tàu Tōbu chạy sang Hibiya đứng ở sân 6–7 trên tầng 3, không phải sân
@@ -78,23 +81,34 @@ export class Network {
     let r = 0; if (this.wk && m >= WALK.near) { const [x, y] = local(la, lo, this.sLat[s], this.sLon[s]), H = WALK.half, W = 2 * H + 1; for (let k = 0; k < WALK.cells.length; k++) { const c = WALK.cells[k], i = Math.round(x / c), j = Math.round(y / c); if (Math.abs(i) > H || Math.abs(j) > H) continue; const v = this.wk[k][(s * W + j + H) * W + i + H]; if (v !== WALK.none) { r = WALK.ratio[v]; break; } } }
     return r;
   }
-  /* Số mét đường phố từ một điểm tới từng cửa của ga. Ga nhiều cửa có bảng riêng cho mỗi cửa, vì hai cửa cách nhau vài chục mét có thể nằm hai bên đường ray:
+  // các cửa có bảng đường riêng: cửa đánh số (khi ga có từ ba cửa) rồi tới cửa của JR, tư nhân
+  doorsOf(s) { return this.exits[s].length > 2 ? [...this.exits[s], ...this.side[s]] : this.side[s]; }
+  /* Số mét đường phố từ một điểm tới từng cửa của ga (Map cửa → mét). Mỗi cửa có bảng riêng, vì hai cửa cách nhau vài chục mét có thể nằm hai bên đường ray:
      cửa gần theo đường chim bay mà ở bên kia thì phải đi vòng. */
   gates(s, la, lo) {
     const E = this.exits[s], r = this.ratio(s, la, lo, this.straight(s, la, lo).m), G = WALK.gate, H = G.half, W = 2 * H + 1, k = this.gate ? this.gateAt[s] : -1, [x, y] = local(la, lo, this.sLat[s], this.sLon[s]), i = Math.round(x / G.cell), j = Math.round(y / G.cell), at = k < 0 || Math.abs(i) > H || Math.abs(j) > H ? -1 : (j + H) * W + i + H;
-    return E.map((e, n) => { const m = meters(la, lo, e.lat, e.lon), v = at < 0 || m < G.near ? WALK.none : this.gate[(k + n) * W * W + at]; return v !== WALK.none ? m * WALK.ratio[v] : r ? m * r : street(m); });
+    const far = e => { const m = meters(la, lo, e.lat, e.lon); return [m, r ? m * r : street(m)]; }, out = new Map(); if (E.length < 3) for (const e of E) out.set(e, far(e)[1]);
+    this.doorsOf(s).forEach((e, n) => { const [m, x] = far(e), v = at < 0 || m < G.near ? WALK.none : this.gate[(k + n) * W * W + at]; out.set(e, v !== WALK.none ? m * WALK.ratio[v] : x); }); return out;
   }
   /* Từ một điểm tới sân của từng tuyến trong ga: đường phố tới cửa + quãng đi trong ga (sân dài 200 m nên 100 m đầu không tính), chọn cửa có tổng ngắn nhất.
-     Trả [ga×tuyến, số mét, cửa, số tầng quá sâu hoặc quá cao so với thường]. Ga không biết đủ cửa thì coi như có cửa ngay trên sân. */
+     Trả [ga×tuyến, số mét, cửa, số tầng quá sâu hoặc quá cao so với thường]. Ga không biết đủ cửa thì coi như có cửa ngay trên sân.
+     Tuyến không có danh sách cửa đánh số (JR, tư nhân) thì ra bằng cửa của chính nó (side); cửa đánh số của hãng khác trong cùng ga chỉ dùng để ước lượng quãng đường, không bao giờ nêu tên. */
   doors(s, la, lo) {
     const E = this.exits[s], r = this.ratio(s, la, lo, this.straight(s, la, lo).m), pk = this.pk, P = this.spot || { lat: pk.pLat, lon: pk.pLon }, out = this.gates(s, la, lo);
     return this.staStops[s].map(v => {
-      const a = P.lat[v], b = P.lon[v]; let m = Infinity, exit = null; if (E.length < 3) { const d = meters(la, lo, a, b); m = r ? d * r : street(d); }
-      E.forEach((e, i) => { const x = out[i] + Math.max(0, meters(a, b, e.lat, e.lon) - 100) * 1.2; if (x < m) { m = x; exit = e; } }); return [v, Math.round(m), exit, P.floor ? Math.max(0, Math.abs(P.floor[v]) - 2) : 0];
+      const a = P.lat[v], b = P.lon[v], own = this.own[v], sum = e => out.get(e) + Math.max(0, meters(a, b, e.lat, e.lon) - 100) * 1.2; let m = Infinity, exit = null; if ((own || E).length < 3) { const d = meters(la, lo, a, b); m = r ? d * r : street(d); }
+      for (const e of own || E) { const x = sum(e); if (x < m) { m = x; exit = e; } }
+      if (!own) {
+        if (exit && !OPEN.test(exit.label)) exit = { ...exit, label: '' }; const op = this.lines[this.line[v]].op, L = this.side[s].filter(e => e.ops.includes(op)).map(e => [sum(e), e]).sort((p, q) => p[0] - q[0]);
+        // cửa chưa rõ tên mà có cửa đã rõ tên chỉ xa hơn vài chục mét thì chỉ cửa rõ tên, để khách còn biết đường tìm bảng. Cửa của chính tuyến này được ưu tiên hơn con số ước lượng, trừ khi phải vòng thêm hơn 60 m.
+        const best = L.length && (L[0][1].label ? L[0] : L.find(([x, e]) => e.label && x <= L[0][0] + 40) || L[0]);
+        if (best && best[0] <= m + 60) [m, exit] = best;
+      }
+      return [v, Math.round(m), exit, P.floor ? Math.max(0, Math.abs(P.floor[v]) - 2) : 0];
     });
   }
   setWalk(pk) { this.wk = [pk.near, pk.wide]; this.spot = pk.lat ? pk : null; if (pk.near.length !== this.nSta * (2 * WALK.half + 1) ** 2) throw Error('bảng đi bộ không khớp mạng lưới');
-    this.gate = pk.gate || null; this.gateAt = new Int32Array(this.nSta).fill(-1); let n = 0; this.exits.forEach((E, s) => { if (E.length > 2) { this.gateAt[s] = n; n += E.length; } }); if (this.gate && this.gate.length !== n * (2 * WALK.gate.half + 1) ** 2) throw Error('bảng đi bộ từ cửa ga không khớp mạng lưới');
+    this.gate = pk.gate || null; this.gateAt = new Int32Array(this.nSta).fill(-1); let n = 0; for (let s = 0; s < this.nSta; s++) { const L = this.doorsOf(s).length; if (L) { this.gateAt[s] = n; n += L; } } if (this.gate && this.gate.length !== n * (2 * WALK.gate.half + 1) ** 2) throw Error('bảng đi bộ từ cửa ga không khớp mạng lưới');
   }
   // từ ga này sang ga kia, giữa ga tới giữa ga (người đi còn phải ra cổng, vào cổng, nên không đo từ cửa gần nhất)
   leg(a, b) { const la = this.sLat[b], lo = this.sLon[b], m = meters(this.sLat[a], this.sLon[a], la, lo), r = this.ratio(a, la, lo, m); return r ? Math.round(m * r) : street(m); }

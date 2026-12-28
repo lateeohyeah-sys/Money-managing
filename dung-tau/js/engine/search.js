@@ -4,6 +4,7 @@ import { key, hashOf, roma, kanaRoma, romaKana, edit, editPrefix, plain, chome }
 import { CATEGORY_WORDS, ALIASES, STATION_ALIASES, FOOD, OUTSIDE, CAT_NAME } from './words.js';
 const EAT = new Set(['restaurant', 'cafe', 'bar', 'fastfood', 'shop', 'supermarket']);
 import { meters } from './network.js';
+import { readAddress, wardRoma } from './addr.js';
 
 // Tên ga viết bằng chữ hiếm mà bàn phím ra chữ thường dùng (麴町 gõ thành 麹町): chỉ gộp khi so tên ga, vì kho địa điểm đã đóng gói theo chữ gốc
 const RARE = { 麴: '麹', 鴬: '鶯', 藪: '薮' }, vk = k => k.replace(/[麴鴬藪]/g, c => RARE[c]);
@@ -67,12 +68,17 @@ export class Search {
 
   // ---------- nơi nổi tiếng: khớp thẳng tên Nhật, Anh, Việt (nằm sẵn trong máy)
   marks(q, ctx, limit = 4) {
-    const M = this._mk ||= (this.pl.marks || []).map(([ja, en, vi, city, lat, lon, cat]) => { const o = [en, vi].filter(Boolean); return { ja: key(ja), al: o.map(x => plain(x).replace(/[^a-z0-9]/g, '')), row: { kind: 'poi', name: ja + (o.length ? ` (${o.join(' / ')})` : ''), city, lat, lon, cat } }; }), out = [], jp = JP.test(q.t), w = jp ? q.k : q.r2, nick = new Set((this.al.get(w) || []).map(key)); if (w.length < 2) return out;
+    const lat1 = x => plain(x).replace(/[^a-z0-9]/g, ''), M = this._mk ||= [...(this.pl.marks || []).map(([ja, en, vi, city, lat, lon, cat]) => { const o = [en, vi].filter(Boolean); return { ja: [key(ja)], al: o.map(lat1), row: { kind: 'poi', name: ja + (o.length ? ` (${o.join(' / ')})` : ''), city, lat, lon, cat } }; }),
+      // cửa hàng: thêm bộ từ để khớp khi gõ đảo thứ tự ("COYSEIO PARCO SHIBUYA"); hint: chữ đầu của tên, phải có mặt
+      ...(this.pl.shops || []).map(([name, al, city, lat, lon, cat, stop, gate]) => { const A = [name, ...al], L = A.filter(x => !JP.test(x)); return { shop: true, ja: A.filter(x => JP.test(x)).map(key), al: L.map(lat1), words: new Set(L.concat(city).flatMap(x => plain(x).split(/[^a-z0-9']+/)).map(lat1).filter(Boolean)), hint: L.map(x => lat1(x.split(/\s/)[0])), names: A.map(key), all: A.map(key).join('|') + '|' + key(city), row: stop && this.net.stopIx.has(stop) ? { kind: 'sta', sta: this.net.sta[this.net.stopIx.get(stop)], inside: { name, gate }, lat, lon } : { kind: 'poi', name: JP.test(name) && L.length ? `${name} (${L[0]})` : name, city, lat, lon, cat } }; })];
+    const out = [], jp = JP.test(q.t), w = jp ? q.k : q.r2, nick = new Set((this.al.get(w) || []).map(key)), ws = q.t.split(/[\s\u3000&()（）]+/).filter(Boolean); if (w.length < 2) return out;
     for (const m of M) {
-      let b = nick.has(m.ja) ? 98 : 0; if (!b) for (const n of nick) if (n.length > 2 && m.ja.startsWith(n)) b = Math.max(b, 78 - Math.min(16, m.ja.length - n.length)); for (const f of jp ? [m.ja] : m.al) { if (f === w) b = 100; else if (w.length > 2 && f.startsWith(w)) b = Math.max(b, 80 - Math.min(18, f.length - w.length)); else if (w.length > (jp ? 3 : 5) && f.includes(w)) b = Math.max(b, 66 - Math.min(14, f.length - w.length)); else if (w.length > (jp ? 2 : 5)) { const d = edit(w, f, w.length > 9 ? 2 : 1); if (d <= (w.length > 9 ? 2 : 1)) b = Math.max(b, 78 - d * 8); } }
-      if (b) out.push({ ...m.row, base: b, score: b + 10 - Math.min(6, ctx.lat != null ? meters(ctx.lat, ctx.lon, m.row.lat, m.row.lon) / 15000 : 0) });
+      let b = m.ja.some(x => nick.has(x)) ? 98 : 0; if (!b) for (const n of nick) if (n.length > 2 && m.ja.some(x => x.startsWith(n))) b = Math.max(b, 78 - Math.min(16, m.ja[0].length - n.length));
+      for (const f of jp ? m.ja : m.al) { if (f === w) b = 100; else if (w.length > 2 && f.startsWith(w)) b = Math.max(b, m.shop && (w.length > 4 || m.hint.includes(w)) ? 82 : 80 - Math.min(18, f.length - w.length)); else if (!m.shop && w.length > (jp ? 3 : 5) && f.includes(w)) b = Math.max(b, 66 - Math.min(14, f.length - w.length)); else if (w.length > (jp ? 2 : 5)) { const d = edit(w, f, w.length > 9 ? 2 : 1); if (d <= (w.length > 9 ? 2 : 1)) b = Math.max(b, 72 - d * 10); } }
+      if (m.shop && b < 88 && ws.length > 1 && (jp ? ws.every(x => { const k = key(x).replace(/店$/, ''); return !k || m.all.includes(k); }) && m.all.split('|').some(x => x.startsWith(key(ws[0]))) : ws.every((x, i) => { const k = lat1(x); return !k || m.words.has(k) || i === ws.length - 1 && k.length > 2 && [...m.words].some(y => y.startsWith(k)); }) && ws.some(x => m.hint.includes(lat1(x))))) b = 88;
+      if (b) out.push({ ...m.row, shop: m.names || null, base: b, score: b + 10 - Math.min(6, ctx.lat != null ? meters(ctx.lat, ctx.lon, m.row.lat, m.row.lon) / 15000 : 0) });
     }
-    return out.sort((a, b) => b.score - a.score).slice(0, limit);
+    return out.sort((a, b) => b.score - a.score).slice(0, out.some(x => x.shop) ? 8 : limit);
   }
 
   // ---------- mảnh dữ liệu địa điểm
@@ -90,10 +96,10 @@ export class Search {
     let lo = 0, hi = S.n; while (lo < hi) { const m = (lo + hi) >> 1; if (this.k(S, m) < term) lo = m + 1; else hi = m; }
     const out = []; const push = (i, base) => {
       const la = S.lat[i], ln = S.lon[i], nk = key(S.names[i]); let sc = base + S.sc[i] * 1.7 - (S.pos[i] ? 3 : 0) + (S.sc[i] === 15 ? 14 : 0), miss = 0;
-      for (const w of others) { if (nk.includes(w.k)) sc += 16; else if (w.lat != null) { const d = meters(la, ln, w.lat, w.lon) / 1000; if (d < w.r) sc += 24 - 16 * d / w.r; else if (d < w.r * 4) sc -= 4; else miss++; } else if (w.r2 && roma(kanaRoma(S.names[i])).includes(w.r2)) sc += 10; else miss++; }
+      for (const w of others) { const d = w.lat != null ? meters(la, ln, w.lat, w.lon) / 1000 : 0; if (nk.includes(w.k)) sc += w.named ? 44 : w.lat != null && d < w.r * 2 ? 24 : 16; /* gõ cả "…店" thì đúng chi nhánh đứng trước */ else if (w.lat != null) { if (d < w.r) sc += 24 - 16 * d / w.r; else if (d < w.r * 4) sc -= 4; else miss++; } else if (w.r2 && roma(kanaRoma(S.names[i])).includes(w.r2)) sc += 10; else miss++; }
       if (S.names[i].startsWith('LUUP') && !term.startsWith('luup')) sc -= 25; // bãi xe điện thuê đặt theo tên toà nhà
-      if (miss) sc -= 30 * miss; else if (!others.some(w => w.lat != null) && ctx.lat != null) sc += 15 * Math.exp(-meters(la, ln, ctx.lat, ctx.lon) / 7000);
-      out.push({ kind: 'poi', name: S.names[i], lat: la, lon: ln, cat: this.pl.cats[S.cat[i]], score: sc, base, sc: S.sc[i] });
+      if (miss) sc -= 30 * miss + S.sc[i] * 1.2 + (S.sc[i] === 15 ? 14 : 0); /* chỉ trùng một phần câu thì nổi tiếng mấy cũng không được cộng điểm: "stussy harajuku" không phải phố Takeshita */ else if (!others.some(w => w.lat != null) && ctx.lat != null) sc += 15 * Math.exp(-meters(la, ln, ctx.lat, ctx.lon) / 7000);
+      out.push({ kind: 'poi', name: S.names[i], lat: la, lon: ln, cat: this.pl.cats[S.cat[i]], score: sc, base, miss, sc: S.sc[i] });
     };
     // "ヨドバシカメラ マルチメディアAkiba (Yodobashi …)": phần trong ngoặc là tên dịch, không tính vào độ dài
     for (let i = lo; i < S.n; i++) { const k = this.k(S, i); if (!k.startsWith(term)) break; let len = k.length; const nm = S.names[i], z = nm.indexOf(' ('), st = S.pos ? S.pos[i] : 0; if (word && !word.test(nm.slice(st).normalize('NFKC')) || long && !nm.normalize('NFKC').includes(long)) continue; if (len > term.length && z > st) { const w = key(nm.slice(st, z)).length; if (w >= term.length) len = w; } push(i, len === term.length ? 62 : 48 - Math.min(14, (len - term.length) * .7)); }
@@ -129,6 +135,25 @@ export class Search {
     return out.sort((a, b) => b.score - a.score).slice(0, 12);
   }
   townsRoma(r, ctx) { const T = this.towns, out = []; if (!T || r.length < 3) return out; for (const b of this.big) if (b.r === r || b.r + 'shi' === r) out.push(this.bigRow(b, 71)); T.ck.forEach((c, i) => { if (c[3] === r || c[4] === r || roma(c[4]) === r) out.push(this.cityRow(i, 70)); else if (r.length > 3 && c[3].startsWith(r)) out.push(this.cityRow(i, 54)); }); for (let i = 0; i < T.ro.length; i++) { const x = T.ro[i]; if (x && x.startsWith(r)) { const t = this.town(i, (x === r ? 60 : 44) - Math.min(8, x.length - r.length)); if (ctx.lat != null) t.score += 8 * Math.exp(-meters(t.lat, t.lon, ctx.lat, ctx.lon) / 9000); out.push(t); } } return out.sort((a, b) => b.score - a.score).slice(0, 8); }
+  /* Địa chỉ chép từ Google Maps → khu (丁目) trong bảng địa danh, kèm câu tiếng Nhật để hỏi số nhà. null: không phải địa chỉ, hoặc không nhận ra khu nào (thà tìm như thường còn hơn đoán). */
+  postal(text) {
+    const A = readAddress(text), T = this.towns; if (!A || !T) return null; const C = T.meta.cities, inPref = i => !A.pref || C[i][0] === A.pref, n = A.nums[0];
+    this._base ||= T.list.map(x => x.replace(/\d+丁目$/, '')); const base = this._base, hit = []; // [khu, quận]
+    if (A.rest) { const k = key(A.rest); C.forEach((c, i) => { if (!inPref(i)) return; for (const x of T.ck[i].slice(0, 2)) if (x && k.startsWith(x)) { const r = k.slice(x.length); for (let j = 0; j < T.list.length; j++) if (T.city[j] === i && key(base[j]) === r) hit.push(j); break; } }); }
+    else {
+      const kana = this._kana ||= this.readings(), bare = w => w.replace(/[\s-]*(?:city|ward|ku|shi|town)$/, ''), W = A.words.map(w => ({ w, r: roma(bare(w)), full: roma(w), city: /[\s-](?:city|ward|ku|shi)$/.test(w) })), cities = [];
+      C.forEach((c, i) => { if (!inPref(i)) return; const r = roma(kanaRoma(c[4]) || wardRoma(c[1])), own = W.filter(x => x.r.length > 1 && (['ku', 'shi', 'machi', 'cho', 'mura', 'son'].some(e => r === x.r + e || r.endsWith('gun' + x.r + e)) || W.some(y => y !== x && r === roma(y.r + 'shi' + x.r + 'ku')))); if (own.length) cities.push([i, own]); });
+      for (const [i, own] of cities) for (const x of W) if (own.length > 1 || own[0] !== x || W.filter(y => y.r === x.r).length > 1) for (const j of kana.get(i + '|' + x.full) || kana.get(i + '|' + x.r) || []) if (!hit.includes(j)) hit.push(j);
+    }
+    const right = n ? hit.filter(j => T.list[j] === base[j] + n + '丁目') : [], L = right.length ? right : hit.filter(j => !/丁目$/.test(T.list[j])); if (!L.length) return null;
+    const j = L.reduce((a, b) => (T.n[a] >= T.n[b] ? a : b)), c = C[T.city[j]], num = right.length ? A.nums.slice(1) : A.nums; return { row: { ...this.town(j, 100), score: 100 }, ask: c[0] + c[1] + T.list[j] + num.join('-'), num };
+  }
+  // quận|cách đọc La-tinh của tên khu (không kèm 丁目) → các dòng trong bảng địa danh. Khu nào có một 丁目 biết cách đọc thì các 丁目 kia đọc y vậy.
+  readings() {
+    const T = this.towns, SAY = ['', 'いっ', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はっ', 'きゅう'], read = new Map(), at = new Map(), base = this._base;
+    T.list.forEach((x, i) => { const n = x.match(/(\d+)丁目$/)?.[1], k = (T.kana.get(i) || '').replace(/\s/g, '') || (/^[ぁ-んァ-ヶー]+$/.test(base[i]) ? base[i] : ''); if (!k) return; const b = n && T.kana.get(i) ? k.replace(new RegExp(`(?:${n}|${SAY[n] || n}|いち|よ|し|しち|はち|く)(?:ちょうめ|丁目)$`), '') : k; if (n && T.kana.get(i) && b === k) return; const g = T.city[i] + '|' + base[i]; if (!read.has(g)) read.set(g, new Set()); read.get(g).add(roma(kanaRoma(b))); });
+    T.list.forEach((x, i) => { for (const r of read.get(T.city[i] + '|' + base[i]) || []) { const g = T.city[i] + '|' + r; (at.get(g) || at.set(g, []).get(g)).push(i); } }); return at;
+  }
   // chữ → vùng (ga, quận, thị trấn) dùng để lọc "スタバ 渋谷", "siêu thị Ikebukuro"
   area(w) {
     const k = key(w), r = LATIN.test(w) ? roma(w.replace(/^ga\s+/i, '')) : ''; let best = null;
@@ -172,19 +197,24 @@ export class Search {
     const m = t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || t.match(/^\s*(-?\d{2}\.\d+)[,\s]+(-?\d{3}\.\d+)\s*$/) || t.match(/[?&](?:q|ll|query|destination)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i); return m && +m[1] > 30 && +m[1] < 40 && +m[2] > 135 && +m[2] < 145 ? { lat: +m[1], lon: +m[2] } : null;
   }
 
-  quick(text, ctx = {}) { const q = this.parse(text), ll = q.ll; if (!q.t && !ll) return []; const two = ll ? null : this.pair(text, ctx); if (two) return two; if (ll) return [{ kind: 'point', name: `${ll.lat.toFixed(5)}, ${ll.lon.toFixed(5)}`, ...ll, cat: 'pin', score: 200, city: this.city(ll.lat, ll.lon) }]; return this.fin([...this.stations(q, ctx), ...(q.wantSta ? [] : this.marks(q, ctx))], ctx, 10); }
+  quick(text, ctx = {}) { const q = this.parse(text), ll = q.ll; if (!q.t && !ll || !ll && readAddress(text.replace(LINK, ' '))) return []; const two = ll ? null : this.pair(text, ctx); if (two) return two; if (ll) return [{ kind: 'point', name: `${ll.lat.toFixed(5)}, ${ll.lon.toFixed(5)}`, ...ll, cat: 'pin', score: 200, city: this.city(ll.lat, ll.lon) }]; return this.fin([...this.stations(q, ctx), ...(q.wantSta ? [] : this.marks(q, ctx))], ctx, 10); }
 
   /* Kết quả đầy đủ. ctx: {lat, lon} điểm tham chiếu (vị trí hiện tại hoặc điểm đi), limit, online */
   async find(text, ctx = {}) {
     const q = this.parse(text), limit = ctx.limit || 20; this.missed = false; if (q.ll) return { list: this.quick(text, ctx) }; if (!q.t) return { list: [], link: q.link }; const two = this.pair(text, ctx); if (two) return { list: two };
-    await this.loadTowns(); let list = this.stations(q, ctx); const bestSta = list[0]?.base ?? 0;
+    await this.loadTowns(); const adr = readAddress(text.replace(LINK, ' '));
+    if (adr) { // cả địa chỉ: chỉ trả đúng chỗ đó, không trộn với những nơi có tên giống một chữ trong địa chỉ
+      const P = this.postal(text.replace(LINK, ' ')); if (!P) { if (adr.zip) return { list: [], missed: this.missed }; }
+      else { const nums = s => (chome(s).replace(/丁目/g, '-').match(/\d+/g) || []).map(Number), want = nums(P.ask), L = P.num.length && ctx.online !== false && ctx.fetchJson ? (await this.gsi(P.ask, ctx, true)).filter(x => { const n = nums(x.name); return n.length > want.length - P.num.length && n.every((v, i) => v === want[i]); }) : []; return { list: this.fin(L.length ? L.slice(0, 1) : [P.row], ctx, limit), gsi: L.length, near: !L.length && P.num.length > 0 }; }
+    }
+    let list = this.stations(q, ctx); const bestSta = list[0]?.base ?? 0;
     const mk = q.wantSta ? [] : this.marks(q, ctx); list.push(...mk);
-    const cq = mk[0]?.base >= 100 ? null : this.category(q.t); let cat = null; // đúng tên một nơi nổi tiếng thì không coi là "loại chỗ + khu vực"
+    const cq = mk[0]?.base >= 100 || mk[0]?.shop && mk[0].base >= 82 ? null : this.category(q.t); let cat = null; // đúng tên một nơi nổi tiếng thì không coi là "loại chỗ + khu vực"
     if (cq && !q.wantSta) { const a = cq.rest ? this.area(cq.rest) : ctx.lat != null ? { lat: ctx.lat, lon: ctx.lon, name: null } : null; if (a) { const L = this.near.size && !this.near.has(cq.cat) ? [] : await this.byCat(cq.cat, a); cat = L.length ? { cat: cq.cat, at: a.name } : null; L.forEach((x, i) => { x.score = 118 - i * .5; x.near = a.name; }); if (L.length) { list = list.filter(x => x.base > 90).slice(0, 2); list.push(...L); } } else if (!cq.rest) cat = { cat: cq.cat, need: true }; }
     if (!cat || cat.need) {
-      const jobs = [], words = q.t.split(/[\s\u3000]+/).filter(Boolean).slice(0, 6), full = q.k, food = this.food.has(q.r2) || !this.al.has(q.r2) && words.some((_, i) => this.food.has(plain(words.slice(0, i + 1).join('')).replace(/[^a-z0-9]/g, '')) || this.food.has(plain(words.slice(i).join('')).replace(/[^a-z0-9]/g, '')));
+      const jobs = [], words = q.t.split(/[\s\u3000()]+/).filter(Boolean).slice(0, 6), full = q.k, food = this.food.has(q.r2) || !this.al.has(q.r2) && words.some((_, i) => this.food.has(plain(words.slice(0, i + 1).join('')).replace(/[^a-z0-9]/g, '')) || this.food.has(plain(words.slice(i).join('')).replace(/[^a-z0-9]/g, '')));
       const run = (term, others, plus = 0, opt) => jobs.push(this.byName(term, ctx, others, { ...opt, sta: bestSta >= 64 }).then(L => { if (food) L = L.filter(x => EAT.has(x.cat)); L.forEach(x => { x.score += plus; }); return L; }));
-      const alias = w => this.al.get(JP.test(w) ? key(w) : plain(w).replace(/[^a-z0-9]/g, '')) || [], oth = w => { const a = this.area(w); return a ? { ...a, k: a.k || key(w) } : { k: key(w), r2: LATIN.test(w) ? roma(w) : '' }; };
+      const alias = w => this.al.get(JP.test(w) ? key(w) : plain(w).replace(/[^a-z0-9]/g, '')) || [], oth = w => { const a = this.area(w) || (/.(店|支店|本店)$/.test(w) ? this.area(w.replace(/(支|本)?店$/, '')) : null); return a ? /店$/.test(w) && w.length > 2 ? { ...a, k: key(w), named: true } : { ...a, k: a.k || key(w) } : { k: key(w), r2: LATIN.test(w) ? roma(w) : '' }; };
       if (full.length > 1 && !food) run(full, []); for (const a of alias(q.t)) run(key(a), [], 14, { src: a });
       if (q.r && !alias(q.t).length) { const h = romaKana(q.t); if (h && key(h).length > 1) run(key(h), [], -2); }
       if (words.length > 1) {
@@ -204,7 +234,11 @@ export class Search {
     }
     const isAddr = /\d/.test(q.t) && /[市区町村丁番郡県都]|\d+\s*[-−ー‐]\s*\d+/.test(q.t.normalize('NFKC')) || /[都県].*[市区町村]/.test(q.t);
     let gsi = 0; if (ctx.online !== false && ctx.fetchJson && (isAddr || (JP.test(q.t) && list.filter(x => x.score > 45).length < 2))) { const L = await this.gsi(q.t, ctx, isAddr); gsi = L.length; list.push(...L); }
-    this._far ||= new Set(OUTSIDE.split('|').map(x => (JP.test(x) ? key(x) : plain(x).replace(/[^a-z0-9]/g, '')))); return { list: this.fin(list, ctx, limit), cat, missed: this.missed, gsi, bestSta, outside: bestSta < 97 && (this._far.has(q.k) || this._far.has(q.r2)) };
+    // cửa hàng đã tra địa chỉ: bỏ bản trùng của kho Overture (cùng chỗ, tên trùng phần đầu; hoặc đúng cả tên chi nhánh mà toạ độ lại ở nơi khác)
+    for (const m of mk.filter(x => x.shop)) list = list.filter(x => { if (x.shop || x.kind !== 'poi') return true; const k = key(x.name), d = meters(m.lat, m.lon, x.lat, x.lon), same = m.shop.includes(k), hit = same && (d < 1000 || k === m.shop[0] || k.endsWith('店')) || d < 260 && k.length > 2 && m.shop.some(n => n.startsWith(k) || k.startsWith(n)); if (hit) m.score = Math.max(m.score, x.score + .1); return !hit; });
+    // không có chỗ nào khớp trọn những chữ đã gõ: nói rõ đây chỉ là tên gần giống
+    const weak = !cat && list.length > 0 && (adr && !JP.test(q.t) || !list.some(x => x.kind === 'sta' ? x.base >= 64 : x.kind !== 'poi' ? x.score > 45 : x.miss === undefined ? x.base >= 62 : !x.miss && x.base > 40));
+    this._far ||= new Set(OUTSIDE.split('|').map(x => (JP.test(x) ? key(x) : plain(x).replace(/[^a-z0-9]/g, '')))); return { list: this.fin(list, ctx, limit), cat, missed: this.missed, gsi, bestSta, weak, outside: bestSta < 97 && (this._far.has(q.k) || this._far.has(q.r2)) };
   }
   async gsi(t, ctx, isAddr) {
     try {

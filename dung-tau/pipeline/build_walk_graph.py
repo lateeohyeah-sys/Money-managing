@@ -25,7 +25,7 @@ def closed(col):
 
 def main():
     t0 = time.time(); out = os.path.join(WORK, 'walk'); os.makedirs(out, exist_ok=True); db = D.connect()
-    stops = {i: (a, o, s) for i, a, o, s in db.execute('SELECT id,lat,lon,station_id FROM stop')}; S = Spots(stops, numbers(db)); json.dump({i: [round(S.at(i)[0], 6), round(S.at(i)[1], 6), S.floor(i)] for i in stops}, open(os.path.join(out, 'spots.json'), 'w'))
+    stops = {i: (a, o, s) for i, a, o, s in db.execute('SELECT id,lat,lon,station_id FROM stop')}; S = Spots(stops, numbers(db)); json.dump({i: [round(S.mid(i)[0], 6), round(S.mid(i)[1], 6), S.floor(i)] for i in stops}, open(os.path.join(out, 'spots.json'), 'w'))
     pts = np.array(db.execute('SELECT lat,lon FROM station UNION SELECT lat,lon FROM station_exit').fetchall()); n = REACH // CELL + 1
     base = np.unique(np.stack([np.floor(pts[:, 0] * KY / CELL), np.floor(pts[:, 1] * KX / CELL)], 1).astype(np.int64), axis=0)
     near = np.unique(np.concatenate([(base[:, 0] + i) * 1000003 + base[:, 1] + j for i in range(-n, n + 1) for j in range(-n, n + 1) if i * i + j * j <= (n + .5) ** 2]))

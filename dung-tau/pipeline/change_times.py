@@ -13,6 +13,7 @@ from lib.paths import FACTS
 from facts import change_ref as REF
 
 SPOTS, CHECK = os.path.join(FACTS, 'spots.json'), os.path.join(FACTS, 'change_check.json')
+LONG = ('JR-East', 'JR-Central', 'Seibu', 'Tobu', 'Keio', 'Odakyu', 'Tokyu', 'Keikyu', 'Keisei', 'Sotetsu')     # sân dài và ở trên mặt đất; tàu điện ngầm, tàu điện mặt đường thì chỗ cạnh nó trên bản đồ có thể là sân của tuyến chạy ở tầng khác
 SUBWAY = ('TokyoMetro', 'Toei', 'YokohamaMunicipal')
 # gốc · mỗi 100 m đường thẳng giữa hai sân · thêm cho mỗi 100 m quá 250 m (hai sân không còn chồng lên nhau, phải đi hết quãng) · mỗi tầng chênh ·
 # khác hãng (thêm cổng soát vé) · hai ga khác tên nối nhau. Tìm bằng bình phương tối thiểu trên REF rồi làm tròn; --check in lại hệ số tìm được
@@ -26,17 +27,18 @@ class Spots:
     OSM không có thì mượn của tuyến chung sân; vẫn không có thì dùng điểm của Mini Tokyo 3D và tầng thường gặp.
     Trùng số chưa phải chung sân: ở 東京, sân trên cao, 総武地下ホーム và 京葉地下ホーム đều có sân 1–4."""
     def __init__(self, stops, nums):
-        S = json.load(open(SPOTS, encoding='utf-8')); self.st = stops; self.pos = {s: tuple(v[:2]) for s, v in S.items()}; self.lev = {s: v[2] for s, v in S.items() if v[2] is not None}
+        S = json.load(open(SPOTS, encoding='utf-8')); self.st = stops; self.pos = {s: tuple(v[:2]) for s, v in S.items()}; self.lev = {s: v[2] for s, v in S.items() if v[2] is not None}; self.ctr = {s: tuple(v[3:5]) for s, v in S.items() if len(v) > 3}
         near = defaultdict(list)
         for s, v in stops.items(): near[v].append(s)
         self.twins = {s: [x for x in near[v] if x != s and nums.get(x, set()) & nums.get(s, set())] for s, v in stops.items()}
-        pos, lev = {}, {}
+        pos, lev, ctr = {}, {}, {}
         for s, tw in self.twins.items():
             p = [self.pos[x] for x in tw if x in self.pos]; l = [self.lev[x] for x in tw if x in self.lev]
-            if s not in self.pos and p: pos[s] = (mean(x[0] for x in p), mean(x[1] for x in p))
+            if s not in self.pos and p: pos[s] = (mean(x[0] for x in p), mean(x[1] for x in p)); q = [self.mid(x) for x in tw if x in self.pos]; ctr[s] = (mean(x[0] for x in q), mean(x[1] for x in q))
             if s not in self.lev and l: lev[s] = Counter(l).most_common(1)[0][0]
-        self.pos |= pos; self.lev |= lev; self.twins = {s: [x for x in tw if gap(self.at(s), self.at(x)) < 40] for s, tw in self.twins.items()}
+        self.pos |= pos; self.lev |= lev; self.ctr |= ctr; self.twins = {s: [x for x in tw if gap(self.at(s), self.at(x)) < 40] for s, tw in self.twins.items()}
     def at(self, s): return self.pos.get(s) or self.st[s][:2]
+    def mid(self, s): return self.ctr.get(s) or self.at(s)            # giữa sân, để tính quãng ra cửa ga; phút đổi tàu vẫn dùng at(), vì K được tìm từ các điểm ấy (đổi sang giữa sân cũng không khớp hơn)
     def floor(self, s): return self.lev.get(s, -2 if M.op_of(s) in SUBWAY else 1)
     def row(self, a, b): return row(gap(self.at(a), self.at(b)), abs(self.floor(a) - self.floor(b)), M.op_of(a) != M.op_of(b), self.st[a][2] != self.st[b][2])
     def estimate(self, a, b, k=K):
@@ -69,20 +71,37 @@ def table(stops, pairs, nums):
         out[a, b] = out[b, a] = (half_up(sum(z[1] + z[2] for z in r) / 4) if r else min(half_up(S.estimate(a, b)), 25), half_up(gap(S.at(a), S.at(b))), 'ref' if r else 'estimate')
     return out
 
+def lanes():
+    """điểm dừng của tàu → giữa sân ngay cạnh nó. Bản đồ hay đặt điểm dừng ở đầu sân, lệch giữa sân tới hơn 100 m (新宿 山手線), nên không dùng thẳng được."""
+    import pyarrow.parquet as pq
+    from shapely import STRtree, Point, wkb
+    from shapely.affinity import scale
+    from lib.paths import OVERTURE
+    kx, ky = 91000, 111000; G = []
+    for b in pq.ParquetFile(os.path.join(OVERTURE, 'infra.parquet')).iter_batches(200000, columns=['class', 'bbox', 'geometry']):
+        for c, q, g in zip(b.column('class').to_pylist(), b.column('bbox').to_pylist(), b.column('geometry').to_pylist()):
+            if c == 'platform' and 60 <= (((q['xmax'] - q['xmin']) * kx)**2 + ((q['ymax'] - q['ymin']) * ky)**2)**.5 <= 500: G.append(scale(wkb.loads(g), kx, ky, origin=(0, 0)))   # sân xe buýt ngắn hơn
+    T = STRtree(G)
+    def mid(lat, lon):
+        p = Point(lon * kx, lat * ky); L = sorted((G[i].distance(p), i) for i in T.query(p.buffer(12))); L = [x for x in L if x[0] <= 12]
+        return (G[L[0][1]].centroid.y / ky, G[L[0][1]].centroid.x / kx) if L else (lat, lon)
+    return mid
+
 def collect():
     from lib import db as dbm
     from lib.paths import OSM
     import osm_platforms as O
-    db = dbm.connect(); R = json.load(open(os.path.join(OSM, 'routes.json'), encoding='utf-8')); at = defaultdict(dict); lv = defaultdict(Counter)
+    mid = lanes()
+    db = dbm.connect(); R = json.load(open(os.path.join(OSM, 'routes.json'), encoding='utf-8')); at = defaultdict(dict); ctr = defaultdict(dict); lv = defaultdict(Counter); med = lambda V: [round(median(x[k] for x in V.values()), 6) for k in (0, 1)]
     for stops, cand, chosen in O.walk(R, O.finder(db), Counter()):
         for (m, f, _, _, g), c in zip(stops, cand):
             if f['c'] != 'stop_position': continue
             for l in chosen & set(c):
-                s = c[l][0]; p = g or f; at[s][m] = (p['y'], p['x'])      # giữa sân; không biết sân nào thì lấy điểm dừng của tàu
+                s = c[l][0]; p = g or f; at[s][m] = (p['y'], p['x']); ctr[s][m] = at[s][m] if g or s.split('.')[0] not in LONG else mid(f['y'], f['x'])      # giữa sân; không biết sân nào thì lấy điểm dừng của tàu (ctr: sân ngay cạnh điểm ấy)
                 for x in (f, g):
                     v = [float(n) for n in re.findall(r'-?\d+(?:\.\d+)?', str(x['t'].get('level') or ''))] if x else []
                     if v: lv[s][mean(v)] += 1
-    out = {s: [round(median(x[0] for x in v.values()), 6), round(median(x[1] for x in v.values()), 6), lv[s].most_common(1)[0][0] if lv[s] else None] for s, v in sorted(at.items())}
+    out = {s: med(v) + [lv[s].most_common(1)[0][0] if lv[s] else None] + (med(ctr[s]) if gap(med(v), med(ctr[s])) > 20 else []) for s, v in sorted(at.items())}
     json.dump(out, open(SPOTS, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print('ga×tuyến có chỗ đỗ thật', len(out), 'biết tầng', sum(v[2] is not None for v in out.values()))
 
 def check():

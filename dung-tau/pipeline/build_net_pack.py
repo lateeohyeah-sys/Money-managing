@@ -3,7 +3,7 @@
 import json, os, pickle, re, sys, time
 from collections import defaultdict, Counter
 import numpy as np
-from lib import mt3d as M, pack
+from lib import exits, mt3d as M, pack
 from lib import db as dbm
 from lib.paths import DATA, FACTS, WORK, OVERTURE
 from facts.operators import OPS
@@ -114,19 +114,23 @@ def main():
         a = [list(p) for p in sorted(pair, key=lambda p: nk(p[0])) if any(n in p for r in rows for n in r[0])]
         if a: islm.setdefault(v >> 1, []).extend(p for p in a if p not in islm.get(v >> 1, []))
     # --- lối ra
-    ex = q('SELECT station_id,label,lat,lon FROM station_exit ORDER BY station_id,rowid')
+    ex = q('SELECT station_id,label,lat,lon,id FROM station_exit ORDER BY station_id,rowid'); exi = {e[4]: i for i, e in enumerate(ex)}
+    own = {sti[v]: sorted(exi[e] for e in E) for v, E in exits.owned(db).items()}                                       # ga×tuyến → các cửa đánh số của chính nó
+    gt = sorted((stops[sti[g[0]]][2], g[1], g[2], g[3], g[4]) for g in json.load(open(os.path.join(FACTS, 'gates.json'), encoding='utf-8'))['gates'] if g[0] in sti)
     types = q('SELECT id,name_ja,name_en,surcharge FROM train_type ORDER BY rowid')
     terms = q('SELECT id,name_ja,name_en,stop_id FROM terminal ORDER BY rowid')
     fill_db.sources(db); ver = dict(q('SELECT id,version FROM source'))
     meta = dict(v=1, built=time.strftime('%Y-%m-%d', time.gmtime()), src=ver, ops=[list(o) for o in ops], lines=L, types=[list(t) for t in types],
                 terms=[[t[1], t[2], sti.get(t[3], -1) if t[3] else -1] for t in terms], ja=[s[1] for s in stations], kana=kana, en=[s[2] for s in stations],
                 codes=[s[4] or '' for s in stops], ids=[s[0].split('.', 2)[2] for s in stops], alias=[[sti[s[0]], sti[s[7]]] for s in stops if s[7] and s[7] in sti],
-                plat={str(k): v for k, v in sorted(plat.items())}, isl={str(k): v for k, v in sorted(islm.items())}, exits=[e[1] for e in ex])
+                plat={str(k): v for k, v in sorted(plat.items())}, isl={str(k): v for k, v in sorted(islm.items())}, exits=[e[1] for e in ex],
+                own={str(k): v for k, v in sorted(own.items())}, gates=[g[1] for g in gt], gop=[[opi[o] for o in g[4]] for g in gt])
     X = np.array(xf, 'i4'); N = np.array(near, 'i4')
     arr = dict(sLat=np.array([s[3] for s in stations], 'f4'), sLon=np.array([s[4] for s in stations], 'f4'), sPref=np.array([int(p[3:]) for p in pref], 'u1'), sCx=np.array([s[5] for s in stations], 'u2'),
                pSta=np.array([s[2] for s in stops], 'u2'), pLine=np.array([lni[s[1]] for s in stops], 'u1'), pLat=np.array([s[5] for s in stops], 'f4'), pLon=np.array([s[6] for s in stops], 'f4'), pSelf=self_,
                xA=X[:, 0].astype('u2'), xB=X[:, 1].astype('u2'), xM=X[:, 2].astype('u1'), nA=N[:, 0].astype('u2'), nB=N[:, 1].astype('u2'), nK=N[:, 2].astype('u1'),
-               eSta=np.array([e[0] for e in ex], 'u2'), eLat=np.array([e[2] for e in ex], 'f4'), eLon=np.array([e[3] for e in ex], 'f4'))
+               eSta=np.array([e[0] for e in ex], 'u2'), eLat=np.array([e[2] for e in ex], 'f4'), eLon=np.array([e[3] for e in ex], 'f4'),
+               gSta=np.array([g[0] for g in gt], 'u2'), gLat=np.array([g[2] for g in gt], 'f4'), gLon=np.array([g[3] for g in gt], 'f4'))
     db.commit(); out = os.path.join(DATA, 'network.bin.gz'); raw = pack.write(out, meta, arr)
     print('ga', len(stations), 'ga×tuyến', len(stops), 'sân ga', dict(stat), 'đổi tàu', len(xf), 'đổi tại chỗ', len(near), 'tỉnh', Counter(pref).most_common(), 'nén %.0f KB' % (os.path.getsize(out)/1e3), '%.1fs' % (time.time()-t0))
 if __name__ == '__main__': main()
