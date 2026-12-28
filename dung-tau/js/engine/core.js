@@ -37,13 +37,13 @@ export class Core {
   badges(s) { const n = this.net, seen = new Set(), out = []; for (const i of n.staStops[s]) { const L = n.lines[n.line[i]], k = L.ja + L.color; if (seen.has(k)) continue; seen.add(k); out.push({ ja: L.ja, en: L.en, color: L.color, code: n.meta.codes[i], line: L.code }); } return out; }
   station(s) { return { kind: 'sta', id: this.stopId(s), ...this.view.sta(s), lines: this.badges(s) }; }
   row(x) {
-    if (x.kind === 'sta') return { ...this.station(x.sta), dist: x.dist, score: x.score };
+    if (x.kind === 'sta') return { ...this.station(x.sta), dist: x.dist, score: x.score, ...(x.inside ? { inside: x.inside } : {}) };
     return { kind: x.kind, name: x.name, cat: x.cat, lat: x.lat, lon: x.lon, city: x.city || x.pref || '', pref: x.pref, near: x.nearSta != null ? { ja: this.net.meta.ja[x.nearSta], en: this.net.meta.en[x.nearSta], m: x.nearM } : null, dist: x.dist, src: x.src || null };
   }
   async quick(text, ctx = {}) { const S = await this.search(); return S.quick(text, ctx).map(x => this.row(x)); }
   async find(text, ctx = {}) {
     const S = await this.search(), r = await S.find(text, { ...ctx, fetchJson: ctx.online === false ? null : this.json });
-    return { list: r.list.map(x => this.row(x)), cat: r.cat || null, missed: !!r.missed, gsi: r.gsi || 0, link: !!r.link, outside: !!r.outside };
+    return { list: r.list.map(x => this.row(x)), cat: r.cat || null, missed: !!r.missed, gsi: r.gsi || 0, link: !!r.link, outside: !!r.outside, weak: !!r.weak, near: !!r.near };
   }
   async near(lat, lon, limit = 8) { const L = this.net.around(lat, lon, 4000).filter(x => this.live(x.sta)); return L.slice(0, limit).map(x => ({ ...this.station(x.sta), dist: x.w })); }
   live(s) { return this.net.staStops[s].some(v => this.tt.nOff[v * 2 + 2] > this.tt.nOff[v * 2]); }

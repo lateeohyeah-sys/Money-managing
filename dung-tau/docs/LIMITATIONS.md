@@ -41,8 +41,10 @@ Những điều app **chưa làm được** hoặc **chưa kiểm được**. S�
 - App **không nhận là đầy đủ hay chính xác bằng Google Maps**: chưa có phép đo nào so sánh hai bên.
 - Không có giờ mở cửa, đánh giá, ảnh.
 - Tên thành phố ngoài vùng Kantō (Osaka, Kyoto…) chỉ ra nơi trùng tên, app có ghi rõ. Đường dẫn rút gọn `maps.app.goo.gl` không mở được, phải chép tên hoặc địa chỉ.
+- Chắc nhất là **chép địa chỉ trong Google Maps rồi dán vào ô tìm**: tiếng Nhật, tiếng Anh hay giao diện tiếng Việt đều đọc được. Mọi khu phố của 23 quận Tokyo và thành phố Yokohama đã thử đọc ngược lại đúng; ở các tỉnh xa còn nhiều khu chưa biết cách đọc chữ La-tinh, khi đó dán địa chỉ tiếng Nhật.
+- Khi không có chỗ nào khớp trọn tên đã gõ, app ghi rõ các dòng bên dưới chỉ là **tên gần giống**.
 - Dữ liệu mở có chỗ gắn nhầm loại. Khi tìm theo loại (nhà thuốc, ngân hàng, bưu điện…), app đưa nơi có tên đúng kiểu lên trước.
-- Địa chỉ trong máy tới 丁目; tới số nhà thì phải có mạng.
+- Địa chỉ trong máy tới 丁目; tới số nhà thì phải có mạng. Chưa tra được số nhà thì app nói rõ đang chỉ tới giữa khu phố.
 
 ## Kiểm thử
 

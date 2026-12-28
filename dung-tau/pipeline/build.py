@@ -23,7 +23,8 @@ S = {   # bước: (lệnh, phải xong trước, thuộc nhóm)
     'hai sân chung thềm (wiki)': ([PY, 'wiki_islands.py'], ['sân ga (wiki)'], {'facts'}),
     'sân ga (osm)': ([PY, 'osm_platforms.py'], ['nạp giờ tàu'], {'facts'}),
     'chỗ đỗ thật (osm)': ([PY, 'change_times.py'], ['nạp giờ tàu'], {'facts'}),
-    'gói mạng lưới': ([PY, 'build_net_pack.py'], ['tàu tới được đâu', 'sân ga (wiki)', 'hai sân chung thềm (wiki)', 'sân ga (osm)', 'chỗ đỗ thật (osm)', 'cách đọc tên ga (wiki)'], {'rail'}),
+    'cửa ga JR và tư nhân (osm)': ([PY, 'osm_gates.py'], ['nạp giờ tàu'], {'facts'}),
+    'gói mạng lưới': ([PY, 'build_net_pack.py'], ['tàu tới được đâu', 'cửa ga JR và tư nhân (osm)', 'sân ga (wiki)', 'hai sân chung thềm (wiki)', 'sân ga (osm)', 'chỗ đỗ thật (osm)', 'cách đọc tên ga (wiki)'], {'rail'}),
     'chấm phút đổi tàu': ([PY, 'change_times.py', '--check'], ['gói mạng lưới'], {'rail'}),
     'đường vẽ bản đồ': ([PY, 'build_shapes.py'], ['gói mạng lưới'], {'rail'}),
     'mạng đường đi bộ': ([PY, 'build_walk_graph.py'], ['gói mạng lưới'], {'rail'}),   # cần số sân trong CSDL, do gói mạng lưới ghi
