@@ -48,6 +48,8 @@ export function plat(p, opt = {}) {
 }
 export const passed = m => (m < 0 ? t('gone') : t('left', { d: dur(m) }));
 export const place = p => (p.id ? p.ja : p.name || t('point'));
+// toạ độ của nơi này cãi lại địa chỉ ghi kèm: nói app đang chỉ tới đâu
+export const unsure = (p, short) => (p.doubt ? t(short ? 'posShort' : 'posTown', { c: p.doubt }) : t(short ? 'posOddS' : 'posOdd'));
 export function placeText(p) { return h('span', { class: 'ptext' }, p.id ? [ja(p.ja), latin(p) ? h('small', null, latin(p)) : null] : [h('span', null, p.here ? t('here') : p.name || t('point')), p.city ? h('small', { lang: 'ja' }, p.city) : null]); }
 export const walkText = (m, min) => `${metersText(m)} · ${t('min', { n: min })}`;
 export const iconBtn = (name, label, onclick, cls = '') => h('button', { class: 'ibtn ' + cls, 'aria-label': label, title: label, onclick }, icon(name));

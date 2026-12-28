@@ -16,7 +16,7 @@
 | Chuyến cuối trong ngày | như trên | 1.130 câu hỏi | 1.130 / 1.130 |
 | "Rẻ nhất" đúng là rẻ nhất | Vét cạn mọi hành trình trong khung giờ | 240 câu hỏi | 240 / 240 |
 | "Cân bằng" đúng là điểm tốt nhất | như trên | 239 câu hỏi | 239 / 239 |
-| Gõ tên thì đúng nơi nằm trong 3 dòng đầu | Tên lấy ngẫu nhiên từ dữ liệu; nơi nổi tiếng kiểm toạ độ với 国土地理院 | 3.669 lần gõ | 99,7% |
+| Gõ tên thì đúng nơi nằm trong 3 dòng đầu | Tên lấy ngẫu nhiên từ dữ liệu; nơi nổi tiếng kiểm toạ độ với 国土地理院 | 3.669 lần gõ | 99,6% |
 
 Câu hỏi được rút ngẫu nhiên từ mọi ga, mọi loại ngày, 5:00 đến 23:20, có hạt giống nên chạy lại ra đúng những câu đó (hai phép vét cạn dừng sau 50 giây mỗi lượt nên số câu làm kịp có thể khác). "Nhanh nhất" và "rẻ nhất" ở đây hiểu theo cài đặt mặc định: không tính đường phải đi bộ ngoài đường từ 600 m trở lên khi còn đường khác, trừ khi né nó chẳng bớt được bao nhiêu bước mà lại chậm hẳn (2 câu; phép đo đòi đường ấy có thật và không muộn hơn đường né). Riêng chuyến cuối trong ngày thì tính cả những đường đó. Có 7 câu app cố ý không chọn đường sớm nhất: đường ấy chỉ sớm hơn 1–4 phút mà phải đi bộ thêm, hoặc phải đi quá rồi quay lại và trả thêm tiền; app nói rõ trên thẻ, và phép đo so với đúng đường ấy. Tính một câu mất 73 ms (nửa số câu), 99% số câu dưới 380 ms trên máy dựng. Điện thoại chậm hơn; chưa đo trên máy thật.
 
@@ -88,7 +88,7 @@ Số tham khảo là của người đi quen, dùng thang bộ hoặc thang cu�
 | Nơi nổi tiếng, tên Nhật | 318 | 100,0% | 100,0% |
 | Nơi nổi tiếng, tên Anh | 318 | 100,0% | 100,0% |
 | Nơi nổi tiếng, tên Việt | 183 | 100,0% | 100,0% |
-| Quán, cửa hàng bất kỳ (tên + quận) | 600 | 97,0% | 99,1% |
+| Quán, cửa hàng bất kỳ (tên + quận) | 600 | 96,6% | 99,0% |
 | Địa chỉ tới 丁目 | 450 | 100,0% | 100,0% |
 
 Phép đo này cho biết app tìm ra những nơi **có trong dữ liệu**. Nó không cho biết dữ liệu có đủ mọi quán hay không: chưa có phép đo nào so với Google Maps, nên app không nhận là đầy đủ hay chính xác bằng Google Maps.

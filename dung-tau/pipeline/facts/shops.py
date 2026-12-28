@@ -29,6 +29,7 @@ HARBS ルミネエスト新宿店|HARBS LUMINE EST Shinjuku;ハーブス 新宿|
 Junie Moon 代官山店|Junie Moon Daikanyama;ジュニームーン 代官山|渋谷区|shop|東京都渋谷区猿楽町4-3
 Junie Moon 原宿店|Junie Moon Harajuku;ジュニームーン 原宿|渋谷区|shop|東京都渋谷区神宮前4-25-3
 ローストビーフ大野 原宿店|Roast Beef Ohno Harajuku;Roastbeef Ohno Harajuku|渋谷区|restaurant|東京都渋谷区神宮前4-31-10
+Afternoon Tea LOVE&TABLE ルミネ新宿1店|Afternoon Tea LOVE & TABLE LUMINE Shinjuku 1;Afternoon Tea Love & TABLE ルミネ新宿;アフタヌーンティー ラブアンドテーブル 新宿|新宿区|cafe|東京都新宿区西新宿1-1-5
 Afternoon Tea LOVE&TABLE 表参道|Afternoon Tea LOVE & TABLE Omotesando;アフタヌーンティー ラブアンドテーブル 表参道|渋谷区|cafe|東京都渋谷区神宮前4-3-2
 Melt moa 新大久保店|Meltmoa Shin-Okubo;Melt moa Shin-Okubo;メルトモア 新大久保|新宿区|cafe|東京都新宿区大久保1-12-6
 れんず屋 曙橋店|Lens shop Akebonobashi;Renzuya Akebonobashi|新宿区|shop|東京都新宿区市谷台町12-3

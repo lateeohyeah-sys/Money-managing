@@ -15,17 +15,19 @@ const GO = /^(?:(?:làm sao|cách|muốn|tôi|mình|chỉ|đường)\s+)*(?:đi 
 const EMOJI = /[\p{Extended_Pictographic}\u{1f3fb}-\u{1f3ff}\u{1f1e6}-\u{1f1ff}\ufe0f\u20e3]/gu, LINK = /https?:\/\/\S+/gi;
 export const GSI = 'https://msearch.gsi.go.jp/address-search/AddressSearch?q=';
 
+// mã của một nơi: tên và toạ độ (16 bit mỗi chiều) như trong mảnh dữ liệu; phải ra cùng số với pipeline/place_check.py
+const h32 = (s, a, b) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return Math.imul(Math.imul(h ^ a, 16777619) ^ b, 16777619) >>> 0; };
 export function parseShard(buf, withPos, box) {
   const u = new Uint8Array(buf), m = new DataView(buf).getUint32(0, true); let o = 4; const take = () => { const a = u.subarray(o, o + m); o += m; return a; };
   const ah = take(), al = take(), bh = take(), bl = take(), cat = take(), sc = take(), pos = withPos ? take() : null, names = td.decode(u.subarray(o)).split('\n');
-  const [a0, a1, b0, b1] = box, lat = new Float32Array(m), lon = new Float32Array(m);
+  const [a0, a1, b0, b1] = box, lat = new Float32Array(m), lon = new Float32Array(m), at = i => h32(names[i], ah[i] << 8 | al[i], bh[i] << 8 | bl[i]);
   for (let i = 0; i < m; i++) { lat[i] = a0 + (ah[i] << 8 | al[i]) / 65535 * (a1 - a0); lon[i] = b0 + (bh[i] << 8 | bl[i]) / 65535 * (b1 - b0); }
-  return { n: m, lat, lon, cat, sc, pos, names, keys: new Array(m) };
+  return { n: m, lat, lon, cat, sc, pos, names, at, keys: new Array(m), odd: new Map() };
 }
 
 export class Search {
   // get(path) → ArrayBuffer đã giải nén, hoặc null nếu không tải được (mất mạng và chưa lưu)
-  constructor({ net, tt, places, get, getTowns }) {
+  constructor({ net, tt, places, get, getTowns, getDoubt }) { this.getDoubt = getDoubt;
     this.net = net; this.pl = places; this.get = get; this.getTowns = getTowns; this.cache = new Map(); this.cells = new Set(places.cells); this.near = new Set(places.near);
     // độ lớn của ga = số lượt tàu rời ga trong ngày thường
     const T = new Float64Array(net.nSta), d = tt.day(1, true); for (let p = 0; p < tt.P; p++) { const c = d.trips(p); if (c) for (let i = 0; i < tt.len[p]; i++) T[net.sta[tt.nodes[tt.pOff[p] + i] >> 1]] += c; }
@@ -84,9 +86,12 @@ export class Search {
   // ---------- mảnh dữ liệu địa điểm
   async shard(path, pos) {
     if (this.cache.has(path)) { const v = this.cache.get(path); this.cache.delete(path); this.cache.set(path, v); return v; }
-    const p = this.get(path).then(b => (b ? parseShard(b, pos, this.pl.box) : null)).catch(() => null); this.cache.set(path, p); const v = await p; if (!v) { this.cache.delete(path); this.missed = true; }
+    const p = Promise.all([this.get(path), this.loadDoubt()]).then(([b]) => (b ? this.settle(parseShard(b, pos, this.pl.box)) : null)).catch(() => null); this.cache.set(path, p); const v = await p; if (!v) { this.cache.delete(path); this.missed = true; }
     if (this.cache.size > 60) this.cache.delete(this.cache.keys().next().value); return v;
   }
+  // nơi có toạ độ cãi lại chính địa chỉ của nó: đi theo địa chỉ, tới giữa khu phố, và báo là chưa chắc. S.odd: thứ tự → [quận, khu phố] (rỗng = địa chỉ trùng tên ở nhiều nơi, chỉ báo)
+  loadDoubt() { return (this._dt ||= (this.getDoubt ? this.getDoubt() : Promise.resolve(null)).then(b => { if (!b) return; const n = new DataView(b).getUint32(0, true), H = new Uint32Array(b, 4, n), T = new Uint16Array(b, 4 + 4 * n, n); this.doubt = new Map(); H.forEach((h, i) => this.doubt.set(h, T[i])); }).catch(() => { this._dt = null; })); }
+  settle(S) { const D = this.doubt, T = this.towns; if (D && T) for (let i = 0; i < S.n; i++) { const t = D.get(S.at(i)); if (t === undefined) continue; if (t === 65535) S.odd.set(i, ['', '']); else { S.odd.set(i, [T.meta.cities[T.city[t]][1], T.list[t]]); S.lat[i] = T.la[t]; S.lon[i] = T.lo[t]; } } return S; }
   k(S, i) { return S.keys[i] ??= key(S.pos && S.pos[i] ? S.names[i].slice(S.pos[i]) : S.names[i]); }
   city(la, lo) { const T = this.towns; if (!T) return ''; const [a0, a1, b0, b1] = T.meta.box, [R, C] = T.meta.grid, r = Math.floor((la - a0) / (a1 - a0) * R), c = Math.floor((lo - b0) / (b1 - b0) * C); if (r < 0 || c < 0 || r >= R || c >= C) return ''; const g = T.grid[r * C + c]; return g ? T.meta.cities[g - 1][1] : ''; }
 
@@ -97,9 +102,10 @@ export class Search {
     const out = []; const push = (i, base) => {
       const la = S.lat[i], ln = S.lon[i], nk = key(S.names[i]); let sc = base + S.sc[i] * 1.7 - (S.pos[i] ? 3 : 0) + (S.sc[i] === 15 ? 14 : 0), miss = 0;
       for (const w of others) { const d = w.lat != null ? meters(la, ln, w.lat, w.lon) / 1000 : 0; if (nk.includes(w.k)) sc += w.named ? 44 : w.lat != null && d < w.r * 2 ? 24 : 16; /* gõ cả "…店" thì đúng chi nhánh đứng trước */ else if (w.lat != null) { if (d < w.r) sc += 24 - 16 * d / w.r; else if (d < w.r * 4) sc -= 4; else miss++; } else if (w.r2 && roma(kanaRoma(S.names[i])).includes(w.r2)) sc += 10; else miss++; }
+      if (S.odd.has(i)) sc -= 12; // chỗ chưa chắc vị trí thì nhường chỗ chắc
       if (S.names[i].startsWith('LUUP') && !term.startsWith('luup')) sc -= 25; // bãi xe điện thuê đặt theo tên toà nhà
       if (miss) sc -= 30 * miss + S.sc[i] * 1.2 + (S.sc[i] === 15 ? 14 : 0); /* chỉ trùng một phần câu thì nổi tiếng mấy cũng không được cộng điểm: "stussy harajuku" không phải phố Takeshita */ else if (!others.some(w => w.lat != null) && ctx.lat != null) sc += 15 * Math.exp(-meters(la, ln, ctx.lat, ctx.lon) / 7000);
-      out.push({ kind: 'poi', name: S.names[i], lat: la, lon: ln, cat: this.pl.cats[S.cat[i]], score: sc, base, miss, sc: S.sc[i] });
+      out.push({ kind: 'poi', name: S.names[i], lat: la, lon: ln, cat: this.pl.cats[S.cat[i]], score: sc, base, miss, sc: S.sc[i], city: S.odd.get(i)?.[0] || undefined, doubt: S.odd.get(i)?.join('') });
     };
     // "ヨドバシカメラ マルチメディアAkiba (Yodobashi …)": phần trong ngoặc là tên dịch, không tính vào độ dài
     for (let i = lo; i < S.n; i++) { const k = this.k(S, i); if (!k.startsWith(term)) break; let len = k.length; const nm = S.names[i], z = nm.indexOf(' ('), st = S.pos ? S.pos[i] : 0; if (word && !word.test(nm.slice(st).normalize('NFKC')) || long && !nm.normalize('NFKC').includes(long)) continue; if (len > term.length && z > st) { const w = key(nm.slice(st, z)).length; if (w >= term.length) len = w; } push(i, len === term.length ? 62 : 48 - Math.min(14, (len - term.length) * .7)); }
@@ -113,7 +119,7 @@ export class Search {
     const [ca, co] = this.pl.cell, a = Math.floor(at.lat / ca), b = Math.floor(at.lon / co), like = CAT_NAME[cat]; let out = [], sure = 0;
     for (const ring of [0, 1, 2]) {
       const P = []; for (let i = -ring; i <= ring; i++) for (let j = -ring; j <= ring; j++) if (Math.max(Math.abs(i), Math.abs(j)) === ring && this.cells.has(`${a + i}_${b + j}`)) P.push(this.shard(`poi/n/${a + i}_${b + j}.bin.gz`, false));
-      for (const S of await Promise.all(P)) if (S) for (let i = 0; i < S.n; i++) if (this.pl.cats[S.cat[i]] === cat) { const m = meters(at.lat, at.lon, S.lat[i], S.lon[i]), fit = !like || like.test(S.names[i].normalize('NFKC')); if (fit) sure++; out.push({ kind: 'poi', name: S.names[i], lat: S.lat[i], lon: S.lon[i], cat, m, score: 60 - m / 250 + S.sc[i] * .5 - (fit ? 0 : 30), base: 55 }); }
+      for (const S of await Promise.all(P)) if (S) for (let i = 0; i < S.n; i++) if (this.pl.cats[S.cat[i]] === cat && !S.odd.has(i)) { const m = meters(at.lat, at.lon, S.lat[i], S.lon[i]), fit = !like || like.test(S.names[i].normalize('NFKC')); if (fit) sure++; out.push({ kind: 'poi', name: S.names[i], lat: S.lat[i], lon: S.lon[i], cat, m, score: 60 - m / 250 + S.sc[i] * .5 - (fit ? 0 : 30), base: 55 }); }
       if (ring && sure >= limit) break;
     }
     return out.sort((x, y) => y.score - x.score).slice(0, limit);

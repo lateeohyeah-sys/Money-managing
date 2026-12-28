@@ -14,7 +14,7 @@ Nếu bạn chép lại dữ liệu trong `data/`, hãy giữ các dòng ghi cô
 | Đồ thị km của JR East và vài hãng, giảm giá đổi hãng | [farechart](https://github.com/smartfoloo/farechart) | MPL-2.0 | `fares` |
 | Bảng giá theo km của từng hãng | Dữ kiện chép từ bảng giá các hãng công bố; nguồn ghi cạnh từng hãng trong `pipeline/facts/fare_tables.py` và `discounts.py` | dữ kiện | `fares` |
 | Quán, cửa hàng, nơi nổi tiếng | [Overture Maps](https://docs.overturemaps.org/attribution/) bản `2026-12-16.0` | CDLA-Permissive 2.0; phần lấy từ OpenStreetMap theo ODbL | `poi/`, `places` |
-| 41 cửa hàng nhỏ mà kho trên chưa có hoặc ghi tên khác | địa chỉ cửa hàng tự công bố, tra ngày 28/12/2026 (`pipeline/facts/shops.py`); toạ độ theo dịch vụ tìm địa chỉ của [国土地理院](https://maps.gsi.go.jp/) | dữ kiện; ghi công 国土地理院 | `places` |
+| 42 cửa hàng nhỏ mà kho trên chưa có hoặc ghi tên khác | địa chỉ cửa hàng tự công bố, tra ngày 28/12/2026 (`pipeline/facts/shops.py`); toạ độ theo dịch vụ tìm địa chỉ của [国土地理院](https://maps.gsi.go.jp/) | dữ kiện; ghi công 国土地理院 | `places` |
 | Đường phố để tính quãng đi bộ | [OpenStreetMap](https://www.openstreetmap.org/copyright) qua Overture bản `2026-12-16.0` | ODbL 1.0 | `walk` |
 | Địa chỉ | OpenAddresses qua Overture, gốc 国土交通省 位置参照情報 | CC BY 4.0 | `towns`, `poi/` |
 

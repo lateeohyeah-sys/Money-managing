@@ -42,6 +42,7 @@ Những điều app **chưa làm được** hoặc **chưa kiểm được**. S�
 - Không có giờ mở cửa, đánh giá, ảnh.
 - Tên thành phố ngoài vùng Kantō (Osaka, Kyoto…) chỉ ra nơi trùng tên, app có ghi rõ. Đường dẫn rút gọn `maps.app.goo.gl` không mở được, phải chép tên hoặc địa chỉ.
 - Chắc nhất là **chép địa chỉ trong Google Maps rồi dán vào ô tìm**: tiếng Nhật, tiếng Anh hay giao diện tiếng Việt đều đọc được. Mọi khu phố của 23 quận Tokyo và thành phố Yokohama đã thử đọc ngược lại đúng; ở các tỉnh xa còn nhiều khu chưa biết cách đọc chữ La-tinh, khi đó dán địa chỉ tiếng Nhật.
+- Kho địa điểm có những quán bị ghim sai chỗ. Pipeline so toạ độ với địa chỉ ghi kèm (đọc được địa chỉ của khoảng 970 nghìn nơi) và tìm ra 15.317 nơi hai bên cãi nhau. Lấy tên ga trong tên chi nhánh làm trọng tài thì địa chỉ đúng khoảng 87 %, nên app đi theo địa chỉ, **tới giữa khu phố**, và ghi rõ là chưa chắc. Nơi không ghi địa chỉ hoặc địa chỉ thiếu tên khu thì không soi được.
 - Khi không có chỗ nào khớp trọn tên đã gõ, app ghi rõ các dòng bên dưới chỉ là **tên gần giống**.
 - Dữ liệu mở có chỗ gắn nhầm loại. Khi tìm theo loại (nhà thuốc, ngân hàng, bưu điện…), app đưa nơi có tên đúng kiểu lên trước.
 - Địa chỉ trong máy tới 丁目; tới số nhà thì phải có mạng. Chưa tra được số nhà thì app nói rõ đang chỉ tới giữa khu phố.

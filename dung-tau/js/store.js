@@ -32,7 +32,7 @@ export function set(patch) { Object.assign(S, patch); try { localStorage.setItem
 
 export const samePlace = (a, b) => !!a && !!b && (a.id || b.id ? a.id === b.id : Math.abs(a.lat - b.lat) < 2e-4 && Math.abs(a.lon - b.lon) < 2e-4 && a.name === b.name);
 // bản gọn để lưu và đưa vào địa chỉ trang
-export const slim = p => (p.id ? { id: p.id, ja: p.ja, en: p.en } : { name: p.name, lat: +(+p.lat).toFixed(5), lon: +(+p.lon).toFixed(5), ...(p.city ? { city: p.city } : {}), ...(p.here ? { here: 1 } : {}) });
+export const slim = p => (p.id ? { id: p.id, ja: p.ja, en: p.en } : { name: p.name, lat: +(+p.lat).toFixed(5), lon: +(+p.lon).toFixed(5), ...(p.city ? { city: p.city } : {}), ...(p.here ? { here: 1 } : {}), ...(p.doubt != null ? { doubt: p.doubt } : {}) });
 export const isFav = p => S.fav.some(x => samePlace(x, p));
 export const toggleFav = p => set({ fav: isFav(p) ? S.fav.filter(x => !samePlace(x, p)) : [...S.fav, slim(p)].slice(-30) });
 export const recentPlace = p => { if (!p.here) set({ places: [slim(p), ...S.places.filter(x => !samePlace(x, p))].slice(0, 12) }); };

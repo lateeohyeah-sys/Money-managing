@@ -26,7 +26,7 @@ export class Core {
   search() {
     return (this._se ||= this.file('data/places.json').then(b => {
       const places = JSON.parse(new TextDecoder().decode(b)), get = async p => { const x = await this.file('data/' + p, true); return x && gunzip(x); };
-      return new Search({ net: this.net, tt: this.tt, places, get, getTowns: () => this.file('data/towns.bin.gz').then(readPack) });
+      return new Search({ net: this.net, tt: this.tt, places, get, getTowns: () => this.file('data/towns.bin.gz').then(readPack), getDoubt: () => this.file('data/doubt.bin.gz').then(gunzip) });
     }).catch(e => { this._se = null; throw e; }));
   }
 
@@ -38,7 +38,7 @@ export class Core {
   station(s) { return { kind: 'sta', id: this.stopId(s), ...this.view.sta(s), lines: this.badges(s) }; }
   row(x) {
     if (x.kind === 'sta') return { ...this.station(x.sta), dist: x.dist, score: x.score, ...(x.inside ? { inside: x.inside } : {}) };
-    return { kind: x.kind, name: x.name, cat: x.cat, lat: x.lat, lon: x.lon, city: x.city || x.pref || '', pref: x.pref, near: x.nearSta != null ? { ja: this.net.meta.ja[x.nearSta], en: this.net.meta.en[x.nearSta], m: x.nearM } : null, dist: x.dist, src: x.src || null };
+    return { kind: x.kind, name: x.name, cat: x.cat, lat: x.lat, lon: x.lon, city: x.city || x.pref || '', pref: x.pref, near: x.nearSta != null ? { ja: this.net.meta.ja[x.nearSta], en: this.net.meta.en[x.nearSta], m: x.nearM } : null, dist: x.dist, src: x.src || null, ...(x.doubt != null ? { doubt: x.doubt } : {}) };
   }
   async quick(text, ctx = {}) { const S = await this.search(); return S.quick(text, ctx).map(x => this.row(x)); }
   async find(text, ctx = {}) {
