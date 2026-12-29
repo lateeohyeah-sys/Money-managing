@@ -107,6 +107,7 @@ export class Planner {
       for (let q = r.i; q <= r.j; q++) {
         const s = nodes[o + q] >> 1, n = netOf[s], k = nodeOf[s];
         if (!cur || n !== cur.net) {
+          const G = cur && this.fr.gate(nodes[o + q - 1] >> 1, s); if (G) { cur.b = G[0]; cur.on.push(G[0]); cur = { net: n, a: G[1], b: k, on: [G[1], k] }; parts.push(cur); continue; } // lướt qua ga giáp ranh không dừng
           if (cur && q === r.j) break; // xuống ngay tại ga giáp ranh: thuộc hãng cũ
           if (!cur && q + 1 <= r.j && this.net.sta[nodes[o + q + 1] >> 1] === this.net.sta[s] && netOf[nodes[o + q + 1] >> 1] !== n) continue; // lên tại ga giáp ranh: tính từ hãng sau
           const last = parts[parts.length - 1];

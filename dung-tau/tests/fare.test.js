@@ -1,7 +1,7 @@
 // Giá vé, vé tháng, công tắc ưu tiên tuyến Yūrakuchō.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { core, net, planner, WED, Y, PASS, at, id, go, cat, questions } from './kit.mjs';
+import { core, net, tt, planner, WED, Y, PASS, at, id, go, cat, rides, questions } from './kit.mjs';
 
 test('vé tháng 地下鉄成増 ⇄ 飯田橋: trong đoạn 0¥, đi quá chỉ trả phần ngoài, tắt vé thì giá đầy đủ', () => {
   const on = { pass: PASS }, y = (a, b, o) => cat(go(a, b, { opts: o }), 'cheapest').yen;
@@ -58,4 +58,15 @@ test('giá đúng như các hãng và báo đã đăng sau đợt tăng giá 202
 test('bốn cặp ga Tokyo Metro có giá công bố khác giá theo km', () => {
   const F = core.fares, i = F.ix.get('TokyoMetro'), N = F.nets[i].nodes;
   for (const [a, b, ic, ve] of [['北千住', '押上', 178, 260], ['目黒', '中目黒', 227, 260], ['江戸川橋', '御茶ノ水', 209, 210], ['護国寺', '御茶ノ水', 209, 210]]) assert.deepEqual([0, 1].map(k => F.fare(i, N.indexOf(a), N.indexOf(b), k)), [ic, ve], a + '–' + b);
+});
+test('tàu nhanh chạy lướt qua ga giáp ranh hai hãng vẫn phải tính đủ tiền hai bên', () => {
+  // mọi chỗ trong bảng giờ mà hai trạm liền nhau thuộc hai mạng giá vé khác nhau đều phải biết chia tiền ở ga nào
+  const fr = planner.fr, { netOf } = fr, lost = new Set(); for (let p = 0; p < tt.P; p++) for (let i = 1; i < tt.len[p]; i++) { const a = tt.nodes[tt.pOff[p] + i - 1] >> 1, b = tt.nodes[tt.pOff[p] + i] >> 1; if (netOf[a] !== netOf[b] && net.cx[net.sta[a]] !== net.cx[net.sta[b]] && !fr.gate(a, b)) lost.add(`${net.meta.ja[net.sta[a]]}→${net.meta.ja[net.sta[b]]}`); }
+  assert.deepEqual([...lost], []);
+  // 成田空港→日暮里 bằng スカイライナー: 995 tới 京成高砂 + 272; vé giấy 1,000 + 280 = 1,280 yên, đúng giá bán (スカイライナー 2,580 = 1,280 + 1,300 phụ phí); 鹿島神宮→荒野台: tàu không dừng ở 鹿島サッカースタジアム
+  const via = (a, b, type, o) => { const r = go(a, b, { min: at(17, 10), ...o }), R = r.routes.find(x => rides(x)[0].type.ja === type && rides(x).length === 1); assert.ok(R, `${a}→${b} ${type}`); return R; };
+  assert.equal(via('成田空港', '日暮里', 'スカイライナー', { opts: { paid: true } }).yen, 1267); assert.equal(via('成田空港', '日暮里', 'スカイライナー', { opts: { paid: true, kind: 1 } }).yen, 1280); assert.equal(via('空港第2ビル', '京成上野', 'スカイライナー', { opts: { paid: true } }).yen, 1267);
+  assert.equal(via('東松戸', '青砥', 'アクセス特急').yen, 379 + 146); assert.equal(via('鹿島神宮', '荒野台', '普通').yen, 199 + 230);
+  // đi quá tới 日暮里 rồi quay lại 青砥: hai vé
+  const back = go('成田空港', '青砥', { min: at(18, 30), opts: { paid: true } }).routes.find(R => rides(R)[0].type.ja === 'スカイライナー' && rides(R)[0].to.ja === '日暮里'); if (back) assert.equal(back.yen, 1267 + 199);
 });

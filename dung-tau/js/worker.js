@@ -12,7 +12,7 @@ async function json(url) { const c = new AbortController(), t = setTimeout(() =>
 
 const core = new Core({ file, json });
 let ready = null;
-const API = new Set(['info', 'quick', 'find', 'near', 'place', 'plan', 'board', 'took', 'track', 'network', 'passLines', 'zone', 'direct', 'timetable', 'coverage', 'walk', 'station', 'staOf']);
+const API = new Set(['info', 'quick', 'find', 'near', 'place', 'plan', 'board', 'took', 'track', 'network', 'passLines', 'zone', 'direct', 'timetable', 'coverage', 'walk', 'station', 'staOf', 'who']);
 
 self.onmessage = async ({ data: { id, m, a } }) => {
   try {

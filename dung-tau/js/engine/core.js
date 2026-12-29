@@ -36,6 +36,7 @@ export class Core {
   // các tuyến đi qua một ga, để hiện huy hiệu
   badges(s) { const n = this.net, seen = new Set(), out = []; for (const i of n.staStops[s]) { const L = n.lines[n.line[i]], k = L.ja + L.color; if (seen.has(k)) continue; seen.add(k); out.push({ ja: L.ja, en: L.en, color: L.color, code: n.meta.codes[i], line: L.code }); } return out; }
   station(s) { return { kind: 'sta', id: this.stopId(s), ...this.view.sta(s), lines: this.badges(s) }; }
+  who(id) { const s = this.staOf(id); return s < 0 ? null : this.station(s); }
   row(x) {
     if (x.kind === 'sta') return { ...this.station(x.sta), dist: x.dist, score: x.score, ...(x.inside ? { inside: x.inside } : {}) };
     return { kind: x.kind, name: x.name, cat: x.cat, lat: x.lat, lon: x.lon, city: x.city || x.pref || '', pref: x.pref, near: x.nearSta != null ? { ja: this.net.meta.ja[x.nearSta], en: this.net.meta.en[x.nearSta], m: x.nearM } : null, dist: x.dist, src: x.src || null, ...(x.doubt != null ? { doubt: x.doubt } : {}) };
@@ -54,9 +55,11 @@ export class Core {
   plan(q) {
     const w = resolveWhen(q.mode || 'depart', q.date, q.min), a = this.point(q.from), b = this.point(q.to);
     if (a.sta != null && a.sta === b.sta) return { ok: false, reason: 'same-place', routes: [], pick: {} };
-    const r = this.planner.plan({ from: a, to: b, ...w, opts: q.opts || {} }), v = this.view.plan(r), id = ++this.n; if (r.ok) { this.plans.set(id, { r, js: v.js }); if (this.plans.size > 6) this.plans.delete(this.plans.keys().next().value); }
+    const r = this.planner.plan({ from: a, to: b, ...w, opts: q.opts || {} }), v = this.view.plan(r), id = ++this.n; if (r.ok) this.fullFare(r, v); if (r.ok) { this.plans.set(id, { r, js: v.js }); if (this.plans.size > 6) this.plans.delete(this.plans.keys().next().value); }
     delete v.js; return { ...v, id, mode: q.mode || 'depart' };
   }
+  // người đi cùng không có vé tháng thì trả bao nhiêu cho đúng đường đó
+  fullFare(r, v) { const P = this.planner; if (!r.opts.pass) { for (const R of v.routes) R.full = R.yen; return; } P.setPass(null); try { v.routes.forEach((R, i) => { R.full = P.price(v.js[i].rides, r.opts).yen; }); } finally { P.setPass(r.opts.pass); } }
   board(id, route, k, opt) { const p = this.plans.get(id); if (!p) return null; this.planner.setPass(p.r.opts.pass); return this.view.board(p.r.ctx, p.js[route], k, opt); }
   /* Bấm "đã lên tàu" lúc `now` mà chuyến đã chọn chạy từ trước đó: khách đang ngồi trên chuyến lên được gần nhất vừa rời ga
      (chưa có chuyến nào thì là chuyến kế tiếp). Trả chặng tàu thật của chuyến ấy; null = vẫn là chuyến đã chọn. */

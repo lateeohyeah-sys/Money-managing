@@ -37,6 +37,7 @@ Những điều app **chưa làm được** hoặc **chưa kiểm được**. S�
 
 ## Tìm địa điểm
 
+- App không biết giờ mở cửa của quán. Trong Lịch đi chơi, giờ mở cửa do người soạn nhập, kèm nhãn "Chắc mở", "Theo nếp cũ" hay "Nên hỏi trước".
 - 1,37 triệu nơi từ dữ liệu mở. Quán mới mở hoặc quán nhỏ có thể thiếu, quán đã đóng có thể còn.
 - App **không nhận là đầy đủ hay chính xác bằng Google Maps**: chưa có phép đo nào so sánh hai bên.
 - Không có giờ mở cửa, đánh giá, ảnh.

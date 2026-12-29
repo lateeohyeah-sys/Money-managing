@@ -61,6 +61,10 @@ async function choose(page, which, q, name) {
   const row = page.locator('.results .rowbtn').filter({ hasText: name || q }).first(); await row.waitFor({ timeout: 10000 }); await row.click(); await home(page);
 }
 
+// một ngày có đủ mọi kiểu thẻ: đã đi, chưa rõ giờ, đi bộ dài, đóng cửa mất, bỏ qua, trễ hẹn
+const SHOP = { name: 'ユニバーサル・スタジオのとても長い名前のレストラン渋谷店', lat: 35.6595, lon: 139.7005, city: '渋谷区' };
+const UE = { id: 'JR-East.Yamanote.Ueno', ja: '上野', en: 'Ueno' }, TRIP = { id: 'm', name: 'Một lịch có cái tên rất là dài để xem có tràn không', rev: 1, home: N, days: [{ date: '2026-12-23', name: 'Đi thật nhiều nơi trong một ngày', why: 'Vì sao', start: { p: 'home', min: 420 }, end: { p: 'home' }, stops: [{ p: UE, t: 'Đã đi', stay: 30, done: 495 }, { p: SHOP, t: 'Chưa rõ giờ', stay: 40, sure: 0, note: 'Ghi chú', alt: 'chỗ khác', tel: '03-0000-0000', ad: '渋谷区神南1-1-1', dish: 'phở', k: 'an' }, { p: { name: '代々木公園のとても長い名前の広場', lat: 35.6712, lon: 139.6949 }, t: 'Đi bộ dài', stay: 30, sure: 1, open: [540, 1320], list: ['một', 'hai'] }, { p: UE, t: 'Đóng cửa mất rồi', stay: 30, sure: 2, open: [420, 560] }, { p: I, t: 'Bỏ qua', stay: 20, off: 1 }, { p: I, t: 'Trễ hẹn', at: 560, stay: 20 }] }, { date: '2026-12-31', name: 'Tết', start: { p: 'home', min: 600 }, stops: [], end: null }], later: [{ t: 'Để sau', why: 'nghỉ Tết', p: UE }], tips: ['Mang ô'], src: [['Nguồn', 'https://example.jp/']] };
+
 const PARTS = {
   async duong({ ok, browser, origin }) {
     const p = await phone(browser, origin), { page } = p; await page.goto(p.base); await home(page); await page.waitForSelector('.pass .deps li');
@@ -221,7 +225,7 @@ const PARTS = {
   async 'bam-loan'({ ok, browser, origin }) {
     const all = { errors: [], external: [] }, bad = new Set(), seen = new Set(); let steps = 0; const TEXT = ['shibuya', '池袋😀', 'từ narimasu đến ginza', '35.7,139.7', 'コンビニ', '%%%', '<b>x</b>', 'nhà thuốc', 'zzzzqqq', '新宿 新宿', 'https://maps.app.goo.gl/x'], BAD = ['#/kq?q=rac', '#/duong?q=%7B%7D&k=x', '#/ga?q=1&k=*', '#/gio?', '#/bando?w=xx', '#%%%', '#/tim', '#/ga?s=99'];
     await Promise.all([[1, T0], [2, '2026-12-24T23:58:00+09:00'], [3, '2027-01-01T02:55:00+09:00'], [4, '2026-12-26T17:05:00+09:00']].map(async ([seed, time]) => {
-      let z = seed * 7919 + 13; const R = () => ((z = (z * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff), pick = a => a[Math.floor(R() * a.length)], p = await phone(browser, origin, { time, timezoneId: ['Asia/Tokyo', 'Asia/Ho_Chi_Minh', 'America/Los_Angeles', 'Pacific/Auckland'][seed - 1] }), { page } = p; page.setDefaultTimeout(2500); page.on('dialog', d => d.dismiss().catch(() => 0)); await page.goto(p.base); await home(page); const log = [];
+      let z = seed * 7919 + 13; const R = () => ((z = (z * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff), pick = a => a[Math.floor(R() * a.length)], p = await phone(browser, origin, { time, timezoneId: ['Asia/Tokyo', 'Asia/Ho_Chi_Minh', 'America/Los_Angeles', 'Pacific/Auckland'][seed - 1], store: seed % 2 ? null : { prefY: true, trips: [TRIP] } }), { page } = p; page.setDefaultTimeout(2500); page.on('dialog', d => d.dismiss().catch(() => 0)); await page.goto(p.base); await home(page); const log = [];
       for (let i = 0; i < 90; i++) {
         steps++; const x = R(); let what = '';
         try {
@@ -238,11 +242,11 @@ const PARTS = {
 
   async 'man-hinh'({ ok, browser, origin }) {
     const all = { errors: [], external: [] }, bad = [], low = [], small = []; let n = 0; const combos = []; for (const lang of ['vi', 'ja', 'en']) for (const theme of ['light', 'dark']) for (const width of [320, 390, 844]) if (width !== 844 || lang === 'vi') combos.push([lang, theme, width]);
-    const FAR = { id: 'JR-East.Joetsu.Minakami', ja: '水上', en: 'Minakami' }, SHOP = { name: 'ユニバーサル・スタジオのとても長い名前のレストラン渋谷店', lat: 35.6595, lon: 139.7005, city: '渋谷区' }, NIGHT = Q(YK, N, 'depart', '2026-12-24', 160);
-    const S = [['', '.pass .deps'], ['#/tim?w=to', '.quick'], [`#/kq?q=${Q(N, SHOP, 'depart', '2026-12-23', 540)}`, '.route'], [`#/kq?q=${Q(N, FAR, 'depart', '2026-12-26', 480)}`, '.route'], [`#/kq?q=${NIGHT}`, '.route, .empty'], ['DETAIL', '.panel.yes'], ['STATION', '.bmf'], ['#/caidat', '.segline'], ['#/dulieu', '.cov'], [`#/gio?id=${I.id}`, '.ttd']];
+    const FAR = { id: 'JR-East.Joetsu.Minakami', ja: '水上', en: 'Minakami' }, NIGHT = Q(YK, N, 'depart', '2026-12-24', 160);
+    const S = [['', '.pass .deps'], ['#/tim?w=to', '.quick'], [`#/kq?q=${Q(N, SHOP, 'depart', '2026-12-23', 540)}`, '.route'], [`#/kq?q=${Q(N, FAR, 'depart', '2026-12-26', 480)}`, '.route'], [`#/kq?q=${NIGHT}`, '.route, .empty'], ['DETAIL', '.panel.yes'], ['STATION', '.bmf'], ['#/caidat', '.segline'], ['#/dulieu', '.cov'], [`#/gio?id=${I.id}`, '.ttd'], ['#/lich?all=1', '.code'], ['#/lich?i=m', '.trip:not(.busy) .tday'], ['#/lich?i=m&e=1', '.trip:not(.busy) .ted']];
     const run = async () => {
       for (let c; (c = combos.shift());) {
-        const [lang, theme, width] = c, p = await phone(browser, origin, { colorScheme: theme, viewport: { width, height: width === 844 ? 390 : 740 }, store: { lang, prefY: true, fav: [N, SHOP], hist: [{ from: N, to: SHOP }], saved: [{ from: N, to: FAR }] } }), { page } = p; await page.goto(p.base); await home(page);
+        const [lang, theme, width] = c, p = await phone(browser, origin, { colorScheme: theme, viewport: { width, height: width === 844 ? 390 : 740 }, store: { lang, prefY: true, fav: [N, SHOP], hist: [{ from: N, to: SHOP }], saved: [{ from: N, to: FAR }], trips: [TRIP] } }), { page } = p; await page.goto(p.base); await home(page);
         for (const [hash, sel] of S) {
           if (hash === 'DETAIL') { await page.goto(`${p.base}#/kq?q=${Q(N, FAR, 'depart', '2026-12-26', 480)}`); await page.waitForSelector('.route'); await page.locator('.route .more').first().click(); } else if (hash === 'STATION') await page.click('.acts .btn.pri'); else await page.goto(p.base + hash);
           await page.waitForSelector(sel, { state: 'attached', timeout: 20000 }); await page.waitForTimeout(60); n++; const at = `${lang}/${theme}/${width} ${hash.slice(0, 9) || 'chính'}`; if (!(await noOverflowX(page))) bad.push(at);
@@ -258,6 +262,26 @@ const PARTS = {
     };
     await Promise.all([run(), run(), run()]); const uniq = L => [...new Map(L.map(x => [x.split(': ').slice(1).join(': '), x])).values()];
     ok(!bad.length, `${n} lượt màn hình × ngôn ngữ × sáng/tối × cỡ máy: không tràn ngang${bad.length ? ': ' + bad.slice(0, 6).join('; ') : ''}`); ok(!low.length, `Chữ nào cũng đủ tương phản với nền${low.length ? `, ${uniq(low).length} chỗ chưa đủ: ${uniq(low).slice(0, 25).join(' | ')}` : ''}`); ok(!small.length, `Nút nào cũng đủ to để bấm${small.length ? `, trừ: ${uniq(small).slice(0, 12).join(' | ')}` : ''}`); return all;
+  },
+
+  // Lịch đi chơi: tự tạo một ngày, sửa, đi thật (Rời bây giờ), mở lịch bằng mã
+  async lich({ ok, browser, origin }) {
+    const p = await phone(browser, origin, { time: '2026-12-26T09:00:00+09:00' }), { page } = p, ready = () => until(page, () => document.querySelector('.tday') && !document.querySelector('.trip.busy'), null, 20000), legs = () => texts(page, '.tleg .lh > b'), M = s => { const m = s.match(/(\d+):(\d\d)/); return +m[1] * 60 + +m[2]; };
+    page.setDefaultTimeout(9000); await page.goto(p.base); await home(page); await page.click('.tripbtn'); await page.waitForSelector('.code'); await page.locator('.trips > .btn.big').click(); await page.waitForSelector('.trip input[type=date]'); await ready(); ok(/地下鉄成増/.test(await text(page, '.tend')), 'Tạo lịch mới: bắt đầu từ ga đầu vé tháng');
+    const add = async (q, name) => { await page.locator('.trip > .btn.pri.big').click(); await page.waitForSelector('.picker .q'); await page.fill('.picker .q', q); const row = page.locator('.results .rowbtn').filter({ hasText: name }).first(); await row.waitFor({ timeout: 10000 }); await row.click(); await page.waitForSelector('.trip'); await ready(); };
+    await add('ueno', '上野'); await add('asakusa', '浅草'); await add('gotokuji', '豪徳寺'); ok(await page.locator('.tstop').count() === 3 && await page.locator('.tlegrow').count() === 4, 'Thêm ba chỗ: có ba chỗ và bốn chặng, chặng cuối về lại nơi bắt đầu'); await shot(page, 'lich-1', true);
+    const t0 = (await texts(page, '.tlegrow')).slice(0, 1)[0]; ok(/Sân \d/.test(t0) && /→/.test(t0) && /¥/.test(t0), 'Mỗi chặng có giờ, sân ga, tàu đi hướng nào, tiền');
+    await page.locator('.tstop >> nth=1').locator('[aria-label="Đưa lên trước"]').click(); await ready(); ok(/浅草/.test(await text(page, '.tstop h3')), 'Đổi thứ tự được'); const before = await legs(); await page.locator('.tstop >> nth=0').locator('[aria-label="Thêm giờ"]').click(); await ready(); ok(M(before[1]) < M((await legs())[1]), 'Ở lâu hơn thì các chặng sau lùi lại');
+    await page.locator('.tacts.end .btn').first().click(); await page.locator('.tstop >> nth=1').getByText('Bỏ qua').click(); await ready(); ok(await page.locator('.tstop.off').count() === 1 && await page.locator('.tlegrow').count() === 3, 'Bỏ qua một chỗ: đi thẳng tới chỗ sau'); await page.locator('.tstop.off .btn').click(); await ready(); ok(await page.locator('.tstop.off').count() === 0, 'Thêm lại được');
+    await page.locator('.tleg').first().click(); await page.waitForSelector('.panel.yes'); const r = await text(page, 'main, #app, body'); ok(/浅草/.test(r), 'Bấm vào chặng thì ra đường đi đầy đủ'); await page.goBack(); await page.waitForSelector('.tday'); await ready();
+    await page.clock.setFixedTime(new Date('2026-12-26T13:30:00+09:00')); await page.locator('.tstop >> nth=0').getByText('Rời bây giờ').click(); await ready(); const now = await legs(); ok(await page.locator('.tstop.done').count() === 1 && M(now[0]) >= 13 * 60 + 30 && M(now[0]) < 14 * 60, `Đi trễ rồi bấm Rời bây giờ: chặng sau tính lại từ 13:30 (${now[0]})`); await page.reload(); await page.waitForSelector('.tday'); await ready(); ok(await page.locator('.tstop.done').count() === 1, 'Mở lại app vẫn nhớ');
+    await page.goto(p.base); await home(page); ok(/hôm nay/i.test(await text(page, '.tripbtn')), 'Màn hình chính có thẻ lịch hôm nay'); await page.click('.tripbtn'); await ready(); await page.locator('.res [aria-label="Mọi lịch"]').click(); await page.waitForSelector('.code');
+    // mở bằng mã: tệp thử riêng, không đụng tới lịch thật
+    const { gzipSync } = require('zlib'), salt = Buffer.alloc(16, 3), iv = Buffer.alloc(12, 5), { subtle } = require('crypto').webcrypto, key = await subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 1000 }, await subtle.importKey('raw', Buffer.from('1234567812345678'), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+    const sample = { id: 'm', name: 'Lịch mẫu', rev: 1, home: N, days: [{ date: '2026-12-27', name: 'Ueno', start: { p: 'home', min: 600 }, stops: [{ p: { id: 'JR-East.Yamanote.Ueno', ja: '上野', en: 'Ueno' }, t: 'Bảo tàng', stay: 60, k: 'choi', open: [570, 1020], sure: 2, tel: '03-0000-0000', dish: 'phở' }], end: { p: 'home' } }], tips: ['Mang ô'] }, data = Buffer.from(await subtle.encrypt({ name: 'AES-GCM', iv }, key, gzipSync(JSON.stringify(sample))));
+    await page.route('**/data/lich.json', r => r.fulfill({ json: { v: 1, plans: [{ salt: salt.toString('base64'), it: 1000, iv: iv.toString('base64'), data: data.toString('base64') }] } }));
+    await page.fill('.code', '1234567812345679'); await until(page, () => /không mở được|không đúng/i.test(document.querySelector('.trips .hint:last-child, .trips section .hint')?.textContent || ''), null, 8000); ok(true, 'Mã sai thì nói mã sai'); await page.fill('.code', '1234 5678 1234 5678'); await page.waitForSelector('.tstop'); await ready(); const m = await text(page, '.trip'); ok(/Bảo tàng/.test(m) && /Chắc mở/.test(m) && /03-0000-0000/.test(m) && /phở/.test(m), 'Đúng mã thì mở lịch ra'); ok(await noOverflowX(page), 'Không tràn ngang'); await shot(page, 'lich-2', true);
+    ok(!p.external.some(u => /google/.test(u)), 'Không tự gửi gì tới Google'); return p;
   },
 
   async 'vi-yen'({ ok, browser, tmp, note }) {

@@ -3,7 +3,7 @@ import { born, call } from './rpc.js';
 import { S, planOpts, slim } from './store.js';
 import { addDays, tokyoNow, serviceTime } from './engine/calendar.js';
 
-export const app = { form: { from: null, to: null, mode: 'now', date: null, min: null }, info: null, pass: [], plan: null, planQ: '', planAt: 0, loc: null };
+export const app = { form: { from: null, to: null, mode: 'now', date: null, min: null }, info: null, pass: [], plan: null, planQ: '', planAt: 0, loc: null, onPick: null, near: null }; // onPick, near: màn hình lịch đang nhờ ô tìm chọn giúp một nơi
 
 // các ga nằm trong vé tháng (theo cài đặt)
 export async function refreshPass() {

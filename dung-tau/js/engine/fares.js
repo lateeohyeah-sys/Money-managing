@@ -7,6 +7,10 @@ export const NOFARE = 20000;
    JR có một chỗ cho quay lại không tính thêm (特定の分岐区間に対する区間外乗車の特例, jreast.co.jp/kippu/1106.html): 日暮里–東京, khi đi giữa tuyến 常磐 và phía 西日暮里.
    Tàu nhanh chạy qua ga rẽ (代々木–新宿, 神田–東京) cũng được miễn; các tuyến ấy trong dữ liệu không có ga bị bỏ qua nên vốn không bị coi là quay đầu. */
 const TURN_OK = { at: new Set(['鶯谷', '上野', '御徒町', '秋葉原', '神田', '東京']), branch: /^JR-East\.Joban/ };
+/* Tàu nhanh chạy thẳng qua ga giáp ranh giữa hai hãng mà không dừng (スカイライナー, アクセス特急 qua 京成高砂; ロマンスカー qua 代々木上原; Sトレイン qua 小竹向原…):
+   giá vẫn chia ở đúng ga đó. [mạng, ga vé, mạng, ga vé] */
+const GATES = [['KeiseiSkyAccess', '京成高砂', 'Keisei', '京成高砂'], ['Odakyu', '代々木上原', 'TokyoMetro', '代々木上原'], ['Seibu', '小竹向原', 'TokyoMetro', '小竹向原'], ['Tobu', '北千住', 'TokyoMetro', '北千住'],
+  ['JR-East', '栗橋', 'Tobu', '栗橋'], ['JR-Central', '松田', 'Odakyu', '新松田'], ['JR-East', '鹿島サッカースタジアム', 'KashimaRinkai', '鹿島サッカースタジアム'], ['Seibu', '西武秩父', 'Chichibu', '御花畑']];
 export class Fares {
   constructor(pk, net) {
     this.pk = pk; this.net = net; const m = pk.meta; this.ic = pk.ic;
@@ -14,6 +18,7 @@ export class Fares {
     this.ix = new Map(this.nets.map(n => [n.id, n.i]));
     this.netOf = new Int16Array(net.nStops).fill(-1); this.nodeOf = new Int16Array(net.nStops).fill(-1);
     for (const [id, n, k] of m.stops) { const s = net.stopIx.get(id); if (s !== undefined) { this.netOf[s] = n; this.nodeOf[s] = k; } }
+    this.gates = new Map(); for (const [a, x, b, y] of GATES) { const i = this.ix.get(a), j = this.ix.get(b), k = this.nets[i].nodes.indexOf(x), q = this.nets[j].nodes.indexOf(y); if (k < 0 || q < 0) throw new Error('gate ' + x); this.gates.set(i * 1000 + j, [k, q]).set(j * 1000 + i, [q, k]); }
     this.same = this.nets.map(n => new Set((n.same || []).flatMap(([a, b]) => [a * 1000 + b, b * 1000 + a])));
     // ga vé → các khu ga
     this.nodeCx = this.nets.map(n => Array.from({ length: n.n }, () => new Set()));
@@ -31,6 +36,8 @@ export class Fares {
   }
   // các nút riêng cho lần ghi đầu ở ga giáp ranh (Network.join) dùng ga vé của tuyến cũ
   join(net) { for (const k of ['netOf', 'nodeOf']) this[k] = Int16Array.from({ length: net.nAll / 2 }, (_, s) => { const a = net.orig[net.virt[net.sta[s]].find(w => w >> 1 === s) ?? s * 2] >> 1; return this[k][a]; }); }
+  // hai trạm liền nhau trên cùng chuyến tàu (a rồi b) thuộc hai mạng mà không cùng một ga: tàu vừa chạy lướt qua ga giáp ranh → [ga vé bên a, ga vé bên b]
+  gate(a, b) { const n = this.net; return n.sta[a] === n.sta[b] || n.cx[n.sta[a]] === n.cx[n.sta[b]] ? null : this.gates.get(this.netOf[a] * 1000 + this.netOf[b]) || null; }
   // xuống ở nút u rồi lên ở nút v có phải là quay đầu phải trả vé mới không
   back(u, v) { const n = this.net; return n.turns(u, v) && !(TURN_OK.at.has(n.nodeName(u)) && [u, v].some(x => TURN_OK.branch.test(n.lines[n.line[x >> 1]].id))); }
   raw(n, a, b) { if (a === b) return 0; const v = this.ic[this.nets[n].off + (a > b ? a * (a - 1) / 2 + b : b * (b - 1) / 2 + a)]; return v === 65535 ? NaN : v; }

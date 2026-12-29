@@ -15,9 +15,10 @@ import { mapScreen } from './ui/map.js';
 import { timetable } from './ui/timetable.js';
 import { settings } from './ui/settings.js';
 import { about } from './ui/about.js';
+import { trips } from './ui/trip.js';
 
-const VIEWS = { '': home, tim: picker, kq: results, duong: detail, ga: boarding, bando: mapScreen, gio: timetable, caidat: settings, dulieu: about };
-const TITLES = { tim: 'to', kq: 'results', duong: 'timeline', ga: 'stMode', bando: 'map', gio: 'openTt', caidat: 'settings', dulieu: 'about' };
+const VIEWS = { '': home, tim: picker, kq: results, duong: detail, ga: boarding, bando: mapScreen, gio: timetable, caidat: settings, dulieu: about, lich: trips };
+const TITLES = { tim: 'to', kq: 'results', duong: 'timeline', ga: 'stMode', bando: 'map', gio: 'openTt', caidat: 'settings', dulieu: 'about', lich: 'trips' };
 let clean = null, last = null; const pos = new Map();
 
 function render(pushed) {

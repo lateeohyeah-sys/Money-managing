@@ -9,6 +9,7 @@ import { tokyoNow, serviceTime, addDays } from '../engine/calendar.js';
 import { nav, go } from '../nav.js';
 import { locate } from '../geo.js';
 import { installCard } from './install.js';
+import { tripCard } from './trip.js';
 
 export function home(el) {
   const f = app.form; if (f.mode !== 'now' && f.date && f.date < serviceTime(tokyoNow().date, tokyoNow().min).date) Object.assign(f, { mode: 'now', date: null, min: null }); // ngày đã chọn trôi qua rồi
@@ -58,7 +59,7 @@ export function home(el) {
   };
   const off = h('p', { class: 'offline', hidden: navigator.onLine !== false }, t('offline')), net = () => { off.hidden = navigator.onLine !== false; }; addEventListener('online', net); addEventListener('offline', net);
   body.append(h('header', { class: 'top' }, h('img', { src: 'icons/favicon.svg', alt: '', width: 34, height: 34 }), h('div', { class: 'grow' }, h('h1', null, t('app')), h('small', null, t('tagline'))),
-    h('button', { class: 'langbtn', 'aria-label': t('language'), onclick: () => { const L = LANGS.map(x => x[0]); set({ lang: L[(L.indexOf(S.lang) + 1) % 3] }); nav.redraw(); } }, S.lang.toUpperCase()), iconBtn('gear', t('settings'), () => go('caidat'))), off, pass, form, installCard(), lists);
+    h('button', { class: 'langbtn', 'aria-label': t('language'), onclick: () => { const L = LANGS.map(x => x[0]); set({ lang: L[(L.indexOf(S.lang) + 1) % 3] }); nav.redraw(); } }, S.lang.toUpperCase()), iconBtn('gear', t('settings'), () => go('caidat'))), off, pass, form, tripCard(), installCard(), lists);
   el.append(body); drawForm(); drawPass(); drawLists();
   const id = setInterval(() => { if (!document.hidden) drawPass(); }, 20000), vis = () => { if (!document.hidden) drawPass(); }; document.addEventListener('visibilitychange', vis);
   return () => { clearInterval(id); document.removeEventListener('visibilitychange', vis); removeEventListener('online', net); removeEventListener('offline', net); for (const x of stop) x(); };

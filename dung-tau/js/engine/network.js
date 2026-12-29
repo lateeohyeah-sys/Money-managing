@@ -138,8 +138,10 @@ export class Network {
      Cùng tuyến và cùng chiều thì không bao giờ là quay đầu: 大江戸線 hình số 6, 新宿西口 → 都庁前 → 新宿 là đi tiếp, vẫn một vé. */
   turns(u, v) {
     this._tn ||= new Map(); const k = u * 65536 + v; let r = this._tn.get(k); if (r !== undefined) return r;
-    const a = this.orig[u], b = this.orig[v], P = this.ahead(u, 3, true); r = u !== v && !(this.line[a >> 1] === this.line[b >> 1] && (a & 1) === (b & 1)) && this.ahead(v, 3).some(c => P.includes(c)); this._tn.set(k, r); return r;
+    const a = this.solid(this.orig[u]), b = this.solid(this.orig[v]), P = this.ahead(a, 3, true); r = u !== v && !(this.line[a >> 1] === this.line[b >> 1] && (a & 1) === (b & 1)) && this.ahead(b, 3).some(c => P.includes(c)); this._tn.set(k, r); return r;
   }
+  // 成田スカイアクセス線 chung đường ray với 京成本線 từ 京成上野 tới 京成高砂 nhưng chỉ ghi vài ga: xét quay đầu thì phải nhìn theo 京成本線 mới thấy đủ các ga vừa đi qua
+  solid(v) { const s = v >> 1; if (this.lines[this.line[s]].id !== 'Keisei.NaritaSkyAccess') return v; const m = this.staStops[this.sta[s]].find(x => this.lines[this.line[x]].id === 'Keisei.Main'); return m === undefined ? v : m * 2 + (v & 1); }
   staName(s) { return this.meta.ja[s]; }
   nodeName(v) { return this.meta.ja[this.sta[v >> 1]]; }
 }
