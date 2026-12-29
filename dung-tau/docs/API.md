@@ -44,6 +44,7 @@ Tham số in đậm là bắt buộc. Tham số lạ bị từ chối, không b�
 | `fare` | `ic` | `ic` hoặc `ticket` |
 | `walkSpeedKmh`, `transferBufferMin`, `maxWalkM`, `maxTransferWalkM` | 4,5 · 1 · 1000 · 800 | đi bộ và đổi tàu |
 | `longWalkM` | 600 | đi bộ ngoài đường từ mức này trở lên thì tránh, trừ khi không còn đường nào khác; đường như vậy có mục `long`. 0 = không tránh |
+| `sameStationOnly` | `false` | chỉ đổi tàu trong cùng một ga; hết cách mới cho ra khỏi ga sang ga khác, khi đó mục `long` có `out: true` và `onlyOut` là `true` |
 | `safetyMarginMin` | 5 | trừ bao nhiêu phút khỏi giờ muộn nhất |
 | `yenPerMinute` | 25 | giá trị một phút khi tính "cân bằng" |
 | `boards` | `true` | kèm danh sách LÊN / ĐỪNG LÊN |
@@ -67,6 +68,7 @@ Phần chính của câu trả lời:
   "ok": true, "date": "2027-01-08", "when": "depart", "dataRevision": "2026-03-14",
   "pick": { "cheapest": { "route": 0 }, "fastest": { "route": 1 }, "balanced": { "route": 1 } },   // chỉ số trong routes
   "lastAny": { … },                      // đi đường nào cũng phải rời nơi này trước giờ đó
+  "skip": { "route": 4, "gain": 16 },    // chỉ khi sameStationOnly: đường phải ra khỏi ga một lần mà sớm hơn từ 10 phút; chỉ để nhắc, không nằm trong pick
   "routes": [{
     "yen": 178,                          // đã trừ vé tháng và giảm giá đổi hãng
     "full": 178,                         // giá của người không có vé tháng, cùng đường này

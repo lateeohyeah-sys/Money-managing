@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { at, big, core, hm, PASS, rides, SAT, WED } from './kit.mjs';
 import { rng } from './csa.mjs';
-import { cleanTrip, dayNow, digits, keyOf, latest, mergeDone, pickLeg, schedule, unlock } from '../js/trip.js';
+import { choose, cleanTrip, dayNow, digits, keyOf, latest, mergeDone, pickLeg, schedule, shop, todo, unlock } from '../js/trip.js';
 
 const st = (id, ja) => ({ id, ja, en: '' }), W = st('TokyoMetro.Yurakucho.Wakoshi', '和光市'), G = st('TokyoMetro.Ginza.Ginza', '銀座'), U = st('JR-East.Yamanote.Ueno', '上野'), K = st('JR-East.ChuoRapid.Kichijoji', '吉祥寺'), PK = { name: '井の頭公園', lat: 35.70036, lon: 139.57375, city: '武蔵野市' };
 const ask = async q => core.plan({ ...q, opts: { pass: PASS, prefY: true } }), day = (stops, o = {}) => ({ date: SAT, name: '', start: { p: W, min: at(10) }, stops: stops.map(s => ({ k: 'choi', t: s.p.ja || s.p.name, stay: 40, ...s })), end: { p: W }, ...o }), T = d => cleanTrip({ id: 'x', name: 'Thử', days: [d] });
@@ -63,4 +63,39 @@ test('lịch khoá: đúng mã mới mở được, tệp công khai chỉ có c
 test('bản lịch mới: giữ chỗ đã đi, đã bỏ qua, đã thêm vào', () => {
   const old = T(day([{ p: G, t: 'a', done: 700 }, { p: U, t: 'b', off: 1 }, { p: K, t: 'c' }])), N = mergeDone(old, { ...T(day([{ p: G, t: 'a', stay: 90 }, { p: U, t: 'b' }, { p: K, t: 'c', off: 1 }, { p: PK, t: 'd', off: 1 }])), id: 'y', rev: 2 }); assert.equal(N.id, 'x'); assert.equal(N.rev, 2);
   assert.deepEqual(N.days[0].stops.map(s => [s.t, s.done ?? null, s.off ?? 0]), [['a', 700, 0], ['b', null, 1], ['c', null, 0], ['d', null, 1]]); assert.equal(N.days[0].stops[0].stay, 90);
+});
+test('bản lịch mới: chỗ nay để dự phòng thì theo bản mới nếu người dùng chưa đụng tới; chỗ và ngày người dùng tự thêm vẫn còn', () => {
+  const mk = (l, r) => ({ ...T(day(l)), rev: r }), S = (p, t, o = {}) => ({ p, t, s: 'ghi chú', ...o }), names = N => N.days[0].stops.map(s => [s.t, s.off ?? 0]);
+  const a = [S(G, 'đền'), S(U, 'quán'), S(K, 'dự phòng', { off: 1 })], b = [S(G, 'đền', { off: 1, flip: 1 }), S(U, 'quán'), S(K, 'dự phòng', { off: 1 })];
+  assert.deepEqual(names(mergeDone(mk(a, 1), mk(b, 2))), [['đền', 1], ['quán', 0], ['dự phòng', 1]], 'chưa đụng tới: theo bản mới'); assert.equal(mergeDone(mk(a, 1), mk(b, 2)).days[0].stops.some(s => s.flip), false);
+  const back = [S(G, 'đền', { off: 1 }), S(U, 'quán'), S(K, 'dự phòng')], now = [S(G, 'đền', { flip: 1 }), S(U, 'quán'), S(K, 'dự phòng', { off: 1 })]; assert.deepEqual(names(mergeDone(mk(back, 1), mk(now, 2))), [['đền', 0], ['quán', 0], ['dự phòng', 0]], 'bản mới bật lên thì bật; chỗ người dùng tự bật lại vẫn bật');
+  assert.deepEqual(names(mergeDone(mk([S(G, 'đền', { done: 700 }), S(U, 'quán', { off: 1 })], 1), mk(b, 2))), [['đền', 0], ['quán', 1], ['dự phòng', 1]], 'đã đi rồi thì vẫn hiện là đã đi');
+  const mine = mk([S(G, 'đền'), { p: PK, t: 'tiệm mình thêm', stay: 60, k: 'choi', at: 900 }, S(U, 'quán'), S(PK, 'chỗ bản cũ')], 1), other = { ...day([{ p: G, t: 'đi thêm' }]), date: '2027-02-01' }; mine.days.push(T(other).days[0]);
+  const N = mergeDone(mine, mk(b, 2)); assert.deepEqual(names(N), [['đền', 1], ['tiệm mình thêm', 0], ['quán', 0], ['dự phòng', 1]]); assert.equal(N.days[0].stops[1].at, 900); assert.deepEqual(N.days.map(d => d.date).slice(-1), ['2027-02-01']); assert.deepEqual(cleanTrip(JSON.parse(JSON.stringify(N))).days, N.days);
+});
+const OPTS = [{ p: G, s: 'Quán A', dish: 'lẩu', open: [at(17), at(23)], tel: '03-1111-1111', book: 'can', how: 'Gọi trước', url: 'https://example.com/a' }, { p: U, s: 'Quán B', dish: 'sushi', book: 'khong' }, { p: K, s: 'Quán C', sure: 0, how: 'Hỏi giờ Tết' }], MEAL = { t: 'Ăn tối', k: 'an', at: at(18), stay: 60, opts: OPTS };
+test('chọn quán khác cho một bữa: đổi hết những gì thuộc về quán, giờ hẹn giữ nguyên, tàu tính lại', async () => {
+  const t = cleanTrip({ id: 'x', name: '', days: [day([]), day([])].map(d => ({ ...d, stops: [MEAL] })) }), s = t.days[0].stops[0]; assert.equal(s.pick, 0); assert.equal(s.s, 'Quán A'); assert.deepEqual(s.p.ja, '銀座'); assert.equal(s.opts.length, 3);
+  const b = choose(s, 1); assert.deepEqual([b.t, b.at, b.stay, b.s, b.dish, b.book, b.p.ja, b.pick], ['Ăn tối', at(18), 60, 'Quán B', 'sushi', 'khong', '上野', 1]); for (const k of ['open', 'tel', 'how', 'url']) assert.equal(b[k], undefined, k + ' là của quán cũ'); assert.equal(s.s, 'Quán A', 'không sửa vào bản cũ'); assert.deepEqual(choose(b, 0), { ...s, pick: 0 }); assert.equal(choose(s, 9), s);
+  const A = await schedule(t, t.days[0], ask), B = await schedule(t, { ...t.days[0], stops: [b] }, ask); chain(A); chain(B); assert.equal(A.rows[0].begin, at(18)); assert.equal(B.rows[0].begin, at(18)); assert.notDeepEqual(A.rows[0].leg.to, B.rows[0].leg.to);
+  const z = cleanTrip({ id: 'x', name: '', days: [{ ...day([]), stops: [{ ...MEAL, opts: [{ p: null, s: 'hỏng' }, 7, { ...OPTS[0], url: 'javascript:alert(1)', book: 'x' }] }, { t: 'không chỗ' }] }] }).days[0].stops; assert.equal(z.length, 1); assert.equal(z[0].s, 'Quán A'); assert.equal(z[0].url, undefined); assert.equal(z[0].book, undefined); assert.equal(z[0].opts, undefined, 'còn một quán thì không phải chọn');
+});
+test('việc cần làm trước: lấy từ quán đang chọn, bỏ chỗ đã qua, đã bỏ, đã đặt; bản lịch mới vẫn nhớ quán đã chọn', () => {
+  const mk = () => cleanTrip({ id: 'x', name: '', days: [{ ...day([]), date: WED, stops: [MEAL] }, { ...day([]), date: SAT, stops: [MEAL, { p: G, t: 'Tiệm', sure: 0, how: 'Hỏi giờ' }, { p: U, t: 'Chỗ khác', sure: 0 }] }] }), t = mk(), L = d => todo(t, d).map(x => [x.date, shop(x.s), x.ok]);
+  const all = [WED, SAT].sort(); assert.deepEqual(L(SAT < WED ? SAT : WED).map(x => x[1]).sort(), ['Quán A', 'Quán A', 'Tiệm']); assert.deepEqual(L(all[1]).every(x => x[0] === all[1]), true);
+  const s = t.days[1].stops; s[0] = choose(s[0], 1); assert.deepEqual(L(SAT).map(x => x[1]), ['Tiệm'], 'quán không nhận đặt thì không có việc'); s[0] = choose(s[0], 2); assert.deepEqual(L(SAT).map(x => x[1]), ['Quán C', 'Tiệm']); s[0].ok = shop(s[0]); assert.deepEqual(L(SAT).map(x => x[2]), [true, false]); s[0] = choose(s[0], 0); assert.equal(L(SAT)[0][2], false, 'đổi quán thì dấu đã đặt của quán cũ không tính'); s[0] = choose(s[0], 2); s[1].off = 1;
+  assert.deepEqual(cleanTrip(JSON.parse(JSON.stringify(t))).days, t.days, 'cất rồi mở lại y nguyên');
+  const N = mk(); N.days[1].stops[0].opts.reverse(); N.days[1].stops[0] = choose(N.days[1].stops[0], 2); const m = mergeDone(t, N).days[1].stops; assert.deepEqual([m[0].s, m[0].pick, m[0].ok, m[1].off], ['Quán C', 0, 'Quán C', 1]);
+});
+test('đi đường cân bằng mà trễ hẹn hay lỡ giờ đóng cửa thì đổi sang đường nhanh nhất; không có chỗ nào hỏng thì giữ đường cân bằng', async () => {
+  const R = rng(20270103), pick = () => { const s = big[Math.floor(R() * big.length)]; return { id: core.stopId(s), ja: core.net.meta.ja[s] }; }; let n = 0;
+  for (let k = 0; k < 40 && n < 4; k++) {
+    const a = pick(), b = pick(); if (a.id === b.id) continue; const p = await ask({ from: W, to: a, mode: 'depart', date: SAT, min: at(10) }), g = p.ok && p.routes[p.pick.balanced.route], f = p.ok && p.routes[p.pick.fastest.route]; if (!g || g.arrive - f.arrive < 8 || (await plan(day([{ p: a }]))).rows[0].leg.walk) continue; n++;
+    const easy = await plan(day([{ p: a }, { p: b }])), rush = await plan(day([{ p: a, at: f.arrive }, { p: b }])); assert.equal(easy.rows[0].arrive, g.arrive); assert.equal(rush.rows[0].arrive, f.arrive, a.ja); assert.deepEqual(rush.rows[0].warn, []);
+    const shut = await plan(day([{ p: a, open: [at(8), g.arrive] }])); assert.ok(shut.rows[0].arrive < g.arrive && !shut.rows[0].warn.includes('shut'), a.ja); }
+  assert.ok(n >= 3);
+});
+test('chỗ trước đóng cửa thì đi trước giờ đóng; ngày không có chặng về vẫn nhắc chuyến cuối', async () => {
+  const P = await plan(day([{ p: G, stay: 30, open: [at(10), at(12, 7)] }, { p: U, at: at(15) }])); chain(P); assert.ok(P.rows[0].leave <= at(12, 7) && P.rows[0].leave > at(11, 45), hm(P.rows[0].leave));
+  const d = day([{ p: G, stay: 30 }, { p: K, stay: 60 }], { end: null }), Q = await plan(d), z = (await latest(Q, ask)).get(0); assert.ok(z > at(22) && z < at(25), hm(z)); const go = v => plan({ ...d, stops: [{ ...d.stops[0], done: v }, d.stops[1]] }); assert.ok((await go(z)).rows[1].leg); assert.equal((await go(z + 1)).rows[1].leg, null, 'trễ thêm một phút là hết tàu');
 });

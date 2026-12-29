@@ -17,9 +17,10 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập, Cổ Hoặc Tử và Ka
 - **Giờ muộn nhất còn kịp:** tính ngược từ chuyến cuối của **từng chặng**, trừ thêm phần dự phòng bạn đặt.
 - **Đi ngay, đi lúc, đến trước, tàu đầu, tàu cuối**, theo ngày thường, thứ bảy, ngày nghỉ. "Đi ngay" luôn là lúc này: để quên app rồi mở lại, app tự tính lại chứ không đưa ra tàu đã chạy.
 - **Ưu tiên tuyến Yurakucho:** một nút bật tắt. App chọn tuyến này khi không tốn thêm quá nhiều, và nói tốn thêm bao nhiêu.
+- **Chỉ đổi tàu trong cùng một ga:** app không bắt ra khỏi ga để đi tìm một ga khác (銀座一丁目 → 銀座, 京成船橋 → 船橋…). Hết cách mới phải làm vậy, và lúc đó ghi rõ "Phải sang ga khác". Nếu ra khỏi ga mà tới sớm hơn hẳn thì app nhắc một dòng để bạn tự chọn. Tắt được trong Cài đặt.
 - **Tránh đi bộ dài:** đường bắt đi bộ từ 600 m trở lên không được chọn khi còn đường khác. Đường nào như vậy cũng có nhãn "Phải đi bộ dài".
 - **Vé tháng:** đặt sẵn 地下鉄成増 ⇄ 飯田橋. Trong đoạn này 0 yen, đi quá chỉ trả phần ngoài. Vé ghi ga khác thì sửa trong **Cài đặt → Vé tháng**.
-- **Lịch đi chơi:** thêm các chỗ muốn đi, app xếp giờ cả ngày, tìm chuyến tàu giữa từng chỗ, báo chỗ nào sắp đóng cửa và muộn nhất phải rời lúc nào. Đi trễ thì bấm **Rời bây giờ**, phần sau tự tính lại. Lịch nằm trong máy bạn; lịch người khác soạn sẵn thì mở bằng mã 16 số.
+- **Lịch đi chơi:** thêm các chỗ muốn đi, app xếp giờ cả ngày, tìm chuyến tàu giữa từng chỗ, báo chỗ nào sắp đóng cửa và muộn nhất phải rời lúc nào. Đi trễ thì bấm **Rời bây giờ**, phần sau tự tính lại. Mỗi bữa ăn chọn được trong nhiều quán, đổi quán là tàu tính lại ngay; việc cần đặt, cần hỏi gom vào thẻ **Cần làm trước**. Lịch nằm trong máy bạn; lịch người khác soạn sẵn thì mở bằng mã 16 số.
 - **Tin được tới đâu:** mỗi đường có phần ghi số sân lấy từ mấy nguồn, giờ tàu ngày nào, giá có thiếu phần nào không.
 - Nơi hay đi, tìm gần đây, đường đã lưu, bảng giờ của từng ga, bản đồ, nền sáng và tối.
 

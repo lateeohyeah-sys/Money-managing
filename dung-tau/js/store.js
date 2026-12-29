@@ -2,7 +2,7 @@
 import { cleanTrip } from './trip.js';
 const KEY = 'dung-tau.v1', Y = 'TokyoMetro.Yurakucho.';
 const BASE = {
-  lang: 'vi', theme: 'auto', prefY: false, speedKmh: 4.5, buffer: 1, safety: 5, maxWalk: 1000, longWalk: 600, paid: false, kind: 0, vot: 25, yMaxMin: 15, yMaxYen: 200,
+  lang: 'vi', theme: 'auto', prefY: false, speedKmh: 4.5, buffer: 1, safety: 5, maxWalk: 1000, longWalk: 600, oneStation: true, paid: false, kind: 0, vot: 25, yMaxMin: 15, yMaxYen: 200,
   // vé tháng: Narimasu ⇄ Iidabashi (đi tuyến Yūrakuchō của Tokyo Metro). Sửa được trong Cài đặt.
   pass: { on: true, seen: false, segs: [{ a: Y + 'ChikatetsuNarimasu', b: Y + 'Iidabashi' }] },
   net: { gsi: true, map: true, walk: true },
@@ -42,4 +42,4 @@ export const remember = q => set({ hist: [{ from: slim(q.from), to: slim(q.to) }
 export const wipe = () => set({ fav: [], hist: [], places: [], saved: [] });
 
 // tuỳ chọn gửi cho bộ tìm đường
-export function planOpts(passStops) { const { prefY, speedKmh, buffer, safety, maxWalk, longWalk, paid, kind, vot, yMaxMin, yMaxYen } = S; return { prefY, speedKmh, buffer, safety, maxWalk, longWalk, paid, kind, vot, yMaxMin, yMaxYen, pass: S.pass.on && passStops?.length ? { stops: passStops } : null }; }
+export function planOpts(passStops) { const { prefY, speedKmh, buffer, safety, maxWalk, longWalk, oneStation, paid, kind, vot, yMaxMin, yMaxYen } = S; return { prefY, speedKmh, buffer, safety, maxWalk, longWalk, oneStation, paid, kind, vot, yMaxMin, yMaxYen, pass: S.pass.on && passStops?.length ? { stops: passStops } : null }; }
