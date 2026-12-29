@@ -1,11 +1,12 @@
 // Dữ liệu riêng của người dùng: chỉ nằm trên máy (localStorage), không gửi đi đâu.
+import { cleanTrip } from './trip.js';
 const KEY = 'dung-tau.v1', Y = 'TokyoMetro.Yurakucho.';
 const BASE = {
   lang: 'vi', theme: 'auto', prefY: false, speedKmh: 4.5, buffer: 1, safety: 5, maxWalk: 1000, longWalk: 600, paid: false, kind: 0, vot: 25, yMaxMin: 15, yMaxYen: 200,
   // vé tháng: Narimasu ⇄ Iidabashi (đi tuyến Yūrakuchō của Tokyo Metro). Sửa được trong Cài đặt.
   pass: { on: true, seen: false, segs: [{ a: Y + 'ChikatetsuNarimasu', b: Y + 'Iidabashi' }] },
   net: { gsi: true, map: true, walk: true },
-  fav: [], hist: [], places: [], saved: [], flip: null,
+  fav: [], hist: [], places: [], saved: [], trips: [], flip: null,
 };
 const ID = x => typeof x === 'string' && x.length > 3, isPlace = p => !!p && typeof p === 'object' && (ID(p.id) ? typeof p.ja === 'string' : Number.isFinite(p.lat) && Number.isFinite(p.lon)), isTrip = q => !!q && isPlace(q.from) && isPlace(q.to);
 // số nằm ngoài khoảng cho phép (dữ liệu hỏng, bản cũ) thì về mặc định
@@ -24,6 +25,7 @@ export function loadStore() {
     if (!['vi', 'ja', 'en'].includes(S.lang)) S.lang = 'vi'; if (!['auto', 'light', 'dark'].includes(S.theme)) S.theme = 'auto'; if (S.flip && typeof S.flip !== 'object') S.flip = null;
     const L = Array.isArray(S.pass.segs) ? S.pass.segs.filter(x => x && ID(x.a) && ID(x.b)) : []; S.pass.segs = L.length ? L : clone(BASE.pass.segs);
     for (const [k, ok] of [['fav', isPlace], ['places', isPlace], ['hist', isTrip], ['saved', isTrip]]) S[k] = Array.isArray(S[k]) ? S[k].filter(ok) : [];
+    S.trips = Array.isArray(S.trips) ? S.trips.map(cleanTrip).filter(Boolean) : [];
   } catch { /* máy chặn lưu trữ hoặc dữ liệu hỏng: chạy với mặc định */ }
 }
 // mở app ở hai tab: tab kia vừa lưu gì thì tab này theo, để lần lưu sau không ghi đè mất

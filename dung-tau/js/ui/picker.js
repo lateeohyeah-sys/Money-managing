@@ -10,7 +10,10 @@ import { locate, refPoint } from '../geo.js';
 
 const ICON = { restaurant: 'pin', city: 'map', town: 'map', addr: 'pin', point: 'pin' };
 /** Nhận nơi đã chọn rồi về màn hình trước; chọn trên bản đồ (mở từ ô tìm) thì lùi hai bước. */
-export function choose(w, p, steps) { const { kind, ...x } = p; app.form[w] = x.id ? { id: x.id, ja: x.ja, en: x.en, lat: x.lat, lon: x.lon } : { name: x.name || t('point'), lat: x.lat, lon: x.lon, city: x.city || '', here: x.here, ...(x.doubt != null ? { doubt: x.doubt } : {}) }; recentPlace(app.form[w]); back(steps); }
+export function choose(w, p, steps) {
+  const { kind, ...x } = p, v = x.id ? { id: x.id, ja: x.ja, en: x.en, lat: x.lat, lon: x.lon } : { name: x.name || t('point'), lat: x.lat, lon: x.lon, city: x.city || '', here: x.here, ...(x.doubt != null ? { doubt: x.doubt } : {}) };
+  recentPlace(v); if (w !== 'lich') app.form[w] = v; else { const f = app.onPick; app.onPick = null; f?.(v); } back(steps);
+}
 
 /** Một dòng kết quả. */
 export function placeRow(p, onpick, extra) {
@@ -21,10 +24,10 @@ export function placeRow(p, onpick, extra) {
 }
 
 export function picker(el, { w = 'to' }) {
-  w = w === 'from' ? 'from' : 'to'; const quick = latest('quick'), find = latest('find'); let timer = 0, seq = 0;
+  w = w === 'from' || w === 'lich' ? w : 'to'; const quick = latest('quick'), find = latest('find'); let timer = 0, seq = 0;
   const out = h('div', { class: 'pbody' }), input = h('input', { type: 'search', class: 'q', placeholder: t(w === 'from' ? 'fromPh' : 'toPh'), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': t(w === 'from' ? 'pickFrom' : 'pickTo') });
   const wipeQ = iconBtn('close', t('del'), () => { input.value = ''; wipeQ.hidden = true; start(); input.focus(); }, 'small wipe'); wipeQ.hidden = true;
-  const pick = p => choose(w, p), ref = refPoint(w === 'to' ? app.form.from : null);
+  const pick = p => choose(w, p), ref = refPoint(w === 'to' ? app.form.from : w === 'lich' ? app.near : null);
   const start = async () => {
     const near = h('div'), recents = S.places.filter(p => !isFav(p)).slice(0, 8);
     put(out, h('div', { class: 'quick' },

@@ -69,6 +69,7 @@ Phần chính của câu trả lời:
   "lastAny": { … },                      // đi đường nào cũng phải rời nơi này trước giờ đó
   "routes": [{
     "yen": 178,                          // đã trừ vé tháng và giảm giá đổi hãng
+    "full": 178,                         // giá của người không có vé tháng, cùng đường này
     "fare": { "missing": [], … },        // hãng chưa có bảng giá; khác rỗng thì yen chưa phải tổng
     "departAt": "2027-01-08T09:06:00+09:00", "arriveAt": "2027-01-08T10:00:00+09:00",
     "transfers": 2, "walkM": 722,

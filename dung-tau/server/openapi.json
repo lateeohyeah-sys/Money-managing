@@ -2552,6 +2552,10 @@
       "type": "integer",
       "description": "Fare in yen"
      },
+     "full": {
+      "type": "integer",
+      "description": "Same route without the commuter pass, yen"
+     },
      "fare": {
       "$ref": "#/components/schemas/Fare"
      },
@@ -2807,6 +2811,7 @@
      "dur",
      "egress",
      "fare",
+     "full",
      "key",
      "last",
      "long",

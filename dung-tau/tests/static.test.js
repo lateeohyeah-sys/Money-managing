@@ -62,11 +62,11 @@ test('trang chính: đánh dấu app, CSP chặt, chỉ ba nơi ngoài được 
 });
 
 test('không gửi dữ liệu người dùng đi đâu; mọi lời gọi ra ngoài đều tắt được', () => {
-  const LINKS = ['https://github.com/lateeohyeah-sys/Money-managing/tree/main/dung-tau/docs', 'https://github.com/nagix/mini-tokyo-3d', 'https://github.com/smartfoloo/farechart', 'https://docs.overturemaps.org/attribution/', 'https://www.openstreetmap.org/copyright', 'https://openfreemap.org', 'http://www.w3.org/2000/svg'];
+  const LINKS = ['https://github.com/lateeohyeah-sys/Money-managing/tree/main/dung-tau/docs', 'https://github.com/nagix/mini-tokyo-3d', 'https://github.com/smartfoloo/farechart', 'https://docs.overturemaps.org/attribution/', 'https://www.openstreetmap.org/copyright', 'https://openfreemap.org', 'https://www.google.com/maps/dir/', 'https://www.google.com/maps/search/' /* chỉ là đường dẫn, khách bấm mới mở */, 'http://www.w3.org/2000/svg'];
   for (const p of JS) {
     const src = readFileSync(p, 'utf8'), name = relative(APP, p);
     assert.doesNotMatch(src, /XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts|watchPosition|getUserMedia|\beval\(|new Function|document\.cookie/, name);
-    if (!['js/worker.js', 'js/offline.js', 'js/ui/map.js', 'js/ui/about.js'].includes(name)) assert.doesNotMatch(src, /\bfetch\s*\(/, name);
+    if (!['js/worker.js', 'js/offline.js', 'js/ui/map.js', 'js/ui/about.js', 'js/ui/trip.js'].includes(name)) assert.doesNotMatch(src, /\bfetch\s*\(/, name);
     if (name !== 'js/geo.js') assert.doesNotMatch(src, /geolocation\./, name);
     for (const [u] of src.matchAll(/https?:\/\/[a-zA-Z0-9./_-]+/g)) assert.ok(LINKS.includes(u) || HOSTS.some(h => u.startsWith(h)), `${name}: ${u}`);
     assert.doesNotMatch(src, /method:\s*['"](POST|PUT)/, name);
@@ -84,7 +84,7 @@ test('không có khoá API hay mật khẩu trong kho mã', () => {
 // ---------- Bản dịch ----------
 
 test('bản dịch: đủ ba thứ tiếng, chỗ điền giống nhau, khoá nào cũng có thật và có dùng', () => {
-  const src = JS.filter(p => !p.endsWith('i18n.js')).map(p => readFileSync(p, 'utf8')).join('\n') + read('js/i18n.js').split('\n').slice(68).join('\n'), slots = s => [...new Set(s.match(/\{\w+\}/g) || [])].sort().join();
+  const src = JS.filter(p => !p.endsWith('i18n.js')).map(p => readFileSync(p, 'utf8')).join('\n') + read('js/i18n.js').split('\nconst IX')[1], slots = s => [...new Set(s.match(/\{\w+\}/g) || [])].sort().join();
   for (const [k, v] of Object.entries(KEYS)) {
     assert.equal(v.length, 3, k); assert.ok(v[0] && v[2], `${k} thiếu chữ`); if (!/^ar[A-Z]$/.test(k)) assert.ok(v[1], `${k} thiếu tiếng Nhật`); // arX: chú nghĩa khu sân, tiếng Nhật không cần
     const a = slots(v[0]); if (v[1] && !/^(plat|arr)Side$/.test(k)) assert.equal(slots(v[1]), a, `${k} (ja)`); assert.equal(slots(v[0].includes('{s}') ? v[2] : v[2].replaceAll('{s}', '')), a, `${k} (en)`); // tiếng Anh: {s} thừa là đuôi số nhiều

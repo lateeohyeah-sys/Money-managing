@@ -209,7 +209,8 @@ export class Router {
           const v = day.nodes[o + i], s = v >> 1, nt = netOf[s], nd = nodeOf[s];
           if (isY && i && B.length && isY(net.line[s])) { const u = day.nodes[o + i - 1] >> 1; if (isY(net.line[u]) && sta[u] !== sta[s]) for (const r of B) r[4] |= 1; }
           for (const r of B) if (r[2] !== nt) { // đổi hãng ngay trên tàu ở ga giáp ranh: đóng vé hãng trước tại đúng ga này
-            shut(r[1], r[2], r[3], nodeOf[day.nodes[o + i - 1] >> 1], r[4], r[5]); r[1] = sf; r[4] = sg; r[5] = sw; r[2] = nt; r[3] = nd; r[6] = lbOpen(sf, nt, nd, sg, sw);
+            const G = fr.gate(day.nodes[o + i - 1] >> 1, s), e = G ? G[1] : nd; // G: lướt qua ga giáp ranh không dừng
+            shut(r[1], r[2], r[3], G ? G[0] : nodeOf[day.nodes[o + i - 1] >> 1], r[4], r[5]); r[1] = sf; r[4] = sg; r[5] = sw; r[2] = nt; r[3] = e; r[6] = lbOpen(sf, nt, e, sg, sw);
           }
           if (B.length) {
             const bag = A[v] ||= [];

@@ -19,6 +19,7 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập, Cổ Hoặc Tử và Ka
 - **Ưu tiên tuyến Yurakucho:** một nút bật tắt. App chọn tuyến này khi không tốn thêm quá nhiều, và nói tốn thêm bao nhiêu.
 - **Tránh đi bộ dài:** đường bắt đi bộ từ 600 m trở lên không được chọn khi còn đường khác. Đường nào như vậy cũng có nhãn "Phải đi bộ dài".
 - **Vé tháng:** đặt sẵn 地下鉄成増 ⇄ 飯田橋. Trong đoạn này 0 yen, đi quá chỉ trả phần ngoài. Vé ghi ga khác thì sửa trong **Cài đặt → Vé tháng**.
+- **Lịch đi chơi:** thêm các chỗ muốn đi, app xếp giờ cả ngày, tìm chuyến tàu giữa từng chỗ, báo chỗ nào sắp đóng cửa và muộn nhất phải rời lúc nào. Đi trễ thì bấm **Rời bây giờ**, phần sau tự tính lại. Lịch nằm trong máy bạn; lịch người khác soạn sẵn thì mở bằng mã 16 số.
 - **Tin được tới đâu:** mỗi đường có phần ghi số sân lấy từ mấy nguồn, giờ tàu ngày nào, giá có thiếu phần nào không.
 - Nơi hay đi, tìm gần đây, đường đã lưu, bảng giờ của từng ga, bản đồ, nền sáng và tối.
 
@@ -36,6 +37,7 @@ Cần iOS 16.4 trở lên. Lịch sử trong Safari và trong app ở màn hình
 
 - Đường đi, vị trí, lịch sử chỉ nằm trên máy. Không tài khoản, không theo dõi, không máy chủ của app.
 - Chỉ ba lúc có dữ liệu ra ngoài, đều tắt được trong **Cài đặt**: chữ địa chỉ bạn gõ (国土地理院), vùng bản đồ đang xem (OpenFreeMap), hai đầu đoạn đi bộ trên bản đồ (OSRM).
+- Lịch đi chơi soạn sẵn nằm trong `data/lich.json` ở dạng đã mã hoá (AES-256, khoá sinh từ mã 16 số). Tệp công khai nhưng không có mã thì không đọc được. Nút Google Maps chỉ là đường dẫn, bấm mới mở.
 
 ## 4. Tình trạng
 
@@ -44,6 +46,7 @@ Cần iOS 16.4 trở lên. Lịch sử trong Safari và trong app ở màn hình
 | Tìm đường theo giờ tàu, ba lựa chọn, giờ muộn nhất, tàu cuối | **xong, đã kiểm** bằng máy tìm đường thứ hai viết riêng |
 | Lên tàu nào, đừng lên tàu nào | **xong, đã kiểm** ga dừng với bảng trên Wikipedia, 99,15% khớp |
 | Giá vé, vé tháng | **xong, đã kiểm** với bảng giá 12 hãng; vé liền tuyến JR–Metro–JR **chưa có** |
+| Lịch đi chơi | **xong, đã kiểm**: giờ muộn nhất phải rời thử lại bằng cách đi đúng giờ đó; giờ mở cửa do người soạn nhập, app không tự biết |
 | Giờ tàu | **xong**; chỉ tuyến Toei **kiểm được** với bảng chính thức, các hãng khác chưa có nguồn để so |
 | Số sân ga | **một phần**: 97,1% lượt tàu có số sân, 40,7% được hai nguồn xác nhận |
 | 179 tuyến, 2.006 ga | **một phần**: thiếu Shinkansen, Yagan, Disney Resort Line, cáp treo và vài ga xa |
