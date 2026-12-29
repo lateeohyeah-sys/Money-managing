@@ -39,16 +39,18 @@ export function boards(b, limit = 4) {
   return [panel(b.valid, true), panel(b.invalid, false)];
 }
 
-function ride(p, i, k, s, tl) {
+function ride(p, i, k, s, tl, last) {
   const box = h('div', { class: 'boards' }, spinner(t('loading'))), op = s.line.op, end = s.lines[s.lines.length - 1] || s.line;
   call('board', p.id, i, k, {}).then(b => { if (b) put(box, ...boards(b)); else box.remove(); }).catch(e => { put(box, h('p', { class: 'hint' }, String(e.message))); });
-  const stops = h('details', { class: 'stops' }, h('summary', null, t('stopsN', { n: s.nStops }), ' · ', dur(s.arr - s.dep), ' · ', t('showStops')),
+  const stops = h('details', { class: 'stops' }, h('summary', null, t('showStops'), ` (${t('stopsN', { n: s.nStops })})`),
     h('ol', null, s.stops.map((x, j) => h('li', { class: j === 0 || j === s.stops.length - 1 ? 'end' : '' }, h('time', null, hm(j ? x.arr : x.dep)), h('span', { class: 'grow' }, ja(x.ja), latin(x) ? h('small', null, latin(x)) : null), x.skip ? h('small', { class: 'skip' }, t('passes', { n: x.skip })) : null, x.code ? h('small', { class: 'code' }, x.code) : null))));
+  // lên ở đâu và XUỐNG Ở ĐÂU nằm liền nhau trên cùng; chữ trên đầu tàu là để nhận ra tàu nên xuống dưới, ngay trên hai bảng lên / đừng lên
   tl.append(h('li', { class: 'ride card', style: { '--c': s.line.color } },
     h('div', { class: 'node' }, h('time', null, hm(s.dep)), num(s.from.code, s.line.color, op) || h('i', { class: 'dot' }), h('button', { class: 'stabtn', onclick: () => call('station', s.from.sta).then(x => go('gio', { id: x.id })) }, staName(s.from))),
-    h('div', { class: 'rideinfo' }, h('div', { class: 'rl1' }, lineTag(s.line)), h('div', { class: 'rl2' }, typeTag(s.type), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), destText(s.dest)), signNote(s), plat(s.platform, { full: true }), s.dir && !s.dest.loop && !/^[上下]り$/.test(s.dir.ja) ? h('p', { class: 'hint' }, t('dirFor'), ' ', ja(s.dir.ja)) : null, splitNote(s), box, stops,
-      s.through.map(x => h('div', { class: 'stay' }, icon('stay', 20), h('div', null, h('b', null, t('stay')), h('p', null, t('stayText', { at: x.at.ja, line: x.line.ja + ' ', type: x.type.ja })))))),
-    h('div', { class: 'node off' }, h('time', null, hm(s.arr)), num(s.to.code, end.color, end.op) || h('i', { class: 'dot' }), h('div', null, h('small', { class: 'goff' }, t('getOff')), staName(s.to), s.arrPlatform?.nums.length ? h('small', { class: 'hint' }, arrText(s.arrPlatform.nums)) : null))));
+    h('div', { class: 'nmid' }, lineTag(s.line), h('small', null, t('stopsN', { n: s.nStops }), ' · ', dur(s.arr - s.dep))),
+    h('div', { class: 'node off', style: { '--c': end.color } }, h('time', null, hm(s.arr)), num(s.to.code, end.color, end.op) || h('i', { class: 'dot' }), h('div', null, h('small', { class: 'goff' }, t(last ? 'getOff' : 'chAt')), staName(s.to), s.arrPlatform?.nums.length ? h('small', { class: 'hint' }, arrText(s.arrPlatform.nums)) : null)),
+    h('div', { class: 'rideinfo' }, plat(s.platform, { full: true }), h('div', { class: 'rl2' }, h('small', null, t('signSee')), destText(s.dest), typeTag(s.type)), signNote(s), s.dir && !s.dest.loop && !/^[上下]り$/.test(s.dir.ja) ? h('p', { class: 'hint' }, t('dirFor'), ' ', ja(s.dir.ja)) : null, splitNote(s), box,
+      s.through.map(x => h('div', { class: 'stay' }, icon('stay', 20), h('div', null, h('b', null, t('stay')), h('p', null, t('stayText', { at: x.at.ja, line: x.line.ja + ' ', type: x.type.ja }))))), stops)));
 }
 /** Đổi tàu qua cổng nào: đổi hãng, hay cùng hãng mà phải quẹt ra rồi vào lại. */
 export const gateText = s => (s.how !== 'move' ? null : s.regate ? t('regate') : s.gate ? t('gate') : null);
@@ -87,7 +89,7 @@ export function detail(el, { q: raw, k, a }) {
     const R = p.routes[i], tags = [...['cheapest', 'fastest', 'balanced'].filter(c => p.pick[c].route === i), ...p.extra.filter(x => x.route === i && x.kind !== 'long').map(x => ({ y: 'viaY', near: 'lessWalk', easy: 'lessChange' })[x.kind]), ...(hardTag(R) ? [hardTag(R)] : [])], tl = h('ol', { class: 'tl' }); let n = -1;
     const walk = (x, first) => h('li', { class: 'walkrow' }, icon('walk'), h('div', null, h('b', null, t(first ? 'walkTo' : 'walkFrom', { s: x.sta.ja })), R.long.some(l => l.at === (first ? 'start' : 'end')) ? h('p', { class: 'warnline far' }, h('b', null, t('longWalk'))) : null, h('p', { class: 'hint' }, `${walkText(x.m, x.min)} (${t('est')})`), x.exit ? h('span', { class: 'exit' }, exitText(x.exit.label)) : null));
     tl.append(h('li', { class: 'pt' }, h('time', null, hm(R.depart)), h('i', { class: 'dot' }), h('b', null, place(q.from)))); if (R.access.min) tl.append(walk(R.access, true));
-    for (const s of R.segs) if (s.kind === 'ride') ride(p, i, ++n, s, tl); else tl.append(h('li', { class: 'change ' + s.how }, icon(s.how === 'out' ? 'walk' : 'swap'), h('div', null, h('b', null, changeText(s)), h('p', { class: 'hint' }, t('chMin', { n: s.need, w: s.wait }), s.m ? ` · ${metersText(s.m)}` : ''), s.long ? h('p', { class: 'warnline far' }, h('b', null, t('longWalk'))) : null, gateText(s) ? h('p', { class: 'hint' }, gateText(s)) : null)));
+    for (const [z, s] of R.segs.entries()) if (s.kind === 'ride') ride(p, i, ++n, s, tl, !R.segs[z + 1] || R.segs[z + 1].how === 'out'); else tl.append(h('li', { class: 'change ' + s.how }, icon(s.how === 'out' ? 'walk' : 'swap'), h('div', null, h('b', null, changeText(s)), h('p', { class: 'hint' }, t('chMin', { n: s.need, w: s.wait }), s.m ? ` · ${metersText(s.m)}` : ''), s.long ? h('p', { class: 'warnline far' }, h('b', null, t('longWalk'))) : null, gateText(s) ? h('p', { class: 'hint' }, gateText(s)) : null)));
     if (R.egress.min) tl.append(walk(R.egress, false)); tl.append(h('li', { class: 'pt' }, h('time', null, hm(R.arrive)), h('i', { class: 'dot fin' }), h('b', null, place(q.to))));
     const pn = passNote(R), gone = h('section', { class: 'card gonebox', hidden: true }), first = R.segs[0].dep, also = h('p', { class: 'hint', hidden: true });
     // tàu đầu đã chạy: nói rõ, vì có thể khách để màn hình này từ nãy

@@ -4,28 +4,24 @@ import { t, yen, dateText, latin, LANGS } from '../i18n.js';
 import { S, set, isFav, samePlace } from '../store.js';
 import { app, enc } from '../state.js';
 import { call } from '../rpc.js';
-import { hm, iconBtn, lineTag, num, placeText, seg, toggle, typeTag, until, plat, passed, destText } from './parts.js';
-import { tokyoNow, serviceTime, addDays } from '../engine/calendar.js';
+import { hm, iconBtn, lineTag, num, placeText, toggle, typeTag, until, plat, passed, destText, whenForm } from './parts.js';
+import { tokyoNow, serviceTime } from '../engine/calendar.js';
 import { nav, go } from '../nav.js';
 import { locate } from '../geo.js';
 import { installCard } from './install.js';
-import { tripCard } from './trip.js';
+import { tripCard, tripToday } from './trip.js';
 
 export function home(el) {
-  const f = app.form; if (f.mode !== 'now' && f.date && f.date < serviceTime(tokyoNow().date, tokyoNow().min).date) Object.assign(f, { mode: 'now', date: null, min: null }); // ngày đã chọn trôi qua rồi
+  const f = app.form; if (app.patch) { Object.assign(f, app.patch); app.patch = null; } if (f.mode !== 'now' && f.date && f.date < serviceTime(tokyoNow().date, tokyoNow().min).date) Object.assign(f, { mode: 'now', date: null, min: null }); // ngày đã chọn trôi qua rồi
   const body = h('div', { class: 'home' }), stop = [];
   const search = () => { if (!f.from || !f.to) { toast(t('pickBoth')); return; } if (samePlace(f.from, f.to)) { toast(t('samePlace')); return; } go('kq', { q: enc(f) }); };
   const field = (k, ph) => { const p = f[k]; return h('button', { class: 'field' + (p ? '' : ' empty'), onclick: () => go('tim', { w: k }) }, h('span', { class: 'fl' }, t(k)), p ? placeText(p) : h('span', { class: 'ph' }, t(ph))); };
   const form = h('section', { class: 'card form' });
   const drawForm = () => {
-    const today = serviceTime(tokyoNow().date, tokyoNow().min).date;
-    put(form, 
+    put(form,
       h('div', { class: 'ends' }, h('div', { class: 'fields' }, field('from', 'fromPh'), field('to', 'toPh')), iconBtn('swap', t('swap'), () => { [f.from, f.to] = [f.to, f.from]; drawForm(); }, 'swap')),
       f.from ? null : h('button', { class: 'link', onclick: async () => { toast(t('locating')); const p = await locate(); if (p.error) { toast(p.error, 4500); return; } f.from = p; drawForm(); } }, icon('gps', 18), t('here')),
-      seg(f.mode, ['now', 'depart', 'arrive', 'first', 'last'].map(m => [m, t(m)]), m => { f.mode = m; if (m !== 'now' && !f.date) { const n = tokyoNow(); f.date = m === 'first' ? (serviceTime(n.date, n.min).min > 330 ? addDays(today, 1) : today) : m === 'last' ? today : n.date; f.min = n.min; } drawForm(); }, t('depart')),
-      f.mode === 'now' ? null : h('div', { class: 'when' },
-        h('label', null, h('input', { type: 'date', value: f.date || today, 'aria-label': t('today'), onchange: e => { if (e.target.value) f.date = e.target.value; } })),
-        f.mode === 'depart' || f.mode === 'arrive' ? h('label', null, h('input', { type: 'time', value: `${String(Math.floor((f.min ?? 0) / 60)).padStart(2, '0')}:${String((f.min ?? 0) % 60).padStart(2, '0')}`, 'aria-label': t(f.mode), onchange: e => { const [a, b] = e.target.value.split(':').map(Number); if (Number.isFinite(a)) f.min = a * 60 + b; } })) : null),
+      ...whenForm(f, drawForm),
       h('div', { class: 'ytoggle', style: { '--c': '#C1A470' } }, h('span', { class: 'lcode round', style: { '--c': '#C1A470', '--i': '#111' } }, 'Y'),
         toggle(S.prefY, [t('prefY'), S.lang === 'ja' ? null : [' ', ja('有楽町線', 'soft')]], v => { set({ prefY: v }); sub.textContent = v ? t('prefYOn', { m: S.yMaxMin, y: S.yMaxYen, n: 2 * S.yMaxMin }) : t('prefYOff'); })),
       sub, h('button', { class: 'btn pri big', onclick: search }, icon('search'), t('go')));
@@ -59,7 +55,7 @@ export function home(el) {
   };
   const off = h('p', { class: 'offline', hidden: navigator.onLine !== false }, t('offline')), net = () => { off.hidden = navigator.onLine !== false; }; addEventListener('online', net); addEventListener('offline', net);
   body.append(h('header', { class: 'top' }, h('img', { src: 'icons/favicon.svg', alt: '', width: 34, height: 34 }), h('div', { class: 'grow' }, h('h1', null, t('app')), h('small', null, t('tagline'))),
-    h('button', { class: 'langbtn', 'aria-label': t('language'), onclick: () => { const L = LANGS.map(x => x[0]); set({ lang: L[(L.indexOf(S.lang) + 1) % 3] }); nav.redraw(); } }, S.lang.toUpperCase()), iconBtn('gear', t('settings'), () => go('caidat'))), off, pass, form, tripCard(), installCard(), lists);
+    h('button', { class: 'langbtn', 'aria-label': t('language'), onclick: () => { const L = LANGS.map(x => x[0]); set({ lang: L[(L.indexOf(S.lang) + 1) % 3] }); nav.redraw(); } }, S.lang.toUpperCase()), iconBtn('gear', t('settings'), () => go('caidat'))), off, ...(tripToday() ? [tripCard(), form, pass] : [pass, form, tripCard()]), installCard(), lists); // hôm nay đi chơi thì lịch nằm trên cùng, vé tháng xuống dưới
   el.append(body); drawForm(); drawPass(); drawLists();
   const id = setInterval(() => { if (!document.hidden) drawPass(); }, 20000), vis = () => { if (!document.hidden) drawPass(); }; document.addEventListener('visibilitychange', vis);
   return () => { clearInterval(id); document.removeEventListener('visibilitychange', vis); removeEventListener('online', net); removeEventListener('offline', net); for (const x of stop) x(); };

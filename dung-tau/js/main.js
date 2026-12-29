@@ -19,13 +19,18 @@ import { trips } from './ui/trip.js';
 
 const VIEWS = { '': home, tim: picker, kq: results, duong: detail, ga: boarding, bando: mapScreen, gio: timetable, caidat: settings, dulieu: about, lich: trips };
 const TITLES = { tim: 'to', kq: 'results', duong: 'timeline', ga: 'stMode', bando: 'map', gio: 'openTt', caidat: 'settings', dulieu: 'about', lich: 'trips' };
-let clean = null, last = null; const pos = new Map();
+let clean = null, last = null, turn = 0, quit = null; const pos = new Map();
 
+/** Quay lại một màn hình thì về đúng chỗ đang xem. Nội dung còn đang tính thì chờ, tối đa 4 giây; người dùng chạm vào là thôi ngay. */
+function settle(y) {
+  quit?.(); if (!(y > 0)) return; let n = 0, on = true; const EV = ['pointerdown', 'wheel', 'keydown'], stop = () => { on = false; quit = null; for (const e of EV) removeEventListener(e, stop, true); }; for (const e of EV) addEventListener(e, stop, true); quit = stop;
+  const go = () => { if (!on) return; scrollTo(0, y); if (scrollY >= y - 2 || n++ > 100) stop(); else setTimeout(go, 40); }; go();
+}
 function render(pushed) {
-  const el = $('#view'), { view, p } = here(); if (last !== null) pos.set(last, scrollY); if (clean) { try { clean(); } catch (e) { console.error(e); } clean = null; }
-  last = history.state?.d || 0; nav.depth = last; put(el); document.title = view && TITLES[view] ? `${t(TITLES[view])} · ${t('app')}` : t('app'); document.documentElement.lang = S.lang;
-  const v = VIEWS[view] || home; clean = v(el, p) || null; if (pushed || pushed === undefined) { scrollTo(0, 0); return; }
-  const y = pos.get(last) || 0; let n = 0; const go = () => { if (y > 0) scrollTo(0, y); if (y > 0 && scrollY < y - 2 && n++ < 12) setTimeout(go, 40); }; go(); // quay lại đúng chỗ đang xem
+  const el = $('#view'), { view, p } = here(), my = ++turn; if (last !== null && !quit) pos.set(last, scrollY); quit?.(); if (clean) { try { clean(); } catch (e) { console.error(e); } clean = null; }
+  last = history.state?.d || 0; nav.depth = last; nav.pushed = pushed === true; put(el); document.title = view && TITLES[view] ? `${t(TITLES[view])} · ${t('app')}` : t('app'); document.documentElement.lang = S.lang;
+  const end = (VIEWS[view] || home)(el, p) || null; if (my !== turn) { end?.(); return; } // màn hình này vừa mở đã chuyển sang màn khác
+  clean = end; if (pushed || pushed === undefined) scrollTo(0, 0); else settle(pos.get(last) || 0);
 }
 nav.redraw = p => render(p === true);
 
