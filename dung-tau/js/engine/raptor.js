@@ -10,17 +10,17 @@ export class Router {
   constructor(net, tt, fares) { this.net = net; this.tt = tt; this.fr = fares; net.join(tt); fares.join(net); this.N = net.nAll; this.foot = new Map(); }
 
   // mọi đường đi bộ giữa hai nút: trong khu ga + sang khu ga bên cạnh. Trả danh sách kề nén.
-  footpaths({ speed, buffer, maxLink, far = Infinity }) {
-    const key = [speed, buffer, maxLink, far].join('|'); if (this.foot.has(key)) return this.foot.get(key);
+  footpaths({ speed, buffer, maxLink, far = Infinity, stay = false }) { // stay: chỉ đổi tàu trong cùng một ga
+    const key = [speed, buffer, maxLink, far, stay].join('|'); if (this.foot.has(key)) return this.foot.get(key);
     const net = this.net, to = [], mi = [], kd = [], me = [], off = new Uint32Array(this.N + 1), links = net.walkLinks(maxLink, far);
     for (let s = 0; s < net.nStops; s++) for (let d = 0; d < 2; d++) {
       const u = s * 2 + d; off[u] = to.length;
       const one = (v, m, k, x) => { to.push(v); mi.push(m); kd.push(k); me.push(x); }, add = (v, m, k, x = 0) => { one(v, m, k, x); for (const w of net.like.get(v) || []) one(w, m, k, x); };
-      const pair = (v, m, k) => { const q = net.near.get(u * 65536 + v); if (q !== undefined) add(v, 1, q); else add(v, m + buffer, k); };
+      const pair = (v, m, k, x) => { const q = net.near.get(u * 65536 + v); if (q !== undefined) add(v, 1, q); else add(v, m + buffer, k, x); };
       add(u, net.pk.pSelf[u], 0);         // cùng tuyến cùng hướng, chờ chuyến sau (1 phút; 2–3 phút nếu hướng đó dùng nhiều sân)
       pair(u ^ 1, 2, 2);                  // sân chiều ngược lại
-      for (let k = net.xOff[s]; k < net.xOff[s + 1]; k++) for (let e = 0; e < 2; e++) pair(net.xTo[k] * 2 + e, net.xMin[k], 2);
-      for (const [o, m] of links[net.sta[s]]) { const w = Math.ceil(m / speed) + 4 + buffer; for (const v of net.staStops[o]) { add(v * 2, w, 3, m); add(v * 2 + 1, w, 3, m); } }
+      for (let k = net.xOff[s]; k < net.xOff[s + 1]; k++) { const o = net.other(s, net.xTo[k]), m = o ? net.between(s, net.xTo[k]) : 0; if (!(o && stay) && m < far) for (let e = 0; e < 2; e++) pair(net.xTo[k] * 2 + e, net.xMin[k], 2, m); }
+      if (!stay) for (const [o, m] of links[net.sta[s]]) { const w = Math.ceil(m / speed) + 4 + buffer; for (const v of net.staStops[o]) { add(v * 2, w, 3, m); add(v * 2 + 1, w, 3, m); } }
     }
     // xuống từ tàu chạy suốt: đi tiếp từ đúng chỗ tàu đứng
     for (let u = net.nNodes; u < this.N; u++) { off[u] = to.length; const b = net.phys[u]; if (net.orig[u] === b) continue; for (let x = off[b], e = off[b + 1]; x < e; x++) if (to[x] < net.nNodes) { to.push(to[x]); mi.push(mi[x]); kd.push(kd[x]); me.push(me[x]); } }

@@ -121,3 +121,23 @@ test('chỉ trùng một chữ thì không được đưa nơi nổi tiếng lê
   for (const q of ['WORLD BREAKFAST ALLDAY 銀座', 'qwerty shop']) assert.equal((await core.find(q, HOME)).weak, true, q);
   for (const q of ['スタバ 渋谷', 'uniqlo ginza', 'tokyo tower', 'ramen shibuya', 'narimasu', 'ueno park', '神宮前4丁目', 'nhà thuốc ueno', 'ichiran shinjuku']) assert.equal((await core.find(q, HOME)).weak, false, q);
 });
+test('kiểu gõ lắt léo mà vẫn phải ra đúng ga: nhà ga sân bay, cửa ra, chữ đệm bỏ bớt, tên lóng, chữ Trung, cả câu nói thường', async () => {
+  for (const [q, ja] of [['Narita T2', '空港第2ビル'], ['narita terminal 3', '空港第2ビル'], ['narita t1', '成田空港'], ['成田空港 第2ターミナル', '空港第2ビル'], ['sân bay narita nhà ga 1', '成田空港'], ['haneda t3', '羽田空港第3ターミナル'], ['sân bay haneda quốc tế', '羽田空港第3ターミナル'], ['羽田空港国際線', '羽田空港第3ターミナル'],
+    ['新宿駅東口', '新宿'], ['shinjuku east exit', '新宿'], ['ga shinjuku lối ra phía đông', '新宿'], ['新宿三丁目 e2', '新宿三丁目'], ['渋谷駅ハチ公口', '渋谷'], ['明治神宮前 2番出口', '明治神宮前'], ['新宿西口', '新宿西口'], ['川口', '川口'], ['溝の口', '溝の口'],
+    ['四谷', '四ツ谷'], ['市谷', '市ケ谷'], ['虎門', '虎ノ門'], ['お茶の水', '御茶ノ水'], ['akiba', '秋葉原'], ['シモキタ', '下北沢'], ['yurakucho line', '有楽町'], ['东京站', '東京'], ['银座', '銀座'], ['淺草', '浅草'],
+    ['đi đến ga shinjuku lúc 8h', '新宿'], ['làm sao để đến shibuya', '渋谷'], ['muốn ra sân bay narita', '成田空港'], ['đi tàu mấy giờ tới ginza', '銀座'], ['渋谷 新宿', '新宿']]) { const r = await core.find(q, HOME), x = r.list[0]; assert.ok(x?.kind === 'sta' && x.ja === ja && !r.weak, `${q}: ${x?.ja || x?.name}${r.weak ? ' (yếu)' : ''}`); }
+  for (const q of ['（35.6586，139.7454）', 'geo:35.6586,139.7454?z=17', 'N35.6586 E139.7454', 'lat: 35.6586, lng: 139.7454']) { const x = await top(q); assert.ok(x.kind === 'point' && x.lat === 35.6586 && x.lon === 139.7454, q); }
+  assert.match((await top('吉祥寺 井の頭公園')).name || '', /井の頭公園/); assert.match((await top('laforet')).name, /ラフォーレ原宿/); assert.match((await top('đi mua đồ ở don quijote shibuya')).name, /ドン・キホーテ/); assert.match((await top('すし京辰 第2ターミナル')).name, /すし京辰/);
+});
+test('ga 地下鉄X mà quanh đó không có ga X: gõ X là ra ga ấy, không phải ga trùng tên ở tỉnh xa; có cả hai thì ga đúng tên đứng trước', async () => {
+  const S = await core.search(), n = core.net; let k = 0; for (let s = 0; s < n.nSta; s++) { const x = n.meta.ja[s]; if (!/^地下鉄/.test(x) || !core.live(s)) continue; const w = x.replace(/^地下鉄/, ''), twin = [...Array(n.nSta).keys()].some(o => n.meta.ja[o] === w && core.live(o) && Math.hypot(n.sLat[o] - n.sLat[s], n.sLon[o] - n.sLon[s]) < .03), L = (await core.find(w, { limit: 8, online: false })).list; k++; assert.equal(L[0].ja, twin ? w : x, w); assert.ok(L.some(y => y.ja === x)); } assert.ok(k >= 2 && S);
+});
+test('thủy cung, sở thú: chỉ ra thủy cung và sở thú thật, gần đứng trước; gõ đúng tên một nơi thì nơi đó đứng trước chỗ chỉ na ná', async () => {
+  const AT = { ...HOME, lat: 35.7776, lon: 139.6312 }, names = async q => (await core.find(q, AT)).list.slice(0, 6).map(x => x.name || x.ja);
+  for (const q of ['thủy cung', 'aquarium', '水族館', 'thủy cung gần đây']) { const L = await names(q); assert.match(L[0], /サンシャイン水族館/, q); for (const n of L) assert.match(n, /水族|アクアパーク|シーパラダイス|シーワールド/, q); }
+  for (const q of ['sở thú', 'zoo', '動物園']) { const L = await names(q); assert.ok(L.some(n => /上野動物園/.test(n)), q); for (const n of L) assert.match(n, /動物|自然文化園|ズーラシア/, q); }
+  assert.match((await names('水族館 品川'))[0], /アクアパーク品川/); assert.match((await names('動物園 横浜'))[0], /野毛山動物園/); assert.match((await names('khu vui chơi'))[0], /スタジオツアー/);
+  for (const [q, re] of [['サンシャイン水族館', /^サンシャイン水族館/], ['thủy cung sunshine', /^サンシャイン水族館/], ['アクアパーク品川', /アクアパーク品川/], ['しながわ水族館', /^しながわ水族館/], ['カワスイ', /川崎水族館/], ['ueno zoo', /^上野動物園/],
+    ['富岡八幡宮', /^富岡八幡宮/], ['鶴岡八幡宮', /^鶴岡八幡宮/], ['御岳山', /^御岳山/], ['御嶽山', /^御嶽山/], ['KITTE', /^KITTE/], ['ミヤシタパーク', /^MIYASHITA PARK/], ['アキバカルチャーズゾーン', /^AKIBAカルチャーズZONE/], ['銀座シックス', /^GINZA SIX/], ['東京都庁展望室', /^東京都庁/],
+    ['プラネタリウム満天', /プラネタリウム 満天/], ['アンパンマンミュージアム', /^横浜アンパンマンこどもミュージアム/], ['深川不動堂', /^深川不動尊/], ['昭和記念公園', /^国営昭和記念公園/]]) assert.match((await names(q))[0], re, q);
+});

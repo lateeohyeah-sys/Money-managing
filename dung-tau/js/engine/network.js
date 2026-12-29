@@ -9,6 +9,14 @@ export const street = m => Math.round(m * (1.17 + 40 / (m + 400))); // mét đư
 /* Bảng đi bộ (data/walk.bin.gz, pipeline/build_walk.mjs): quanh mỗi ga có hai lưới ô vuông, mỗi ô ghi đường đi bộ thật dài gấp mấy lần đường chim bay
    (qua cầu, vòng đường ray, vòng công viên…). Ô số 15: không có đường nào trong ô. */
 export const WALK = { ratio: [1, 1.12, 1.25, 1.4, 1.6, 1.85, 2.2, 2.7, 3.5, 5, 7.5], half: 10, cells: [100, 250], none: 15, near: 40, gate: { cell: 100, half: 8, near: 25 } };
+/* Đổi sang một GA KHÁC là phải ra cổng, tìm đường, rồi vào cổng ga kia, dù nguồn gộp hai ga vào một khu (銀座一丁目 và 銀座, 京成船橋 và 船橋).
+   Dấu hiệu: hai ga khác tên. JOINED: khác tên mà đi thẳng trong nhà, qua cổng nối là tới. STREET: cùng tên mà phải ra tận ngoài đường; [tên, tuyến đứng riêng] (蔵前: 大江戸線 và 浅草線 cách nhau 5–6 phút trên mặt đất). */
+const JOINED = [['赤坂見附', '永田町'], ['国会議事堂前', '溜池山王'], ['後楽園', '春日'], ['浜松町', 'モノレール浜松町'], ['幕張本郷', '京成幕張本郷'], ['勝田台', '東葉勝田台'], ['京王永山', '小田急永山'], ['京王多摩センター', '小田急多摩センター'], ['羽田空港第1ターミナル', '羽田空港第1・第2ターミナル'], ['羽田空港第2ターミナル', '羽田空港第1・第2ターミナル']].map(p => p.sort().join('|'));
+const STREET = [['蔵前', 'Toei.Oedo'], ['両国', 'Toei.Oedo'], ['本郷三丁目', 'Toei.Oedo'], ['中井', 'Toei.Oedo'], ['水道橋', 'Toei.Mita'], ['浅草橋', 'Toei.Asakusa'], ['秋葉原', 'TokyoMetro.Hibiya'], ['御茶ノ水', 'TokyoMetro.Marunouchi'], ['浜川崎', 'JR-East.NambuBranch'],
+  ['早稲田', 'Toei.Arakawa'], ['浅草', 'MIR.TsukubaExpress'], ['弘明寺', 'Keikyu.Main'], ['天王洲アイル', 'TokyoMonorail.HanedaAirport']]; // hàng này còn cách nhau 250–700 m
+// cùng hãng, cùng tên, nhưng giữa hai tuyến phải ra cổng rồi vào lại (trang のりかえ時間の注意事項 của Tokyo Metro)
+const REGATE = [['上野', 'Ginza', 'Hibiya'], ['三越前', 'Ginza', 'Hanzomon'], ['渋谷', 'Ginza', 'Hanzomon'], ['渋谷', 'Ginza', 'Fukutoshin']].map(([n, a, b]) => [n, 'TokyoMetro.' + a, 'TokyoMetro.' + b]);
+const plain = s => s.normalize('NFKC').replace(/[〈(<].*/, '').replace(/[ケヵ]/g, 'ヶ');
 const OPEN = /^(?!.*(正面|連絡))[^0-9A-Za-z]+口$/;     // 東口, 北口…: tên chung của cả ga, hãng nào cũng gọi vậy
 export const local = (la, lo, la0, lo0) => [(lo - lo0) * Math.cos(la0 * Math.PI / 180) * 111320, (la - la0) * 110950];
 
@@ -42,6 +50,17 @@ export class Network {
     const E = Array.from(pk.eSta, (s, i) => ({ label: m.exits[i] === '出口' ? '' : m.exits[i], lat: pk.eLat[i], lon: pk.eLon[i] })), lift = i => /^EV/.test(m.exits[i]); this.exits = this.staStops.map(() => []); E.forEach((e, i) => { if (!lift(i)) this.exits[pk.eSta[i]].push(e); });
     this.own = Array.from({ length: this.nStops }, (_, v) => { const L = m.own?.[v]?.filter(i => !lift(i)); return L?.length ? L.map(i => E[i]) : undefined; }); this.side = this.staStops.map(() => []); pk.gSta?.forEach((s, i) => this.side[s].push({ label: m.gates[i], lat: pk.gLat[i], lon: pk.gLon[i], ops: m.gop[i] }));
   }
+  // từ ga×tuyến a sang ga×tuyến b có phải ra khỏi ga để tìm một ga khác không (xem JOINED, STREET)
+  other(a, b) {
+    const M = this._ot ||= new Map(), k = a < b ? a * 65536 + b : b * 65536 + a; let r = M.get(k); if (r !== undefined) return r;
+    const [x, y] = [a, b].map(s => plain(this.meta.ja[this.sta[s]])), [p, q] = [a, b].map(s => this.lines[this.line[s]].id);
+    r = this.cx[this.sta[a]] !== this.cx[this.sta[b]] || (x !== y ? !JOINED.includes([x, y].sort().join('|')) : STREET.some(([n, l]) => n === x && (p === l) !== (q === l))); M.set(k, r); return r;
+  }
+  regate(a, b) { const n = plain(this.meta.ja[this.sta[a]]), [p, q] = [a, b].map(s => this.lines[this.line[s]].id); return REGATE.some(([m, x, y]) => m === n && (p === x && q === y || p === y && q === x)); }
+  // đi bộ ngoài đường giữa chỗ đứng tàu của hai ga×tuyến, mét
+  between(a, b) { const P = this.spot || { lat: this.pk.pLat, lon: this.pk.pLon }; return street(meters(P.lat[a], P.lon[a], P.lat[b], P.lon[b])); }
+  // tuyến này đứng riêng một chỗ, cách ga cùng tên của các tuyến khác bao nhiêu mét (0: không, hoặc ngay sát bên)
+  alone(s) { let m = Infinity; for (const t of this.staStops[this.sta[s]]) if (t !== s && this.alive.has(this.sta[t])) { if (!this.other(s, t)) { if (this.line[t] !== this.line[s]) return 0; } else m = Math.min(m, this.between(s, t)); } return m < Infinity && m >= 250 ? m : 0; }
   /* Ở ga giáp ranh, một đoàn tàu chạy suốt được ghi hai lần liền nhau: vào ga với tên tuyến cũ (nút a), rời ga với tên tuyến mới (nút b), nhưng nó chỉ
      đứng ở MỘT sân, là sân của b. Người xuống ở đó vì vậy bước ra sân của b (北千住: tàu Tōbu chạy sang Hibiya đứng ở sân 6–7 trên tầng 3, không phải sân
      3–4 ở tầng trệt), còn vé thì vẫn tính theo hãng của a. Bộ tìm đường dùng một nút riêng cho lần ghi đầu: tuyến, hãng và vé của a (orig), chỗ đứng của b (phys).

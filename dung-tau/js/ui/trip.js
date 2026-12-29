@@ -5,16 +5,17 @@ import { S, set, slim, samePlace, planOpts } from '../store.js';
 import { app, enc } from '../state.js';
 import { call, born } from '../rpc.js';
 import { bar, hm, iconBtn, lineTag, place, placeText, plat, spinner, typeTag, walkText } from './parts.js';
-import { serviceName } from './results.js';
+import { gateText } from './detail.js';
+import { hardTag, serviceName, strip } from './results.js';
 import { back, go } from '../nav.js';
 import { addDays, serviceTime, tokyoNow } from '../engine/calendar.js';
-import { cleanTrip, dayNow, latest, mergeDone, newId, night, placeOf, schedule, unlock, digits } from '../trip.js';
+import { choose, cleanTrip, dayNow, latest, mergeDone, newId, night, placeOf, schedule, shop, todo, unlock, digits } from '../trip.js';
 
 const today = () => { const n = tokyoNow(); return serviceTime(n.date, n.min); }, FILE = 'data/lich.json';
 export const save = T => set({ trips: S.trips.some(x => x.id === T.id) ? S.trips.map(x => (x.id === T.id ? T : x)) : [...S.trips, T] });
 const lockFile = async () => (await fetch(FILE)).json();
 
-const KIND = { an: 'kEat', uong: 'kDrink', mua: 'kShop', choi: 'kPlay', nghi: 'kRest' };
+const KIND = { an: 'kEat', uong: 'kDrink', mua: 'kShop', choi: 'kPlay', nghi: 'kRest' }, KICON = { an: 'eat', uong: 'cup', mua: 'bag', choi: 'star', nghi: 'pin' };
 
 // ---------- hỏi đường cho lịch; câu nào hỏi rồi thì nhớ, vì mỗi lần sửa một chỗ chỉ đổi vài chặng
 const memo = new Map(); let memoKey = '';
@@ -49,16 +50,21 @@ function listView(el) {
 const startPlace = async () => { if (app.form.from && !app.form.from.here) return slim(app.form.from); const s = await call('who', S.pass.segs[0].a).catch(() => null); return s ? slim(s) : { id: 'JR-East.Yamanote.Tokyo', ja: '東京', en: 'Tokyo' }; };
 
 // ---------- một chặng đi
-function legCard(L) {
+function legCard(L, det) {
   if (!L) return h('div', { class: 'tleg bad' }, icon('warn', 18), h('span', null, t('tripNoWay')));
-  if (!L.R) return L.walk.m < 1 ? h('div', { class: 'tleg same' }, t('tripSame')) : h('div', { class: 'tleg foot' }, icon('walk', 20), h('span', { class: 'grow' }, h('b', null, `${hm(L.depart)} → ${hm(L.arrive)}`), ' · ', walkText(L.walk.m, L.walk.min), L.rail ? h('small', { class: 'blk' }, t('tripRail', { m: metersText(L.rail) })) : null, L.walk.m >= 600 ? h('span', { class: 'blk' }, h('span', { class: 'tag longWalk' }, t('longWalk'))) : null),
-    h('a', { class: 'link', target: '_blank', rel: 'noopener noreferrer', href: gdir(L.from, L.to) }, icon('map', 18), 'Google Maps'));
+  if (!L.R) return L.walk.m < 1 ? h('div', { class: 'tleg same' }, t('tripSame')) : h('div', { class: 'tleg foot' }, icon('walk', 20), h('span', { class: 'grow' }, h('b', null, `${hm(L.depart)} → ${hm(L.arrive)}`), h('span', { class: 'wm' }, `${t('min', { n: L.walk.min })} · ${metersText(L.walk.m)}`), L.rail ? h('small', { class: 'blk' }, t('tripRail', { m: metersText(L.rail) })) : null, L.walk.m >= 600 ? h('span', { class: 'blk' }, h('span', { class: 'tag longWalk' }, t('longWalk'))) : null),
+    h('a', { class: 'ibtn small', target: '_blank', rel: 'noopener noreferrer', href: gdir(L.from, L.to), 'aria-label': 'Google Maps', title: 'Google Maps' }, icon('map', 20)));
   const R = L.R, q = enc({ from: L.from, to: L.to, mode: L.mode, date: L.date, min: L.min });
-  return h('button', { class: 'tleg', onclick: () => go('duong', { q, k: R.key }) }, h('span', { class: 'lh' }, h('b', null, `${hm(R.depart)} → ${hm(R.arrive)}`), h('span', { class: 'grow' }, dur(R.dur)), icon('next', 18)), h('span', null, R.data.fareMissing ? t('fareUnknown') : yen(R.yen), R.full > R.yen ? h('small', null, ` (${t('tripFull', { y: yen(R.full) })})`) : null, R.transfers ? ` · ${t('transfers', { n: R.transfers })}` : ` · ${t('direct')}`),
-    h('span', { class: 'lr' }, R.access.m ? h('span', null, icon('walk', 16), t('walkTo', { s: R.access.sta.ja }), ' · ', walkText(R.access.m, R.access.min)) : null,
-      R.segs.filter(s => s.kind === 'ride').map(s => h('span', { class: 'ride' }, h('b', null, hm(s.dep)), h('span', { class: 'grow' }, h('span', { class: 'lp' }, ja(s.from.ja, 'st'), plat(s.platform, { bare: true })), h('span', { class: 'lp' }, lineTag(s.line, { short: 1 }), typeTag({ ...s.type, en: '' }), s.through.filter(x => !x.sameLine).map(x => h('small', null, '= ', ja(x.line.ja)))), h('span', { class: 'lp to' }, '→ ', ja(s.dest.ja), latin(s.dest) ? h('small', null, latin(s.dest)) : null), h('small', { class: 'blk' }, t('tripOff', { t: hm(s.arr) }), ' · ', ja(s.to.ja))))),
-      R.egress.m ? h('span', null, icon('walk', 16), R.egress.exit ? h('span', { class: 'exit' }, exitText(R.egress.exit.label)) : ja(R.egress.sta.ja), walkText(R.egress.m, R.egress.min)) : null, R.long.length ? h('span', { class: 'tag longWalk' }, t('longWalk')) : null));
+  // gọn một dòng giờ, một dải tuyến; bấm vào mới mở từng chuyến, sân ga, cửa ra
+  const hard = hardTag(R), segs = R.segs.filter(s => s.kind === 'ride' || gateText(s) || s.how === 'out');
+  return det('tleg', h('div', { class: 'lsum' }, h('span', { class: 'lh' }, h('b', null, `${hm(R.depart)} → ${hm(R.arrive)}`), h('span', { class: 'grow' }, dur(R.dur)), icon('down', 18)), strip(R), hard ? h('span', { class: 'tag longWalk' }, t(hard)) : null),
+    h('p', { class: 'lfare' }, R.data.fareMissing ? t('fareUnknown') : yen(R.yen), R.full > R.yen ? h('small', null, ` (${t('tripFull', { y: yen(R.full) })})`) : null, R.transfers ? ` · ${t('transfers', { n: R.transfers })}` : ` · ${t('direct')}`),
+    h('div', { class: 'lr' }, R.access.min ? h('span', null, icon('walk', 16), t('walkTo', { s: R.access.sta.ja }), ' · ', walkText(R.access.m, R.access.min)) : null,
+      segs.map(s => (s.kind !== 'ride' ? h('span', { class: 'lgate' + (s.how === 'out' ? ' far' : '') }, icon(s.how === 'out' ? 'walk' : 'swap', 16), s.how === 'out' ? t('chOut', { to: s.to.ja }) : `${s.from.ja}: ${gateText(s)}`) : h('span', { class: 'ride' }, h('b', null, hm(s.dep)), h('span', { class: 'grow' }, h('span', { class: 'lp' }, ja(s.from.ja, 'st'), plat(s.platform, { bare: true })), h('span', { class: 'lp' }, lineTag(s.line, { short: 1 }), typeTag({ ...s.type, en: '' }), s.through.filter(x => !x.sameLine).map(x => h('small', null, '= ', ja(x.line.ja)))), h('span', { class: 'lp to' }, '→ ', ja(s.dest.ja), latin(s.dest) ? h('small', null, latin(s.dest)) : null), h('small', { class: 'blk' }, t('tripOff', { t: hm(s.arr) }), ' · ', ja(s.to.ja)))))),
+      R.egress.min ? h('span', null, icon('walk', 16), R.egress.exit ? h('span', { class: 'exit' }, exitText(R.egress.exit.label)) : ja(R.egress.sta.ja), walkText(R.egress.m, R.egress.min)) : null),
+    h('button', { class: 'btn sm', onclick: () => go('duong', { q, k: R.key }) }, icon('map', 18), t('tripLegMore')));
 }
+const title = s => (s.dish && !s.t.includes(s.dish) ? `${s.t}: ${s.dish}` : s.t);
 const ll = p => (p.lat != null ? `${p.lat},${p.lon}` : p.ja + '駅'), gdir = (a, b) => `https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=${encodeURIComponent(ll(a))}&destination=${encodeURIComponent(ll(b))}`;
 const gfind = s => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.p.name || s.p.ja || '', s.ad || ''].join(' ').trim())}`;
 const hhmm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, clock = (label, v, on) => h('label', { class: 'tin' }, h('span', null, label), h('input', { type: 'time', value: v == null ? '' : hhmm(v), onchange: e => { const [a, b] = e.target.value.split(':').map(Number); on(Number.isFinite(a) ? a * 60 + b : null); } }));
@@ -66,12 +72,18 @@ const hhmm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(
 function dayView(el, T, p) {
   let dead = false, seq = 0, edit = !!p.e, kd = Math.min(T.days.length - 1, Math.max(0, p.d == null ? dayNow(T, today().date) : +p.d || 0)), P = null, late = new Map();
   const body = h('div', { class: 'trip' }), tabs = h('div', { class: 'daytabs', role: 'tablist' }), news = h('div'), D = () => T.days[kd], isToday = () => D().date === today().date;
+  const shown = new Map(), key = k => kd + '|' + k, det = (k, def) => (cls, sum, ...kids) => { const x = key(k), el = h('details', { class: cls, open: shown.get(x) ?? def }, h('summary', { onclick: () => shown.set(x, !el.open) }, sum), h('div', { class: 'dbox' }, kids)); return el; };
   const keep = () => { save(T); T = S.trips.find(x => x.id === T.id); }, change = (f, quiet) => { f(D()); keep(); if (!quiet) run(); };
   const mark = () => history.replaceState(history.state, '', '#/lich?i=' + encodeURIComponent(T.id) + '&d=' + kd + (edit ? '&e=1' : '')), pickDay = k => { kd = k; mark(); P = null; late = new Map(); drawTabs(); run(); scrollTo(0, 0); };
   const drawTabs = () => put(tabs, T.days.map((d, k) => h('button', { role: 'tab', 'aria-selected': String(k === kd), onclick: () => pickDay(k) }, h('b', null, dateText(d.date)), h('small', null, d.date === today().date ? t('today') : d.name || t('tripDay', { n: k + 1 })))), edit ? iconBtn('add', t('tripAddDay'), () => { const z = T.days[T.days.length - 1]; T.days.push({ date: addDays(z.date, 1), name: '', start: { p: z.start.p, min: 600 }, stops: [], end: z.end ? { p: z.end.p } : null }); keep(); pickDay(T.days.length - 1); }) : null);
   const choosePlace = f => { const L = D().stops.at(-1), z = placeOf(T, L ? L.p : D().start.p); app.onPick = f; app.near = z.lat != null ? { lat: z.lat, lon: z.lon } : null; go('tim', { w: 'lich' }); };
 
   const badge = s => (s.sure == null ? null : h('span', { class: 'sure s' + s.sure }, icon(s.sure === 2 ? 'check' : s.sure ? 'info' : 'warn', 14), t(['tripSure0', 'tripSure1', 'tripSure2'][s.sure])));
+  // đặt bàn chưa, có đặt được không: thứ cần biết nhất, nên nằm ngay ngoài thẻ
+  const ticked = s => s.ok === shop(s), BK = { can: ['bkCan', 'w', 'warn'], nen: ['bkNen', 'w2', 'info'], khong: ['bkKhong', 'n', 'info'] };
+  const chip = (k, cls, ic) => h('span', { class: 'bk ' + cls }, icon(ic, 14), t(k)), bookChip = s => (ticked(s) ? chip(s.book === 'can' || s.book === 'nen' ? 'bkOk' : 'bkAsked', 'y', 'check') : s.book ? chip(...BK[s.book]) : s.sure === 0 ? chip('tripSure0', 'w', 'warn') : null);
+  const tick = (k, i) => change(x => { const s = T.days[k].stops[i]; if (ticked(s)) delete s.ok; else s.ok = shop(s); }, true);
+  const callBtn = s => (s.tel ? h('a', { class: 'btn sm', href: 'tel:' + s.tel.replace(/[^\d+]/g, ''), 'aria-label': `${t('tripCall1')} ${s.tel}` }, icon('phone', 16), t('tripCall1')) : null), webBtn = s => (s.url ? h('a', { class: 'btn sm', target: '_blank', rel: 'noopener noreferrer', href: s.url }, icon('share', 16), t(s.book === 'can' || s.book === 'nen' ? 'tripNet' : 'tripWeb')) : null);
   const warnText = r => r.warn.map(w => h('p', { class: 'warnline' + (w === 'short' ? '' : ' far') }, icon('warn', 18), h('span', null, w === 'shut' ? t('tripShut', { t: hm(r.s.lo ?? r.s.open[1]) }) : w === 'short' ? t('tripShort', { m: dur(r.left) }) : w === 'late' ? t('tripLate', { t: hm(r.s.at), m: dur(r.lateBy) }) : t('tripNoWay'))));
   function editor(i, s) {
     const stay = d => () => change(x => { x.stops[i].stay = Math.min(600, Math.max(5, x.stops[i].stay + d)); }), move = d => () => change(x => { const [y] = x.stops.splice(i, 1); x.stops.splice(i + d, 0, y); });
@@ -80,58 +92,76 @@ function dayView(el, T, p) {
       h('div', { class: 'row' }, i ? iconBtn('up', t('tripUp'), move(-1), 'small') : null, i < D().stops.length - 1 ? iconBtn('down', t('tripDown'), move(1), 'small') : null, h('span', { class: 'grow' }), iconBtn('trash', t('del'), () => change(x => { x.stops.splice(i, 1); }), 'small')));
   }
   const goNow = i => change(x => { const n = today().min; for (const r of P?.rows || []) if (r.i <= i && !r.done) x.stops[r.i].done = r.i === i ? n : Math.min(n, r.leave); }), undo = i => change(x => { x.stops.forEach((s, k) => { if (k >= i) delete s.done; }); });
+  // chọn quán khác cho bữa này: giờ hẹn giữ nguyên, tàu tính lại
+  const picker = (s, i) => (!s.opts ? null : h('div', { class: 'topts', role: 'radiogroup', 'aria-label': t('tripPick') }, h('p', { class: 'hint' }, t('tripPickHint')), s.opts.map((o, k) => h('button', { role: 'radio', 'aria-checked': String(k === s.pick), onclick: () => { if (k !== s.pick) change(x => { x.stops[i] = choose(x.stops[i], k); }); } },
+    h('i', { class: 'rd' }), h('span', { class: 'grow' }, h('b', null, o.s), h('small', { class: 'blk' }, [o.dish, o.hours || (o.open && `${hm(o.open[0])}–${hm(o.open[1])}`)].filter(Boolean).join(' · ')), bookChip({ ...o, opts: s.opts, ok: s.ok })))), s.ok && !ticked(s) && s.opts.some(o => o.s === s.ok) ? h('p', { class: 'warnline' }, icon('warn', 16), h('span', null, t('tripUnbook', { a: s.ok }))) : null));
   function stopCard(r, no, cur) {
-    const s = r.s, i = r.i, lt = late.get(i), cap = lt == null ? null : Math.min(lt, s.open?.[1] ?? 9999), q = r.p === placeOf(T, 'home') ? null : r.p;
-    return h('li', { class: `tstop k-${s.k}${r.done ? ' done' : ''}${cur ? ' cur' : ''}`, 'data-i': i }, h('span', { class: 'no' }, r.done ? icon('check', 16) : no), h('div', { class: 'card' },
-      h('p', { class: 'tt' }, h('b', null, r.done ? t('tripLeft', { t: hm(r.leave) }) : r.begin === r.leave ? hm(r.begin) : `${hm(r.begin)} – ${hm(r.leave)}`), cur ? h('span', { class: 'tag cheapest' }, t(cur === 1 ? 'tripHere' : 'tripNext')) : null, h('span', { class: 'grow' }), h('small', null, t(KIND[s.k]))),
-      h('h3', null, s.t || place(r.p)), s.s ? h('p', { class: 'soft' }, s.s) : null, r.done ? null : [
-        r.wait >= 3 ? h('p', { class: 'hint' }, t('tripWait', { t: hm(r.arrive), m: dur(r.wait) })) : null, warnText(r),
-        cap != null && !r.warn.length && cap >= r.leave ? h('p', { class: 'hint' }, t('tripLatest', { t: hm(cap) })) : null,
+    const s = r.s, i = r.i, lt = late.get(i), cap = lt == null ? null : Math.min(lt, s.open?.[1] ?? 9999), q = r.p === placeOf(T, 'home') ? null : r.p, sum = h('span', { class: 'tsm' },
+      h('span', { class: 'tt' }, h('b', null, r.done ? t('tripLeft', { t: hm(r.leave) }) : r.begin === r.leave ? hm(r.begin) : `${hm(r.begin)} – ${hm(r.leave)}`), cur ? h('span', { class: 'tag cheapest' }, t(cur === 1 ? 'tripHere' : 'tripNext')) : null, h('span', { class: 'grow' }), icon('down', 18)),
+      h('strong', null, title(s) || place(r.p)), s.s ? h('span', { class: 'soft' }, s.s) : null, r.done ? null : h('span', { class: 'tchips' }, bookChip(s), s.opts ? h('span', { class: 'bk n' }, icon('swap', 14), t('tripOpts', { n: s.opts.length })) : null));
+    return h('li', { class: `tstop k-${s.k}${r.done ? ' done' : ''}${cur ? ' cur' : ''}`, 'data-i': i }, h('span', { class: 'no', role: 'img', 'aria-label': `${no}. ${t(KIND[s.k])}` }, icon(r.done ? 'check' : KICON[s.k], 17)), h('div', { class: 'card' }, det('s' + i, !!cur)('tcard', sum,
+      r.done ? null : [picker(s, i),
         s.hours || s.open || s.sure != null ? h('p', { class: 'thours' }, icon('clock', 16), h('span', { class: 'grow' }, s.hours || (s.open ? `${hm(s.open[0])}–${hm(s.open[1])}` : t('tripNoHours'))), badge(s)) : null,
-        s.list ? h('ul', { class: 'tlist' }, s.list.map(x => h('li', null, x))) : null, s.note ? h('p', null, s.note) : null, s.alt ? h('p', { class: 'talt' }, h('b', null, t('tripAlt')), ' ', s.alt) : null, s.ad ? h('p', { class: 'hint', lang: 'ja' }, s.ad) : null],
-      h('div', { class: 'tacts' }, s.tel && !r.done ? h('a', { class: 'btn sm', href: 'tel:' + s.tel.replace(/[^\d+]/g, '') }, t('tripCall', { n: s.tel })) : null, q && !r.done ? h('a', { class: 'btn sm', target: '_blank', rel: 'noopener noreferrer', href: gfind(s) }, 'Google Maps') : null,
-        isToday() && !edit ? h('button', { class: 'btn sm' + (cur && !r.done ? ' pri' : ''), onclick: () => (r.done ? undo(i) : goNow(i)) }, t(r.done ? 'tripUndo' : 'tripGo')) : null, r.done ? null : h('button', { class: 'btn sm', onclick: () => change(x => { x.stops[i].off = 1; delete x.stops[i].done; }) }, t('tripSkip'))),
-      edit ? editor(i, s) : null));
+        s.how ? h('p', { class: 'thow' }, s.how) : null, s.list ? h('ul', { class: 'tlist' }, s.list.map(x => h('li', null, x))) : null, s.note ? h('p', null, s.note) : null, s.alt ? h('p', { class: 'talt' }, h('b', null, t('tripAlt')), ' ', s.alt) : null,
+((x) => (x.length ? h('p', { class: 'hint' }, x.join(' · ')) : null))([r.wait >= 3 && t('tripWait', { t: hm(r.arrive), m: dur(r.wait) }), cap != null && !r.warn.length && cap >= r.leave && t('tripLatest', { t: hm(cap) })].filter(Boolean)), s.ad || s.tel ? h('p', { class: 'hint' }, s.ad ? ja(s.ad) : null, s.ad && s.tel ? ' · ' : null, s.tel) : null],
+      h('div', { class: 'tacts' }, r.done ? null : [webBtn(s), callBtn(s), q ? h('a', { class: 'btn sm', target: '_blank', rel: 'noopener noreferrer', href: gfind(s) }, icon('map', 16), 'Google Maps') : null, s.book === 'can' || s.book === 'nen' || s.sure === 0 ? h('button', { class: 'btn sm' + (ticked(s) ? ' on' : ''), 'aria-pressed': String(ticked(s)), onclick: () => { tick(kd, i); redraw(); } }, icon('check', 16), t(ticked(s) ? 'tripUntick' : s.book === 'can' || s.book === 'nen' ? 'tripTick' : 'tripTickAsk')) : null],
+        r.done ? null : h('button', { class: 'btn sm', onclick: () => change(x => { x.stops[i].off = 1; delete x.stops[i].done; }) }, t('tripSkip')))),
+      r.done ? null : warnText(r), isToday() && !edit && (cur || r.done) ? h('button', { class: 'btn sm go' + (r.done ? '' : ' pri'), onclick: () => (r.done ? undo(i) : goNow(i)) }, t(r.done ? 'tripUndo' : 'tripGo')) : null, edit ? editor(i, s) : null));
   }
-  const offCard = (s, i) => h('li', { class: 'tstop off', 'data-i': i }, h('span', { class: 'no' }), h('div', { class: 'card' }, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h3', null, s.t || place(placeOf(T, s.p))), h('p', { class: 'hint' }, s.note || s.s || '')), h('button', { class: 'btn sm', onclick: () => change(x => { delete x.stops[i].off; }) }, icon('add', 16), t('tripBack'))), edit ? editor(i, s) : null));
+  const offCard = (s, i) => h('li', { class: 'tstop off', 'data-i': i }, h('span', { class: 'no' }), h('div', { class: 'card' }, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', null, s.t || place(placeOf(T, s.p))), h('p', { class: 'hint' }, s.note || s.s || '')), h('button', { class: 'btn sm', onclick: () => change(x => { delete x.stops[i].off; }) }, icon('add', 16), t('tripBack'))), edit ? editor(i, s) : null));
+  // việc phải làm trước, gom của mọi ngày còn lại vào một chỗ; lấy từ chính các quán đang chọn nên đổi quán là đổi theo
+  function todoCard() {
+    const now = today().date, L = todo(T, now), left = L.filter(x => !x.ok).length; if (!L.length) return null;
+    const row = x => h('li', { class: x.ok ? 'ok' : '' }, h('button', { class: 'ck', role: 'checkbox', 'aria-checked': String(x.ok), 'aria-label': shop(x.s), onclick: () => { tick(x.kd, x.i); redraw(); } }, x.ok ? icon('check', 18) : null),
+      h('div', { class: 'grow' }, h('button', { class: 'tn', onclick: () => jump(x.kd, x.i) }, h('b', null, shop(x.s)), h('small', { class: 'blk' }, `${x.date === now ? t('today') : dateText(x.date)}${x.s.at != null ? ' · ' + hm(x.s.at) : ''}${x.s.opts ? ' · ' + x.s.t : ''}${x.s.book ? ' · ' + t(BK[x.s.book][0]) : ''}`)), x.ok || !(x.s.url || x.s.tel) ? null : h('div', { class: 'tacts' }, webBtn(x.s), callBtn(x.s))));
+    const book = L.filter(x => x.s.book), hours = L.filter(x => !x.s.book), open = k => k.filter(x => !x.ok).length;
+    return det('todo', left > 0 && T.days.findIndex(d => d.date >= now) === kd)('card ttodo' + (left ? '' : ' ok'), h('span', { class: 'row' }, icon(left ? 'board' : 'check', 20), h('b', { class: 'grow' }, t('tripTodo')), h('small', null, left ? t('tripTodoLeft', { n: left }) : t('tripTodoDone')), icon('down', 18)),
+      book.length ? h('ul', null, book.map(row)) : null, hours.length ? (book.length ? det('ask', false)('task', h('span', { class: 'row' }, h('b', { class: 'grow' }, t('tripAskHours')), h('small', null, open(hours) ? t('tripTodoLeft', { n: open(hours) }) : t('tripTodoDone')), icon('down', 18)), h('ul', null, hours.map(row))) : h('ul', null, hours.map(row))) : null, h('p', { class: 'hint' }, t('tripTodoHint')));
+  }
+  // từ danh sách việc nhảy tới đúng thẻ, mở sẵn cách đặt và các quán khác
+  let goal = null; const jump = (k, i) => { shown.set(`${k}|s${i}`, true); goal = i; if (k === kd && P) { redraw(); reach(); } else pickDay(k); };
+  const reach = () => { if (goal == null || !P) return; body.querySelector(`.tstop[data-i="${goal}"]`)?.scrollIntoView({ block: 'start' }); goal = null; };
+  const redraw = () => { const y = scrollY; draw(); scrollTo(0, y); };
 
   function draw() {
     const d = D(), n = today(), kids = [], dish = d.stops.filter(s => s.dish && !s.off).map(s => s.dish);
-    kids.push(h('section', { class: 'card thead' }, d.name ? h('h2', null, d.name) : null, d.why ? h('p', { class: 'hint' }, d.why) : null, P?.rows.length ? h('p', { class: 'tsum' }, h('b', null, `${hm(P.start.min)} → ${P.end?.arrive != null ? hm(P.end.arrive) : hm(P.rows.at(-1)?.leave ?? P.start.min)}`), ` · ${P.hole ? t('fareUnknown') : P.rows.some(r => r.done) ? t('tripRemain', { y: yen(P.yen) }) : yen(P.yen)}`, P.full > P.yen ? ` (${t('tripFull', { y: yen(P.full) })})` : '', P.walk ? ` · ${t('walk', { m: metersText(P.walk) })}` : '') : null, dish.length ? h('p', { class: 'hint' }, t('tripDish'), ' ', dish.join(' · ')) : null,
-      h('p', { class: 'hint' }, dateText(d.date), P?.service ? ' · ' + serviceName(P.service) : '')));
-    if (T.tips.length) kids.push(h('details', { class: 'card' }, h('summary', null, t('tripTips')), h('ul', { class: 'tlist' }, T.tips.map(x => h('li', null, x)))));
+    kids.push(h('section', { class: 'card thead' }, d.name ? h('h2', null, d.name) : null, P?.rows.length ? h('p', { class: 'tsum' }, h('b', null, `${hm(P.start.min)} → ${P.end?.arrive != null ? hm(P.end.arrive) : hm(P.rows.at(-1)?.leave ?? P.start.min)}`), ` · ${P.hole ? t('fareUnknown') : P.rows.some(r => r.done) ? t('tripRemain', { y: yen(P.yen) }) : yen(P.yen)}`, P.full > P.yen ? ` (${t('tripFull', { y: yen(P.full) })})` : '', P.walk ? ` · ${t('walk', { m: metersText(P.walk) })}` : '') : null, dish.length ? h('p', null, t('tripDish'), ' ', h('b', null, dish.join(' · '))) : null, d.why ? h('p', { class: 'hint' }, d.why) : null, P?.service ? h('p', { class: 'hint' }, serviceName(P.service)) : null), todoCard());
     if (edit) kids.push(h('section', { class: 'card ted' }, h('label', { class: 'tin wide' }, h('span', null, t('tripName')), h('input', { type: 'text', value: T.name, maxlength: 80, onchange: e => { T.name = e.target.value.trim(); keep(); } })), h('div', { class: 'row wrap' }, h('label', { class: 'tin' }, h('span', null, t('tripDate')), h('input', { type: 'date', value: d.date, onchange: e => { if (e.target.value) { d.date = e.target.value; keep(); drawTabs(); run(); } } })), clock(t('tripStart'), d.start.min, v => { if (v != null) change(x => { x.start.min = night(v); delete x.start.left; }); })),
       h('button', { class: 'field', onclick: () => choosePlace(x => change(y => { const old = placeOf(T, y.start.p), both = y.end && samePlace(placeOf(T, y.end.p), old); y.start.p = slim(x); if (both) y.end = { p: slim(x) }; }, true)) }, h('span', { class: 'fl' }, t('from')), placeText(placeOf(T, d.start.p))), h('button', { class: 'field', onclick: () => choosePlace(x => change(y => { y.end = { p: slim(x) }; }, true)) }, h('span', { class: 'fl' }, t('tripEnd')), d.end ? placeText(placeOf(T, d.end.p)) : h('span', { class: 'ph' }, t('tripNoEnd'))),
       T.days.length > 1 ? h('button', { class: 'link', onclick: async () => { if (await ask(t('tripDelDay', { d: dateText(d.date) }), t('del'), t('cancel'))) { T.days.splice(kd, 1); keep(); pickDay(Math.max(0, kd - 1)); } } }, icon('trash', 18), t('tripDelDayB')) : null));
     if (!P) kids.push(spinner(t('calc')));
     else {
-      const here = isToday() ? P.rows.findIndex(r => !r.done) : -1, on = here >= 0 ? (n.min >= P.rows[here].arrive ? 1 : 2) : 0, home = p => (p === placeOf(T, 'home') ? h('span', null, t('tripHome'), ' · ', placeText(p)) : placeText(p)), ol = h('ol', { class: 'tday' }); let no = 0; const byI = new Map(P.rows.map(r => [r.i, r]));
-      ol.append(h('li', { class: 'tend' }, h('time', null, hm(P.start.min)), h('span', { class: 'grow' }, home(P.start.p)), isToday() && !P.rows.some(r => r.done) && !edit ? h('button', { class: 'btn sm', onclick: () => change(x => { if (P.start.left) delete x.start.left; else x.start.left = n.min; }) }, t(P.start.left ? 'tripUndo' : 'tripOut')) : null));
-      d.stops.forEach((s, i) => { const r = byI.get(i); if (!r) { ol.append(offCard(s, i)); return; } if (!r.done) ol.append(h('li', { class: 'tlegrow' }, legCard(r.leg && { ...r.leg, date: d.date }))); ol.append(stopCard(r, ++no, P.rows.indexOf(r) === here ? on : 0)); });
-      if (P.end && P.rows.length) { ol.append(h('li', { class: 'tlegrow' }, legCard(P.end.leg && { ...P.end.leg, date: d.date }))); ol.append(h('li', { class: 'tend' }, h('time', null, P.end.arrive != null ? hm(P.end.arrive) : '—'), h('span', { class: 'grow' }, home(P.end.p), P.end.leg?.last != null ? h('small', { class: 'blk' }, t('tripLastHome', { t: hm(P.end.leg.last) })) : null))); }
+      const here = isToday() ? P.rows.findIndex(r => !r.done) : -1, on = here >= 0 ? (n.min >= P.rows[here].arrive ? 1 : 2) : 0, home = (p, out) => (p !== placeOf(T, 'home') ? placeText(p) : h('span', null, h('b', null, t(p.id ? (out ? 'tripAtSta' : 'tripToSta') : 'tripHome') + ' ', ja(place(p))), out && p.id ? h('small', { class: 'blk soft' }, t('tripNotWalk')) : null)), ol = h('ol', { class: 'tday' }); let no = 0; const byI = new Map(P.rows.map(r => [r.i, r]));
+      ol.append(h('li', { class: 'tend' }, h('time', null, hm(P.start.min)), h('span', { class: 'grow' }, home(P.start.p, true)), isToday() && !P.rows.some(r => r.done) && !edit ? h('button', { class: 'btn sm', onclick: () => change(x => { if (P.start.left) delete x.start.left; else x.start.left = n.min; }) }, t(P.start.left ? 'tripUndo' : 'tripOut')) : null));
+      d.stops.forEach((s, i) => { const r = byI.get(i); if (!r) { if (edit) ol.append(offCard(s, i)); return; } if (!r.done) ol.append(h('li', { class: 'tlegrow' }, legCard(r.leg && { ...r.leg, date: d.date }, det('l' + i, P.rows.indexOf(r) === here && on === 2)))); ol.append(stopCard(r, ++no, P.rows.indexOf(r) === here ? on : 0)); });
+      if (P.end && P.rows.length) { ol.append(h('li', { class: 'tlegrow' }, legCard(P.end.leg && { ...P.end.leg, date: d.date }, det('lz', false)))); ol.append(h('li', { class: 'tend' }, h('time', null, P.end.arrive != null ? hm(P.end.arrive) : '—'), h('span', { class: 'grow' }, home(P.end.p), P.end.leg?.last != null ? h('small', { class: 'blk' }, t('tripLastHome', { t: hm(P.end.leg.last) })) : null))); }
       if (!P.rows.length) ol.append(h('li', null, h('p', { class: 'hint' }, t('tripNone'))));
-      if (P.service?.note === 'yearend') kids.push(h('p', { class: 'warnline center' }, icon('warn', 16), t('dYear'))); kids.push(ol);
+      kids.push(ol); const spare = edit ? [] : d.stops.map((s, i) => (s.off ? offCard(s, i) : null)).filter(Boolean);
+      if (spare.length) kids.push(h('section', { class: 'tspare' }, h('h2', null, t('tripSpare')), h('ul', null, spare)));
+      if (P.service?.note === 'yearend') kids.push(h('p', { class: 'hint center' }, t('dYear')));
     }
     if (edit) kids.push(h('button', { class: 'btn pri big', onclick: () => choosePlace(x => change(y => { y.stops.push({ p: slim(x), t: x.id ? x.ja : x.name, stay: 60, k: 'choi' }); }, true)) }, icon('add', 20), t('tripAdd')));
     kids.push(h('div', { class: 'tacts end' }, h('button', { class: 'btn', onclick: () => { edit = !edit; mark(); drawTabs(); draw(); } }, icon(edit ? 'check' : 'gear', 18), t(edit ? 'ok' : 'tripEdit')), P ? h('button', { class: 'btn', onclick: share }, icon('share', 18), t('tripText')) : null));
-    if (T.later.length) kids.push(h('details', { class: 'card' }, h('summary', null, t('tripLater', { n: T.later.length })), h('ul', { class: 'plain later' }, T.later.map(x => h('li', null, h('div', { class: 'grow' }, h('b', null, x.t), x.why ? h('small', { class: 'blk' }, x.why) : null), x.p ? h('button', { class: 'btn sm', onclick: () => { app.form.to = x.p; if (!app.form.from) app.form.from = placeOf(T, D().start.p); go('', {}); } }, t('tripWay')) : null)))));
-    if (T.src.length) kids.push(h('details', { class: 'card' }, h('summary', null, t('tripSrc')), h('ul', { class: 'tlist' }, T.src.map(([a, b]) => h('li', null, h('a', { href: b, target: '_blank', rel: 'noopener noreferrer' }, a))))));
+    const box = (k, title, x) => det(k, false)('card', h('span', { class: 'row' }, h('b', { class: 'grow' }, title), icon('down', 18)), x);
+    if (T.tips.length) kids.push(box('tips', t('tripTips'), h('ul', { class: 'tlist' }, T.tips.map(x => h('li', null, x)))));
+    if (T.later.length) kids.push(box('later', t('tripLater', { n: T.later.length }), h('ul', { class: 'plain later' }, T.later.map(x => h('li', null, h('div', { class: 'grow' }, h('b', null, x.t), x.why ? h('small', { class: 'blk' }, x.why) : null), x.p ? h('button', { class: 'btn sm', onclick: () => { app.form.to = x.p; if (!app.form.from) app.form.from = placeOf(T, D().start.p); go('', {}); } }, t('tripWay')) : null)))));
+    if (T.src.length) kids.push(box('src', t('tripSrc'), h('ul', { class: 'tlist' }, T.src.map(([a, b]) => h('li', null, h('a', { href: b, target: '_blank', rel: 'noopener noreferrer' }, a))))));
     put(body, ...kids);
   }
   async function share() {
     const legTxt = L => (!L ? '' : L.R ? `  ↓ ${L.R.segs.filter(s => s.kind === 'ride').map(s => `${hm(s.dep)} ${s.from.ja}${s.platform?.nums.length ? ` ${s.platform.nums.join('/')}番線` : ''} ${s.line.ja} ${s.type.ja} ${s.dest.ja}${s.dest.loop ? '' : '行き'} → ${hm(s.arr)} ${s.to.ja}`).join('\n    ')}${L.R.egress.exit ? `\n    ${exitText(L.R.egress.exit.label)}` : ''}` : L.walk.m < 1 ? '' : `  ↓ ${walkText(L.walk.m, L.walk.min)}`);
-    const s = [`${T.name} · ${dateText(D().date)}`, `${hm(P.start.min)} ${place(P.start.p)}`, ...P.rows.flatMap(r => [legTxt(r.leg), `${hm(r.begin)}–${hm(r.leave)} ${r.s.t || place(r.p)}${r.s.s ? ` (${r.s.s})` : ''}`]), ...(P.end ? [legTxt(P.end.leg), `${P.end.arrive != null ? hm(P.end.arrive) : ''} ${place(P.end.p)}`] : [])].filter(Boolean).join('\n');
+    const s = [`${T.name} · ${dateText(D().date)}`, `${hm(P.start.min)} ${place(P.start.p)}`, ...P.rows.flatMap(r => [legTxt(r.leg), `${hm(r.begin)}–${hm(r.leave)} ${title(r.s) || place(r.p)}${r.s.s ? ` (${r.s.s})` : ''}${r.s.tel && r.s.k === 'an' ? ` ☎ ${r.s.tel}` : ''}`]), ...(P.end ? [legTxt(P.end.leg), `${P.end.arrive != null ? hm(P.end.arrive) : ''} ${place(P.end.p)}`] : [])].filter(Boolean).join('\n');
     try { if (navigator.share) await navigator.share({ text: s }); else { await navigator.clipboard.writeText(s); toast(t('copied')); } } catch { /* người dùng đóng hộp chia sẻ */ }
   }
   async function run() {
     const k = ++seq, d = D(), y = scrollY; if (!P) draw(); body.classList.add('busy'); try {
-      let service = null; const A = async q => { const r = await route(q); service ||= r.service; return r; }, o = { longWalk: S.longWalk }, X = await schedule(T, d, A, o); if (dead || k !== seq) return; X.service = service; const same = P && P.date === X.date; P = X; if (!same) late = new Map(); draw(); if (same) scrollTo(0, y); else if (isToday() && P.rows.some(r => r.done)) body.querySelector('.tstop.cur')?.scrollIntoView({ block: 'start' }); // đang đi dở thì mở ra là thấy ngay chỗ đang đứng
-      const Z = await latest(X, A, o); if (dead || k !== seq) return; late = Z; const y2 = scrollY; draw(); scrollTo(0, y2); body.classList.remove('busy');
+      let service = null; const A = async q => { const r = await route(q); service ||= r.service; return r; }, o = { longWalk: S.longWalk }, X = await schedule(T, d, A, o); if (dead || k !== seq) return; X.service = service; const same = P && P.date === X.date; P = X; if (!same) late = new Map(); draw(); if (same) scrollTo(0, y); else if (goal != null) reach(); else if (isToday() && P.rows.some(r => r.done)) body.querySelector('.tstop.cur')?.scrollIntoView({ block: 'start' }); // đang đi dở thì mở ra là thấy ngay chỗ đang đứng
+      const Z = await latest(X, A, o); if (dead || k !== seq) return; late = Z; redraw(); body.classList.remove('busy');
     } catch (e) { if (!dead && k === seq) put(body, h('section', { class: 'card empty' }, h('p', null, t('loadFail')), h('small', null, String(e?.message || e)), h('button', { class: 'btn pri', onclick: run }, t('retry')))); }
   }
   el.append(h('div', { class: 'res' }, bar(T.name || t('trips'), back, iconBtn('board', t('tripAll'), () => go('lich', { all: 1 }))), news, tabs, body)); drawTabs(); run();
   fresher(T).then(N => { if (!N || dead) return; put(news, h('div', { class: 'card tnew' }, h('span', { class: 'grow' }, t('tripFresh')), h('button', { class: 'btn sm pri', onclick: () => { T = cleanTrip(mergeDone(T, N)); save(T); put(news); pickDay(Math.min(kd, T.days.length - 1)); } }, t('updateNow')))); });
-  const id = setInterval(() => { if (!document.hidden && !dead && P && isToday() && !edit) { const y = scrollY, op = [...body.querySelectorAll('details')].map(x => x.open); draw(); body.querySelectorAll('details').forEach((x, i) => { x.open = !!op[i]; }); scrollTo(0, y); } }, 60000);
+  const id = setInterval(() => { if (!document.hidden && !dead && P && isToday() && !edit) redraw(); }, 60000);
   return () => { dead = true; clearInterval(id); };
 }
 /** #/lich: một lịch thì vào thẳng, nhiều lịch (hoặc chưa có) thì ra danh sách. */

@@ -4,8 +4,8 @@ import { t, yen, dur, dateText, latin, metersText, exitText } from '../i18n.js';
 import { S, samePlace, set, slim } from '../store.js';
 import { dec, enc, getPlan, over } from '../state.js';
 import { call } from '../rpc.js';
-import { arrText, platText, bar, destText, hm, iconBtn, lineTag, num, nums, place, plat, spinner, staName, typeTag, until } from './parts.js';
-import { deadline, fareText, passNote, strip } from './results.js';
+import { arrText, bar, destText, hm, iconBtn, lineTag, num, nums, place, plat, platText, spinner, staName, typeTag, until, walkText } from './parts.js';
+import { deadline, fareText, loneLines, passNote, strip, hardTag } from './results.js';
 import { back, go } from '../nav.js';
 
 export const lineNames = L => (latin(L) ? `${L.ja} (${latin(L)})` : L.ja);
@@ -50,7 +50,9 @@ function ride(p, i, k, s, tl) {
       s.through.map(x => h('div', { class: 'stay' }, icon('stay', 20), h('div', null, h('b', null, t('stay')), h('p', null, t('stayText', { at: x.at.ja, line: x.line.ja + ' ', type: x.type.ja })))))),
     h('div', { class: 'node off' }, h('time', null, hm(s.arr)), num(s.to.code, end.color, end.op) || h('i', { class: 'dot' }), h('div', null, h('small', { class: 'goff' }, t('getOff')), staName(s.to), s.arrPlatform?.nums.length ? h('small', { class: 'hint' }, arrText(s.arrPlatform.nums)) : null))));
 }
-export function changeText(s) { return s.how === 'same' ? t('chSame') : s.how === 'cross' ? t('chCross') : s.how === 'near' ? t('chNear') : s.how === 'out' ? t('chOut', { to: s.to.ja }) : t('chMove'); }
+/** Đổi tàu qua cổng nào: đổi hãng, hay cùng hãng mà phải quẹt ra rồi vào lại. */
+export const gateText = s => (s.how !== 'move' ? null : s.regate ? t('regate') : s.gate ? t('gate') : null);
+export function changeText(s) { return s.how === 'same' ? t('chSame') : s.how === 'cross' ? t('chCross') : s.how === 'near' ? t('chNear') : s.how === 'out' ? t('chOut', { to: s.to.ja === s.from.ja && s.toLine ? `${s.to.ja} (${s.toLine})` : s.to.ja }) : t('chMove'); }
 
 function dl(R, p) {
   const L = R.last; if (!L) return h('section', { class: 'card' }, h('h2', null, t('deadline')), h('p', { class: 'warnline' }, t('routeOver')));
@@ -82,16 +84,16 @@ export function detail(el, { q: raw, k, a }) {
   el.append(h('div', { class: 'det' }, bar(t('timeline'), back, star), body));
   getPlan(q, { at: a }).then(p => {
     if (dead) return; const i = pickRoute(p, k); if (i < 0 || (a && q.mode === 'now' && over(p, p.routes[i], 180))) { toast(t('reopen')); go('kq', { q: eq }, true); return; }
-    const R = p.routes[i], tags = [...['cheapest', 'fastest', 'balanced'].filter(c => p.pick[c].route === i), ...p.extra.filter(x => x.route === i && x.kind !== 'long').map(x => ({ y: 'viaY', near: 'lessWalk', easy: 'lessChange' })[x.kind]), ...(p.routes[i].long.length ? ['longWalk'] : [])], tl = h('ol', { class: 'tl' }); let n = -1;
-    const walk = (x, first) => h('li', { class: 'walkrow' }, icon('walk'), h('div', null, h('b', null, t(first ? 'walkTo' : 'walkFrom', { s: x.sta.ja })), R.long.some(l => l.at === (first ? 'start' : 'end')) ? h('p', { class: 'warnline far' }, h('b', null, t('longWalk'))) : null, h('p', { class: 'hint' }, `${metersText(x.m)} · ${t('min', { n: x.min })} (${t('est')})`), x.exit ? h('span', { class: 'exit' }, exitText(x.exit.label)) : null));
-    tl.append(h('li', { class: 'pt' }, h('time', null, hm(R.depart)), h('i', { class: 'dot' }), h('b', null, place(q.from)))); if (R.access.m) tl.append(walk(R.access, true));
-    for (const s of R.segs) if (s.kind === 'ride') ride(p, i, ++n, s, tl); else tl.append(h('li', { class: 'change ' + s.how }, icon(s.how === 'out' ? 'walk' : 'swap'), h('div', null, h('b', null, changeText(s)), h('p', { class: 'hint' }, t('chMin', { n: s.need, w: s.wait }), s.m ? ` · ${metersText(s.m)}` : ''), s.long ? h('p', { class: 'warnline far' }, h('b', null, t('longWalk'))) : null, s.gate && s.how === 'move' ? h('p', { class: 'hint' }, t('gate')) : null)));
-    if (R.egress.m) tl.append(walk(R.egress, false)); tl.append(h('li', { class: 'pt' }, h('time', null, hm(R.arrive)), h('i', { class: 'dot fin' }), h('b', null, place(q.to))));
+    const R = p.routes[i], tags = [...['cheapest', 'fastest', 'balanced'].filter(c => p.pick[c].route === i), ...p.extra.filter(x => x.route === i && x.kind !== 'long').map(x => ({ y: 'viaY', near: 'lessWalk', easy: 'lessChange' })[x.kind]), ...(hardTag(R) ? [hardTag(R)] : [])], tl = h('ol', { class: 'tl' }); let n = -1;
+    const walk = (x, first) => h('li', { class: 'walkrow' }, icon('walk'), h('div', null, h('b', null, t(first ? 'walkTo' : 'walkFrom', { s: x.sta.ja })), R.long.some(l => l.at === (first ? 'start' : 'end')) ? h('p', { class: 'warnline far' }, h('b', null, t('longWalk'))) : null, h('p', { class: 'hint' }, `${walkText(x.m, x.min)} (${t('est')})`), x.exit ? h('span', { class: 'exit' }, exitText(x.exit.label)) : null));
+    tl.append(h('li', { class: 'pt' }, h('time', null, hm(R.depart)), h('i', { class: 'dot' }), h('b', null, place(q.from)))); if (R.access.min) tl.append(walk(R.access, true));
+    for (const s of R.segs) if (s.kind === 'ride') ride(p, i, ++n, s, tl); else tl.append(h('li', { class: 'change ' + s.how }, icon(s.how === 'out' ? 'walk' : 'swap'), h('div', null, h('b', null, changeText(s)), h('p', { class: 'hint' }, t('chMin', { n: s.need, w: s.wait }), s.m ? ` · ${metersText(s.m)}` : ''), s.long ? h('p', { class: 'warnline far' }, h('b', null, t('longWalk'))) : null, gateText(s) ? h('p', { class: 'hint' }, gateText(s)) : null)));
+    if (R.egress.min) tl.append(walk(R.egress, false)); tl.append(h('li', { class: 'pt' }, h('time', null, hm(R.arrive)), h('i', { class: 'dot fin' }), h('b', null, place(q.to))));
     const pn = passNote(R), gone = h('section', { class: 'card gonebox', hidden: true }), first = R.segs[0].dep, also = h('p', { class: 'hint', hidden: true });
     // tàu đầu đã chạy: nói rõ, vì có thể khách để màn hình này từ nãy
     tick = () => { if (document.hidden || dead) return; const late = until(p.date, first) < 0; if (late && gone.hidden) put(gone, h('p', { class: 'warnline' }, icon('clock', 18), h('span', null, t('goneTrain', { t: hm(first) }))), h('button', { class: 'btn', onclick: () => go('kq', { q: enc({ from: q.from, to: q.to, mode: 'now' }) }) }, icon('search', 18), t('goneAgain'))); gone.hidden = !late; const L = R.next.filter(x => until(p.date, x.board) >= 0); also.hidden = !L.length; also.textContent = L.length ? t('alsoAt', { l: L.map(x => `${hm(x.board)}→${hm(x.arrive)}`).join(' · ') }) : ''; body.querySelector('.dlcard .dl')?.replaceWith(deadline(R, p.date)); };
-    put(body, gone, h('section', { class: 'card head' }, h('div', { class: 'tags' }, tags.map(c => h('span', { class: 'tag ' + c }, t(c))), h('span', { class: 'grow' }), h('small', null, dateText(p.date))), h('div', { class: 'big' }, h('span', { class: 'fare' }, fareText(R), pn ? h('small', null, pn) : null), h('span', { class: 'time' }, h('b', null, dur(R.dur)), h('span', null, hm(R.depart), ' → ', hm(R.arrive)))), strip(R),
-      cardNote(R), also,
+    put(body, gone, h('section', { class: 'card head' }, h('div', { class: 'tags' }, tags.map(c => h('span', { class: 'tag ' + (c === 'outSta' ? 'longWalk' : c) }, t(c))), h('span', { class: 'grow' }), h('small', null, dateText(p.date))), h('div', { class: 'big' }, h('span', { class: 'fare' }, fareText(R), pn ? h('small', null, pn) : null), h('span', { class: 'time' }, h('b', null, dur(R.dur)), h('span', null, hm(R.depart), ' → ', hm(R.arrive)))), strip(R),
+      loneLines(R), cardNote(R), also,
       h('div', { class: 'acts' }, h('button', { class: 'btn pri', onclick: () => go('ga', { q: eq, k: R.key, a: p.at }) }, icon('board', 20), t('stMode')), h('button', { class: 'btn', onclick: () => go('bando', { q: eq, k: R.key, a: p.at }) }, icon('map', 20), t('map')), h('button', { class: 'btn', onclick: share(R) }, icon('share', 20), t('share')))),
     tl, dl(R, p), fareCard(R), dataCard(R, p)); tick();
   }).catch(e => { if (!dead) put(body, h('section', { class: 'card empty' }, h('p', null, t('loadFail')), h('small', null, String(e.message || e)))); });

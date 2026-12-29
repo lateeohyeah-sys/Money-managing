@@ -51,7 +51,7 @@ export const place = p => (p.id ? p.ja : p.name || t('point'));
 // toạ độ của nơi này cãi lại địa chỉ ghi kèm: nói app đang chỉ tới đâu
 export const unsure = (p, short) => (p.doubt ? t(short ? 'posShort' : 'posTown', { c: p.doubt }) : t(short ? 'posOddS' : 'posOdd'));
 export function placeText(p) { return h('span', { class: 'ptext' }, p.id ? [ja(p.ja), latin(p) ? h('small', null, latin(p)) : null] : [h('span', null, p.here ? t('here') : p.name || t('point')), p.city ? h('small', { lang: 'ja' }, p.city) : null]); }
-export const walkText = (m, min) => `${metersText(m)} · ${t('min', { n: min })}`;
+export const walkText = (m, min) => (m ? metersText(m) + ' · ' : '') + t('min', { n: min });
 export const iconBtn = (name, label, onclick, cls = '') => h('button', { class: 'ibtn ' + cls, 'aria-label': label, title: label, onclick }, icon(name));
 export function bar(title, onback, ...right) { return h('header', { class: 'bar' }, onback ? iconBtn('back', t('back'), onback) : null, h('h1', null, title), h('span', { class: 'right' }, right)); }
 /** Công tắc có chữ Bật/Tắt để không phải nhìn màu mới biết. */

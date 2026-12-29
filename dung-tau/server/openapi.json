@@ -683,6 +683,16 @@
       }
      },
      {
+      "name": "sameStationOnly",
+      "in": "query",
+      "required": false,
+      "description": "Only change trains inside one station: routes that leave the station to find another one (Ginza-itchome to Ginza, Keisei-Funabashi to Funabashi) are used only when nothing else sensible exists, and are marked in \"long\" with out = true",
+      "schema": {
+       "type": "boolean",
+       "default": false
+      }
+     },
+     {
       "name": "yenPerMinute",
       "in": "query",
       "required": false,
@@ -940,6 +950,11 @@
           "minimum": 0,
           "maximum": 3000,
           "description": "Street walks this long or longer (m) are avoided unless nothing else gets there; such routes carry \"long\". 0 = treat them like any other walk"
+         },
+         "sameStationOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "Only change trains inside one station: routes that leave the station to find another one (Ginza-itchome to Ginza, Keisei-Funabashi to Funabashi) are used only when nothing else sensible exists, and are marked in \"long\" with out = true"
          },
          "yenPerMinute": {
           "type": "number",
@@ -1876,7 +1891,7 @@
      },
      "m": {
       "type": "integer",
-      "description": "Metres, estimated from the straight line"
+      "description": "Metres, estimated from the straight line. For a station you asked for by name it is 0, unless the train stops at a differently named station of the same complex (Ginza and Ginza-itchome): then it is the walk between the two"
      },
      "sta": {
       "$ref": "#/components/schemas/Stop"
@@ -1930,6 +1945,25 @@
         "type": "null"
        }
       ]
+     },
+     "lone": {
+      "type": "object",
+      "description": "This line has its own building far from the other stations of the same name (Asakusa on the Tsukuba Express)",
+      "properties": {
+       "line": {
+        "type": "string",
+        "description": "The line, in Japanese"
+       },
+       "m": {
+        "type": "integer",
+        "description": "Metres to the station of the same name on other lines"
+       }
+      },
+      "required": [
+       "line",
+       "m"
+      ],
+      "additionalProperties": false
      }
     },
     "required": [
@@ -2430,6 +2464,14 @@
      "long": {
       "type": "boolean",
       "description": "A street walk of longWalkM or more"
+     },
+     "regate": {
+      "type": "boolean",
+      "description": "Same company and station, but you leave through the gates and enter again"
+     },
+     "toLine": {
+      "type": "string",
+      "description": "how = out: the line you walk to"
      }
     },
     "required": [
@@ -2590,7 +2632,7 @@
      },
      "long": {
       "type": "array",
-      "description": "Street walks of longWalkM or more on this route. Empty on every picked route unless onlyLong is true",
+      "description": "Street walks of longWalkM or more on this route and, with sameStationOnly, changes that leave the station. Empty on every picked route unless onlyLong or onlyOut is true the place itself is far from every station, or the train stops that far from the station you asked for",
       "items": {
        "type": "object",
        "properties": {
@@ -2627,6 +2669,10 @@
            "type": "null"
           }
          ]
+        },
+        "out": {
+         "type": "boolean",
+         "description": "You leave the station to reach another one (only with sameStationOnly)"
         }
        },
        "required": [
@@ -3242,6 +3288,29 @@
      "dataRevision": {
       "type": "string",
       "format": "date"
+     },
+     "onlyOut": {
+      "type": "boolean",
+      "description": "sameStationOnly was asked for, but every sensible route leaves a station to reach another one"
+     },
+     "skip": {
+      "type": "object",
+      "description": "Only with sameStationOnly: the best route that leaves a station once to reach another one close by, when it is at least 10 minutes better than every picked route. It is a hint, not a pick",
+      "properties": {
+       "route": {
+        "type": "integer",
+        "description": "Index into routes"
+       },
+       "gain": {
+        "type": "integer",
+        "description": "Minutes earlier than the fastest pick (or minutes later you may leave, when searching backwards)"
+       }
+      },
+      "required": [
+       "route",
+       "gain"
+      ],
+      "additionalProperties": false
      }
     },
     "required": [
