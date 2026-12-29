@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { at, big, core, hm, PASS, rides, SAT, WED } from './kit.mjs';
 import { rng } from './csa.mjs';
-import { choose, cleanTrip, dayNow, digits, keyOf, latest, mergeDone, pickLeg, schedule, shop, todo, unlock } from '../js/trip.js';
+import { choose, cleanTrip, dayNow, digits, keyOf, latest, mergeDone, pickLeg, schedule, shop, spot, todo, unlock } from '../js/trip.js';
 
 const st = (id, ja) => ({ id, ja, en: '' }), W = st('TokyoMetro.Yurakucho.Wakoshi', '和光市'), G = st('TokyoMetro.Ginza.Ginza', '銀座'), U = st('JR-East.Yamanote.Ueno', '上野'), K = st('JR-East.ChuoRapid.Kichijoji', '吉祥寺'), PK = { name: '井の頭公園', lat: 35.70036, lon: 139.57375, city: '武蔵野市' };
 const ask = async q => core.plan({ ...q, opts: { pass: PASS, prefY: true } }), day = (stops, o = {}) => ({ date: SAT, name: '', start: { p: W, min: at(10) }, stops: stops.map(s => ({ k: 'choi', t: s.p.ja || s.p.name, stay: 40, ...s })), end: { p: W }, ...o }), T = d => cleanTrip({ id: 'x', name: 'Thử', days: [d] });
@@ -44,6 +44,13 @@ test('"muộn nhất phải rời" đúng thật: rời đúng giờ ấy thì m
 test('hai chỗ cùng một ga nhưng khác hãng, khởi hành lúc khuya: giờ vẫn đúng, không ra số lạ', async () => {
   const A = st('JR-East.Yamanote.Ikebukuro', '池袋'), B = st('TokyoMetro.Marunouchi.Ikebukuro', '池袋'), P = await plan(day([{ p: A }, { p: B }, { p: G }])); chain(P); const L = P.rows[1].leg; assert.equal(L.R, null); assert.equal(L.arrive, P.rows[0].leave); assert.ok(Number.isFinite(P.end.arrive)); for (const z of (await latest(P, ask)).values()) assert.ok(Number.isFinite(z));
   const Q = T(day([{ p: B }], { start: { p: W, min: 90 } })); assert.equal(Q.days[0].start.min, 1530, '1:30 là khuya'); const E = await schedule(Q, Q.days[0], ask); assert.deepEqual(E.rows[0].warn, ['noway']); assert.ok(E.rows[0].begin >= 1530);
+});
+test('đang ở đâu trong ngày: theo đồng hồ, và theo chỗ đã bấm "Rời bây giờ"', () => {
+  const r = (arrive, leave, done) => ({ arrive, begin: arrive, leave, ...(done ? { done: 1 } : {}) }), P = { rows: [r(600, 660), r(690, 750), r(780, 840)] }; const at = m => { const x = spot(P, m); return [x.at, x.on]; };
+  assert.deepEqual([590, 600, 659, 660, 689, 690, 760, 839, 840].map(at), [[0, 2], [0, 1], [0, 1], [1, 2], [1, 2], [1, 1], [2, 2], [2, 1], [3, 2]]); P.rows[0].done = 1; assert.deepEqual(at(600), [1, 2], 'đi sớm hơn lịch thì đang trên đường tới chỗ sau'); assert.deepEqual(spot({ rows: [] }, 600), { at: 0, on: 2 });
+});
+test('lịch ghi điểm nhấn của ngày; chỗ có nhiều cách chọn mà thiếu nơi thì lấy theo cách đang chọn', () => {
+  const o = [{ p: G, s: 'A' }, { p: U, s: 'B' }], t = cleanTrip({ id: 'x', days: [{ date: SAT, hi: 'x'.repeat(300), start: { p: W }, stops: [{ t: 'Ăn', opts: o, pick: 1 }, { t: 'Uống', opts: o }] }] }); assert.equal(t.days[0].hi.length, 160); assert.deepEqual(t.days[0].stops.map(s => [s.s, s.p.ja, s.pick]), [['B', '上野', 1], ['A', '銀座', 0]]);
 });
 test('không chọn đi bộ dài khi có tàu; đi bộ gần mà không muộn hơn thì đi bộ', async () => {
   const A = { name: 'A', lat: 35.6712, lon: 139.7648 }, B = { name: 'B', lat: 35.6741, lon: 139.7672 }; for (const [a, b] of [[A, B], [U, K]]) { const p = await ask({ from: a, to: b, mode: 'depart', date: WED, min: at(12) }), L = pickLeg(p); if (a === A) assert.ok(L.walk && L.walk.m < 600); else assert.ok(L.R); }

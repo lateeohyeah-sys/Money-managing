@@ -1,7 +1,7 @@
 // Những mảnh giao diện dùng ở nhiều màn hình: huy hiệu tuyến, tên ga, số sân, giờ.
 import { h, put, icon, ja } from './dom.js';
 import { t, getLang, latin, typeName, typeJa, metersText, dur } from '../i18n.js';
-import { hm, tokyoNow } from '../engine/calendar.js';
+import { addDays, hm, serviceTime, tokyoNow } from '../engine/calendar.js';
 export { hm };
 
 const DAY = 86400000, abs = (date, min) => Math.round(Date.parse(date) / 60000) + min;
@@ -62,6 +62,13 @@ export function toggle(on, label, onchange, sub) {
 /** Nhóm nút chọn một. opts: [[giá trị, chữ]] */
 export function seg(val, opts, onpick, label) {
   const el = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': label }); const draw = v => put(el, ...opts.map(([x, s]) => h('button', { role: 'radio', 'aria-checked': String(x === v), onclick: () => { draw(x); onpick(x); } }, s))); draw(val); return el;
+}
+/** Chọn giờ: đi ngay, đi lúc, đến trước, tàu đầu, tàu cuối. Dùng ở màn hình chính và ngay trên trang kết quả. f: {mode, date, min} */
+export function whenForm(f, redraw) {
+  const n = tokyoNow(), today = serviceTime(n.date, n.min).date, two = x => String(x).padStart(2, '0');
+  return [seg(f.mode, ['now', 'depart', 'arrive', 'first', 'last'].map(m => [m, t(m)]), m => { f.mode = m; if (m !== 'now' && !f.date) { const z = tokyoNow(); f.date = m === 'first' ? (serviceTime(z.date, z.min).min > 330 ? addDays(today, 1) : today) : m === 'last' ? today : z.date; f.min = z.min; } redraw(); }, t('depart')),
+    f.mode === 'now' ? null : h('div', { class: 'when' }, h('label', null, h('input', { type: 'date', value: f.date || today, 'aria-label': t('today'), onchange: e => { if (e.target.value) f.date = e.target.value; } })),
+      f.mode === 'depart' || f.mode === 'arrive' ? h('label', null, h('input', { type: 'time', value: `${two(Math.floor((f.min ?? 0) / 60) % 24)}:${two((f.min ?? 0) % 60)}`, 'aria-label': t(f.mode), onchange: e => { const [a, b] = e.target.value.split(':').map(Number); if (Number.isFinite(a)) f.min = a * 60 + b; } })) : null)];
 }
 export const spinner = text => h('div', { class: 'spin', role: 'status' }, h('i'), h('span', null, text));
 export const DAYMS = DAY;

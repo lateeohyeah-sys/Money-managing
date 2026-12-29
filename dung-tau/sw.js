@@ -4,7 +4,7 @@
 //
 // App dùng chung địa chỉ với Ví Yên (thư mục cha), nên chỉ đọc và chỉ xoá bộ nhớ đệm của mình.
 
-const CACHE = 'dung-tau-v1.2.0';
+const CACHE = 'dung-tau-v1.3.0';
 const POI = 'dung-tau-poi-v1';
 const MINE = /^dung-tau-(v|poi-)/;
 const SCOPE = new URL('./', self.location).pathname;
@@ -67,6 +67,7 @@ const ASSETS = [
   './js/ui/settings.js',
   './js/ui/timetable.js',
   './js/ui/trip.js',
+  './js/ui/way.js',
   './js/version.js',
   './js/worker.js',
   './vendor/maplibre-gl/maplibre-gl-csp-worker.js',

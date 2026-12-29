@@ -10,9 +10,9 @@ import { locate, refPoint } from '../geo.js';
 
 const ICON = { restaurant: 'pin', city: 'map', town: 'map', addr: 'pin', point: 'pin' };
 /** Nhận nơi đã chọn rồi về màn hình trước; chọn trên bản đồ (mở từ ô tìm) thì lùi hai bước. */
-export function choose(w, p, steps) {
+export function choose(w, p, steps, r) { // r: đang đổi điểm đi/đến ngay trên trang kết quả
   const { kind, ...x } = p, v = x.id ? { id: x.id, ja: x.ja, en: x.en, lat: x.lat, lon: x.lon } : { name: x.name || t('point'), lat: x.lat, lon: x.lon, city: x.city || '', here: x.here, ...(x.doubt != null ? { doubt: x.doubt } : {}) };
-  recentPlace(v); if (w !== 'lich') app.form[w] = v; else { const f = app.onPick; app.onPick = null; f?.(v); } back(steps);
+  recentPlace(v); if (r) app.patch = { [w]: v }; else if (w !== 'lich') app.form[w] = v; else { const f = app.onPick; app.onPick = null; f?.(v); } back(steps);
 }
 
 /** Một dòng kết quả. */
@@ -23,23 +23,23 @@ export function placeRow(p, onpick, extra) {
   return h('li', null, h('button', { class: 'rowbtn res', onclick: () => onpick(p) }, h('span', { class: 'ri' }, icon(ICON[p.kind] || 'pin', 20)), h('span', { class: 'grow' }, h('span', { class: 'rn' }, h('span', { lang: 'ja' }, p.name)), h('span', { class: 'rs' }, sub, p.near ? h('span', null, sub ? ' · ' : '', t('nearSta', { s: p.near.ja, m: metersText(p.near.m) })) : null), p.doubt != null ? h('span', { class: 'rs' }, unsure(p, true)) : null), p.dist != null ? h('small', { class: 'rd' }, metersText(p.dist)) : null), fav);
 }
 
-export function picker(el, { w = 'to' }) {
+export function picker(el, { w = 'to', r }) {
   w = w === 'from' || w === 'lich' ? w : 'to'; const quick = latest('quick'), find = latest('find'); let timer = 0, seq = 0;
   const out = h('div', { class: 'pbody' }), input = h('input', { type: 'search', class: 'q', placeholder: t(w === 'from' ? 'fromPh' : 'toPh'), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': t(w === 'from' ? 'pickFrom' : 'pickTo') });
   const wipeQ = iconBtn('close', t('del'), () => { input.value = ''; wipeQ.hidden = true; start(); input.focus(); }, 'small wipe'); wipeQ.hidden = true;
-  const pick = p => choose(w, p), ref = refPoint(w === 'to' ? app.form.from : w === 'lich' ? app.near : null);
+  const pick = p => choose(w, p, 1, r), ref = refPoint(w === 'to' ? app.form.from : w === 'lich' ? app.near : null);
   const start = async () => {
     const near = h('div'), recents = S.places.filter(p => !isFav(p)).slice(0, 8);
     put(out, h('div', { class: 'quick' },
       h('button', { class: 'rowbtn', onclick: async e => { const b = e.currentTarget; b.classList.add('busy'); const p = await locate(); b.classList.remove('busy'); if (p.error) toast(p.error, 4500); else pick(p); } }, icon('gps'), t('here')),
-      h('button', { class: 'rowbtn', onclick: () => go('bando', { w }) }, icon('map'), t('pickMap'))),
+      h('button', { class: 'rowbtn', onclick: () => go('bando', { w, r }) }, icon('map'), t('pickMap'))),
     ...(S.fav.length ? [h('h2', null, t('favs')), h('ul', { class: 'plain' }, S.fav.map(p => placeRow(p, pick)))] : []), ...(recents.length ? [h('h2', null, t('recent')), h('ul', { class: 'plain' }, recents.map(p => placeRow(p, pick)))] : []), near);
     if (ref.lat) { const L = await call('near', ref.lat, ref.lon, 6).catch(() => []); if (L.length) put(near, h('h2', null, t('nearby')), h('ul', { class: 'plain' }, L.map(p => placeRow(p, pick)))); }
   };
   const show = (r, text, full) => {
     const L = r.list || r; const kids = [];
     if (r.outside && full) kids.push(h('p', { class: 'warnline' }, t('outPlace', { c: text }))); else if (r.weak && full) kids.push(h('p', { class: 'warnline' }, t('weakHit', { c: text }))); if (r.near && full) kids.push(h('p', { class: 'hint' }, t('addrNear'))); if (r.cat?.need) kids.push(h('p', { class: 'hint' }, t('needArea', { c: text })));
-    if (L.length) kids.push(h('ul', { class: 'plain results' }, L.map(p => placeRow(p, pick)))); else if (full) kids.push(h('p', { class: 'hint' }, t(r.link ? 'linkShort' : 'noResult')), h('button', { class: 'btn', onclick: () => go('bando', { w }) }, icon('map', 18), t('pickMap')));
+    if (L.length) kids.push(h('ul', { class: 'plain results' }, L.map(p => placeRow(p, pick)))); else if (full) kids.push(h('p', { class: 'hint' }, t(r.link ? 'linkShort' : 'noResult')), h('button', { class: 'btn', onclick: () => go('bando', { w, r }) }, icon('map', 18), t('pickMap')));
     if (r.missed) kids.push(h('p', { class: 'hint' }, t('missedShard'))); if (!full) kids.push(spinner(t('searching'))); put(out, ...kids); out.dataset.q = full ? text : '';
   };
   const run = async () => {

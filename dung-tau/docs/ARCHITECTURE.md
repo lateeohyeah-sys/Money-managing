@@ -28,6 +28,7 @@
 | Lên tàu nào | danh sách "lên tàu này" và "đừng lên", kèm lý do | `trains.js` |
 | Tìm địa điểm | ga, quán, địa chỉ bằng Nhật, Anh, Việt, romaji | `search.js`, `text.js`, `words.js` |
 | Giao diện | JavaScript thuần, không framework, không bước build | `js/ui/` |
+| Dòng thời gian của một đường đi | dùng chung ở lịch đi chơi và trang kết quả; ga đổi, ga xuống là chữ to đậm nhất, chữ trên đầu tàu là dòng phụ | `js/ui/way.js` |
 
 ## Tìm đường ra sao
 
