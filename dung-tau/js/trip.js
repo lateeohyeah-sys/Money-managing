@@ -1,13 +1,13 @@
 // Lịch đi chơi: xếp giờ cho một ngày. Chỉ có phép tính, không có màn hình; mọi chặng đi do bộ tìm đường của app trả lời.
 /* Một lịch: {id, name, rev, home, days: [{date, name, hi: điểm nhấn của ngày, why, wx: thời tiết, wxu: trang dự báo, start: {p, min, left}, stops: [...], end: {p}}], musts: [{k, t: tên, why: vì sao không đi được, got: tự đánh dấu đã đi}], later: [{t, why, p}], tips: [...], src: [[tên, địa chỉ]]}
-   Một chỗ: {p: nơi (hoặc 'home'), t: tên, s: dòng phụ, k: loại, stay: ở bao lâu, at: hẹn lúc, open: [mở, đóng], lo: nhận khách tới lúc, sure: 2 chắc | 1 theo nếp cũ | 0 chưa rõ, note, list, alt, tel, ad, dish, off: đang bỏ qua, done: đã rời lúc, miss: tới nơi mà tiệm nghỉ,
-     book: 'can' cần đặt trước | 'nen' nên đặt | 'khong' không nhận đặt, how: đặt hoặc hỏi thế nào, url: trang đặt chỗ, ok: tên quán đã đặt (đã hỏi) xong, opts: các quán để chọn cho bữa này (mỗi quán có thể có stay riêng), pick: đang chọn quán thứ mấy, must: khoá của một chỗ phải đi trong musts}
+   Một chỗ: {p: nơi (hoặc 'home'), t: tên, s: dòng phụ, k: loại, stay: ở bao lâu, at: hẹn lúc, early: muốn có mặt trước giờ hẹn mấy phút (lấy số, gửi đồ), open: [mở, đóng], lo: nhận khách tới lúc, sure: 2 chắc | 1 theo nếp cũ | 0 chưa rõ, note, list, alt, tel, ad, dish, off: đang bỏ qua, done: đã rời lúc, miss: tới nơi mà tiệm nghỉ,
+     book: 'can' cần đặt trước | 'nen' nên đặt | 'khong' không nhận đặt, how: đặt hoặc hỏi thế nào, url: trang đặt chỗ, ok: tên quán đã đặt (đã hỏi) xong, opts: các quán để chọn cho bữa này (mỗi quán có thể có stay riêng), pick: đang chọn quán thứ mấy, must: khoá của một chỗ phải đi trong musts, add: chỗ (hay quán) do app tự thêm, không phải khách yêu cầu}
    Giờ là phút của ngày khai thác (24:30 = 1470). */
 export const KINDS = ['an', 'uong', 'mua', 'choi', 'nghi'];
 export const placeOf = (trip, x) => (x === 'home' ? trip.home : x);
 const same = (a, b) => (a.id || b.id ? a.id === b.id : Math.abs(a.lat - b.lat) < 3e-4 && Math.abs(a.lon - b.lon) < 3e-4);
 /** Những gì thuộc về một quán: đổi quán là đổi hết các mục này, còn bữa ăn (tên, giờ hẹn, ở bao lâu) giữ nguyên. */
-const OPT = ['p', 's', 'dish', 'open', 'lo', 'hours', 'tel', 'ad', 'sure', 'book', 'how', 'url', 'note', 'alt'], BOOK = ['can', 'nen', 'khong'];
+const OPT = ['p', 's', 'dish', 'open', 'lo', 'hours', 'tel', 'ad', 'sure', 'book', 'how', 'url', 'note', 'alt', 'add'], BOOK = ['can', 'nen', 'khong'];
 export function choose(s, k) { const o = s.opts?.[k]; if (!o) return s; const z = { ...s, pick: k }; for (const f of OPT) if (o[f] !== undefined) z[f] = o[f]; else delete z[f]; if (o.stay) z.stay = o.stay; return z; }
 export const shop = s => (s.opts ? s.s : s.t); // quán đang chọn cho bữa này, hay chính chỗ đó
 /** Đang ở đâu trong ngày. Chỗ nào bấm "Rời bây giờ" thì theo đó, còn lại suy theo đồng hồ. at: thứ tự chỗ đang ở (on 1) hay đang đi tới (on 2); bằng số chỗ nghĩa là đang về. */
@@ -19,6 +19,8 @@ export function step(P, now) {
   if (on === 1) return { k: 'at', r, next: P.rows[at + 1] }; if (!L || now <= L.depart) return { k: 'go', r, L };
   const Z = L.R ? L.R.segs.filter(x => x.kind === 'ride') : [], s = Z.find(x => x.arr > now); return s ? { k: s.dep > now ? 'board' : 'ride', r, L, s, last: s === Z[Z.length - 1] } : { k: 'walk', r, L };
 }
+/** Trong ngày có mấy chỗ của khách (own), mấy chỗ app tự thêm (add). Lịch không ghi chỗ nào do app thêm thì không có gì để nói: null. */
+export function mix(trip, day) { const made = s => s.add || s.opts?.some(o => o.add); if (!trip.days.some(d => d.stops.some(made))) return null; const L = day.stops.filter(s => !s.off && s.p !== 'home' && s.k !== 'nghi'), add = L.filter(s => s.add).length; return { own: L.length - add, add }; }
 /** Việc phải làm trước: đặt bàn, hỏi giờ mở cửa. Từ ngày `from` trở đi, chỗ nào đã bỏ qua hay đã đi rồi thì thôi. */
 export const todo = (trip, from) => trip.days.flatMap((d, kd) => (d.date < from ? [] : d.stops.map((s, i) => ({ kd, i, s, date: d.date, ok: s.ok === shop(s) })).filter(({ s }) => !s.off && s.done == null && (s.book === 'can' || s.book === 'nen' || (s.sure === 0 && s.how)))));
 /* Chỗ phải đi bằng được. Một khoá có thể nằm ở nhiều ngày: lần chính để trong lịch, các lần sau để ngoài (off) làm dự phòng.
@@ -72,14 +74,14 @@ async function lay(trip, day, ask, { longWalk, fast }) {
   for (let j = 0; j < live.length; j++) {
     const { s, i } = live[j], to = placeOf(trip, s.p), prev = rows[j - 1], row = { i, s, p: to, leg: null, arrive: null, wait: 0, begin: null, leave: null, warn: [] }; rows.push(row);
     if (j <= lastDone) { row.done = true; row.arrive = row.begin = t; t = row.leave = Math.max(t, s.done ?? t); if (s.done != null) row.leave = t = s.done; at = to || at; continue; } // đã đi qua: tính tiếp từ lúc rời chỗ đó
-    const goal = Math.max(s.at ?? -1, s.open?.[0] ?? -1); const hurry = !!fast && j >= fast[0] && j <= fast[1]; let L = await leg(at, to, t, 'depart', hurry);
+    const goal = Math.max(s.at != null ? s.at - (s.early || 0) : -1, s.open?.[0] ?? -1); const hurry = !!fast && j >= fast[0] && j <= fast[1]; let L = await leg(at, to, t, 'depart', hurry);
     if (L && goal - L.arrive >= EARLY && !prev?.done && !(j === 0 && start.left)) { // tới quá sớm: ở lại chỗ trước thêm, đi chuyến sau cho vừa giờ
       let M = await leg(at, to, goal, 'arrive'); const shut = prev?.s.open ? Math.max(prev.leave, prev.s.open[1]) : Infinity;
       if (M && M.depart > shut) { M = await leg(at, to, shut); if (M && M.depart > shut) M = await leg(at, to, M.arrive - 1, 'arrive'); if (M && M.depart > shut) M = null; } // chỗ trước đóng cửa rồi thì không ở lại được nữa: đi chuyến cuối trước giờ đóng cửa
       if (M && M.depart > L.depart && M.arrive <= goal) { if (prev) { prev.more = M.depart - t; prev.leave = M.depart; } else start.min = M.depart; L = M; }
     }
     row.leg = L; if (!L) { row.warn.push('noway'); row.arrive = t; } else row.arrive = L.arrive;
-    row.begin = Math.max(row.arrive, goal); row.wait = row.begin - row.arrive; row.leave = row.begin + s.stay;
+    row.begin = Math.max(row.arrive, goal, s.at ?? -1); row.wait = row.begin - row.arrive; row.leave = row.begin + s.stay;
     if (s.open) { const end = s.open[1]; if (row.begin >= end || row.begin > (s.lo ?? end)) row.warn.push('shut'); else if (row.leave > end) { row.warn.push('short'); row.left = end - row.begin; } }
     if (s.at != null && row.arrive > s.at + 5) { row.warn.push('late'); row.lateBy = row.arrive - s.at; }
     t = row.leave; at = to || at;
@@ -109,14 +111,14 @@ const min = x => Number.isInteger(x) && x >= 0 && x < 1740, str = (x, n = 900) =
 const isDate = d => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && new Date(d + 'T00:00Z').toISOString?.().slice(0, 10) === d;
 const stayOf = s => Math.min(600, Math.max(0, Math.round(+s.stay) || 0)), link = u => (/^https:\/\/[^\s"<>]+$/.test(str(u, 400)) ? str(u, 400) : '');
 function facts(s, o) {
-  for (const k of ['s', 'dish', 'note', 'alt', 'tel', 'ad', 'hours', 'how']) if (str(s[k])) o[k] = str(s[k]); if (link(s.url)) o.url = link(s.url); if (BOOK.includes(s.book)) o.book = s.book;
+  for (const k of ['s', 'dish', 'note', 'alt', 'tel', 'ad', 'hours', 'how']) if (str(s[k])) o[k] = str(s[k]); if (link(s.url)) o.url = link(s.url); if (BOOK.includes(s.book)) o.book = s.book; if (s.add) o.add = 1;
   if (Array.isArray(s.open) && min(s.open[0]) && min(s.open[1]) && s.open[0] < s.open[1]) { o.open = [s.open[0], s.open[1]]; if (min(s.lo) && s.lo > s.open[0] && s.lo < s.open[1]) o.lo = s.lo; } if ([0, 1, 2].includes(s.sure)) o.sure = s.sure; return o;
 }
 function cleanStop(s) {
   if (!s || typeof s !== 'object') return null; const opts = list(s.opts).filter(x => x && isP(x.p) && x.p !== 'home').slice(0, 8).map(x => facts(x, { p: x.p, ...(stayOf(x) ? { stay: stayOf(x) } : {}) })), pick = Number.isInteger(s.pick) && opts[s.pick] ? s.pick : -1; if (opts.length && (pick < 0 || !isP(s.p))) s = choose({ ...s, opts }, Math.max(0, pick));
   if (!isP(s.p)) return null; const o = { p: s.p, t: str(s.t, 120), stay: stayOf(s), k: KINDS.includes(s.k) ? s.k : 'choi' };
   facts(s, o); if (str(s.ok)) o.ok = str(s.ok); for (const k of ['at', 'done']) if (min(s[k])) o[k] = night(s[k]);
-  if (s.off) o.off = 1; if (s.miss && o.done != null) o.miss = 1; const F = list(s.flip).filter(Number.isInteger).slice(0, 20); if (F.length) o.flip = F; if (str(s.must, 24)) o.must = str(s.must, 24); if (opts.length > 1) { o.opts = opts; o.pick = Math.max(0, pick); } const L = list(s.list).filter(x => typeof x === 'string').map(x => x.slice(0, 200)).slice(0, 12); if (L.length) o.list = L; return o;
+  if (o.at != null && Number.isInteger(s.early) && s.early > 0 && s.early <= 120) o.early = s.early; if (s.off) o.off = 1; if (s.miss && o.done != null) o.miss = 1; const F = list(s.flip).filter(Number.isInteger).slice(0, 20); if (F.length) o.flip = F; if (str(s.must, 24)) o.must = str(s.must, 24); if (opts.length > 1) { o.opts = opts; o.pick = Math.max(0, pick); } const L = list(s.list).filter(x => typeof x === 'string').map(x => x.slice(0, 200)).slice(0, 12); if (L.length) o.list = L; return o;
 }
 export function cleanTrip(x) {
   try {
@@ -143,7 +145,7 @@ export async function unlock(file, code) {
  *  flip: những bản đã đổi chỗ này giữa đi và để dự phòng, ví dụ [3, 6]; máy đang giữ bản 5 thì chỉ lần đổi ở bản 6 là tính. Người dùng chưa đụng tới thì theo bản mới; có đụng tới mới theo người dùng.
  *  Chỗ nay mới thành chỗ phải đi thì theo bản mới, dù trước đó người dùng đã bỏ qua. */
 export function mergeDone(old, fresh) {
-  const own = s => s.sure == null && !['s', 'dish', 'note', 'alt', 'tel', 'ad', 'hours', 'how', 'url', 'book', 'list', 'opts'].some(k => s[k]);
+  const own = s => s.sure == null && !['s', 'dish', 'note', 'alt', 'tel', 'ad', 'hours', 'how', 'url', 'book', 'list', 'opts', 'add'].some(k => s[k]);
   const days = fresh.days.map(d => {
     const o = old.days.find(x => x.date === d.date); if (!o) return d;
     const stops = d.stops.map(s => {

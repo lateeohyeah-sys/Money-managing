@@ -649,6 +649,8 @@ div.mk.off > i { width: 16px; height: 16px; background: #c5221f; border-color: #
 .bk.y { background: var(--yes-bg); color: var(--yes); }
 .bk.n { background: var(--soft); color: var(--ink2); border: 1px solid var(--line); }
 .bk.m { background: var(--act); color: var(--on-act); }
+.bk.a { color: var(--ink2); border: 1px dashed currentColor; }
+.tmix { font-weight: 700; }
 .topts { display: flex; flex-direction: column; gap: 6px; }
 .topts > .hint { margin-bottom: 2px; }
 .topts > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
