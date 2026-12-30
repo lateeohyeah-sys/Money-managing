@@ -36,9 +36,12 @@ export function home(el) {
     const d = await call('direct', x, y, n.date, n.min, { count: 3 }).catch(() => null); if (!d) { pass.hidden = true; return; }
     const q = { from: { id: x, ja: d.from.ja, en: d.from.en }, to: { id: y, ja: d.to.ja, en: d.to.en }, mode: 'now' }, Lc = d.list[0]?.line || d.first?.line, open = () => go('ga', { q: enc(q), k: '0' }); // thẻ này ghi tàu đi thẳng thì chế độ ở ga cũng chỉ tàu đi thẳng
     pass.style.setProperty('--c', Lc?.color || '#888');
-    put(pass, 
+    // tên ghi trên tàu không phải ga xuống: đầu bảng nói rõ cột nào là gì
+    const end = s => h('span', { class: 'pe' }, num(s.code, Lc?.color, Lc?.op), h('span', { class: 'sta' }, ja(s.ja), h('small', null, latin(s))));
+    put(pass,
       h('div', { class: 'ph' }, h('span', { class: 'pt' }, t('commute')), h('span', { class: 'free' }, yen(0)), h('span', { class: 'grow' }), iconBtn('swap', t('swap'), () => { set({ flip: { d: n.date, v: !rev } }); drawPass(); }, 'small')),
-      h('button', { class: 'pr', onclick: () => go('kq', { q: enc(q) }) }, num(d.from.code, Lc?.color, Lc?.op), h('span', { class: 'sta' }, ja(d.from.ja), h('small', null, latin(d.from))), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), num(d.to.code, Lc?.color, Lc?.op), h('span', { class: 'sta' }, ja(d.to.ja), h('small', null, latin(d.to)))),
+      h('button', { class: 'pr', onclick: () => go('kq', { q: enc(q) }) }, end(d.from), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'), end(d.to)),
+      d.list.length ? h('div', { class: 'dh' }, h('span', null, t('depArr')), h('span', null, t('signs'))) : null,
       d.list.length ? h('ul', { class: 'deps' }, d.list.map((r, i) => { const m = until(d.date, r.dep); return h('li', { class: i ? '' : 'first' }, h('span', { class: 'dt' }, h('b', null, hm(r.dep)), h('small', null, '→ ', hm(r.arr))), h('span', { class: 'dd' }, destText(r.dest), typeTag(r.type)), h('span', { class: 'dr' }, plat(r.plat, { bare: true }), h('small', null, m <= 0 ? t('bmNow') : t('bmIn', { n: m })))); })) : h('p', { class: 'warnline' }, t('noMore')),
       h('div', { class: 'pf' }, d.last ? h('span', { class: until(d.date, d.last.dep) < 60 ? 'hot' : '' }, t('lastTrain', { t: hm(d.last.dep) }), until(d.date, d.last.dep) < 240 ? ` · ${passed(until(d.date, d.last.dep))}` : '') : null, d.list.length ? h('button', { class: 'btn sm', onclick: open }, icon('board', 18), t('standHere')) : d.first ? h('span', null, t('firstAt', { t: hm(d.first.dep) })) : null));
   };
