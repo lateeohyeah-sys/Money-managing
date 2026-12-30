@@ -1,17 +1,24 @@
 // Lịch đi chơi: xếp giờ cho một ngày. Chỉ có phép tính, không có màn hình; mọi chặng đi do bộ tìm đường của app trả lời.
-/* Một lịch: {id, name, rev, home, days: [{date, name, hi: điểm nhấn của ngày, why, start: {p, min, left}, stops: [...], end: {p}}], later: [{t, why, p}], tips: [...], src: [[tên, địa chỉ]]}
+/* Một lịch: {id, name, rev, home, days: [{date, name, hi: điểm nhấn của ngày, why, wx: thời tiết, wxu: trang dự báo, start: {p, min, left}, stops: [...], end: {p}}], later: [{t, why, p}], tips: [...], src: [[tên, địa chỉ]]}
    Một chỗ: {p: nơi (hoặc 'home'), t: tên, s: dòng phụ, k: loại, stay: ở bao lâu, at: hẹn lúc, open: [mở, đóng], lo: nhận khách tới lúc, sure: 2 chắc | 1 theo nếp cũ | 0 chưa rõ, note, list, alt, tel, ad, dish, off: đang bỏ qua, done: đã rời lúc,
-     book: 'can' cần đặt trước | 'nen' nên đặt | 'khong' không nhận đặt, how: đặt hoặc hỏi thế nào, url: trang đặt chỗ, ok: tên quán đã đặt (đã hỏi) xong, opts: các quán để chọn cho bữa này, pick: đang chọn quán thứ mấy}
+     book: 'can' cần đặt trước | 'nen' nên đặt | 'khong' không nhận đặt, how: đặt hoặc hỏi thế nào, url: trang đặt chỗ, ok: tên quán đã đặt (đã hỏi) xong, opts: các quán để chọn cho bữa này (mỗi quán có thể có stay riêng), pick: đang chọn quán thứ mấy}
    Giờ là phút của ngày khai thác (24:30 = 1470). */
 export const KINDS = ['an', 'uong', 'mua', 'choi', 'nghi'];
 export const placeOf = (trip, x) => (x === 'home' ? trip.home : x);
 const same = (a, b) => (a.id || b.id ? a.id === b.id : Math.abs(a.lat - b.lat) < 3e-4 && Math.abs(a.lon - b.lon) < 3e-4);
 /** Những gì thuộc về một quán: đổi quán là đổi hết các mục này, còn bữa ăn (tên, giờ hẹn, ở bao lâu) giữ nguyên. */
 const OPT = ['p', 's', 'dish', 'open', 'lo', 'hours', 'tel', 'ad', 'sure', 'book', 'how', 'url', 'note', 'alt'], BOOK = ['can', 'nen', 'khong'];
-export function choose(s, k) { const o = s.opts?.[k]; if (!o) return s; const z = { ...s, pick: k }; for (const f of OPT) if (o[f] !== undefined) z[f] = o[f]; else delete z[f]; return z; }
+export function choose(s, k) { const o = s.opts?.[k]; if (!o) return s; const z = { ...s, pick: k }; for (const f of OPT) if (o[f] !== undefined) z[f] = o[f]; else delete z[f]; if (o.stay) z.stay = o.stay; return z; }
 export const shop = s => (s.opts ? s.s : s.t); // quán đang chọn cho bữa này, hay chính chỗ đó
 /** Đang ở đâu trong ngày. Chỗ nào bấm "Rời bây giờ" thì theo đó, còn lại suy theo đồng hồ. at: thứ tự chỗ đang ở (on 1) hay đang đi tới (on 2); bằng số chỗ nghĩa là đang về. */
 export function spot(P, now) { const i = P.rows.findIndex(r => !r.done && r.leave > now); return i < 0 ? { at: P.rows.length, on: 2 } : { at: i, on: now >= P.rows[i].arrive ? 1 : 2 }; }
+/** Việc phải làm ngay lúc này, đủ cho một dòng liếc qua là biết. k: at (đang ở chỗ r, sau đó tới next) | go (chưa tới giờ đi chặng L) | board (đang đi bộ ra ga hoặc đang đổi tàu: sắp lên tàu s)
+    | ride (đang ngồi trên tàu s; last: xuống luôn, không thì đổi) | walk (đang đi bộ tới nơi) | over (xong ngày, hoặc không có gì để nói). r: chỗ đang tới, không có nghĩa là đang về. */
+export function step(P, now) {
+  const { at, on } = spot(P, now), r = P.rows[at], L = r ? r.leg : P.end?.leg; if (!P.rows.length || (!r && (!L || now >= P.end.arrive))) return { k: 'over' };
+  if (on === 1) return { k: 'at', r, next: P.rows[at + 1] }; if (!L || now <= L.depart) return { k: 'go', r, L };
+  const Z = L.R ? L.R.segs.filter(x => x.kind === 'ride') : [], s = Z.find(x => x.arr > now); return s ? { k: s.dep > now ? 'board' : 'ride', r, L, s, last: s === Z[Z.length - 1] } : { k: 'walk', r, L };
+}
 /** Việc phải làm trước: đặt bàn, hỏi giờ mở cửa. Từ ngày `from` trở đi, chỗ nào đã bỏ qua hay đã đi rồi thì thôi. */
 export const todo = (trip, from) => trip.days.flatMap((d, kd) => (d.date < from ? [] : d.stops.map((s, i) => ({ kd, i, s, date: d.date, ok: s.ok === shop(s) })).filter(({ s }) => !s.off && s.done == null && (s.book === 'can' || s.book === 'nen' || (s.sure === 0 && s.how)))));
 const EARLY = 10; // tới sớm hơn giờ mở cửa/giờ hẹn từ chừng này phút thì đi chuyến sau, thà ở lại chỗ trước
@@ -76,20 +83,21 @@ const isP = p => p === 'home' || (!!p && typeof p === 'object' && ((typeof p.id 
 export const night = v => (v < 180 ? v + 1440 : v);
 const min = x => Number.isInteger(x) && x >= 0 && x < 1740, str = (x, n = 900) => (typeof x === 'string' ? x.slice(0, n) : ''), list = L => (Array.isArray(L) ? L : []);
 const isDate = d => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && new Date(d + 'T00:00Z').toISOString?.().slice(0, 10) === d;
+const stayOf = s => Math.min(600, Math.max(0, Math.round(+s.stay) || 0)), link = u => (/^https:\/\/[^\s"<>]+$/.test(str(u, 400)) ? str(u, 400) : '');
 function facts(s, o) {
-  for (const k of ['s', 'dish', 'note', 'alt', 'tel', 'ad', 'hours', 'how']) if (str(s[k])) o[k] = str(s[k]); if (/^https:\/\/[^\s"<>]+$/.test(str(s.url, 400))) o.url = str(s.url, 400); if (BOOK.includes(s.book)) o.book = s.book;
+  for (const k of ['s', 'dish', 'note', 'alt', 'tel', 'ad', 'hours', 'how']) if (str(s[k])) o[k] = str(s[k]); if (link(s.url)) o.url = link(s.url); if (BOOK.includes(s.book)) o.book = s.book;
   if (Array.isArray(s.open) && min(s.open[0]) && min(s.open[1]) && s.open[0] < s.open[1]) { o.open = [s.open[0], s.open[1]]; if (min(s.lo) && s.lo > s.open[0] && s.lo < s.open[1]) o.lo = s.lo; } if ([0, 1, 2].includes(s.sure)) o.sure = s.sure; return o;
 }
 function cleanStop(s) {
-  if (!s || typeof s !== 'object') return null; const opts = list(s.opts).filter(x => x && isP(x.p) && x.p !== 'home').slice(0, 8).map(x => facts(x, { p: x.p })), pick = Number.isInteger(s.pick) && opts[s.pick] ? s.pick : -1; if (opts.length && (pick < 0 || !isP(s.p))) s = choose({ ...s, opts }, Math.max(0, pick));
-  if (!isP(s.p)) return null; const o = { p: s.p, t: str(s.t, 120), stay: Math.min(600, Math.max(0, Math.round(+s.stay) || 0)), k: KINDS.includes(s.k) ? s.k : 'choi' };
+  if (!s || typeof s !== 'object') return null; const opts = list(s.opts).filter(x => x && isP(x.p) && x.p !== 'home').slice(0, 8).map(x => facts(x, { p: x.p, ...(stayOf(x) ? { stay: stayOf(x) } : {}) })), pick = Number.isInteger(s.pick) && opts[s.pick] ? s.pick : -1; if (opts.length && (pick < 0 || !isP(s.p))) s = choose({ ...s, opts }, Math.max(0, pick));
+  if (!isP(s.p)) return null; const o = { p: s.p, t: str(s.t, 120), stay: stayOf(s), k: KINDS.includes(s.k) ? s.k : 'choi' };
   facts(s, o); if (str(s.ok)) o.ok = str(s.ok); for (const k of ['at', 'done']) if (min(s[k])) o[k] = night(s[k]);
   if (s.off) o.off = 1; if (s.flip) o.flip = 1; if (opts.length > 1) { o.opts = opts; o.pick = Math.max(0, pick); } const L = list(s.list).filter(x => typeof x === 'string').map(x => x.slice(0, 200)).slice(0, 12); if (L.length) o.list = L; return o;
 }
 export function cleanTrip(x) {
   try {
     if (!x || typeof x !== 'object') return null; const home = isP(x.home) && x.home !== 'home' ? x.home : null, ok = p => isP(p) && (p !== 'home' || home);
-    const days = list(x.days).filter(d => d && isDate(d.date) && d.start && ok(d.start.p) && Array.isArray(d.stops)).slice(0, 31).map(d => ({ date: d.date, name: str(d.name, 80), ...(str(d.hi) ? { hi: str(d.hi, 160) } : {}), ...(str(d.why) ? { why: str(d.why) } : {}), start: { p: d.start.p, min: min(d.start.min) ? night(d.start.min) : 600, ...(min(d.start.left) ? { left: night(d.start.left) } : {}) }, stops: d.stops.map(cleanStop).filter(s => s && ok(s.p)).slice(0, 40), end: d.end && ok(d.end.p) ? { p: d.end.p } : null }));
+    const days = list(x.days).filter(d => d && isDate(d.date) && d.start && ok(d.start.p) && Array.isArray(d.stops)).slice(0, 31).map(d => ({ date: d.date, name: str(d.name, 80), ...(str(d.hi) ? { hi: str(d.hi, 160) } : {}), ...(str(d.why) ? { why: str(d.why) } : {}), ...(str(d.wx) ? { wx: str(d.wx, 240), ...(link(d.wxu) ? { wxu: link(d.wxu) } : {}) } : {}), start: { p: d.start.p, min: min(d.start.min) ? night(d.start.min) : 600, ...(min(d.start.left) ? { left: night(d.start.left) } : {}) }, stops: d.stops.map(cleanStop).filter(s => s && ok(s.p)).slice(0, 40), end: d.end && ok(d.end.p) ? { p: d.end.p } : null }));
     if (!days.length) return null;
     return { id: str(x.id, 40) || newId(), name: str(x.name, 80), rev: Number.isInteger(x.rev) ? x.rev : 1, ...(str(x.code, 40) ? { code: str(x.code, 40) } : {}), home, days, later: list(x.later).filter(l => l && typeof l.t === 'string').slice(0, 60).map(l => ({ t: str(l.t, 120), why: str(l.why), ...(isP(l.p) && l.p !== 'home' ? { p: l.p } : {}) })), tips: list(x.tips).filter(s => typeof s === 'string').map(s => str(s)).slice(0, 30), src: list(x.src).filter(s => Array.isArray(s) && /^https?:\/\//.test(s[1])).map(s => [str(s[0], 160), str(s[1], 400)]).slice(0, 60) };
   } catch { return null; }
