@@ -379,3 +379,7 @@ test('ưu tiên Yūrakuchō: đổi thêm một lần chỉ để ngồi hai ga,
   const p = go('有楽町', '元住吉', { date: '2027-01-02', min: at(10, 19), opts: { prefY: true, oneStation: true, longWalk: 1000, speedKmh: 5.4, buffer: 0 } }), F = cat(p, 'fastest'), C = cat(p, 'cheapest');
   for (const c of CATS) assert.ok(F.arrive <= cat(p, c).arrive, c); assert.ok(C.yen <= F.yen); assert.ok(p.extra.some(e => e.kind === 'y' && p.routes[e.route].useY), 'đường qua Yūrakuchō vẫn có ở "cách khác"');
 });
+test('cửa hàng tự chỉ cửa ra trên trang của họ thì theo cửa đó, chỗ khác quanh ga vẫn tính theo quãng đường', async () => {
+  const s = net.sta[net.stopIx.get('Toei.Shinjuku.Akebonobashi')], door = (la, lo) => net.doors(s, la, lo)[0][2].label; assert.equal(door(35.693737, 139.71843), 'A2'); assert.equal(door(35.6909, 139.7216), 'A1'); assert.equal(door(35.6928, 139.7237), 'A3');
+  const p = await core.plan({ from: { id: 'JR-East.Yamanote.Shinjuku' }, to: { name: '合羽坂の店', lat: 35.69374, lon: 139.71843, city: '新宿区' }, mode: 'depart', date: WED, min: 11 * 60, opts: {} }), R = p.routes[p.pick.balanced.route]; assert.equal(R.egress.sta.ja, '曙橋'); assert.equal(R.egress.exit.label, 'A2'); assert.ok(R.egress.m > 300 && R.egress.m < 500, String(R.egress.m));
+});
