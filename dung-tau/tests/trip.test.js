@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { at, big, core, hm, PASS, rides, SAT, WED } from './kit.mjs';
 import { rng } from './csa.mjs';
-import { choose, cleanTrip, dayNow, digits, keyOf, latest, mergeDone, pickLeg, schedule, shop, spot, todo, unlock } from '../js/trip.js';
+import { choose, cleanTrip, dayNow, digits, keyOf, latest, mergeDone, pickLeg, schedule, shop, spot, step, todo, unlock } from '../js/trip.js';
 
 const st = (id, ja) => ({ id, ja, en: '' }), W = st('TokyoMetro.Yurakucho.Wakoshi', '和光市'), G = st('TokyoMetro.Ginza.Ginza', '銀座'), U = st('JR-East.Yamanote.Ueno', '上野'), K = st('JR-East.ChuoRapid.Kichijoji', '吉祥寺'), PK = { name: '井の頭公園', lat: 35.70036, lon: 139.57375, city: '武蔵野市' };
 const ask = async q => core.plan({ ...q, opts: { pass: PASS, prefY: true } }), day = (stops, o = {}) => ({ date: SAT, name: '', start: { p: W, min: at(10) }, stops: stops.map(s => ({ k: 'choi', t: s.p.ja || s.p.name, stay: 40, ...s })), end: { p: W }, ...o }), T = d => cleanTrip({ id: 'x', name: 'Thử', days: [d] });
@@ -49,8 +49,18 @@ test('đang ở đâu trong ngày: theo đồng hồ, và theo chỗ đã bấm 
   const r = (arrive, leave, done) => ({ arrive, begin: arrive, leave, ...(done ? { done: 1 } : {}) }), P = { rows: [r(600, 660), r(690, 750), r(780, 840)] }; const at = m => { const x = spot(P, m); return [x.at, x.on]; };
   assert.deepEqual([590, 600, 659, 660, 689, 690, 760, 839, 840].map(at), [[0, 2], [0, 1], [0, 1], [1, 2], [1, 2], [1, 1], [2, 2], [2, 1], [3, 2]]); P.rows[0].done = 1; assert.deepEqual(at(600), [1, 2], 'đi sớm hơn lịch thì đang trên đường tới chỗ sau'); assert.deepEqual(spot({ rows: [] }, 600), { at: 0, on: 2 });
 });
+
+test('step: lúc này phải làm gì (chưa đi, ra ga, trên tàu, đổi tàu, đi bộ nốt, đang ở, đang về, xong ngày)', () => {
+  const ride = (dep, arr, a, b) => ({ kind: 'ride', dep, arr, from: { ja: a }, to: { ja: b } }), R = d => ({ segs: [ride(d + 5, d + 15, 'A', 'B'), { kind: 'walk', how: 'near' }, ride(d + 20, d + 35, 'B', 'C')] });
+  const r = { arrive: 648, begin: 650, leave: 700, leg: { R: R(605), depart: 605, arrive: 648 } }, q = { arrive: 710, begin: 710, leave: 740, leg: { R: null, walk: { m: 500, min: 8 }, depart: 702, arrive: 710 } }, P = { rows: [r, q], end: { leg: { R: R(745), depart: 745, arrive: 790 }, arrive: 790 } };
+  const at = m => { const x = step(P, m); return [x.k, x.s ? `${x.s.from.ja}→${x.s.to.ja}${x.last ? ' xuống' : ''}` : '', x.r === r ? 1 : x.r === q ? 2 : 0].filter(Boolean).join(' '); };
+  assert.deepEqual([600, 605, 606, 610, 619, 620, 624, 625, 639, 640, 648, 699].map(at), ['go 1', 'go 1', 'board A→B 1', 'ride A→B 1', 'ride A→B 1', 'board B→C xuống 1', 'board B→C xuống 1', 'ride B→C xuống 1', 'ride B→C xuống 1', 'walk 1', 'at 1', 'at 1']);
+  assert.deepEqual([700, 703, 710, 739, 740, 746, 751, 781, 789, 790, 791].map(at), ['go 2', 'walk 2', 'at 2', 'at 2', 'go', 'board A→B', 'ride A→B', 'walk', 'walk', 'over', 'over']); assert.equal(step(P, 650).next, q); assert.equal(step(P, 720).next, undefined);
+  assert.equal(step({ rows: [] }, 600).k, 'over'); assert.equal(step({ rows: [{ ...r, leg: null }] }, 600).k, 'go', 'không có đường thì vẫn nói chỗ kế tiếp'); assert.equal(step({ rows: [r] }, 800).k, 'over', 'ngày không có chặng về');
+});
 test('lịch ghi điểm nhấn của ngày; chỗ có nhiều cách chọn mà thiếu nơi thì lấy theo cách đang chọn', () => {
-  const o = [{ p: G, s: 'A' }, { p: U, s: 'B' }], t = cleanTrip({ id: 'x', days: [{ date: SAT, hi: 'x'.repeat(300), start: { p: W }, stops: [{ t: 'Ăn', opts: o, pick: 1 }, { t: 'Uống', opts: o }] }] }); assert.equal(t.days[0].hi.length, 160); assert.deepEqual(t.days[0].stops.map(s => [s.s, s.p.ja, s.pick]), [['B', '上野', 1], ['A', '銀座', 0]]);
+  const o = [{ p: G, s: 'A' }, { p: U, s: 'B' }], t = cleanTrip({ id: 'x', days: [{ date: SAT, hi: 'x'.repeat(300), start: { p: W }, stops: [{ t: 'Ăn', opts: o, pick: 1 }, { t: 'Uống', opts: o }] }] }); assert.equal(t.days[0].hi.length, 160); assert.equal(t.days[0].wx, undefined);
+  const wx = x => cleanTrip({ id: 'x', days: [{ date: SAT, start: { p: W }, stops: [], ...x }] }).days[0]; assert.deepEqual([wx({ wx: 'Nắng', wxu: 'https://example.com/a' }).wx, wx({ wx: 'Nắng', wxu: 'https://example.com/a' }).wxu], ['Nắng', 'https://example.com/a']); assert.equal(wx({ wx: 'Nắng', wxu: 'javascript:alert(1)' }).wxu, undefined, 'chỉ nhận trang https'); assert.equal(wx({ wx: 7, wxu: 'https://example.com/a' }).wxu, undefined); assert.deepEqual(t.days[0].stops.map(s => [s.s, s.p.ja, s.pick]), [['B', '上野', 1], ['A', '銀座', 0]]);
 });
 test('không chọn đi bộ dài khi có tàu; đi bộ gần mà không muộn hơn thì đi bộ', async () => {
   const A = { name: 'A', lat: 35.6712, lon: 139.7648 }, B = { name: 'B', lat: 35.6741, lon: 139.7672 }; for (const [a, b] of [[A, B], [U, K]]) { const p = await ask({ from: a, to: b, mode: 'depart', date: WED, min: at(12) }), L = pickLeg(p); if (a === A) assert.ok(L.walk && L.walk.m < 600); else assert.ok(L.R); }
@@ -84,6 +94,7 @@ const OPTS = [{ p: G, s: 'Quán A', dish: 'lẩu', open: [at(17), at(23)], tel: 
 test('chọn quán khác cho một bữa: đổi hết những gì thuộc về quán, giờ hẹn giữ nguyên, tàu tính lại', async () => {
   const t = cleanTrip({ id: 'x', name: '', days: [day([]), day([])].map(d => ({ ...d, stops: [MEAL] })) }), s = t.days[0].stops[0]; assert.equal(s.pick, 0); assert.equal(s.s, 'Quán A'); assert.deepEqual(s.p.ja, '銀座'); assert.equal(s.opts.length, 3);
   const b = choose(s, 1); assert.deepEqual([b.t, b.at, b.stay, b.s, b.dish, b.book, b.p.ja, b.pick], ['Ăn tối', at(18), 60, 'Quán B', 'sushi', 'khong', '上野', 1]); for (const k of ['open', 'tel', 'how', 'url']) assert.equal(b[k], undefined, k + ' là của quán cũ'); assert.equal(s.s, 'Quán A', 'không sửa vào bản cũ'); assert.deepEqual(choose(b, 0), { ...s, pick: 0 }); assert.equal(choose(s, 9), s);
+  const w = cleanTrip({ id: 'x', days: [{ ...day([]), stops: [{ t: 'Tối', k: 'choi', stay: 25, opts: [{ p: G, s: 'Vườn', stay: 25 }, { p: U, s: 'Hát', stay: 90 }, { p: K, s: 'Dạo' }] }] }] }).days[0].stops[0]; assert.deepEqual([w.stay, choose(w, 1).stay, choose(choose(w, 1), 0).stay, choose(choose(w, 1), 2).stay, w.opts[2].stay], [25, 90, 25, 90, undefined], 'chỗ nào có thời gian riêng thì theo chỗ đó');
   const A = await schedule(t, t.days[0], ask), B = await schedule(t, { ...t.days[0], stops: [b] }, ask); chain(A); chain(B); assert.equal(A.rows[0].begin, at(18)); assert.equal(B.rows[0].begin, at(18)); assert.notDeepEqual(A.rows[0].leg.to, B.rows[0].leg.to);
   const z = cleanTrip({ id: 'x', name: '', days: [{ ...day([]), stops: [{ ...MEAL, opts: [{ p: null, s: 'hỏng' }, 7, { ...OPTS[0], url: 'javascript:alert(1)', book: 'x' }] }, { t: 'không chỗ' }] }] }).days[0].stops; assert.equal(z.length, 1); assert.equal(z[0].s, 'Quán A'); assert.equal(z[0].url, undefined); assert.equal(z[0].book, undefined); assert.equal(z[0].opts, undefined, 'còn một quán thì không phải chọn');
 });

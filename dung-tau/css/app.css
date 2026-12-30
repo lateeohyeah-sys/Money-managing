@@ -581,6 +581,8 @@ div.mk.off > i { width: 16px; height: 16px; background: #c5221f; border-color: #
 .thead > * + * { margin-top: 6px; }
 .thi { display: flex; gap: 7px; }
 .thi .ic { margin-top: 2px; color: var(--warn); }
+.twx .ic { color: var(--act); }
+.twx a { white-space: nowrap; }
 .soon { color: var(--act) !important; white-space: nowrap; }
 .tday { position: relative; }
 .trip.busy .tday { opacity: .55; }
@@ -672,6 +674,7 @@ div.mk.off > i { width: 16px; height: 16px; background: #c5221f; border-color: #
 .tt { display: flex; align-items: center; gap: 8px; width: 100%; }
 .tt > b { font-size: 15px; color: var(--act); }
 .thours { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 15px; }
+.thours .grow { flex: 1 1 auto; max-width: calc(100% - 24px); } /* giờ dài thì nhãn xuống dòng, chữ không bị ép thành cột hẹp */
 .sure { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .sure.s2 { background: var(--yes-bg); color: var(--yes); }
 .sure.s1 { background: var(--soft); color: var(--ink2); border: 1px solid var(--line); }

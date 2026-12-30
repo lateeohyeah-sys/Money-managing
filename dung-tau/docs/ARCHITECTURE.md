@@ -24,7 +24,7 @@
 | Dò tàu | tìm mọi hành trình tốt | `raptor.js` |
 | Lập lộ trình | ghép đi bộ với tàu, chọn ba loại, ưu tiên Yurakucho, vé tháng, giờ muộn nhất | `planner.js` |
 | Giá vé | tra bảng mọi cặp ga, giảm giá đổi hãng, vé tháng | `fares.js` |
-| Lịch đi chơi | xếp giờ một ngày nhiều chỗ, tính ngược giờ muộn nhất phải rời, mở lịch khoá bằng mã | `js/trip.js`, `js/ui/trip.js` |
+| Lịch đi chơi | xếp giờ một ngày nhiều chỗ, tính ngược giờ muộn nhất phải rời, suy ra việc phải làm ngay lúc này (`step`), mở lịch khoá bằng mã | `js/trip.js`, `js/ui/trip.js` |
 | Lên tàu nào | danh sách "lên tàu này" và "đừng lên", kèm lý do | `trains.js` |
 | Tìm địa điểm | ga, quán, địa chỉ bằng Nhật, Anh, Việt, romaji | `search.js`, `text.js`, `words.js` |
 | Giao diện | JavaScript thuần, không framework, không bước build | `js/ui/` |
