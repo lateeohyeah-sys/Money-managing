@@ -26,6 +26,12 @@ test('chỗ có giờ mở cửa, giờ hẹn: ở lại chỗ trước thêm r�
   const Q = await plan(day([{ p: G, open: [at(11), at(20)] }], { start: { p: W, min: at(8) } })); assert.ok(Q.start.min > at(9, 30) && Q.rows[0].begin === at(11) && Q.rows[0].wait <= 12, 'chỗ đầu mở 11:00 thì ra khỏi nhà muộn hơn');
   const R = await plan(day([{ p: G, stay: 30, open: [at(10), at(12)] }, { p: U, at: at(15) }])); assert.ok(R.rows[0].leave <= at(12), 'chỗ trước đóng cửa thì không ở lại được nữa');
 });
+test('hẹn giờ phải về: báo khi về trễ hơn, "muộn nhất phải rời" tính theo giờ hẹn chứ không theo chuyến cuối', async () => {
+  const S = [{ p: G, stay: 60 }, { p: U, stay: 60 }], go = (by, stops = S, start = at(19)) => plan(day(stops, { start: { p: W, min: start }, end: { p: W, ...(by ? { by } : {}) } })), A = await go(0), last = A.rows.at(-1).i; assert.equal(A.end.by, undefined);
+  const B = await go(at(23)); assert.equal(B.end.tooLate, B.end.arrive > at(23)); const z = (await latest(B, ask)).get(last); assert.ok(z < (await latest(A, ask)).get(last), 'sớm hơn chuyến cuối');
+  const C = await go(at(23), [S[0], { ...S[1], done: z }]); assert.ok(C.end.leg.arrive <= at(23), `rời ${hm(z)} về tới ${hm(C.end.leg.arrive)}`); assert.equal(C.end.tooLate, false);
+  const E = await go(at(20)); assert.equal(E.end.tooLate, true); assert.ok((await latest(E, ask)).get(last) < E.rows.at(-1).leave); assert.equal(T(day(S, { end: { p: W, by: 'x' } })).days[0].end.by, undefined);
+});
 test('tới lúc đã đóng cửa, không đủ giờ, trễ hẹn: nói ra', async () => {
   const w = async s => (await plan(day([{ p: G, ...s }]))).rows[0].warn; assert.deepEqual(await w({ open: [at(8), at(10, 20)] }), ['shut']); assert.deepEqual(await w({ open: [at(8), at(11, 10)] }), ['short']); assert.deepEqual(await w({ open: [at(8), at(20)], lo: at(10, 20) }), ['shut']); assert.deepEqual(await w({ at: at(10, 5) }), ['late']); assert.deepEqual(await w({ open: [at(8), at(20)] }), []);
 });

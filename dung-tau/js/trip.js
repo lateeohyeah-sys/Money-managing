@@ -62,11 +62,12 @@ async function lay(trip, day, ask, { longWalk, fast }) {
     t = row.leave; at = to || at;
   }
   const end = day.end && placeOf(trip, day.end.p), back = end ? await leg(at, end, t) : null, legs = [...rows.map(r => r.leg), back].filter(Boolean);
-  return { date: day.date, start, rows, end: end ? { p: end, leg: back, arrive: back ? back.arrive : null } : null, yen: legs.reduce((a, L) => a + (L.R?.yen || 0), 0), full: legs.reduce((a, L) => a + (L.R ? L.R.full ?? L.R.yen : 0), 0), hole: legs.some(L => L.R?.data.fareMissing), walk: legs.reduce((a, L) => a + (L.R ? L.R.walkM : L.walk.m), 0) };
+  return { date: day.date, start, rows, end: end ? { p: end, leg: back, arrive: back ? back.arrive : null, ...(day.end.by != null ? { by: day.end.by, tooLate: !!back && back.arrive > day.end.by } : {}) } : null, yen: legs.reduce((a, L) => a + (L.R?.yen || 0), 0), full: legs.reduce((a, L) => a + (L.R ? L.R.full ?? L.R.yen : 0), 0), hole: legs.some(L => L.R?.data.fareMissing), walk: legs.reduce((a, L) => a + (L.R ? L.R.walkM : L.walk.m), 0) };
 }
 /** Muộn nhất phải rời từng chỗ để mọi chỗ sau vẫn còn đủ giờ và còn tàu về: Map(số thứ tự chỗ → phút). */
 export async function latest(plan, ask, { longWalk } = {}) {
   const out = new Map(), rows = plan.rows.filter(r => !r.done), back = plan.end?.leg; let L = back ? (back.R ? back.last : back.walk ? 1740 - back.walk.min : null) : null;
+  const by = plan.end?.by; if (back && by != null) { const g = back.R ? pickLeg(await ask({ from: back.from, to: back.to, mode: 'arrive', date: plan.date, min: by }), longWalk, by) : null; let B = back.R ? (g?.arrive <= by ? g.depart : null) : by - back.walk.min; if (back.arrive <= by) B = Math.max(B ?? 0, back.depart); if (B != null) L = L != null ? Math.min(L, B) : B; } // hẹn giờ phải về tới nơi
   for (let j = rows.length - 1; j >= 0; j--) {
     const r = rows[j]; if (L != null) out.set(r.i, L); if (!j && plan.rows[0] === r) break; if (!r.leg) { L = null; continue; }
     const A = Math.min(L != null ? L - r.s.stay : Infinity, r.s.open ? Math.max(r.s.open[1] - r.s.stay, r.s.open[0]) : Infinity, r.s.at ?? Infinity, r.s.lo ?? Infinity); if (!Number.isFinite(A)) { L = r.leg.R ? r.leg.last ?? null : null; continue; } // tới lúc nào cũng được, miễn là còn tàu tới
@@ -97,7 +98,7 @@ function cleanStop(s) {
 export function cleanTrip(x) {
   try {
     if (!x || typeof x !== 'object') return null; const home = isP(x.home) && x.home !== 'home' ? x.home : null, ok = p => isP(p) && (p !== 'home' || home);
-    const days = list(x.days).filter(d => d && isDate(d.date) && d.start && ok(d.start.p) && Array.isArray(d.stops)).slice(0, 31).map(d => ({ date: d.date, name: str(d.name, 80), ...(str(d.hi) ? { hi: str(d.hi, 160) } : {}), ...(str(d.why) ? { why: str(d.why) } : {}), ...(str(d.wx) ? { wx: str(d.wx, 240), ...(link(d.wxu) ? { wxu: link(d.wxu) } : {}) } : {}), start: { p: d.start.p, min: min(d.start.min) ? night(d.start.min) : 600, ...(min(d.start.left) ? { left: night(d.start.left) } : {}) }, stops: d.stops.map(cleanStop).filter(s => s && ok(s.p)).slice(0, 40), end: d.end && ok(d.end.p) ? { p: d.end.p } : null }));
+    const days = list(x.days).filter(d => d && isDate(d.date) && d.start && ok(d.start.p) && Array.isArray(d.stops)).slice(0, 31).map(d => ({ date: d.date, name: str(d.name, 80), ...(str(d.hi) ? { hi: str(d.hi, 160) } : {}), ...(str(d.why) ? { why: str(d.why) } : {}), ...(str(d.wx) ? { wx: str(d.wx, 240), ...(link(d.wxu) ? { wxu: link(d.wxu) } : {}) } : {}), start: { p: d.start.p, min: min(d.start.min) ? night(d.start.min) : 600, ...(min(d.start.left) ? { left: night(d.start.left) } : {}) }, stops: d.stops.map(cleanStop).filter(s => s && ok(s.p)).slice(0, 40), end: d.end && ok(d.end.p) ? { p: d.end.p, ...(min(d.end.by) ? { by: night(d.end.by) } : {}) } : null }));
     if (!days.length) return null;
     return { id: str(x.id, 40) || newId(), name: str(x.name, 80), rev: Number.isInteger(x.rev) ? x.rev : 1, ...(str(x.code, 40) ? { code: str(x.code, 40) } : {}), home, days, later: list(x.later).filter(l => l && typeof l.t === 'string').slice(0, 60).map(l => ({ t: str(l.t, 120), why: str(l.why), ...(isP(l.p) && l.p !== 'home' ? { p: l.p } : {}) })), tips: list(x.tips).filter(s => typeof s === 'string').map(s => str(s)).slice(0, 30), src: list(x.src).filter(s => Array.isArray(s) && /^https?:\/\//.test(s[1])).map(s => [str(s[0], 160), str(s[1], 400)]).slice(0, 60) };
   } catch { return null; }
