@@ -199,17 +199,17 @@ const PARTS = {
   },
 
   async 'doi-tau'({ ok, browser, origin }) {
-    const all = { errors: [], external: [] }, bad = [], how = new Set(); let n = 0; const over = page => page.evaluate(() => { // hai khối cạnh nhau trong cùng một khung mà đè lên nhau, hoặc khối lệch ra ngoài khung chứa nó
+    const all = { errors: [], external: [] }, bad = [], off = [], how = new Set(); let n = 0; const over = page => page.evaluate(() => { // hai khối cạnh nhau trong cùng một khung mà đè lên nhau, hoặc khối lệch ra ngoài khung chứa nó
       const out = [], name = e => `${e.tagName.toLowerCase()}.${String(e.className?.baseVal ?? e.className).trim().replace(/ +/g, '.')}`, box = e => e.getBoundingClientRect();
       for (const p of document.querySelectorAll('#view, #view *')) { if (p.closest('svg, [aria-hidden=true], .vh')) continue; const L = [...p.children].filter(e => { const s = getComputedStyle(e), r = box(e); return r.width > 1 && r.height > 1 && s.display !== 'inline' && !['fixed', 'sticky'].includes(s.position) && !e.closest('svg, [aria-hidden=true], .vh'); });
         for (let i = 1; i < L.length; i++) { const a = box(L[i - 1]), b = box(L[i]); if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) out.push(`${name(L[i - 1])} đè ${name(L[i])}`); } }
       return out; });
     await Promise.all(['vi', 'ja', 'en'].map(async lang => { for (const width of [320, 390]) {
       const p = await phone(browser, origin, { viewport: { width, height: 740 }, store: { lang } }), { page } = p, look = async at => { n++; if (!(await noOverflowX(page))) bad.push(`${at}: tràn ngang`); bad.push(...(await over(page)).map(x => `${at}: ${x}`)); };
-      await page.goto(`${p.base}#/kq?q=${Q(N, { id: 'JR-East.Keiyo.Maihama', ja: '舞浜', en: 'Maihama' }, 'depart', '2027-01-08', 480)}`); await page.waitForSelector('.route'); await page.locator('.route .more').first().click(); await page.waitForSelector('.panel.yes'); (await page.evaluate(() => [...document.querySelectorAll('.change')].map(e => e.className.split(' ')[1]))).forEach(x => how.add(x)); await look(`${lang}/${width} chi tiết`); if (lang === 'vi') await shot(page, `doi-tau-${width}`, true);
+      await page.goto(`${p.base}#/kq?q=${Q(N, { id: 'JR-East.Keiyo.Maihama', ja: '舞浜', en: 'Maihama' }, 'depart', '2027-01-08', 480)}`); await page.waitForSelector('.route'); await page.locator('.route .more').first().click(); await page.waitForSelector('.panel.yes'); (await page.evaluate(() => [...document.querySelectorAll('.change')].map(e => e.className.split(' ')[1]))).forEach(x => how.add(x)); if (lang === 'vi') off.push(...(await page.locator('.node.off .hint').allInnerTexts())); await look(`${lang}/${width} chi tiết`); if (lang === 'vi') await shot(page, `doi-tau-${width}`, true);
       await page.click('.acts .btn.pri'); await page.waitForSelector('.bmf'); for (let i = 0; i < 20; i++) { await look(`${lang}/${width} bước ${i + 1}`); if (lang === 'vi' && width === 390 && await page.locator('.bmc.cross').count()) await shot(page, 'doi-tau-o-ga'); if (await page.locator('.bmc.done').count()) break; await page.click('.bmf .btn.pri'); await page.waitForTimeout(80); }
       all.errors.push(...p.errors); all.external.push(...p.external); await p.ctx.close(); } }));
-    ok(how.has('cross') && how.has('move'), `Đường thử có đủ kiểu đổi tàu: ${[...how].join(', ')}`); ok(!bad.length, `${n} lượt xem đường có đổi tàu: không khối nào đè lên nhau${bad.length ? `: ${[...new Set(bad)].slice(0, 10).join(' | ')}` : ''}`); return all;
+    ok(off.length && off.every(x => /^xuống tàu ở sân /.test(x)), `Số sân ở ga xuống nói rõ là chỗ xuống tàu: ${[...new Set(off)].join(', ')}`); ok(how.has('cross') && how.has('move'), `Đường thử có đủ kiểu đổi tàu: ${[...how].join(', ')}`); ok(!bad.length, `${n} lượt xem đường có đổi tàu: không khối nào đè lên nhau${bad.length ? `: ${[...new Set(bad)].slice(0, 10).join(' | ')}` : ''}`); return all;
   },
 
   async pin({ ok, browser, origin }) {
