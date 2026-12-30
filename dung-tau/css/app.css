@@ -648,6 +648,7 @@ div.mk.off > i { width: 16px; height: 16px; background: #c5221f; border-color: #
 .bk.w2 { background: var(--warn-bg); color: var(--warn); }
 .bk.y { background: var(--yes-bg); color: var(--yes); }
 .bk.n { background: var(--soft); color: var(--ink2); border: 1px solid var(--line); }
+.bk.m { background: var(--act); color: var(--on-act); }
 .topts { display: flex; flex-direction: column; gap: 6px; }
 .topts > .hint { margin-bottom: 2px; }
 .topts > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
@@ -657,14 +658,19 @@ div.mk.off > i { width: 16px; height: 16px; background: #c5221f; border-color: #
 .pickdot { width: 20px; height: 20px; flex: none; border: 2px solid var(--ink2); border-radius: 50%; }
 [aria-checked='true'] > .pickdot { border: 6px solid var(--act); }
 .thow { padding: 8px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-size: 15px; }
-.btn.go { width: calc(100% - 24px); }
+.tgo { display: flex; gap: 8px; }
+.tgo .btn { flex: 1; }
 .btn.on { border-color: var(--yes); color: var(--yes); }
 .ttodo { border-color: var(--warn); }
-.ttodo.ok { border-color: var(--line); }
-.ttodo li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.tmust { border-color: var(--act); }
+.ttodo.ok, .tmust.ok { border-color: var(--line); }
+.ttodo li, .tmust li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.tmust li { padding: 6px 0; }
 .ttodo li .ibtn { margin: -6px -6px -6px -8px; }
-.ttodo .tn { display: block; width: 100%; min-height: 32px; text-align: left; }
+.tn { display: block; width: 100%; min-height: 32px; text-align: left; }
 .ttodo li .tacts { margin-top: 8px; }
+.tmust li.out .ck { border-color: transparent; color: var(--no); }
+.tmust li.out b { color: var(--ink2); }
 .task { border-top: 1px solid var(--line); }
 .task > summary { padding-top: 9px; }
 .trip summary > .row { flex: 1; align-items: center; }
@@ -675,7 +681,7 @@ div.mk.off > i { width: 16px; height: 16px; background: #c5221f; border-color: #
 .tspare .tstop.off > .card { padding: 10px 12px; }
 .tspare .tstop.off > .card > .row { margin: 0; }
 @media (max-width: 350px) { .tspare .tstop.off > .card > .row { flex-wrap: wrap; } .tspare .tstop.off .grow { flex-basis: 100%; } }
-.ttodo li.ok b { color: var(--ink2); text-decoration: line-through; }
+.ttodo li.ok b, .tmust li.ok b { color: var(--ink2); text-decoration: line-through; }
 .ck { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border: 2px solid var(--ink2); border-radius: 8px; }
 .ck[aria-checked='true'] { background: var(--yes); border-color: var(--yes); color: var(--card); }
 .tstop .no { position: absolute; left: 0; top: 14px; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--act); color: var(--on-act); font-weight: 800; font-size: 14px; }
@@ -683,6 +689,7 @@ div.mk.off > i { width: 16px; height: 16px; background: #c5221f; border-color: #
 .tstop.k-an:not(.done) .no { background: var(--warn); color: var(--card); }
 .tstop.done > .card { background: none; }
 .tstop.done .no { background: var(--yes); color: var(--card); }
+.tstop.miss .no { background: var(--warn); }
 .tstop.off .no { width: 14px; height: 14px; left: 7px; top: 22px; background: var(--card); border: 2px solid var(--line); }
 .tstop.off > .card { background: none; border-style: dashed; padding: 10px 0; }
 .tstop.off > .card > .row { margin-bottom: 0; align-items: center; gap: 10px; }

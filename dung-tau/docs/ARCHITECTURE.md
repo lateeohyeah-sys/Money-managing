@@ -24,7 +24,7 @@
 | Dò tàu | tìm mọi hành trình tốt | `raptor.js` |
 | Lập lộ trình | ghép đi bộ với tàu, chọn ba loại, ưu tiên Yurakucho, vé tháng, giờ muộn nhất | `planner.js` |
 | Giá vé | tra bảng mọi cặp ga, giảm giá đổi hãng, vé tháng | `fares.js` |
-| Lịch đi chơi | xếp giờ một ngày nhiều chỗ, tính ngược giờ muộn nhất phải rời, suy ra việc phải làm ngay lúc này (`step`), mở lịch khoá bằng mã | `js/trip.js`, `js/ui/trip.js` |
+| Lịch đi chơi | xếp giờ một ngày nhiều chỗ, tính ngược giờ muộn nhất phải rời, suy ra việc phải làm ngay lúc này (`step`), theo dõi chỗ phải đi bằng được và ngày dự phòng (`musts`, `skip`, `shut`, `bring`, `got`), mở lịch khoá bằng mã | `js/trip.js`, `js/ui/trip.js` |
 | Lên tàu nào | danh sách "lên tàu này" và "đừng lên", kèm lý do | `trains.js` |
 | Tìm địa điểm | ga, quán, địa chỉ bằng Nhật, Anh, Việt, romaji | `search.js`, `text.js`, `words.js` |
 | Giao diện | JavaScript thuần, không framework, không bước build | `js/ui/` |
@@ -56,7 +56,7 @@ Câu hỏi gồm điểm đi, điểm đến, ngày giờ và cài đặt. Cùng
 
 Quãng đi bộ tính theo đường phố thật, không theo đường chim bay. Lúc dựng dữ liệu, `build_walk_graph.py` ghép mọi đoạn đường quanh các ga thành một mạng, `build_walk.mjs` dò đường ngắn nhất từ từng ga ra xung quanh rồi ghi tỉ số *đường thật / đường chim bay* của từng ô vuông vào `data/walk.bin.gz` (730 KB): ô 100 m ở gần ga, ô 250 m ở xa hơn. Trên điện thoại chỉ cần tra bảng. Mỗi cửa ga cũng có bảng riêng, trong vòng 800 m, để không chỉ nhầm cửa ở bên kia đường ray. So với đường phố thật trên 1.841 lượt ngẫu nhiên ở 370 ga có từ ba cửa trở lên, 97,7% số lượt cửa app chọn không bắt đi thêm quá 50 m so với cửa gần nhất của chính tuyến đó.
 
-**Cửa của hãng nào thì chỉ cho khách hãng đó.** Số cửa ("cửa 9") gần như chỉ có ở Metro và 都営. Khách đi JR hay tàu tư nhân ra bằng cửa khác hẳn, có tên chứ không có số (公園口, 南改札…). `lib/exits.py` định ra cửa đánh số nào là của ga×tuyến nào; `osm_gates.py` lấy cửa của các hãng còn lại từ OpenStreetMap (2.067 cửa ở 1.103 ga) và đặt tên cho 349 cửa: tên OSM ghi sẵn, vài cửa lớn chép tay kèm bằng chứng, còn lại suy từ các nơi mang tên "<ga>駅<cửa>口" ngay cạnh đó. Đem cách suy này so với 25 cửa OSM đã ghi tên thì 24 cửa khớp. Cửa chưa chắc tên thì app chỉ tính quãng đường, không nêu tên.
+**Cửa của hãng nào thì chỉ cho khách hãng đó.** Số cửa ("cửa 9") gần như chỉ có ở Metro và 都営. Khách đi JR hay tàu tư nhân ra bằng cửa khác hẳn, có tên chứ không có số (公園口, 南改札…). `lib/exits.py` định ra cửa đánh số nào là của ga×tuyến nào; `osm_gates.py` lấy cửa của các hãng còn lại từ OpenStreetMap (2.067 cửa ở 1.103 ga) và đặt tên cho 349 cửa: tên OSM ghi sẵn, vài cửa lớn chép tay kèm bằng chứng, còn lại suy từ các nơi mang tên "<ga>駅<cửa>口" ngay cạnh đó. Đem cách suy này so với 25 cửa OSM đã ghi tên thì 24 cửa khớp. Cửa chưa chắc tên thì app chỉ tính quãng đường, không nêu tên. Khi hai cửa xa ngang nhau mà nằm hai bên một đường lớn, số mét không phân biệt được: cửa hàng nào tự chỉ cửa trên trang của họ thì chép vào `SHOWN` trong `network.js` kèm nguồn.
 
 - Nhờ vậy app biết phải vòng qua cầu khi có sông, qua hầm hay cầu vượt khi có đường ray.
 - Bản đồ hay thiếu lối đi trong nhà ga. Ga nào Wikipedia ghi có cửa ở cả hai phía đường ray thì được coi là ra được cả hai phía (`facts/station_sides.json`).
@@ -96,7 +96,7 @@ Hai nguồn đọc riêng: bảng のりば trên Wikipedia và quan hệ tuyế
 
 ## An toàn
 
-- **Lịch đi chơi soạn sẵn** không bao giờ nằm trong kho mã ở dạng đọc được. `tools/khoa-lich.mjs` mã hoá bằng AES-GCM 256, khoá sinh từ mã 16 số ngẫu nhiên qua PBKDF2-SHA256 một triệu vòng, rồi mới ghi vào `data/lich.json`. Lịch có bản mới (`rev` lớn hơn) thì app hỏi trước khi thay, và giữ chỗ đã đi, đã bỏ, đã đặt, quán đã chọn, chỗ người dùng tự thêm (`mergeDone`); chỗ nào bản mới đổi giữa "đi" và "để dự phòng" thì ghi `flip`.
+- **Lịch đi chơi soạn sẵn** không bao giờ nằm trong kho mã ở dạng đọc được. `tools/khoa-lich.mjs` mã hoá bằng AES-GCM 256, khoá sinh từ mã 16 số ngẫu nhiên qua PBKDF2-SHA256 một triệu vòng, rồi mới ghi vào `data/lich.json`. Lịch có bản mới (`rev` lớn hơn) thì app hỏi trước khi thay, và giữ chỗ đã đi, đã bỏ, đã đặt, quán đã chọn, chỗ người dùng tự thêm (`mergeDone`); chỗ nào từng đổi giữa "đi" và "để dự phòng" thì ghi các số bản đã đổi vào `flip`, để máy nhảy qua vài bản hay cập nhật từng bản đều ra đúng.
 - Content-Security-Policy chỉ cho script của chính app và ba địa chỉ ngoài (xem [DATA_SOURCES.md](DATA_SOURCES.md)).
 - Tên quán, tên ga luôn đi qua `textContent`, không bao giờ thành mã.
 - Máy chủ API: giới hạn lượt gọi, giới hạn kích thước câu hỏi, kiểm mọi tham số, nhật ký không ghi nơi đi nơi đến.

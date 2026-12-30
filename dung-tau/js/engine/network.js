@@ -16,6 +16,9 @@ const STREET = [['蔵前', 'Toei.Oedo'], ['両国', 'Toei.Oedo'], ['本郷三丁
   ['早稲田', 'Toei.Arakawa'], ['浅草', 'MIR.TsukubaExpress'], ['弘明寺', 'Keikyu.Main'], ['天王洲アイル', 'TokyoMonorail.HanedaAirport']]; // hàng này còn cách nhau 250–700 m
 // cùng hãng, cùng tên, nhưng giữa hai tuyến phải ra cổng rồi vào lại (trang のりかえ時間の注意事項 của Tokyo Metro)
 const REGATE = [['上野', 'Ginza', 'Hibiya'], ['三越前', 'Ginza', 'Hanzomon'], ['渋谷', 'Ginza', 'Hanzomon'], ['渋谷', 'Ginza', 'Fukutoshin']].map(([n, a, b]) => [n, 'TokyoMetro.' + a, 'TokyoMetro.' + b]);
+/* Cửa ra do chính cửa hàng chỉ trên trang của họ: [ga, vĩ độ, kinh độ, cửa]. Hai cửa cách nơi đến bằng nhau mà nằm hai bên một đường lớn thì số mét không phân biệt được.
+   れんず屋 曙橋店 (lensya.com/top/shops/akobono2): A1 ở vỉa hè phía nam 靖国通り, tiệm ở phía bắc. */
+const SHOWN = [['曙橋', 35.69374, 139.71843, 'A2']];
 const plain = s => s.normalize('NFKC').replace(/[〈(<].*/, '').replace(/[ケヵ]/g, 'ヶ');
 const OPEN = /^(?!.*(正面|連絡))[^0-9A-Za-z]+口$/;     // 東口, 北口…: tên chung của cả ga, hãng nào cũng gọi vậy
 export const local = (la, lo, la0, lo0) => [(lo - lo0) * Math.cos(la0 * Math.PI / 180) * 111320, (la - la0) * 110950];
@@ -113,10 +116,10 @@ export class Network {
      Trả [ga×tuyến, số mét, cửa, số tầng quá sâu hoặc quá cao so với thường]. Ga không biết đủ cửa thì coi như có cửa ngay trên sân.
      Tuyến không có danh sách cửa đánh số (JR, tư nhân) thì ra bằng cửa của chính nó (side); cửa đánh số của hãng khác trong cùng ga chỉ dùng để ước lượng quãng đường, không bao giờ nêu tên. */
   doors(s, la, lo) {
-    const E = this.exits[s], r = this.ratio(s, la, lo, this.straight(s, la, lo).m), pk = this.pk, P = this.spot || { lat: pk.pLat, lon: pk.pLon }, out = this.gates(s, la, lo);
+    const E = this.exits[s], r = this.ratio(s, la, lo, this.straight(s, la, lo).m), pk = this.pk, P = this.spot || { lat: pk.pLat, lon: pk.pLon }, out = this.gates(s, la, lo), shown = SHOWN.find(([n, a, b]) => meters(la, lo, a, b) < 30 && n === plain(this.meta.ja[s]))?.[3];
     return this.staStops[s].map(v => {
       const a = P.lat[v], b = P.lon[v], own = this.own[v], sum = e => out.get(e) + Math.max(0, meters(a, b, e.lat, e.lon) - 100) * 1.2; let m = Infinity, exit = null; if ((own || E).length < 3) { const d = meters(la, lo, a, b); m = r ? d * r : street(d); }
-      for (const e of own || E) { const x = sum(e); if (x < m) { m = x; exit = e; } }
+      for (const e of own || E) { const x = sum(e); if (x < m) { m = x; exit = e; } } const told = shown && (own || E).find(e => e.label === shown); if (told) { m = sum(told); exit = told; }
       if (!own) {
         if (exit && !OPEN.test(exit.label)) exit = { ...exit, label: '' }; const op = this.lines[this.line[v]].op, L = this.side[s].filter(e => e.ops.includes(op)).map(e => [sum(e), e]).sort((p, q) => p[0] - q[0]);
         // cửa chưa rõ tên mà có cửa đã rõ tên chỉ xa hơn vài chục mét thì chỉ cửa rõ tên, để khách còn biết đường tìm bảng. Cửa của chính tuyến này được ưu tiên hơn con số ước lượng, trừ khi phải vòng thêm hơn 60 m.
