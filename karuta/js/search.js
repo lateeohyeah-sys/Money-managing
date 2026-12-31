@@ -8,7 +8,7 @@ const build = () =>
   CARDS.map((c) => {
     const p = c.k === 'p';
     const easy = easyOf(c.n);
-    const ja = [c.jp, ...(p ? [c.sj.map((x) => x[1]).join(''), ...c.alt.map((x) => x[0])] : [c.ex[0], ...c.col.map((x) => x[0]), c.ant?.[0] || '']), easy?.jp || '', c.was?.[0] || ''];
+    const ja = [c.jp, ...(p ? [c.sj.map((x) => x[1]).join(''), ...c.alt.map((x) => x[0])] : [c.ex[0], ...c.col.map((x) => x[0]), c.ant?.[0] || '']), easy?.jp || ''];
     const vi = [c.vi, c.sv || '', ...(p ? [c.st.map((x) => x[1]).join(''), ...c.alt.map((x) => x[1])] : [c.ex[1], ...c.col.map((x) => x[1]), c.ant?.[1] || '']), easy?.vi || ''];
     const head = kana(c.jp);
     return {

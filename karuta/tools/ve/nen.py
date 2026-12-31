@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nén hình đã vẽ (<thư mục>/151.png, hình vẽ lại là 153-2.png) sang img/ cùng tên, rồi đo màu mép hình cho js/data/mau.js (từ thẻ 151).
+"""Nén hình đã vẽ (<thư mục>/151.png, hình vẽ lại là 153-2.png) sang img/ cùng tên, rồi đo màu mép hình cho js/data/mau.js.
     python3 tools/ve/nen.py <thư mục png> [số thẻ…]        cần: pip install pillow numpy"""
 import re, sys
 from pathlib import Path
@@ -8,7 +8,7 @@ from PIL import Image
 
 APP = Path(__file__).resolve().parents[2]
 SRC, only = Path(sys.argv[1]), set(map(int, sys.argv[2:]))
-FIRST = 151
+FIRST = 1  # thẻ công sở vẽ lại thì cũng qua đây
 
 
 def bands(col):

@@ -1,4 +1,4 @@
-// Nội dung học: đủ 150 thẻ như trong PDF và 100 thẻ lời thoại, đúng cách ghi, có hình, có giọng đọc, lộ trình hợp lệ.
+// Nội dung học: đủ 150 thẻ công sở và 100 thẻ lời thoại, đúng cách ghi, có hình, có giọng đọc, lộ trình hợp lệ.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -27,7 +27,7 @@ test('đủ 250 thẻ: 50 mẫu câu, 100 từ, 100 lời thoại, đánh số l
   assert.deepEqual(CARDS.map((c) => c.n), Array.from({ length: 250 }, (_, i) => i + 1));
   assert.equal(CARDS.filter((c) => c.k === 'p').length, 50);
   assert.ok(CARDS.slice(0, 50).every((c) => c.k === 'p') && CARDS.slice(50).every((c) => c.k === 'w'));
-  assert.deepEqual(CARDS.filter((c) => c.star).map((c) => c.n), [5, 27, 40, 52, 53, 61, 71, 72, 73, 103, 121, 140, 150]);
+  assert.deepEqual(CARDS.filter((c) => c.star).map((c) => c.n), [5, 27, 40, 53, 61, 71, 72, 121]);
   assert.equal(new Set(CARDS.map((c) => plain(c.jp))).size, 250, 'không có thẻ trùng');
   assert.deepEqual(CARDS.filter((c) => isStory(c.n)).map((c) => c.n), Array.from({ length: 100 }, (_, i) => i + 151));
   assert.deepEqual(SETS.flatMap(cardsOf), CARDS.map((c) => c.n), '25 bộ, mỗi bộ 10 thẻ liền nhau');
@@ -54,12 +54,12 @@ test('mỗi thẻ đủ phần: nghĩa, câu, hai câu phụ, mẹo hoặc giả
     assert.ok(extras(c.n).length >= 2 || c.col, `thẻ ${c.n}`);
   }
   assert.equal(CARDS.flatMap((c) => c.alt || []).length, 100);
-  assert.equal(CARDS.flatMap((c) => c.col || []).length, 350);
-  assert.equal(CARDS.flatMap((c) => c.notes || []).length, 87);
+  assert.equal(CARDS.flatMap((c) => c.col || []).length, 390);
+  assert.equal(CARDS.flatMap((c) => c.notes || []).length, 69);
 });
 
 test('nói dễ hơn: chỉ thẻ công sở, một câu ngắn có chỗ nhấn, khác câu chính', () => {
-  assert.equal(Object.keys(EASY).length, 105);
+  assert.equal(Object.keys(EASY).length, 25);
   const seen = new Set();
   for (const n of Object.keys(EASY).map(Number)) {
     const { id, jp, vi } = easyOf(n);
@@ -76,22 +76,25 @@ test('nói dễ hơn: chỉ thẻ công sở, một câu ngắn có chỗ nhấn
   assert.equal(easyOf(200), null, 'câu trong truyện vốn đã là câu hằng ngày');
 });
 
-test('thẻ đổi câu ở bản 1.5: ghi lại câu cũ, hình vẽ lại mang tên mới', () => {
+test('thẻ đổi câu: có số lần soạn, không còn dấu vết câu cũ, hình vẽ lại mang tên mới', () => {
   const edited = CARDS.filter((c) => c.ed);
-  assert.equal(edited.length, 50);
-  for (const c of edited) {
-    assert.ok(isStory(c.n) && c.ed === 2, `thẻ ${c.n}`);
-    assert.ok(c.was.length === 2 && c.was.every(Boolean), `thẻ ${c.n}: câu cũ`);
-    assert.notEqual(plain(c.was[0]), plain(c.jp), `thẻ ${c.n}`);
-    assert.ok(rubyRuns(c.was[0]).every((r) => r.r !== undefined || !/\p{Script=Han}/u.test(r.t)), `thẻ ${c.n}: furigana của câu cũ`);
+  assert.deepEqual([edited.filter((c) => !isStory(c.n)).length, edited.filter((c) => isStory(c.n)).length], [93, 89]);
+  for (const c of edited) assert.ok(Number.isInteger(c.ed) && c.ed >= 2, `thẻ ${c.n}`);
+  assert.ok(CARDS.every((c) => !('was' in c)));
+  const redrawn = CARDS.filter((c) => c.art);
+  assert.equal(redrawn.length, 30);
+  const files = readdirSync(join(APP, 'img'));
+  for (const c of redrawn) {
+    const no = String(c.n).padStart(3, '0');
+    assert.ok(c.art >= 2 && imgOf(c.n) === `img/${no}-${c.art}.webp`, `thẻ ${c.n}`);
+    assert.deepEqual(files.filter((f) => f.replace('che-', '').startsWith(no)), [`${no}-${c.art}.webp`], `thẻ ${c.n}: hình cũ còn sót`);
   }
-  assert.ok(CARDS.every((c) => !c.was || c.ed));
-  const redrawn = CARDS.filter((c) => c.art).map((c) => c.n);
-  assert.equal(redrawn.length, 9);
-  for (const n of redrawn) {
-    assert.equal(imgOf(n), `img/${n}-2.webp`);
-    assert.ok(!existsSync(join(APP, `img/${n}.webp`)), `thẻ ${n}: hình cũ còn sót`);
-  }
+});
+
+test('những câu gần như không ai nói thì không còn ở đâu trong app', () => {
+  const gone = ['鶴の一声', '下駄を履', '旗振り役', '巻き取', '橋渡し', 'その場しのぎ', '平行線', '水を差', '腹を割', '顔を立て', '属人化', 'どんぶり勘定', 'とんとん拍子', '要領を得', '白紙に戻', '堂々巡り', '難色を示', '齟齬', '腑に落ち', '軌道に乗', '頭打ち', '尻拭い', '諸刃', '滞る', '見切り発車', 'しわ寄せ', 'よりけり', '裏を返せば'];
+  const all = [...CARDS.flatMap((c) => japanese(c).map((t) => [`thẻ ${c.n}`, plain(t).replaceAll('*', '')])), ...SETS.map((s) => [`bộ ${s.n}`, plain(s.combo.sj.map((x) => x[1]).join(''))])];
+  for (const w of gone) assert.deepEqual(all.filter(([, t]) => t.includes(w)).map((x) => x.join(': ')), [], w);
 });
 
 test('cách ghi furigana và chỗ nhấn đúng ở mọi câu', () => {
@@ -190,15 +193,16 @@ test('lộ trình trộn: mỗi thẻ một lần, thẻ dễ lẫn cách nhau �
   assert.ok(FLOORS.every((f) => f.cards.length === 10));
   assert.equal(new Set(FLOORS.flatMap((f) => f.cards)).size, 150);
   const floor = new Map(FLOORS.flatMap((f, i) => f.cards.map((n) => [n, i])));
-  const together = (a, b) => SETS.some((s) => s.combo.cards.includes(a) && s.combo.cards.includes(b)); // câu ghép của PDF dùng cả hai
+  const together = (a, b) => SETS.some((s) => s.combo.cards.includes(a) && s.combo.cards.includes(b)); // câu ghép dùng cả hai
   const near = CONFUSABLES.filter((g) => !g.ids.some(isStory)).flatMap((g) => g.ids.flatMap((a) => g.ids.filter((b) => a < b && !together(a, b) && Math.abs(floor.get(a) - floor.get(b)) < 2).map((b) => `${a}-${b}`)));
-  assert.deepEqual(near, ['91-124'], 'chỉ một cặp phải nằm ở hai tầng liền nhau');
+  assert.deepEqual(near.sort(), ['52-69', '94-127'], 'chỉ hai cặp phải nằm ở hai tầng liền nhau');
   const pairs = [...new Set(CONFUSABLES.filter((g) => !g.ids.some(isStory)).flatMap((g) => g.ids.flatMap((a) => g.ids.filter((b) => a < b).map((b) => `${a}-${b}`))))].map((x) => x.split('-').map(Number));
   const far = pairs.filter(([a, b]) => Math.abs(floor.get(a) - floor.get(b)) >= 2).length;
   assert.ok(SCIENCE.some((x) => x.text.includes(`${far} trên ${pairs.length} cặp dễ lẫn`)), `phần "Vì sao học kiểu này" phải ghi ${far} trên ${pairs.length}`);
   for (const f of FLOORS) for (const n of comboOf(`b${f.combo}`).cards) assert.ok(floor.get(n) <= FLOORS.indexOf(f), `câu ghép ${f.combo} cần thẻ ${n} ở tầng sau`);
+  const upTo150 = CARDS.map((c) => c.n).slice(0, 150);
   const pdf = floorsBy('pdf');
-  assert.deepEqual(pdf.flatMap((f) => f.cards), CARDS.map((c) => c.n));
+  assert.deepEqual(pdf.slice(0, 15).flatMap((f) => f.cards), upTo150);
   for (const order of ['mix', 'pdf']) {
     const all = floorsBy(order);
     assert.equal(all.length, 25);
@@ -207,6 +211,7 @@ test('lộ trình trộn: mỗi thẻ một lần, thẻ dễ lẫn cách nhau �
     assert.ok(all.slice(0, 15).every((f) => f.cards.every((n) => !isStory(n))) && all.slice(15).every((f) => f.cards.every(isStory)), 'truyện nằm trên công sở');
   }
   assert.deepEqual(floorsBy('mix').slice(0, 15), FLOORS, 'thứ tự 15 tầng cũ không đổi');
+  for (const f of STORY_FLOORS) assert.deepEqual([...f.cards].sort((x, y) => x - y), cardsOf(SETS[f.combo - 1]), `tầng ${f.combo}: đủ mười thẻ của bộ`);
   for (const f of STORY_FLOORS) assert.ok(comboOf(`b${f.combo}`).cards.every((n) => f.cards.includes(n)), `câu ghép ${f.combo} dùng thẻ của chính tầng đó`);
 });
 
@@ -240,7 +245,7 @@ test('bẫy âm đọc: đúng những chữ có chú thích, đáp án khớp c
   }
 });
 
-test('số trang trong PDF', () => {
+test('số trang trong PDF của các thẻ còn giữ câu trong PDF', () => {
   assert.equal(pdfPage(1), 7);
   assert.equal(pdfPage(10), 16);
   assert.equal(pdfPage(11), 21);
@@ -255,9 +260,9 @@ test('tìm thẻ bằng chữ Nhật, kana, romaji, tiếng Việt có hoặc kh
   assert.equal(first('nemawashi'), id('根回し'));
   assert.equal(first('たたき台'), id('たたき台'));
   assert.equal(first('tatakidai'), id('たたき台'));
-  assert.equal(first('todokooru'), id('滞る'));
-  assert.ok(search('dinh tre').includes(id('滞る')));
-  assert.ok(search('đình trệ').includes(id('滞る')));
+  assert.equal(first('gyakukouka'), id('逆効果'));
+  assert.ok(search('phan tac dung').includes(id('逆効果')));
+  assert.ok(search('phản tác dụng').includes(id('逆効果')));
   assert.equal(first('71'), 71);
   assert.deepEqual(search('không có thẻ này đâu nhé'), []);
   assert.deepEqual(search('   '), []);

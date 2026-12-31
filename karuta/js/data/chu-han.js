@@ -674,4 +674,39 @@ export const CHU = `
 盛|thịnh|セイ・ジョウ|đầy, rộn ràng|thịnh vượng
 惑|hoặc|ワク|bối rối, lung lay|mê hoặc
 比|tỷ|ヒ|so sánh|tỷ lệ
+天|thiên|テン|trời|thiên nhiên
+所|sở|ショ|chỗ, nơi|sở hữu
+駅|dịch|エキ|nhà ga|
+妥|thỏa|ダ|ổn, xuôi|thỏa hiệp
+疲|bì|ヒ|mệt|
+微|vi|ビ|nhỏ, tinh tế|vi diệu
+妙|diệu|ミョウ|khéo, lạ|vi diệu
+継|kế|ケイ|nối tiếp|kế thừa
+抑|ức|ヨク|đè xuống|ức chế
+溜|lựu|リュウ|đọng lại|
+机|kỷ|キ|cái bàn|
+名|danh|メイ・ミョウ|tên|danh sách
+田|điền|デン|ruộng|đồn điền
+笑|tiếu|ショウ|cười|
+遣|khiển|ケン|sai đi, đem dùng|điều khiển
+雰|phân|フン|hơi sương|
+語|ngữ|ゴ|lời, tiếng nói|ngôn ngữ
+箱|tương|ソウ|cái hộp|
+端|đoan|タン|đầu mút, mép|cực đoan
+曖|ái|アイ|mờ|ái muội
+昧|muội|マイ|tối, không rõ|ái muội
+礼|lễ|レイ・ライ|lễ phép, lòng biết ơn|lễ nghi
+己|kỷ|コ・キ|chính mình|ích kỷ
+偉|vĩ|イ|lớn, giỏi|vĩ đại
+褒|bao|ホウ|khen|
+景|cảnh|ケイ|quang cảnh|phong cảnh
+冷|lãnh|レイ|lạnh|lãnh đạm
+静|tĩnh|セイ・ジョウ|yên|yên tĩnh
+捨|xả|シャ|vứt, bỏ|hỷ xả
+太|thái|タイ・タ|to, mập; rất|thái dương
+視|thị|シ|nhìn|thị lực
+土|thổ|ド・ト|đất|thổ địa
+産|sản|サン|sinh ra, sản vật|sản xuất
+勢|thế|セイ|sức, thế|thế lực
+才|tài|サイ|tài giỏi|tài năng
 `;

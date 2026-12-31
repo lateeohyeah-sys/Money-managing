@@ -43,7 +43,7 @@ test('gỡ từng chữ: đủ 150 thẻ, ghép các mảnh lại đủ mọi ch
   }
   assert.equal(amLine(123), 'dung thông · lợi');
   assert.equal(amLine(146), '', 'mặt thẻ chỉ có kana thì không gợi âm');
-  assert.equal(amLine(87), '', 'âm lạ tai (khào) thì không gợi');
+  assert.equal(amLine(100), '', 'âm không có từ quen đi kèm (tà ma) thì không gợi');
   assert.equal(amLine(34), '', 'mẫu câu thì không gợi');
   assert.equal(amOf('部長'), 'bộ trưởng', 'âm quen dùng của người Việt, không ghép từng chữ');
 });
@@ -59,7 +59,7 @@ test('từ trong câu: có cách đọc, từ lệch nghĩa thì có lời giả
   assert.ok(wordsIn(5).words.some((x) => x.w === '大丈夫' && x.rel === '!'));
 });
 
-test('bẫy Hán Việt: câu nào cũng có trong PDF, đủ hai loại', () => {
+test('bẫy Hán Việt: câu nào cũng có trong app, đủ hai loại', () => {
   const all = CARDS.flatMap((c) => japanese(c).map(plain));
   for (const x of TRAPS) assert.ok(all.some((t) => t.includes(x.w)), x.w);
   assert.ok(TRAPS.filter((x) => x.rel === '!').length >= 20 && TRAPS.filter((x) => x.rel === '=').length >= 20);
@@ -85,8 +85,8 @@ test('quy tắc đoán âm On: ví dụ nào cũng đúng quy tắc', () => {
 test('tìm thẻ bằng âm Hán Việt, có dấu hoặc không', () => {
   assert.equal(search('dung thong')[0], 123);
   assert.equal(search('dung thông')[0], 123);
-  assert.ok(search('quỹ đạo').includes(54));
-  assert.equal(search('khào')[0], 87, 'âm không hiện trên thẻ vẫn tìm được');
+  assert.equal(search('thoả hiệp')[0], 64);
+  assert.equal(search('chi chướng')[0], 98, 'âm không hiện trên thẻ vẫn tìm được');
 });
 
 test('cao độ: đủ 100 từ, đúng phách cao', () => {

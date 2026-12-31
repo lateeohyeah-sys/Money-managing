@@ -76,7 +76,7 @@ function offline() {
   return el;
 }
 
-/** Mọi thứ có trong PDF và đã nắm tới đâu. */
+/** Mọi thứ có trong app và đã nắm tới đâu. */
 function cover(st) {
   const solidMore = (p) => Object.entries(st.more).filter(([k, v]) => k[0] === p && v.reps >= 2).length;
   const alt = Object.values(st.cards).filter((c) => c.lay & 8).length;
@@ -168,7 +168,7 @@ function settings(st, day) {
     box.replaceChildren(
       h('div', { class: 'opt-row side' }, h('p', null, h('b', null, 'Nhịp học'), h('small', null, `${st.set.pace} thẻ mới mỗi ngày`)), h('button', { type: 'button', class: 'btn small', onclick: () => pacePicker(st, day, paint) }, 'Đổi')),
       choice('Thẻ mới lấy từ đâu', DECK_NOTE[st.set.deck || 'both'], 'deck', Object.entries(DECK_NAMES)),
-      choice('Thứ tự thẻ công sở', st.set.order === 'mix' ? 'Tách các thẻ dễ lẫn ra xa nhau, mỗi tầng một chuyện' : 'Đúng thứ tự 15 bộ trong PDF, tiện học kèm sách', 'order', [['mix', 'Trộn'], ['pdf', 'Theo PDF']]),
+      choice('Thứ tự thẻ công sở', st.set.order === 'mix' ? 'Tách các thẻ dễ lẫn ra xa nhau, mỗi tầng một chuyện' : 'Đúng thứ tự 15 bộ, từ thẻ 1 tới thẻ 150', 'order', [['mix', 'Trộn'], ['pdf', 'Theo bộ']]),
       choice('Muốn nhớ chắc tới đâu', 'Càng cao càng phải ôn nhiều. 90% là mức cân bằng', 'keep', [[0.85, '85%'], [0.9, '90%'], [0.95, '95%']]),
       toggle('Giọng đọc', 'Tắt thì chữ hiện thay cho tiếng', 'sound'),
       choice('Tốc độ đọc', null, 'rate', [[0.8, 'Chậm'], [1, 'Thường'], [1.15, 'Nhanh']]),

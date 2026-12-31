@@ -9,7 +9,7 @@ import { CONFUSABLES } from './data/phan-biet.js';
 import { SKY } from './data/mau.js';
 import { plain } from './text.js';
 
-// Hai bộ thẻ nối nhau: 1–150 công sở (từ PDF), từ 151 là lời thoại trong truyện Người Trong Giang Hồ.
+// Hai bộ thẻ nối nhau: 1–150 công sở (57 câu từ PDF, 93 câu app chọn thay các câu ít ai nói), từ 151 là lời thoại trong truyện Người Trong Giang Hồ.
 export const CARDS = [...OFFICE, ...THOAI];
 export const SETS = [...OFFICE_SETS, ...THOAI_SETS];
 export const SITUATIONS = [...OFFICE_SITUATIONS, ...THOAI_SITUATIONS];
@@ -26,7 +26,7 @@ export const isPattern = (n) => card(n).k === 'p';
 export const jpOf = (n) => plain(card(n).jp);
 export const shortVi = (n) => card(n).sv || card(n).vi;
 // Hình của PDF có sẵn chữ Nhật của đáp án. Mỗi hình có thêm một bản đã xoá chữ (img/che-…), dùng lúc đang hỏi.
-export const WORDY_ART = [12, 23, 27, 34, 40, 46, 77, 107, 111, 141, 149];
+export const WORDY_ART = [12, 23, 27, 40, 46, 141];
 /** Hình vẽ lại thì mang tên mới (153-2.webp): máy cất hình theo tên, trùng tên là cứ thấy hình cũ. */
 export const imgOf = (n, asking = false) => `img/${asking && WORDY_ART.includes(n) ? 'che-' : ''}${String(n).padStart(3, '0')}${card(n).art ? `-${card(n).art}` : ''}.webp`;
 export const skyOf = (n) => SKY[n - 1];
@@ -51,7 +51,8 @@ export const easyOf = (n) => (EASY[n] ? { id: `d${n}`, jp: EASY[n][0], vi: EASY[
 
 /** Mười thẻ của một bộ, theo số thẻ. */
 export const cardsOf = (s) => Array.from({ length: 10 }, (_, i) => (s.n - 1) * 10 + i + 1);
-const floorOf = (s) => ({ title: s.title, combo: s.n, cards: cardsOf(s) });
+/** `order` của bộ (nếu có): thứ tự học, để hai thẻ dễ lẫn không vào cùng một nhóm năm thẻ mới. */
+const floorOf = (s) => ({ title: s.title, combo: s.n, cards: s.order || cardsOf(s) });
 /** Các tầng của bộ lời thoại: mỗi bộ một tầng, đi theo mạch truyện. */
 export const STORY_FLOORS = THOAI_SETS.map(floorOf);
 /** Mọi tầng, từ dưới lên. 'mix' = 15 tầng công sở theo lộ trình trộn, 'pdf' = đúng thứ tự 15 bộ; bên trên là các tầng của truyện. */

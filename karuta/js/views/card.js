@@ -1,7 +1,7 @@
 // Xem đủ một thẻ: hình, nghĩa, mẹo, câu, câu phụ, thẻ dễ lẫn, trí nhớ hiện tại.
 import { CONFUSABLES, card, extras, isPattern, isStory, jpOf, pdfPage, setOf, shortVi } from '../cards.js';
 import { dayMonth, dayOf, weekday } from '../days.js';
-import { easier, extraRow, extrasTitle, formerly, from, headword, kindName, look, memo, notes, picture, pitch, sentence, sky } from '../face.js';
+import { easier, extraRow, extrasTitle, from, headword, kindName, look, memo, notes, picture, pitch, sentence, sky } from '../face.js';
 import { chance, isSolid, renewed } from '../session.js';
 import { pieces, sentenceWords } from './han.js';
 import { TIP_MAX } from '../state.js';
@@ -51,13 +51,13 @@ function content(n) {
     ),
     ownTip(n),
     memory(n),
-    h('p', { class: 'sub' }, isStory(n) ? `Câu tiếng Việt lấy từ chap ${c.src[0]} của truyện Người Trong Giang Hồ (Ngưu Lão), bản dịch trên TruyenQQ. Câu tiếng Nhật do app dịch.` : `Trang ${pdfPage(n)} trong file PDF.`),
-    formerly(n),
+    h('p', { class: 'sub' }, isStory(n) ? `Câu tiếng Việt lấy từ chap ${c.src[0]} của truyện Người Trong Giang Hồ (Ngưu Lão), bản dịch trên TruyenQQ. Câu tiếng Nhật do app dịch.` : c.ed ? 'Câu này không có trong file PDF, app chọn theo cách người Nhật hay nói.' : `Trang ${pdfPage(n)} trong file PDF.`),
   );
 }
 
 function ownTip(n) {
   const st = state();
+  if (renewed(st, n)) return null; // thẻ vừa đổi câu: gặp lại câu mới rồi hãy viết mẹo
   const area = h('textarea', { rows: 2, maxlength: TIP_MAX, placeholder: 'Ví dụ: hôm họp với anh Tanaka, mình đã…', 'aria-label': 'Mẹo nhớ của bạn' });
   area.value = st.tips[n] || '';
   // Lưu ngay khi gõ: tắt app giữa chừng cũng không mất
