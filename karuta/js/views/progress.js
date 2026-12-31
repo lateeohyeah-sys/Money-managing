@@ -5,7 +5,7 @@ import { CREDITS, SCIENCE } from '../data/khoa-hoc.js';
 import { dayMonth, dayOf, weekdayShort } from '../days.js';
 import { RANKS, nextRank, rankAt } from '../rank.js';
 import { tower } from '../scene.js';
-import { chance, totals } from '../session.js';
+import { chance, met, totals } from '../session.js';
 import { DECK_NAMES, emptyState, mergeStates } from '../state.js';
 import { forecast } from '../sim.js';
 import { fileName, count, pack, unpack } from '../backup.js';
@@ -98,8 +98,7 @@ function cover(st) {
 }
 
 function weak(st, day, go) {
-  const list = Object.keys(st.cards)
-    .map(Number)
+  const list = met(st)
     .filter((n) => st.cards[n].lapses > 0 || st.cards[n].weak || chance(st.cards[n], day) < 0.8)
     .sort((a, b) => st.cards[b].lapses - st.cards[a].lapses || chance(st.cards[a], day) - chance(st.cards[b], day))
     .slice(0, 8);

@@ -646,4 +646,32 @@ export const CHU = `
 欠|khiếm|ケツ|thiếu, vắng|khiếm khuyết
 建|kiến|ケン・コン|dựng lên|kiến trúc
 弟|đệ|テイ・ダイ|em trai|đệ tử
+恥|sỉ|チ|xấu hổ, mắc cỡ|sỉ nhục
+噂|tổn|ソン|lời đồn|
+宝|bảo|ホウ|của quý|bảo vật
+悩|não|ノウ|phiền lòng, rầu|phiền não
+繰|tao|ソウ|cuộn qua, lặp lại|
+犠|hy|ギ|vật cúng tế|hy sinh
+牲|sinh|セイ|vật cúng tế|hy sinh
+睡|thụy|スイ|ngủ|
+傷|thương|ショウ|vết thương, bị đau|thương tích
+冗|nhũng|ジョウ|thừa, không cần|
+粘|niêm|ネン|dính, dai|niêm phong
+裕|dụ|ユウ|dư dả|
+法|pháp|ホウ|cách làm; luật|phương pháp
+範|phạm|ハン|khuôn, mẫu|phạm vi
+囲|vi|イ|vây quanh|phạm vi
+装|trang|ソウ・ショウ|lắp vào, mặc vào|trang bị
+片|phiến|ヘン|mảnh, một phía|phiến diện
+泣|khấp|キュウ|khóc|
+息|tức|ソク|hơi thở; 息子 là con trai|tin tức
+置|trí|チ|đặt, để|vị trí
+然|nhiên|ゼン・ネン|như vậy|tự nhiên
+拠|cứ|キョ・コ|chỗ dựa|căn cứ
+影|ảnh|エイ|cái bóng|ảnh hưởng
+邪|tà|ジャ|xấu, gian|tà ma
+魔|ma|マ|ma quỷ|ma quỷ
+盛|thịnh|セイ・ジョウ|đầy, rộn ràng|thịnh vượng
+惑|hoặc|ワク|bối rối, lung lay|mê hoặc
+比|tỷ|ヒ|so sánh|tỷ lệ
 `;

@@ -5,6 +5,7 @@
 //  hoc       mở lần đầu, chọn nhịp, học trọn lượt 5 thẻ, quay lại một bước, nghỉ giữa chừng, tải lại trang;
 //  cai-dat   mở bằng Safari trên iPhone thì chỉ cách cài trước; mở từ biểu tượng thì vào học luôn;
 //  loa       thẻ nào cũng có loa đọc cả câu, bấm là nghe đúng câu đó; đang tắt tiếng thì mời bật lại;
+//  doi-cau   người đã học truyện từ bản 1.4 lên bản đổi câu: số thẻ còn nguyên, câu mới được dạy lại, đang dở lượt vẫn học tiếp;
 //  truyen    người đã học thẻ công sở lên bản có lời thoại: tiến độ cũ còn nguyên, chọn học truyện trước, dịch lời thoại;
 //  offline   tải sẵn hình và giọng đọc, mất mạng vẫn ôn và nghe được;
 //  du-lieu   tìm thẻ, tự viết mẹo, luyện riêng, sao lưu, học lại từ đầu, khôi phục;
@@ -288,10 +289,11 @@ const PARTS = {
     await page.goto(`${origin}${SUB}karuta/`);
     await home(page);
     const silent = await page.evaluate(async () => {
-      const [{ sentence, extraRow }, { CARDS, extras }] = await Promise.all([import('./js/face.js'), import('./js/cards.js')]);
-      return CARDS.filter((c) => !sentence(c.n).el.querySelector(':scope > .say-btn') || extras(c.n).some((x) => !extraRow(x).querySelector('svg'))).map((c) => c.n);
+      const [{ sentence, extraRow, easier }, { CARDS, extras, easyOf }] = await Promise.all([import('./js/face.js'), import('./js/cards.js')]);
+      const dumb = (n) => extras(n).some((x) => !extraRow(x).querySelector('svg')) || !!easyOf(n) !== !!easier(n)?.querySelector('svg');
+      return CARDS.filter((c) => !sentence(c.n).el.querySelector(':scope > .say-btn') || dumb(c.n)).map((c) => c.n);
     });
-    ok(!silent.length, `Cả 250 thẻ có loa đọc cả câu, câu phụ nào cũng có dấu loa${silent.length ? `, thiếu ở ${silent}` : ''}`);
+    ok(!silent.length, `Cả 250 thẻ có loa đọc cả câu, câu phụ và câu dễ hơn nào cũng có dấu loa${silent.length ? `, thiếu ở ${silent}` : ''}`);
     // Mỗi đoạn đọc một cỡ khác nhau: ghi lại cỡ của đoạn vừa phát là biết đúng câu nào được đọc
     await page.evaluate(() => {
       window.heard = 0;
@@ -306,8 +308,12 @@ const PARTS = {
       ok((await plays(`s${n}`)) && lit, `Thẻ ${n}: bấm loa cạnh câu thì nghe đúng câu mẫu, chữ sáng theo giọng`);
       await page.click('.detail .head [aria-label="Nghe lại"]');
       const word = await plays(`h${n}`);
-      await page.click('.detail .extra');
+      await page.click('.detail .extras .extra');
       ok(word && (await plays(extra)), `Thẻ ${n}: loa trên vẫn đọc từ, chạm câu phụ thì đọc câu phụ`);
+      if (await page.$('.detail .easier')) {
+        await page.click('.detail .easier .extra');
+        ok(await plays(`d${n}`), `Thẻ ${n}: chạm câu Nói dễ hơn thì đọc câu đó`);
+      }
       if (n === 10) await shot(page, 'loa-the');
       await page.keyboard.press('Escape');
       await page.waitForSelector('.detail', { state: 'detached' });
@@ -386,6 +392,62 @@ const PARTS = {
     const y = await page.evaluate(() => document.getElementById('bo-1').getBoundingClientRect().top);
     ok(y >= 0 && y < 120, 'Bấm một cái là tới phần lời thoại');
     ok(await noOverflowX(page), 'Không tràn ngang');
+    return p;
+  },
+
+  async 'doi-cau'({ ok, browser, origin }) {
+    const p = await phone(browser, origin);
+    const { page } = p;
+    await page.goto(`${origin}${SUB}karuta/`);
+    await home(page);
+    // Tiến độ như ở bản 1.4: chưa ghi thẻ nào học câu của lần soạn nào
+    await seed(page, 4, 'cht');
+    const old = await page.evaluate(async () => {
+      const [{ state, save }, { card }, S, { dayOf }] = await Promise.all(['store', 'cards', 'session', 'days'].map((m) => import(`./js/${m}.js`)));
+      const st = state();
+      st.set.pace = 10;
+      st.tips[153] = 'mẹo cũ của mình';
+      for (const c of Object.values(st.cards)) delete c.ed;
+      // Đang dở một lượt: bước đầu đã làm, còn hai thẻ cũ, trong đó một thẻ đã đổi câu
+      const same = Object.keys(st.cards).map(Number).filter((n) => !card(n).ed);
+      st.session = { ...S.composePractice(st, dayOf(), [same[0], same[1]]), kind: 'ride', i: 1 };
+      st.session.q.splice(1, 0, { k: 'recall', n: 153, why: 'due' });
+      await save();
+      return { cards: structuredClone(st.cards), renewed: Object.keys(st.cards).map(Number).filter((n) => card(n).ed) };
+    });
+    ok(old.renewed.length >= 10, `Đã học ${Object.keys(old.cards).length} câu trong truyện, ${old.renewed.length} câu nay đổi cách nói`);
+    await page.waitForTimeout(400);
+    await page.reload();
+    await home(page);
+    await page.click('.home .btn.main');
+    await page.waitForSelector('.run');
+    const left = (await saved(page)).session;
+    ok(left.q.length === 2 && !left.q.some((x) => x.n === 153), 'Lượt đang dở: học tiếp được, bỏ bước hỏi câu đã đổi');
+    await finishRide(page);
+    await goto(page, '#hom-nay', '.home');
+    const st1 = await saved(page);
+    ok(old.renewed.every((n) => JSON.stringify(st1.cards[n]) === JSON.stringify(old.cards[n])) && st1.tips[153] === 'mẹo cũ của mình', 'Thẻ đổi câu giữ nguyên số liệu và mẹo cho tới lúc gặp lại');
+    ok(/Trong số thẻ mới có 10 thẻ cũ vừa đổi sang câu dễ nói hơn/.test(await page.textContent('.todo')), 'Trang chính nói rõ vì sao có thẻ cũ phải học lại');
+    await shot(page, 'doi-cau-1-nha');
+
+    await page.click('.home .btn.main');
+    await page.waitForSelector('.run');
+    while ((await page.getAttribute('.run', 'data-step')) !== 'intro') await doStep(page);
+    ok(/^Câu mới cho thẻ cũ/.test(await page.textContent('.run .cap')), 'Gặp lại thẻ: báo đây là câu mới cho thẻ cũ');
+    await shot(page, 'doi-cau-2-gap');
+    await page.click('.dock .btn');
+    const back = await page.textContent('.run-body');
+    ok(/Trước bản 1\.5 thẻ này là .+Câu đó không sai/.test(back), 'Lật ra: có ghi trước đây là câu gì');
+    await shot(page, 'doi-cau-3-lat');
+    await page.click('.dock .btn.main');
+    await finishRide(page);
+    const st2 = await saved(page);
+    const redone = old.renewed.filter((n) => st2.cards[n].ed === 2);
+    ok(redone.length === 10 && redone.every((n) => st2.cards[n].first === old.cards[n].first), 'Học lại 10 thẻ, vẫn nhớ ngày gặp lần đầu');
+    ok(Object.keys(st2.cards).length === Object.keys(old.cards).length, `Vẫn đủ ${Object.keys(st2.cards).length} thẻ`);
+    await page.evaluate(async () => void (await import('./js/views/card.js')).openCard(153));
+    ok(/Trước bản 1\.5 thẻ này là 面目/.test(await page.textContent('.detail')), 'Trang của thẻ cũng ghi câu cũ');
+    await page.keyboard.press('Escape');
     return p;
   },
 

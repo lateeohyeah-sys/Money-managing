@@ -71,6 +71,7 @@ function cleanCard(c) {
   };
   if (c.raw) out.raw = 1; // mới xem mặt, chưa bật ra được lần nào
   if (c.weak) out.weak = 1; // vừa quên, lần tới hỏi lại từ câu dễ
+  if (int(c.ed, 1, 99, 1) > 1) out.ed = int(c.ed, 1, 99, 1); // học câu của lần soạn thứ mấy, trống là lần đầu
   return out;
 }
 
@@ -187,7 +188,8 @@ export function mergeStates(a, b) {
   if (a.cut !== b.cut) return structuredClone(a.cut > b.cut ? a : b);
   const [old, cur] = a.at <= b.at ? [a, b] : [b, a];
   const out = structuredClone(cur);
-  const later = (x, y) => !y || x.last > y.last || (x.last === y.last && x.reps > y.reps);
+  // Máy nào đã học câu mới của thẻ thì theo máy đó, dù máy kia ôn câu cũ sau
+  const later = (x, y) => !y || (x.ed || 1) > (y.ed || 1) || ((x.ed || 1) === (y.ed || 1) && (x.last > y.last || (x.last === y.last && x.reps > y.reps)));
   for (const part of ['cards', 'more']) {
     for (const [k, v] of Object.entries(old[part])) if (later(v, cur[part][k])) out[part][k] = structuredClone(v);
   }

@@ -5,9 +5,10 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARDS, CONFUSABLES, FLOORS, OFFICE_TOTAL, SETS, SITUATIONS, STORY_FLOORS, STORY_TOTAL, TOTAL, WORDY_ART, cardsOf, comboOf, extras, floorsBy, imgOf, isPattern, isStory, jpOf, mainJp, pdfPage, skyOf } from '../js/cards.js';
+import { CARDS, CONFUSABLES, FLOORS, OFFICE_TOTAL, SETS, SITUATIONS, STORY_FLOORS, STORY_TOTAL, TOTAL, WORDY_ART, card, cardsOf, comboOf, easyOf, extras, floorsBy, imgOf, isPattern, isStory, jpOf, mainJp, pdfPage, skyOf } from '../js/cards.js';
 import { READINGS } from '../js/data/am-doc.js';
 import { CLIPS, PACKS } from '../js/data/am-thanh.js';
+import { EASY } from '../js/data/de-hon.js';
 import { CREDITS, SCIENCE } from '../js/data/khoa-hoc.js';
 import { duration, frames, has, join as splice, marksOf, packUrl, silence } from '../js/audio.js';
 import { mediaList } from '../js/media.js';
@@ -18,8 +19,8 @@ import { fold, kana, looseRomaji, parts, plain, romaji, rubyRuns } from '../js/t
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Mọi đoạn tiếng Nhật của một thẻ. */
-const japanese = (c) => [c.jp, ...(c.k === 'p' ? [c.sj.map((x) => x[1]).join(''), ...c.alt.map((x) => x[0])] : [c.ex[0], ...c.col.map((x) => x[0]), ...(c.ant ? [c.ant[0]] : [])])];
-const vietnamese = (c) => [c.vi, ...(c.k === 'p' ? [c.st.map((x) => x[1]).join(''), ...c.alt.map((x) => x[1]), c.tip] : [c.ex[1], c.mn, ...c.col.map((x) => x[1]), ...(c.ant ? [c.ant[1]] : [])])];
+const japanese = (c) => [c.jp, ...(c.k === 'p' ? [c.sj.map((x) => x[1]).join(''), ...c.alt.map((x) => x[0])] : [c.ex[0], ...c.col.map((x) => x[0]), ...(c.ant ? [c.ant[0]] : [])]), ...(easyOf(c.n) ? [easyOf(c.n).jp] : [])];
+const vietnamese = (c) => [c.vi, ...(c.k === 'p' ? [c.st.map((x) => x[1]).join(''), ...c.alt.map((x) => x[1]), c.tip] : [c.ex[1], c.mn, ...c.col.map((x) => x[1]), ...(c.ant ? [c.ant[1]] : [])]), ...(easyOf(c.n) ? [easyOf(c.n).vi] : [])];
 
 test('đủ 250 thẻ: 50 mẫu câu, 100 từ, 100 lời thoại, đánh số liền', () => {
   assert.deepEqual([OFFICE_TOTAL, STORY_TOTAL, TOTAL], [150, 100, 250]);
@@ -54,7 +55,43 @@ test('mỗi thẻ đủ phần: nghĩa, câu, hai câu phụ, mẹo hoặc giả
   }
   assert.equal(CARDS.flatMap((c) => c.alt || []).length, 100);
   assert.equal(CARDS.flatMap((c) => c.col || []).length, 350);
-  assert.equal(CARDS.flatMap((c) => c.notes || []).length, 103);
+  assert.equal(CARDS.flatMap((c) => c.notes || []).length, 87);
+});
+
+test('nói dễ hơn: chỉ thẻ công sở, một câu ngắn có chỗ nhấn, khác câu chính', () => {
+  assert.equal(Object.keys(EASY).length, 105);
+  const seen = new Set();
+  for (const n of Object.keys(EASY).map(Number)) {
+    const { id, jp, vi } = easyOf(n);
+    assert.ok(!isStory(n) && card(n), `thẻ ${n}`);
+    assert.equal(id, `d${n}`);
+    assert.equal((jp.match(/\*/g) || []).length, 2, `thẻ ${n}: một chỗ nhấn`);
+    assert.match(jp, /[。？…]$/, `thẻ ${n}`);
+    assert.match(vi, /[.?…]$/, `thẻ ${n}`);
+    assert.ok(plain(jp).length <= 28, `thẻ ${n}: dài ${plain(jp).length} chữ`);
+    assert.notEqual(plain(jp), plain(mainJp(n)), `thẻ ${n}`);
+    assert.ok(!seen.has(plain(jp)), `thẻ ${n}: trùng câu`);
+    seen.add(plain(jp));
+  }
+  assert.equal(easyOf(200), null, 'câu trong truyện vốn đã là câu hằng ngày');
+});
+
+test('thẻ đổi câu ở bản 1.5: ghi lại câu cũ, hình vẽ lại mang tên mới', () => {
+  const edited = CARDS.filter((c) => c.ed);
+  assert.equal(edited.length, 50);
+  for (const c of edited) {
+    assert.ok(isStory(c.n) && c.ed === 2, `thẻ ${c.n}`);
+    assert.ok(c.was.length === 2 && c.was.every(Boolean), `thẻ ${c.n}: câu cũ`);
+    assert.notEqual(plain(c.was[0]), plain(c.jp), `thẻ ${c.n}`);
+    assert.ok(rubyRuns(c.was[0]).every((r) => r.r !== undefined || !/\p{Script=Han}/u.test(r.t)), `thẻ ${c.n}: furigana của câu cũ`);
+  }
+  assert.ok(CARDS.every((c) => !c.was || c.ed));
+  const redrawn = CARDS.filter((c) => c.art).map((c) => c.n);
+  assert.equal(redrawn.length, 9);
+  for (const n of redrawn) {
+    assert.equal(imgOf(n), `img/${n}-2.webp`);
+    assert.ok(!existsSync(join(APP, `img/${n}.webp`)), `thẻ ${n}: hình cũ còn sót`);
+  }
 });
 
 test('cách ghi furigana và chỗ nhấn đúng ở mọi câu', () => {
@@ -101,7 +138,7 @@ test('hình: đủ file, có màu nền', () => {
 
 test('giọng đọc: câu nào cũng có, vị trí cắt khớp file, mốc sáng khớp số mảnh', () => {
   const want = [];
-  for (const c of CARDS) want.push(`h${c.n}`, `s${c.n}`, ...extras(c.n).map((x) => x.id));
+  for (const c of CARDS) want.push(`h${c.n}`, `s${c.n}`, ...extras(c.n).map((x) => x.id), ...(easyOf(c.n) ? [`d${c.n}`] : []));
   for (const s of SETS) want.push(`b${s.n}`);
   for (const id of want) assert.ok(has(id), `thiếu giọng đọc ${id}`);
   assert.equal(Object.keys(CLIPS).length, want.length, 'không có giọng thừa');
@@ -122,6 +159,7 @@ test('giọng đọc: câu nào cũng có, vị trí cắt khớp file, mốc s�
   packs.forEach((b, i) => assert.equal(end[i + 1], b.length, `tầng ${i + 1}`));
   for (const c of CARDS) {
     assert.equal(marksOf(`s${c.n}`).length, c.k === 'p' ? c.sj.length : c.ex[0].split('*').length, `mốc của câu ${c.n}`);
+    if (easyOf(c.n)) assert.equal(marksOf(`d${c.n}`).length, 3, `mốc của câu dễ ${c.n}`);
     assert.ok(duration(`h${c.n}`) > 300);
   }
   assert.ok(packs.reduce((a, b) => a + b.length, 0) < 16e6, 'tổng giọng đọc dưới 16 MB');

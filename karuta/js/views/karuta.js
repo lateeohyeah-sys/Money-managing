@@ -3,7 +3,7 @@ import * as audio from '../audio.js';
 import { CARDS, card, isPattern, shortVi } from '../cards.js';
 import { dayOf } from '../days.js';
 import { picture, sky, speak, speaker } from '../face.js';
-import { chance, flagWeak, logOf, rivals, shuffle } from '../session.js';
+import { chance, flagWeak, logOf, met, rivals, shuffle } from '../session.js';
 import { save, state } from '../store.js';
 import { calm, h, icon, jp, mixed, ruby, wait } from '../ui.js';
 import { keepAwake } from '../platform.js';
@@ -25,9 +25,7 @@ export const prefs = { rival: 0, mode: 'tu' };
 
 /** Bài trên chiếu: ưu tiên thẻ sắp quên, tránh để hai thẻ dễ lẫn cùng lúc ở mức dễ. */
 function deal(st, day, size, mode, strict) {
-  const known = Object.keys(st.cards)
-    .map(Number)
-    .filter((n) => mode !== 'trong' || !isPattern(n));
+  const known = met(st).filter((n) => mode !== 'trong' || !isPattern(n));
   const pool = shuffle(known).sort((a, b) => chance(st.cards[a], day) + Math.random() * 0.3 - chance(st.cards[b], day) - Math.random() * 0.3);
   const out = [];
   for (const n of pool) {
@@ -53,7 +51,7 @@ function render(root, { go }) {
     return null;
   }
   // 空札: bài đọc tới nhưng không có trên chiếu, chạm vào là お手つき
-  const others = shuffle((Object.keys(st.cards).length > size + 3 ? Object.keys(st.cards).map(Number) : CARDS.map((c) => c.n)).filter((n) => !board.includes(n) && (mode !== 'trong' || !isPattern(n))));
+  const others = shuffle((met(st).length > size + 3 ? met(st) : CARDS.map((c) => c.n)).filter((n) => !board.includes(n) && (mode !== 'trong' || !isPattern(n))));
   const calls = shuffle([...board.map((n) => ({ n })), ...others.slice(0, rival.empty).map((n) => ({ n, empty: true }))]);
   const byText = mode === 'nghia' || mode === 'trong';
 

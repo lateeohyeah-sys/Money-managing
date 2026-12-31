@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CARDS, isPattern } from '../js/cards.js';
+import { CARDS, easyOf, isPattern } from '../js/cards.js';
 import { PITCH } from '../js/data/cao-do.js';
 import { HEADS, HUBS, KANJI, TAILS, TRAPS, WORD, amLine, amOf, cardsWith, kanjiIn, piecesOf, tailOf, wordsIn } from '../js/han.js';
 import { search } from '../js/search.js';
@@ -10,7 +10,7 @@ import { fold, morae, pitchRuns, plain } from '../js/text.js';
 import { OUT as PITCH_OUT, build as buildPitch } from '../tools/cao-do.mjs';
 import { OUT, build, rows } from '../tools/han-viet.mjs';
 
-const japanese = (c) => [c.jp, ...(isPattern(c.n) ? [c.sj.map((x) => x[1]).join('')] : [c.ex[0]]), ...(c.alt || c.col).map((x) => x[0]), ...(c.ant ? [c.ant[0]] : [])];
+const japanese = (c) => [c.jp, ...(isPattern(c.n) ? [c.sj.map((x) => x[1]).join('')] : [c.ex[0]]), ...(c.alt || c.col).map((x) => x[0]), ...(c.ant ? [c.ant[0]] : []), ...(easyOf(c.n) ? [easyOf(c.n).jp] : [])];
 
 test('file tạo sẵn khớp với nguồn (sửa nguồn thì chạy lại tools/han-viet.mjs, tools/cao-do.mjs)', () => {
   assert.equal(readFileSync(OUT, 'utf8'), build(rows()));

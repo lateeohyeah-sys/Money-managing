@@ -17,7 +17,9 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập và Cổ Hoặc Tử, nh
 - **Lượt học** (đi tàu một lượt là vừa): thẻ mới đi theo nhóm năm. Xem hình, có câu tả và mũi tên chỉ chỗ, đoán nghĩa → nghe rồi chạm đúng hình → tự nói ra rồi lật →
   gặp lại lần cuối trong câu (ghép câu hoặc điền từ). Thẻ ôn xen vào giữa. Quên thì vài thẻ sau hỏi lại, nhớ được mới thôi.
 - **Mỗi lần ôn hỏi một kiểu:** từ hình và nghĩa, chỉ nghe, thay ruột bằng câu khác, nói trọn câu. Cả 457 câu và cụm từ phụ đều được dùng tới.
-- **Lời thoại trong truyện:** mỗi thẻ là một câu có thật, ghi số chap và tình huống lúc câu đó xuất hiện, kèm câu tiếng Nhật tự nhiên (không dùng lời giang hồ),
+- **Nói dễ hơn:** 105 thẻ công sở có mặt chữ khó hay ít nghe ngoài công ty (鶴の一声, 頭打ち…) kèm một câu cùng ý bằng từ dễ, có giọng đọc riêng.
+  Mặt thẻ vẫn giữ đúng chữ trong PDF.
+- **Lời thoại trong truyện:** mỗi thẻ là một câu có thật, ghi số chap và tình huống lúc câu đó xuất hiện, kèm câu tiếng Nhật người ta nói hằng ngày (không dùng lời giang hồ),
   một câu dùng được ở công ty và một câu nói với bạn bè. Mục **Chơi → Dịch lời thoại** đưa câu tiếng Việt, bạn nói trọn câu tiếng Nhật.
   Thẻ mới lấy xen kẽ hai bộ, hoặc học hết bộ này mới tới bộ kia, chọn trong **Tiến độ → Cài đặt**.
 - **Hán Việt để có chỗ bám:** lật thẻ ra là thấy nghĩa, câu mẫu, rồi từng mảnh nghĩa là gì. 融通が利く gỡ thành 融通 (dung thông: tan ra, chảy
@@ -27,8 +29,8 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập và Cổ Hoặc Tử, nh
   Chạm vào chữ để xem âm On, các từ và các thẻ khác có chữ đó.
 - **Lên xuống giọng** của 200 từ và lời thoại, ở trang của từng thẻ: gạch trên là giọng cao, chỗ móc xuống là hạ giọng, đúng theo giọng đọc trong app.
 - **25 câu ghép và 24 tình huống** tự mở khi đã học đủ thẻ.
-- **Chơi:** ván karuta đua với đồng nghiệp máy (ưu tiên đúng những thẻ sắp quên), 57 nhóm thẻ dễ lẫn đặt cạnh nhau để phân biệt,
-  85 chữ hay đọc sai, 84 từ Hán Việt cùng nghĩa hay lệch nghĩa, và chế độ nghe rảnh tay kiểu Nhật → lặng để tự nhớ → nghĩa.
+- **Chơi:** ván karuta đua với đồng nghiệp máy (ưu tiên đúng những thẻ sắp quên), 59 nhóm thẻ dễ lẫn đặt cạnh nhau để phân biệt,
+  69 chữ hay đọc sai, 85 từ Hán Việt cùng nghĩa hay lệch nghĩa, và chế độ nghe rảnh tay kiểu Nhật → lặng để tự nhớ → nghĩa.
 - **Thẻ:** tra cả 250 thẻ bằng chữ Nhật, kana, romaji, tiếng Việt hoặc âm Hán Việt có dấu hay không dấu, số thẻ. Tab **Chữ Hán** gom các thẻ chung một chữ,
   kèm bảng đoán cách đọc (âm On) từ âm Hán Việt. Mỗi thẻ ghi trang trong PDF hoặc số chap của truyện, có chỗ tự viết mẹo.
 - **Tiến độ:** bao giờ gặp đủ 250 thẻ, mỗi ngày tới tốn mấy phút, thẻ nào hay quên, sao lưu và khôi phục.
@@ -75,7 +77,7 @@ Trong app: **Tiến độ → Vì sao học kiểu này**, 14 lựa chọn kèm 
 1. Mở **Safari**, vào `https://lateeohyeah-sys.github.io/Money-managing/karuta/`. Trang này cũng chỉ sẵn cách cài.
 2. Bấm **Chia sẻ**. Từ iOS 26, nút này nằm trong nút **•••** ở thanh dưới.
 3. Chọn **Thêm vào MH chính** (không thấy thì kéo xuống hoặc bấm xem thêm), để nguyên các mục khác, bấm **Thêm**.
-4. Mở Karuta từ biểu tượng mới khi đang có Wi-Fi. Hình và giọng đọc (khoảng 18 MB) tự tải về máy.
+4. Mở Karuta từ biểu tượng mới khi đang có Wi-Fi. Hình và giọng đọc (khoảng 20 MB) tự tải về máy.
    Vào **Tiến độ**, dòng **Học khi mất mạng** ghi "Đã sẵn sàng" là học được trên tàu.
 5. Nếu iPhone đang có Ví Yên bản cũ, trang có thể hiện "Đang mở Karuta công sở…" vài giây rồi tự vào app.
    Nếu thấy "Chưa mở được Karuta công sở": mở Ví Yên, bấm **Cập nhật**, sau đó mở lại link.
@@ -93,12 +95,17 @@ Dữ liệu nằm trong `js/data/`. Chữ Nhật ghi furigana bằng `{漢字|�
 // the.js — từ: mn mẹo nhớ, ex câu ví dụ [Nhật, Việt], col cụm hay đi cùng, ant từ ngược lại
 { n: 71, k: 'w', jp: '{根回|ねまわ}し', vi: '…', mn: '…', ex: ['…', '…'], col: […] }
 // thoai.js — lời thoại: như thẻ từ, thêm src [số chap, tình huống]; ex là [câu Nhật, lời trong truyện]; col là câu ở công ty và câu với bạn bè
-{ n: 151, k: 'w', jp: 'とは{言|い}わせない', src: [16, '…'], … }
+{ n: 152, k: 'w', jp: '{水|みず}に{流|なが}す', src: [16, '…'], … }
+// de-hon.js — cùng ý, nói bằng từ dễ: số thẻ: [câu Nhật, câu Việt]
+74: ['{社長|しゃちょう}の*{一言|ひとこと}で*{決|き}まりました。', 'Giám đốc nói một câu là chốt.'],
 ```
 
+- **Đổi hẳn mặt chữ của một thẻ** thì tăng `ed` của thẻ đó và ghi câu cũ vào `was: [chữ Nhật, nghĩa]`. Ai đã học câu cũ sẽ gặp lại thẻ đó như thẻ mới,
+  trước các thẻ chưa học. Cho tới lúc đó app không hỏi thẻ ấy, và không đụng tới số liệu đã lưu.
+- **Vẽ lại hình** thì tăng `art`: file hình mang tên mới (`153-2.webp`), nên máy đã cài tự tải đúng hình đó.
 - `bo.js`, `thoai-bo.js`: 25 bộ, câu ghép, 24 tình huống. `phan-biet.js`: các nhóm dễ lẫn. `am-doc.js`: âm đọc sai làm bẫy.
 - `han-viet.js`: cách gỡ từng thẻ (`PARTS`) và từ trong câu (`WORDS`, dấu `=` cùng nghĩa, `~` gần nghĩa, `!` lệch nghĩa).
-  Nghĩa và âm của 645 chữ nằm trong `tools/han-viet.txt`; sửa xong chạy `node karuta/tools/han-viet.mjs` để tạo lại `chu-han.js`.
+  Nghĩa và âm của 673 chữ nằm trong `tools/han-viet.txt`; sửa xong chạy `node karuta/tools/han-viet.mjs` để tạo lại `chu-han.js`.
 - `cao-do.js` do `node karuta/tools/cao-do.mjs` tạo từ `tools/giong-doc.json`.
 - `lo-trinh.js` do `node karuta/tools/lo-trinh.mjs` xếp ra, đừng sửa tay. `am-thanh.js` do `tools/giong-doc.py` tạo.
 - Đổi câu tiếng Nhật thì phải làm lại giọng đọc: sửa dòng cùng mã trong `tools/giong-doc.json` (cách đọc bằng katakana, dấu `'` ở chỗ hạ giọng),
@@ -114,16 +121,18 @@ Tăng số phiên bản ở **cả hai** nơi: `CACHE` trong `karuta/sw.js` và 
 File `.js`/`.css`/font mới phải được thêm vào `ASSETS` trong `karuta/sw.js`; nếu quên, test sẽ báo.
 Hình và giọng đọc nằm ở ngăn riêng (`MEDIA` trong `sw.js`, `MEDIA_CACHE` trong `js/media.js`), app có bản mới không phải tải lại.
 File tiếng mang mã nội dung trong tên, nên đọc lại tầng nào thì máy tự tải tầng đó và bỏ file cũ.
-Chỉ đổi tên ngăn này khi sửa một hình mà giữ nguyên tên file.
+Chỉ đổi tên ngăn này khi sửa một hình mà giữ nguyên tên file (vẽ lại hình thì tăng `art` của thẻ là đủ).
 
 ## 7. Giới hạn
 
 - Kiểm thử tự động chạy trên Chromium giả lập iPhone 13, ở khổ 320 px tới 1280 px, sáng và tối, không phải trên iPhone thật.
 - Giọng đọc là giọng tổng hợp (VOICEVOX:玄野武宏, VOICEVOX:No.7, VOICEVOX:猫使アル). Hai giọng nữ được chọn từ 35 giọng bằng máy chấm độ tự nhiên
-  (UTMOS). Cách đọc và chỗ hạ giọng của 982 đoạn đã được soát lại từng câu, nhưng có thể còn chỗ nhấn chưa giống người bản xứ.
+  (UTMOS). Cách đọc và chỗ hạ giọng của 1.087 đoạn đã được soát lại từng câu, nhưng có thể còn chỗ nhấn chưa giống người bản xứ.
 - Giọng No.7 miễn phí cho cá nhân dùng phi thương mại và phải ghi nguồn. Muốn bán app thì phải xin phép [No.7製作委員会](https://voiceseven.com/) hoặc đổi giọng.
 - App tin vào cách bạn tự chấm. Chưa nói ra được mà bấm "Bật ra ngay" thì lịch ôn sẽ sai theo.
-- Câu tiếng Nhật của 100 lời thoại do app dịch, chưa có người bản xứ soát.
+- Câu tiếng Nhật của 100 lời thoại và 105 câu "Nói dễ hơn" do app viết, chưa có người bản xứ soát. Cách nói được chọn bằng cách đếm trong bốn bộ hội thoại mở
+  ([BSD](https://github.com/tsuruoka-lab/BSD), [RealPersonaChat](https://github.com/nu-dialogue/real-persona-chat),
+  [Japanese Daily Dialogue](https://github.com/jqk09a/japanese-daily-dialogue), [open2ch](https://github.com/1never/open2ch-dialogue-corpus)); chỉ đếm, không chép câu nào.
 - Phần so sánh các thẻ dễ lẫn, thứ tự 15 tầng, các âm đọc sai làm bẫy và toàn bộ phần Hán Việt là app viết thêm, không có trong PDF.
   Âm Hán Việt và âm On đã đối chiếu với KANJIDIC2 và Unihan; lời giải nghĩa thì viết cho dễ nhớ, không thay được từ điển.
 - Bảng đoán âm On đúng 93 tới 100% trên các chữ Jōyō, chỉ áp dụng cho âm On và không cho biết âm nào kéo dài.
@@ -134,7 +143,7 @@ Chỉ đổi tên ngăn này khi sửa một hình mà giữ nguyên tên file.
 karuta/
 ├── index.html, manifest.json, sw.js   Khung trang (data-app="karuta", CSP), manifest, service worker riêng
 ├── css/app.css                        Giao diện sáng và tối
-├── img/, audio/                       267 hình WebP (150 thẻ đầu lấy từ PDF, `che-…` là bản xoá chữ đáp án; từ 151 do app vẽ), 25 file MP3 (982 đoạn đọc, 46 phút)
+├── img/, audio/                       267 hình WebP (150 thẻ đầu lấy từ PDF, `che-…` là bản xoá chữ đáp án; từ 151 do app vẽ), 25 file MP3 (1.087 đoạn đọc, 51 phút)
 ├── fonts/                             Zen Maru Gothic, Yuji Syuku, Be Vietnam Pro đã cắt gọn (SIL OFL, kèm giấy phép)
 ├── js/
 │   ├── app.js, main.js     Khởi động, tự gỡ khi Ví Yên bản cũ trả lời thay; chuyển màn hình, báo bản mới
@@ -151,8 +160,8 @@ karuta/
 ```
 
 - Kiểm thử đơn vị: `npm test` ở thư mục gốc (chạy cả bốn app).
-- Kiểm thử đầu-cuối: `node karuta/tests/e2e.cjs` (khoảng nửa phút; cần `python3`, Playwright + Chromium). Mười bốn phần chạy song song: học trọn lượt đầu,
-  cài đặt trên iPhone, loa đọc câu, lời thoại trong truyện, để quên app đang mở, Hán Việt, mất mạng, dữ liệu và sao lưu, kho dữ liệu bị rớt giữa chừng, trò chơi, các khổ màn hình, máy còn Ví Yên 1.2.0 (`git archive 867776c`),
+- Kiểm thử đầu-cuối: `node karuta/tests/e2e.cjs` (khoảng một phút; cần `python3`, Playwright + Chromium). Mười lăm phần chạy song song: học trọn lượt đầu,
+  cài đặt trên iPhone, loa đọc câu, lời thoại trong truyện, thẻ đổi câu, để quên app đang mở, Hán Việt, mất mạng, dữ liệu và sao lưu, kho dữ liệu bị rớt giữa chừng, trò chơi, các khổ màn hình, máy còn Ví Yên 1.2.0 (`git archive 867776c`),
   máy đang có Karuta 1.0.0 (`b032872`) lên bản mới, và chạy trong Claude.
   Chạy riêng một phần: `node karuta/tests/e2e.cjs hoc`.
 - Bản chạy như trang riêng trong Claude: `node karuta/tools/build-artifact.mjs <thư mục đích>`. Cùng mã, chỉ khác `index.html`

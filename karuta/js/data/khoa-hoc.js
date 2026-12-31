@@ -98,6 +98,7 @@ export const SCIENCE = [
 export const CREDITS = [
   ['Nội dung và hình', 'File PDF "Karuta công sở N1–N2" của bạn. 11 hình có thêm bản xoá chữ đáp án để dùng lúc hỏi. Phần so sánh các thẻ dễ lẫn, cách sắp lộ trình và các âm đọc sai làm bẫy do app viết thêm.'],
   ['Lời thoại trong truyện', '100 câu tiếng Việt trích từ truyện tranh Người Trong Giang Hồ (Cổ Hoặc Tử) của Ngưu Lão, theo bản dịch trên TruyenQQ, câu nào cũng ghi số chap. Lời dài chỉ lấy đoạn chính, vài lỗi gõ đã sửa. Câu tiếng Nhật, mẹo nhớ, câu dùng ngoài đời và hình minh hoạ do app làm, không lấy hình của truyện.'],
+  ['Chọn câu dễ nói', 'Mục Nói dễ hơn do app viết thêm, không có trong PDF. Để chọn câu người Nhật hay nói, app đếm xem mỗi cách nói xuất hiện bao nhiêu lần trong các bộ hội thoại mở: Business Scene Dialogue (họp hành, công việc), RealPersonaChat, Japanese Daily Dialogue và hội thoại open2ch. Chỉ đếm, không chép câu nào. Chưa có người bản xứ soát lại.'],
   ['Hán Việt', 'Phần gỡ từng chữ, nghĩa của chữ và từ lệch nghĩa do app viết thêm, không có trong PDF. Âm Hán Việt và âm On đã đối chiếu với KANJIDIC2 (EDRDG, giấy phép CC BY-SA 4.0) và Unihan của Unicode.'],
   ['Giọng đọc', 'VOICEVOX:玄野武宏, VOICEVOX:No.7, VOICEVOX:猫使アル. Giọng tổng hợp, có thể có chỗ nhấn chưa giống người thật.'],
   ['Font', 'Be Vietnam Pro, Zen Maru Gothic, Yuji Syuku, giấy phép SIL Open Font License.'],

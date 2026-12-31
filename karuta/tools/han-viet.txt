@@ -646,3 +646,31 @@
 欠|khiếm|ケツ|thiếu, vắng|khiếm khuyết|欠缺
 建|kiến|ケン・コン|dựng lên|kiến trúc|建築
 弟|đệ|テイ・ダイ|em trai|đệ tử|弟子
+恥|sỉ|チ|xấu hổ, mắc cỡ|sỉ nhục|恥辱
+噂|tổn|ソン|lời đồn||
+宝|bảo|ホウ|của quý|bảo vật|宝物
+悩|não|ノウ|phiền lòng, rầu|phiền não|煩悩
+繰|tao|ソウ|cuộn qua, lặp lại||
+犠|hy|ギ|vật cúng tế|hy sinh|犠牲
+牲|sinh|セイ|vật cúng tế|hy sinh|犠牲
+睡|thụy|スイ|ngủ||
+傷|thương|ショウ|vết thương, bị đau|thương tích|傷跡
+冗|nhũng|ジョウ|thừa, không cần||
+粘|niêm|ネン|dính, dai|niêm phong|粘封
+裕|dụ|ユウ|dư dả||
+法|pháp|ホウ|cách làm; luật|phương pháp|方法
+範|phạm|ハン|khuôn, mẫu|phạm vi|範囲
+囲|vi|イ|vây quanh|phạm vi|範囲
+装|trang|ソウ・ショウ|lắp vào, mặc vào|trang bị|装備
+片|phiến|ヘン|mảnh, một phía|phiến diện|片面
+泣|khấp|キュウ|khóc||
+息|tức|ソク|hơi thở; 息子 là con trai|tin tức|?息
+置|trí|チ|đặt, để|vị trí|位置
+然|nhiên|ゼン・ネン|như vậy|tự nhiên|自然
+拠|cứ|キョ・コ|chỗ dựa|căn cứ|根拠
+影|ảnh|エイ|cái bóng|ảnh hưởng|影響
+邪|tà|ジャ|xấu, gian|tà ma|邪魔
+魔|ma|マ|ma quỷ|ma quỷ|魔鬼
+盛|thịnh|セイ・ジョウ|đầy, rộn ràng|thịnh vượng|盛旺
+惑|hoặc|ワク|bối rối, lung lay|mê hoặc|迷惑
+比|tỷ|ヒ|so sánh|tỷ lệ|比例

@@ -5,7 +5,7 @@ import { picture, sky, toneOf } from '../face.js';
 import { skyColors, street } from '../scene.js';
 import { DECK_NAMES, PACES } from '../state.js';
 import { forecast } from '../sim.js';
-import { compose, dueCards, estimate, nextRide, seeded, totals } from '../session.js';
+import { BATCH, compose, dueCards, estimate, met, nextRide, seeded, takes, totals } from '../session.js';
 import { inSafariTab } from '../platform.js';
 import { save, state } from '../store.js';
 import { h, icon, jp, minutes, mixed, sheet, toast } from '../ui.js';
@@ -41,15 +41,16 @@ function render(root, { go }) {
   } else if (busy) {
     const q = compose(st, day, { hour, rnd: seeded(day) }).q;
     text = `${[ride.nw && `${ride.nw} thẻ mới`, ride.due && `${ride.due} thẻ ôn`, !ride.nw && !ride.due && `${ride.more} câu ghép và tình huống`].filter(Boolean).join(' và ')}, khoảng ${minutes(estimate(q, st.speed))} phút.`;
+    if (ride.again) text += ` Trong số thẻ mới có ${ride.again} thẻ cũ vừa đổi sang câu dễ nói hơn.`;
     if (ride.paused) text += ` Đang dồn ${ride.dueAll} thẻ ôn nên tạm chưa thêm thẻ mới.`;
     cta = big('Lên tàu', () => go('hoc/ride'));
     if (!ride.paused && ride.left > ride.nw) second = quiet(`Học cả ${ride.left} thẻ mới của hôm nay trong một lượt`, () => go(`hoc/ride-${ride.left}`));
   } else {
     title = 'Xong việc hôm nay';
     const due = dueCards(st, day + 1).length;
-    text = ride.rest ? `Ngày mai có ${due} thẻ ôn và ${Math.min(st.set.pace, ride.rest)} thẻ mới.` : due ? `Ngày mai có ${due} thẻ ôn.` : 'Ngày mai không có thẻ nào tới hạn.';
+    text = ride.rest ? `Ngày mai có ${due} thẻ ôn và ${takes(st, st.set.pace)} thẻ mới.` : due ? `Ngày mai có ${due} thẻ ôn.` : 'Ngày mai không có thẻ nào tới hạn.';
     cta = big('Chơi một ván karuta', () => go('choi'));
-    if (ride.rest) second = quiet('Học thêm 5 thẻ mới', () => go('hoc/more'));
+    if (ride.rest) second = quiet(`Học thêm ${takes(st, BATCH)} thẻ mới`, () => go('hoc/more'));
   }
 
   root.append(
@@ -119,8 +120,7 @@ function stops(st, day) {
 
 /** Một câu để dùng thật ở công ty: thẻ đã học từ hôm trước mà chưa dùng lần nào. */
 function pickMission(st, day, skip = 0) {
-  const pool = Object.keys(st.cards)
-    .map(Number)
+  const pool = met(st)
     .filter((n) => !st.cards[n].raw && st.cards[n].first < day && !st.used[n])
     .sort((a, b) => st.cards[b].first - st.cards[a].first || b - a);
   if (!pool.length) return null;

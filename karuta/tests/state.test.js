@@ -101,6 +101,19 @@ test('gộp hai máy: thẻ học gần đây hơn được giữ, không cộng
   assert.deepEqual(cleanState(copy(m)), m);
 });
 
+test('thẻ đã đổi câu: nhớ đã học câu của lần soạn nào, máy nào học câu mới thì theo máy đó', () => {
+  const c = { s: 9, d: 5, due: DAY + 9, last: DAY, first: DAY - 9, reps: 3, lapses: 0, lay: 1 };
+  const st = cleanState({ cards: { 153: { ...c, ed: 2 }, 156: c, 158: { ...c, ed: 1 }, 159: { ...c, ed: 'x' }, 160: { ...c, ed: 700 } } });
+  assert.equal(st.cards[153].ed, 2);
+  for (const n of [156, 158, 159]) assert.deepEqual(st.cards[n], c, `thẻ ${n}`);
+  assert.equal(st.cards[160].ed, 99);
+
+  const old = { ...emptyState(), at: 9, cards: { 153: { ...c, last: DAY + 5, reps: 8 } } };
+  const learnt = { ...emptyState(), at: 5, cards: { 153: { ...c, ed: 2, reps: 1 } } };
+  for (const m of [mergeStates(old, learnt), mergeStates(learnt, old)]) assert.deepEqual(m.cards[153], learnt.cards[153]);
+  assert.equal(unpack(pack(learnt)).cards[153].ed, 2);
+});
+
 test('học lại từ đầu trên một máy: máy kia không kéo tiến độ cũ về', () => {
   const old = sample(3, 5000);
   const wiped = { ...emptyState(), at: 9000, cut: 9000 };
