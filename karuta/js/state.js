@@ -1,12 +1,14 @@
 // Toàn bộ tiến độ của người học nằm trong một đối tượng JSON nhỏ (vài chục KB).
 // File này chỉ có phép tính thuần: tạo, làm sạch, gộp. Việc ghi xuống máy nằm ở store.js.
-import { TOTAL } from './cards.js';
+import { SETS, SITUATIONS, TOTAL } from './cards.js';
+import { RANKS } from './rank.js';
 
 export const STATE_VERSION = 1;
 
 export const DEFAULTS = {
   pace: 15, // thẻ mới mỗi ngày
   order: 'mix', // 'mix' lộ trình trộn · 'pdf' đúng thứ tự 15 bộ
+  deck: '', // thẻ mới lấy từ bộ nào: 'both' xen kẽ · 'cs' công sở trước · 'cht' lời thoại trong truyện trước · '' chưa chọn (như xen kẽ)
   keep: 0.9, // muốn nhớ được bao nhiêu phần khi tới hạn ôn
   sound: true, // giọng đọc
   sfx: true, // tiếng gõ thẻ, tiếng đóng dấu
@@ -14,6 +16,9 @@ export const DEFAULTS = {
   furi: true, // hiện furigana
   theme: 'auto', // 'auto' | 'light' | 'dark'
 };
+/** Thẻ mới lấy từ bộ nào trước. '' là chưa chọn, học như xen kẽ. */
+export const DECK_NAMES = { both: 'Xen kẽ', cs: 'Công sở', cht: 'Truyện' };
+const DECKS = ['', ...Object.keys(DECK_NAMES)];
 export const PACES = [10, 15, 20, 30];
 export const KEEPS = [0.85, 0.9, 0.95];
 export const RATES = [0.8, 1, 1.15];
@@ -24,7 +29,7 @@ export const emptyState = () => ({
   cut: 0, // lần xoá làm lại gần nhất (ms): dữ liệu trước đó không gộp trở lại
   start: 0, // ngày bắt đầu học (0 = chưa bắt đầu)
   cards: {}, // số thẻ → trạng thái nhớ
-  more: {}, // 'b1'…'b15' câu ghép, 't1'…'t16' tình huống
+  more: {}, // 'b1'… câu ghép của từng bộ, 't1'… tình huống
   reads: {}, // chữ trong bẫy âm đọc, và 'hv:từ' trong bẫy Hán Việt → [số lần đúng liên tiếp, số lần sai]
   used: {}, // số thẻ → ngày đã nói thật ở công ty
   tips: {}, // số thẻ → mẹo nhớ tự viết
@@ -81,7 +86,8 @@ function cleanMap(src, okKey, clean) {
 }
 
 const isCardKey = (k) => /^\d{1,3}$/.test(k) && Number(k) >= 1 && Number(k) <= TOTAL;
-const isMoreKey = (k) => typeof k === 'string' && /^(b([1-9]|1[0-5])|t([1-9]|1[0-6]))$/.test(k);
+const MORE_KEYS = new Set([...SETS.map((s) => `b${s.n}`), ...SITUATIONS.map((_, i) => `t${i + 1}`)]);
+const isMoreKey = (k) => MORE_KEYS.has(k);
 const isDayKey = (k) => /^\d{4,5}$/.test(k);
 const short = (k) => k.length <= 40;
 
@@ -92,6 +98,7 @@ export function cleanSettings(s) {
   return {
     pace: pick('pace', PACES),
     order: pick('order', ['mix', 'pdf']),
+    deck: pick('deck', DECKS),
     keep: pick('keep', KEEPS),
     sound: bool('sound'),
     sfx: bool('sfx'),
@@ -166,7 +173,7 @@ export function cleanState(raw) {
   out.games.wins = cleanMap(g.wins, short, (v) => int(v, 0, 99999, 0) || null);
   out.games.groups = cleanMap(g.groups, short, (v) => int(v, 0, 100, 0));
   out.speed = cleanMap(raw.speed, short, (v) => num(v, 1, 120, 0) || null);
-  out.rank = int(raw.rank, 0, 6, 0);
+  out.rank = int(raw.rank, 0, RANKS.length - 1, 0);
   out.set = cleanSettings(raw.set);
   out.setAt = int(raw.setAt, 0, 1e14, 0);
   out.session = cleanSession(raw.session);

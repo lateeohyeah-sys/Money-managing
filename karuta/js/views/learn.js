@@ -1,10 +1,10 @@
 // Màn hình học: chạy từng bước của một lượt, từ xem mặt thẻ mới tới tờ nhật báo cuối lượt.
 import * as audio from '../audio.js';
-import { CARDS, SETS, SITUATIONS, card, comboOf, extras, imgOf, isPattern, sceneOf, shortVi } from '../cards.js';
+import { CARDS, SETS, SITUATIONS, card, comboOf, extras, imgOf, isPattern, isStory, sceneOf, shortVi } from '../cards.js';
 import { dayOf } from '../days.js';
-import { extraRow, headword, kindName, look, memo, notes, oneExtra, picture, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
+import { extraRow, extrasTitle, from, headword, kindName, look, memo, notes, oneExtra, picture, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
 import { keepAwake } from '../platform.js';
-import { answer, compose, composePractice, preview, rivals, shuffle } from '../session.js';
+import { answer, compose, composePractice, composeTranslate, preview, rivals, shuffle } from '../session.js';
 import { dropPractice } from '../state.js';
 import { flush, replace, save, state } from '../store.js';
 import { chunks, h, icon, jp, mixed, ruby, toast, wait } from '../ui.js';
@@ -33,6 +33,8 @@ function open(name, arg) {
   if (cur && !cur.done && cur.kind !== 'practice') st.aside = cur;
   if (name === 'luyen') {
     st.session = composePractice(st, day, arg.split('-').map(Number).filter((n) => card(n)));
+  } else if (name === 'dich') {
+    st.session = composeTranslate(st, day);
   } else {
     const ids = name === 'ghep-cau' ? SETS.map((x) => `b${x.n}`) : SITUATIONS.map((_, i) => `t${i + 1}`);
     const pick = arg ? ids.filter((id) => id === arg) : shuffle(ids.filter((id) => ready(st, id))).slice(0, 5);
@@ -218,7 +220,7 @@ function render(root, { name, arg, go }) {
         shrink();
         const sen = sentence(n);
         // Câu nằm sát nghĩa: giọng đọc đang đọc câu thì mắt phải thấy câu, khỏi cuộn
-        put(hw.el, h('p', { class: 'gloss' }, card(n).vi), sen.el, pieces(n), memo(n), notes(n), sentenceWords(n));
+        put(hw.el, h('p', { class: 'gloss' }, card(n).vi), sen.el, from(n), pieces(n), memo(n), notes(n), sentenceWords(n));
         foot(h('div', { class: 'pair' }, btn('Biết từ trước', () => done({ known: true }), 'quiet'), btn('Tiếp', () => done())));
         setKeys({ Enter: () => done(), r: sen.play });
         sen.play();
@@ -303,7 +305,7 @@ function render(root, { name, arg, go }) {
         shrink();
         const hw = headword(n);
         const sen = sentence(n);
-        put(hw.el, h('p', { class: 'gloss' }, c.vi), sen.el, pieces(n, { shut: why !== 'new' && why !== 'again' }), memo(n), why === 'due' || why === 'cram' ? oneExtra(n) : null);
+        put(hw.el, h('p', { class: 'gloss' }, c.vi), sen.el, from(n), pieces(n, { shut: why !== 'new' && why !== 'again' }), memo(n), why === 'due' || why === 'cram' ? oneExtra(n) : null);
         gradeDock(item);
         keys.r = sen.play;
         readBoth(hw.play, sen.play);
@@ -333,7 +335,7 @@ function render(root, { name, arg, go }) {
     say(item) {
       const { n } = item;
       cardArt(n, { asking: true });
-      front([h('p', { class: 'cap' }, 'Nói cả câu'), viLine(n, 'big-vi'), h('p', { class: 'ask' }, 'Nói trọn câu bằng tiếng Nhật, rồi lật.')], () => {
+      front([h('p', { class: 'cap' }, isStory(n) ? 'Dịch lời thoại' : 'Nói cả câu'), from(n), viLine(n, 'big-vi'), h('p', { class: 'ask' }, 'Nói trọn câu bằng tiếng Nhật, rồi lật.')], () => {
         reveal();
         shrink();
         const sen = sentence(n);
@@ -353,7 +355,7 @@ function render(root, { name, arg, go }) {
       else cardArt(n, { asking: true });
       const gap = pat && x.jp.includes('*') ? blank(x.jp) : null;
       front(
-        [h('p', { class: 'cap' }, x.ant ? 'Từ ngược lại' : pat ? 'Thay ruột' : 'Hay đi với'), h('p', { class: 'big-vi' }, mixed(x.vi)), gap, h('p', { class: 'ask' }, pat ? 'Chỗ trống là khung câu nào? Nói cả câu rồi lật.' : 'Nói cả cụm bằng tiếng Nhật, rồi lật.')],
+        [h('p', { class: 'cap' }, x.ant ? 'Từ ngược lại' : extrasTitle(n)), h('p', { class: 'big-vi' }, mixed(x.vi)), gap, h('p', { class: 'ask' }, pat ? 'Chỗ trống là khung câu nào? Nói cả câu rồi lật.' : 'Nói cả cụm bằng tiếng Nhật, rồi lật.')],
         () => {
           if (pat) cardArt(n, { small: true }); // lúc hỏi giấu hình vì hình chỉ ra khung câu
           reveal();
@@ -429,7 +431,7 @@ function render(root, { name, arg, go }) {
       );
       list.lang = 'ja';
       list.classList.add('jp');
-      put(h('p', { class: 'cap' }, 'Điền từ'), viLine(item.n, 'big-vi'), hole, list);
+      put(h('p', { class: 'cap' }, 'Điền từ'), from(item.n), viLine(item.n, 'big-vi'), hole, list);
       foot();
       setKeys(Object.fromEntries(options.map((n, i) => [String(i + 1), () => list.children[i].click()])));
       function choose(n, el) {

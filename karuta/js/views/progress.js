@@ -1,4 +1,4 @@
-// Tiến độ: toà nhà 150 ô, những gì còn lại trong PDF, thẻ hay quên, lịch mấy ngày tới, cài đặt và sao lưu.
+// Tiến độ: toà nhà mỗi ô một thẻ, những gì còn lại, thẻ hay quên, lịch mấy ngày tới, cài đặt và sao lưu.
 import { CONFUSABLES, SETS, SITUATIONS, TOTAL } from '../cards.js';
 import { READINGS } from '../data/am-doc.js';
 import { CREDITS, SCIENCE } from '../data/khoa-hoc.js';
@@ -6,7 +6,7 @@ import { dayMonth, dayOf, weekdayShort } from '../days.js';
 import { RANKS, nextRank, rankAt } from '../rank.js';
 import { tower } from '../scene.js';
 import { chance, totals } from '../session.js';
-import { emptyState, mergeStates } from '../state.js';
+import { DECK_NAMES, emptyState, mergeStates } from '../state.js';
 import { forecast } from '../sim.js';
 import { fileName, count, pack, unpack } from '../backup.js';
 import { applySettings } from '../main.js';
@@ -37,7 +37,7 @@ function render(root, { go }) {
       h('p', { class: 'rank' }, 'Chức hiện tại là ', h('b', { lang: 'ja', class: 'jp' }, RANKS[rank].jp), up ? [`, thêm ${Math.max(1, up.from - t.solid)} thẻ vững nữa sẽ lên `, h('b', { lang: 'ja', class: 'jp' }, up.jp), '.'] : ', cao nhất rồi.'),
       h('div', { class: 'tower-box' }, tower(st, openCard)),
       h('ul', { class: 'legend' }, [['lv0', 'Chưa gặp'], ['lv1', 'Đang ngấm'], ['lv2', 'Đã vững']].map(([c, name]) => h('li', null, h('i', { class: `lv ${c}` }), name))),
-      h('p', { class: 'sub' }, 'Mỗi hàng là một tầng, học từ tầng 1 lên. Màu ô là màu của bộ trong PDF. Chạm vào ô để xem thẻ.'),
+      h('p', { class: 'sub' }, 'Mỗi hàng là một tầng. Dưới vạch đỏ là 15 tầng công sở, trên vạch là 10 tầng lời thoại. Chạm vào ô để xem thẻ.'),
       cover(st),
       weak(st, day, go),
       week(st, day),
@@ -91,7 +91,7 @@ function cover(st) {
   return h(
     'section',
     null,
-    h('h2', null, 'Trong PDF còn gì'),
+    h('h2', null, 'Còn lại những gì'),
     h('div', { class: 'meters' }, list.map(([name, a, b]) => h('div', { class: 'meter' }, h('span', null, name), h('b', null, `${a}/${b}`), h('i', { 'aria-hidden': 'true' }, h('u', { style: { width: `${(a / b) * 100}%` } }))))),
     Object.keys(st.used).length ? h('p', { class: 'sub' }, `Đã nói thật ở công ty ${Object.keys(st.used).length} câu.`) : null,
   );
@@ -144,6 +144,12 @@ function week(st, day) {
 
 // ---------- Cài đặt ----------
 
+const DECK_NOTE = {
+  both: '5 thẻ công sở rồi tới 5 câu trong truyện, đổi qua đổi lại',
+  cs: 'Hết 150 thẻ công sở rồi mới tới lời thoại',
+  cht: 'Hết 100 câu thoại rồi mới tới thẻ công sở',
+};
+
 function settings(st, day) {
   const box = h('div', { class: 'settings' });
   const set = (k, v) => {
@@ -154,7 +160,7 @@ function settings(st, day) {
     paint();
   };
   const choice = (title, sub, k, list) =>
-    h('div', { class: 'opt-row' }, h('p', null, h('b', null, title), sub ? h('small', null, sub) : null), h('div', { class: 'segs', role: 'radiogroup', 'aria-label': title }, list.map(([v, name]) => h('button', { type: 'button', class: 'seg', role: 'radio', 'aria-checked': String(st.set[k] === v), onclick: () => set(k, v) }, name))));
+    h('div', { class: 'opt-row' }, h('p', null, h('b', null, title), sub ? h('small', null, sub) : null), h('div', { class: 'segs', role: 'radiogroup', 'aria-label': title }, list.map(([v, name]) => h('button', { type: 'button', class: 'seg', role: 'radio', 'aria-checked': String((st.set[k] || (k === 'deck' ? 'both' : '')) === v), onclick: () => set(k, v) }, name))));
   const toggle = (title, sub, k) => {
     const b = h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(st.set[k]), 'aria-label': title, onclick: () => set(k, !st.set[k]) }, h('i'));
     return h('div', { class: 'opt-row side' }, h('p', null, h('b', null, title), sub ? h('small', null, sub) : null), b);
@@ -162,7 +168,8 @@ function settings(st, day) {
   const paint = () =>
     box.replaceChildren(
       h('div', { class: 'opt-row side' }, h('p', null, h('b', null, 'Nhịp học'), h('small', null, `${st.set.pace} thẻ mới mỗi ngày`)), h('button', { type: 'button', class: 'btn small', onclick: () => pacePicker(st, day, paint) }, 'Đổi')),
-      choice('Thứ tự thẻ', st.set.order === 'mix' ? 'Tách các thẻ dễ lẫn ra xa nhau, mỗi tầng một chuyện' : 'Đúng thứ tự 15 bộ trong PDF, tiện học kèm sách', 'order', [['mix', 'Trộn'], ['pdf', 'Theo PDF']]),
+      choice('Thẻ mới lấy từ đâu', DECK_NOTE[st.set.deck || 'both'], 'deck', Object.entries(DECK_NAMES)),
+      choice('Thứ tự thẻ công sở', st.set.order === 'mix' ? 'Tách các thẻ dễ lẫn ra xa nhau, mỗi tầng một chuyện' : 'Đúng thứ tự 15 bộ trong PDF, tiện học kèm sách', 'order', [['mix', 'Trộn'], ['pdf', 'Theo PDF']]),
       choice('Muốn nhớ chắc tới đâu', 'Càng cao càng phải ôn nhiều. 90% là mức cân bằng', 'keep', [[0.85, '85%'], [0.9, '90%'], [0.95, '95%']]),
       toggle('Giọng đọc', 'Tắt thì chữ hiện thay cho tiếng', 'sound'),
       choice('Tốc độ đọc', null, 'rate', [[0.8, 'Chậm'], [1, 'Thường'], [1.15, 'Nhanh']]),

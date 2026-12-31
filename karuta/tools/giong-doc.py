@@ -2,11 +2,12 @@
 """Tạo giọng đọc: đọc cách phát âm trong giong-doc.json, nhờ VOICEVOX đọc, gói thành audio/NN-mã.mp3 và js/data/am-thanh.js.
 
 Cần: VOICEVOX Engine đang chạy (https://github.com/VOICEVOX/voicevox_engine, mặc định cổng 50021), ffmpeg, node.
-Sửa hay thêm câu: sửa js/data/the.js hoặc bo.js, rồi sửa dòng cùng mã trong giong-doc.json. Cách ghi:
+Sửa hay thêm câu: sửa js/data/the.js, bo.js, thoai.js hoặc thoai-bo.js, rồi sửa dòng cùng mã trong giong-doc.json. Cách ghi:
 kana katakana, ' sau âm cuối cùng còn cao, / ngắt cụm, 、 nghỉ hơi, _ trước nguyên âm câm.
 
   python3 tools/giong-doc.py                # làm lại tất cả
   python3 tools/giong-doc.py --only 3,7     # chỉ các tầng 3 và 7 (mục lục của tầng khác giữ nguyên)
+Tầng 16 tới 25 là lời thoại trong truyện: câu chính đọc có cảm xúc, ghi trong thoai-giong.json (vui, buon, gian, thuong; thêm nu là nữ nói).
   python3 tools/giong-doc.py --out /tmp/x   # ghi ra chỗ khác để nghe thử
 
 Giọng: VOICEVOX:No.7, VOICEVOX:猫使アル, VOICEVOX:玄野武宏. Phải ghi nguồn khi phát hành.
@@ -31,7 +32,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 APP = HERE.parent
 # Hai giọng nữ, mỗi người đọc loại câu mình tự nhiên nhất (chọn từ 35 giọng bằng điểm UTMOS): 猫使アル đọc từ, No.7 đọc cụm và câu.
 AL, NO7, TAKE = 56, 30, 11
-SPEED = {AL: 0.91, NO7: 0.82, TAKE: 0.86}  # đưa các giọng về cùng một nhịp nói, 7 tới 8 âm mỗi giây
+MOOD = {'thuong': TAKE, 'vui': 39, 'gian': 40, 'buon': 41}  # các kiểu nói của 玄野武宏
+NO7_TALK = 29  # No.7 nói chuyện thường, cho lời thoại
+SPEED = {AL: 0.91, NO7: 0.82, NO7_TALK: 0.82, TAKE: 0.86, 39: 0.82, 40: 0.83, 41: 0.95}  # đưa các giọng về cùng một nhịp nói, 7 tới 8 âm mỗi giây
 SMALL = 'ャュョァィゥェォヮ'
 
 args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -53,10 +56,8 @@ def post(path, params, body=None, raw=False):
 def app_data():
     """Đọc dữ liệu thẻ thẳng từ các module JS của app."""
     code = """
-      import { CARDS } from './js/data/the.js';
-      import { SETS } from './js/data/bo.js';
-      import { FLOORS } from './js/data/lo-trinh.js';
-      console.log(JSON.stringify({ cards: CARDS, sets: SETS, floors: FLOORS }));
+      import { CARDS, SETS, floorsBy } from './js/cards.js';
+      console.log(JSON.stringify({ cards: CARDS, sets: SETS, floors: floorsBy('mix') }));
     """
     return json.loads(subprocess.run(['node', '--input-type=module', '-e', code], cwd=APP, check=True, capture_output=True, text=True).stdout)
 
@@ -81,9 +82,15 @@ def pieces(cid, data):
     return None
 
 
+moods = json.loads((HERE / 'thoai-giong.json').read_text(encoding='utf8'))
+
+
 def voice(cid):
     """Thẻ nào cũng có cả giọng nam và giọng nữ: người này đọc từ thì người kia đọc câu, câu phụ thay nhau. Tai không quen một giọng."""
     kind, n = cid[0], int(re.match(r'[a-z](\d+)', cid)[1])
+    if (mood := moods.get(str(n))) and kind in 'sh':  # lời thoại trong truyện
+        woman = 'nu' in mood
+        return (NO7_TALK if woman else MOOD[mood[0]]) if kind == 's' else (TAKE if woman else AL)
     turn = n + (int(cid[-1]) if '_' in cid else 0) + (kind == 's')
     return TAKE if turn % 2 == 0 else AL if kind in 'ho' else NO7
 
@@ -163,7 +170,7 @@ def main():
     lines = []
     for no, floor in enumerate(data['floors'], 1):
         if only and no not in only:
-            lines += old[no]
+            lines += old.get(no, [])
             continue
         ids = floor_ids(floor, data['cards'])
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
@@ -177,7 +184,7 @@ def main():
         for f in (out / 'audio').glob(f'{no:02}-*.mp3'):
             f.unlink()  # bản đọc trước của tầng này
         (out / f'audio/{name}.mp3').write_bytes(pack)
-        packs[no - 1:no] = [name]
+        packs[no - 1:no] = [name]  # tầng mới thì nối vào cuối
         print(f'✓ tầng {no}: {len(ids)} câu, {len(pack) // 1024} KB', flush=True)
     (out / 'js/data/am-thanh.js').write_text(HEAD % ', '.join(f"'{x}'" for x in packs) + '\n'.join(lines) + '\n};\n', encoding='utf8')
 

@@ -1,7 +1,7 @@
 // Xem đủ một thẻ: hình, nghĩa, mẹo, câu, câu phụ, thẻ dễ lẫn, trí nhớ hiện tại.
-import { CONFUSABLES, card, extras, isPattern, jpOf, pdfPage, setOf, shortVi } from '../cards.js';
+import { CONFUSABLES, card, extras, isPattern, isStory, jpOf, pdfPage, setOf, shortVi } from '../cards.js';
 import { dayMonth, dayOf, weekday } from '../days.js';
-import { extraRow, extrasTitle, headword, kindName, look, memo, notes, picture, pitch, sentence, sky } from '../face.js';
+import { extraRow, extrasTitle, from, headword, kindName, look, memo, notes, picture, pitch, sentence, sky } from '../face.js';
 import { chance, isSolid } from '../session.js';
 import { pieces, sentenceWords } from './han.js';
 import { TIP_MAX } from '../state.js';
@@ -27,6 +27,7 @@ function content(n) {
     hw.el,
     h('p', { class: 'gloss' }, c.vi),
     sen.el,
+    from(n),
     pieces(n),
     isPattern(n) ? look(n) : null, // thẻ từ đã có mẹo kể chuyện trong hình
     memo(n),
@@ -49,7 +50,7 @@ function content(n) {
     ),
     ownTip(n),
     memory(n),
-    h('p', { class: 'sub' }, `Trang ${pdfPage(n)} trong file PDF.`),
+    h('p', { class: 'sub' }, isStory(n) ? `Câu tiếng Việt lấy từ chap ${c.src[0]} của truyện Người Trong Giang Hồ (Ngưu Lão), bản dịch trên TruyenQQ. Câu tiếng Nhật do app dịch.` : `Trang ${pdfPage(n)} trong file PDF.`),
   );
 }
 

@@ -7,7 +7,7 @@
 //  - chỉ xoá bộ nhớ đệm của mình ('karuta-v…', 'karuta-media-…'), không đụng của Ví Yên, Sổ Tập hay Cổ Hoặc Tử;
 //  - chỉ đọc từ bộ nhớ đệm của mình (không dùng caches.match chung cho cả trang web).
 
-const CACHE = 'karuta-v1.3.1';
+const CACHE = 'karuta-v1.4.0';
 const MEDIA = 'karuta-media-v1';
 const MINE = /^karuta-(v|media-)/;
 const SCOPE = new URL('./', self.location).pathname;
@@ -41,6 +41,8 @@ const ASSETS = [
   './js/data/nhin-hinh.js',
   './js/data/phan-biet.js',
   './js/data/the.js',
+  './js/data/thoai-bo.js',
+  './js/data/thoai.js',
   './js/days.js',
   './js/face.js',
   './js/fsrs.js',

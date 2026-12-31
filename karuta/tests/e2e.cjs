@@ -5,6 +5,7 @@
 //  hoc       mở lần đầu, chọn nhịp, học trọn lượt 5 thẻ, quay lại một bước, nghỉ giữa chừng, tải lại trang;
 //  cai-dat   mở bằng Safari trên iPhone thì chỉ cách cài trước; mở từ biểu tượng thì vào học luôn;
 //  loa       thẻ nào cũng có loa đọc cả câu, bấm là nghe đúng câu đó; đang tắt tiếng thì mời bật lại;
+//  truyen    người đã học thẻ công sở lên bản có lời thoại: tiến độ cũ còn nguyên, chọn học truyện trước, dịch lời thoại;
 //  offline   tải sẵn hình và giọng đọc, mất mạng vẫn ôn và nghe được;
 //  du-lieu   tìm thẻ, tự viết mẹo, luyện riêng, sao lưu, học lại từ đầu, khôi phục;
 //  kho       kho dữ liệu của máy rớt giữa chừng, kẹt, hay trang đóng ngay lúc đang ghi: tiến độ vẫn còn;
@@ -119,11 +120,12 @@ const saved = (page) =>
     const { state } = await import('./js/store.js');
     return structuredClone(state());
   });
-/** Dựng tiến độ như đã học N ngày, chạy bằng chính bộ máy của app. */
-const seed = (page, days) =>
-  page.evaluate(async (days) => {
+/** Dựng tiến độ như đã học N ngày, chạy bằng chính bộ máy của app. deck: chỉ lấy thẻ mới từ bộ nào. */
+const seed = (page, days, deck = '') =>
+  page.evaluate(async ([days, deck]) => {
     const [S, { emptyState }, { replace }, { dayOf }] = await Promise.all(['session', 'state', 'store', 'days'].map((m) => import(`./js/${m}.js`)));
     const st = emptyState();
+    if (deck) st.set.deck = deck;
     const rnd = S.seeded(7);
     for (let d = dayOf() - days; d < dayOf(); d++) {
       for (const hour of [8, 18]) {
@@ -135,7 +137,7 @@ const seed = (page, days) =>
     st.session = null;
     replace(st);
     return Object.keys(st.cards).length;
-  }, days);
+  }, [days, deck]);
 
 /** Làm bước đang hiện như người dùng: chạm thật vào nút. Trả về kiểu bài, null nếu đã hết lượt. */
 async function doStep(page) {
@@ -289,7 +291,7 @@ const PARTS = {
       const [{ sentence, extraRow }, { CARDS, extras }] = await Promise.all([import('./js/face.js'), import('./js/cards.js')]);
       return CARDS.filter((c) => !sentence(c.n).el.querySelector(':scope > .say-btn') || extras(c.n).some((x) => !extraRow(x).querySelector('svg'))).map((c) => c.n);
     });
-    ok(!silent.length, `Cả 150 thẻ có loa đọc cả câu, câu phụ nào cũng có dấu loa${silent.length ? `, thiếu ở ${silent}` : ''}`);
+    ok(!silent.length, `Cả 250 thẻ có loa đọc cả câu, câu phụ nào cũng có dấu loa${silent.length ? `, thiếu ở ${silent}` : ''}`);
     // Mỗi đoạn đọc một cỡ khác nhau: ghi lại cỡ của đoạn vừa phát là biết đúng câu nào được đọc
     await page.evaluate(() => {
       window.heard = 0;
@@ -324,23 +326,86 @@ const PARTS = {
     return p;
   },
 
+  async truyen({ ok, browser, origin }) {
+    const p = await phone(browser, origin);
+    const { page } = p;
+    await page.goto(`${origin}${SUB}karuta/`);
+    await home(page);
+    // Bốn ngày học thẻ công sở, chưa từng nghe hỏi muốn học bộ nào trước
+    await seed(page, 4, 'cs');
+    await page.evaluate(async () => {
+      const { state, save } = await import('./js/store.js');
+      state().set.deck = '';
+      state().tips[39] = 'mẹo cũ của mình';
+      await save();
+    });
+    await page.waitForTimeout(400);
+    await page.reload();
+    await home(page);
+    const st0 = await saved(page);
+    ok(Object.keys(st0.cards).length >= 40 && Object.keys(st0.cards).every((n) => n <= 150), `Trước khi có truyện: ${Object.keys(st0.cards).length} thẻ công sở`);
+    ok(/Có thêm 100 câu thoại/.test(await page.textContent('.ask-deck')), 'Trang chính báo có 100 câu thoại, hỏi muốn học bộ nào trước');
+    await shot(page, 'truyen-1-hoi');
+    await page.click('.ask-deck .seg:has-text("Truyện")');
+    await until(page, () => !document.querySelector('.ask-deck'));
+    ok((await saved(page)).set.deck === 'cht', 'Chọn xong thì thôi hỏi, nhớ lựa chọn');
+
+    // Học 5 thẻ truyện đầu tiên
+    await page.evaluate(() => void (location.hash = 'hoc/more'));
+    await page.waitForSelector('.run');
+    const q = (await saved(page)).session.q.filter((x) => x.k === 'intro').map((x) => x.n);
+    ok(q.join() === '151,152,153,154,155', `Thẻ mới là 5 câu đầu của truyện: ${q}`);
+    while ((await page.getAttribute('.run', 'data-step')) !== 'intro') await doStep(page);
+    await page.click('.dock .btn');
+    ok(/^Chap 16: /.test(await page.textContent('.run .from')), 'Lật thẻ: thấy số chap và tình huống câu đó xuất hiện');
+    await shot(page, 'truyen-2-lat');
+    await page.click('.dock .btn.main');
+    await finishRide(page);
+    const st1 = await saved(page);
+    ok(q.every((n) => st1.cards[n]?.reps >= 1), 'Học trọn lượt, 5 câu thoại đã vào lịch ôn');
+    const changed = Object.keys(st0.cards).filter((n) => JSON.stringify(st1.cards[n]) !== JSON.stringify(st0.cards[n]) && !(st1.cards[n]?.last > st0.cards[n].last));
+    ok(!changed.length && st1.tips[39] === 'mẹo cũ của mình', `Thẻ công sở và mẹo cũ còn nguyên, thẻ nào vừa ôn mới đổi lịch${changed.length ? `, sai ở ${changed}` : ''}`);
+
+    // Dịch lời thoại: tiếng Việt trong truyện → nói tiếng Nhật
+    await goto(page, '#choi', '.page');
+    await page.click('text=Dịch lời thoại');
+    await page.waitForSelector('.run[data-step="say"]');
+    const [n, vi] = await page.evaluate(async () => {
+      const [{ state }, { card }] = await Promise.all([import('./js/store.js'), import('./js/cards.js')]);
+      const s = state().session;
+      return [s.q[s.i].n, card(s.q[s.i].n).ex[1].replaceAll('*', '')];
+    });
+    const front = await page.textContent('.run');
+    ok(n > 150 && front.includes(vi) && /Chap [0-9]+/.test(front), 'Dịch lời thoại: mặt trước là lời thoại tiếng Việt, kèm chap và tình huống');
+    await shot(page, 'truyen-3-dich');
+    await finishRide(page);
+    await goto(page, '#the', '.cards');
+    ok((await page.$$('h2.deck')).length === 2 && (await page.$$('.group')).length === 25, 'Tab Thẻ chia hai phần: công sở, lời thoại');
+    await page.click('.deck .link');
+    await page.waitForTimeout(900);
+    const y = await page.evaluate(() => document.getElementById('bo-1').getBoundingClientRect().top);
+    ok(y >= 0 && y < 120, 'Bấm một cái là tới phần lời thoại');
+    ok(await noOverflowX(page), 'Không tràn ngang');
+    return p;
+  },
+
   async 'han-viet'({ ok, browser, origin }) {
     const p = await phone(browser, origin);
     const { page } = p;
     await page.goto(`${origin}${SUB}karuta/`);
     await home(page);
-    // Dựng thử phần Hán Việt của cả 150 thẻ: không được sót chữ hay ký hiệu
+    // Dựng thử phần Hán Việt của cả 250 thẻ: không được sót chữ hay ký hiệu
     const bad = await page.evaluate(async () => {
       const [{ pieces, sentenceWords }, { card }, { KANJI, kanjiIn }, { plain }] = await Promise.all([import('./js/views/han.js'), import('./js/cards.js'), import('./js/han.js'), import('./js/text.js')]);
       const out = [];
-      for (let n = 1; n <= 150; n++) {
+      for (let n = 1; n <= 250; n++) {
         const text = pieces(n).textContent + (sentenceWords(n)?.textContent || '');
         if (/undefined|null|\[object|[{}|*]/.test(text)) out.push(`${n} sót ký hiệu`);
         if (kanjiIn(plain(card(n).jp)).some((c) => !text.includes(c) || !KANJI.has(c))) out.push(`${n} thiếu chữ`);
       }
       return out;
     });
-    ok(!bad.length, `Cả 150 thẻ đều gỡ được từng chữ${bad.length ? `: ${bad.join(', ')}` : ''}`);
+    ok(!bad.length, `Cả 250 thẻ đều gỡ được từng chữ${bad.length ? `: ${bad.join(', ')}` : ''}`);
     await goto(page, '#the', '.cards');
     await page.fill('input[type=search]', 'dung thong');
     ok((await page.textContent('.mini')).includes('融通'), 'Gõ "dung thong" ra 融通が利く');
@@ -421,7 +486,7 @@ const PARTS = {
     });
     ok(heard === true, 'Mất mạng vẫn nghe được giọng đọc');
     await goto(page, '#the', '.search');
-    ok((await page.$$('.group')).length === 15, 'Mất mạng vẫn tra được 15 bộ thẻ');
+    ok((await page.$$('.group')).length === 25, 'Mất mạng vẫn tra được 25 bộ thẻ');
     return p;
   },
 
@@ -833,7 +898,9 @@ const PARTS = {
     await page.waitForSelector('.row.status');
     ok((await page.evaluate(async () => (await import('./js/version.js')).APP_VERSION)) === VERSION && !(await page.evaluate(() => caches.keys())).some((k) => /^karuta-v/.test(k) && k !== `karuta-v${VERSION}`), `Bấm Cập nhật: từ bản cũ (${OLD_KARUTA}) lên ${VERSION}`);
     const st1 = await saved(page);
-    ok(Object.keys(st1.cards).length > 10 && JSON.stringify(st1.cards) === JSON.stringify(st0.cards) && JSON.stringify(st1.set) === JSON.stringify(st0.set), `Tiến độ ${Object.keys(st1.cards).length} thẻ và cài đặt còn nguyên`);
+    // So từng phần: thẻ, nhật ký, mẹo, điểm… phải y hệt; cài đặt thì mục nào của bản cũ cũng giữ giá trị cũ (bản mới có thể thêm mục)
+    const lost = Object.keys(st0).filter((k) => k !== 'set' && JSON.stringify(st1[k]) !== JSON.stringify(st0[k])).concat(Object.keys(st0.set).filter((k) => st1.set[k] !== st0.set[k]));
+    ok(Object.keys(st1.cards).length > 10 && !lost.length, `Tiến độ ${Object.keys(st1.cards).length} thẻ và cài đặt còn nguyên${lost.length ? `, lệch ở: ${lost}` : ''}`);
     await ready();
     const [media1, want] = [await cached(), await page.evaluate(async () => (await import('./js/media.js')).mediaList().sort())];
     ok(JSON.stringify(media1) === JSON.stringify(want), `Ngăn hình và tiếng đúng ${want.length} file của bản mới, không còn file cũ`);

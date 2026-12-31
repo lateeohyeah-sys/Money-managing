@@ -1,6 +1,7 @@
-// Cảnh ở màn hình chính: toà nhà công ty 15 tầng, mỗi tầng 10 ô cửa sổ, mỗi ô là một thẻ.
-// Ô trống: chưa gặp. Ô nhạt: đang ngấm. Ô đậm: đã vững. Màu của ô là màu của bộ trong PDF.
-import { floorsBy, jpOf, setOf, shortVi } from './cards.js';
+// Cảnh ở màn hình chính: toà nhà 25 tầng, mỗi tầng 10 ô cửa sổ, mỗi ô là một thẻ.
+// 15 tầng dưới là bộ công sở, 10 tầng trên là lời thoại trong truyện.
+// Ô trống: chưa gặp. Ô nhạt: đang ngấm. Ô đậm: đã vững. Màu của ô là màu của bộ.
+import { FLOORS, SETS, TOTAL, floorsBy, jpOf, setOf, shortVi } from './cards.js';
 import { isSolid } from './session.js';
 import { s } from './ui.js';
 
@@ -13,6 +14,7 @@ const TIMES = {
 export const timeOf = (hour) => (hour >= 5 && hour < 10 ? 'sang' : hour >= 10 && hour < 16 ? 'trua' : hour >= 16 && hour < 19 ? 'chieu' : 'toi');
 export const skyColors = (hour) => TIMES[timeOf(hour)];
 
+const STORY = SETS.length - FLOORS.length; // số tầng của bộ lời thoại
 const W = 390;
 const H = 300;
 
@@ -32,7 +34,7 @@ const windows = (st, { x, y, w, h: hh, gx, gy }, draw) =>
   floorsBy(st.set.order).flatMap((f, i) =>
     f.cards.map((n, j) => {
       const { kids, ...props } = draw(n, levelOf(st.cards[n]));
-      return s('rect', { x: x + j * (w + gx), y: y + (14 - i) * (hh + gy), width: w, height: hh, rx: Math.min(w, hh) * 0.16, ...props }, kids);
+      return s('rect', { x: x + j * (w + gx), y: y + (SETS.length - 1 - i) * (hh + gy), width: w, height: hh, rx: Math.min(w, hh) * 0.16, ...props }, kids);
     }),
   );
 
@@ -42,7 +44,7 @@ export function street(st, hour, mood = 'ride') {
   const bx = 204;
   const bw = 170;
   const by = 34;
-  const cell = { w: 11.4, h: 8.6, gx: 3.6, gy: 5.4 };
+  const cell = { w: 11.4, h: 5.5, gx: 3.6, gy: 2.9 };
   const inner = 10 * cell.w + 9 * cell.gx;
   const wx = bx + (bw - inner) / 2;
   const base = H - 20;
@@ -62,7 +64,9 @@ export function street(st, hour, mood = 'ride') {
     s('path', { d: `M${bx + bw / 2 - 16} ${by - 4}v5M${bx + bw / 2 + 16} ${by - 4}v5`, stroke: t.edge, 'stroke-width': 3 }),
     s('text', { x: bx + bw / 2, y: by - 8.2, 'text-anchor': 'middle', class: 'brush', 'font-size': 13, fill: '#fff' }, 'かるた'),
     s('rect', { x: bx, y: by, width: bw, height: base - by, rx: 5, fill: t.wall, stroke: t.edge, 'stroke-width': 1.5 }),
-    windows(st, { x: wx, y: by + 9, ...cell }, (n, lv) => ({ fill: lv === 0 ? t.off : mix(t.wall, night ? mix(setOf(n).color, '#ffe9b0', 0.58) : setOf(n).color, lv === 1 ? 0.38 : 1) })),
+    // vạch ngăn giữa hai bộ thẻ
+    s('path', { d: `M${bx + 8} ${by + 8 + STORY * (cell.h + cell.gy) - cell.gy / 2}H${bx + bw - 8}`, stroke: '#d8432b', 'stroke-width': 1.2 }),
+    windows(st, { x: wx, y: by + 8, ...cell }, (n, lv) => ({ fill: lv === 0 ? t.off : mix(t.wall, night ? mix(setOf(n).color, '#ffe9b0', 0.58) : setOf(n).color, lv === 1 ? 0.38 : 1) })),
     s('rect', { x: bx + bw / 2 - 15, y: base - 20, width: 30, height: 20, rx: 2, fill: night ? '#f3efdc' : '#21356b' }),
     s('path', { d: `M${bx + bw / 2} ${base - 20}v20`, stroke: t.wall, 'stroke-width': 1.5 }),
     s('rect', { x: bx + bw / 2 - 22, y: base - 24, width: 44, height: 5, rx: 2, fill: '#d8432b' }),
@@ -77,11 +81,12 @@ export function tower(st, onpick) {
   const left = 38;
   const top = 42;
   const wall = { x: left - 11, y: top - 13, w: inner + 22 };
-  const bottom = top + 15 * cell.h + 14 * cell.gy;
+  const bottom = top + SETS.length * cell.h + (SETS.length - 1) * cell.gy;
+  const split = top + STORY * (cell.h + cell.gy) - cell.gy / 2;
   const mid = wall.x + wall.w / 2;
   const svg = s(
     'svg',
-    { class: 'tower', viewBox: `0 0 ${wall.x + wall.w + 27} ${bottom + 46}`, role: 'group', 'aria-label': 'Toà nhà 150 ô cửa sổ, mỗi ô một thẻ' },
+    { class: 'tower', viewBox: `0 0 ${wall.x + wall.w + 27} ${bottom + 46}`, role: 'group', 'aria-label': `Toà nhà ${TOTAL} ô cửa sổ, mỗi ô một thẻ` },
     s('rect', { class: 'sign', x: mid - 34, y: 0, width: 68, height: 23, rx: 4 }),
     s('path', { class: 'pole', d: `M${mid - 20} 23v7M${mid + 20} 23v7` }),
     s('text', { class: 'brush', x: mid, y: 16.5, 'text-anchor': 'middle', 'font-size': 16, fill: '#fff' }, 'かるた'),
@@ -90,7 +95,8 @@ export function tower(st, onpick) {
     s('path', { class: 'door-line', d: `M${mid} ${bottom + 17}v27` }),
     s('rect', { class: 'sign', x: mid - 29, y: bottom + 11, width: 58, height: 7, rx: 2 }),
     s('path', { class: 'street-line', d: `M0 ${bottom + 45}H${wall.x + wall.w + 27}` }),
-    floorsBy(st.set.order).map((_, i) => s('text', { class: 'tower-no', x: wall.x - 8, y: top + (14 - i) * (cell.h + cell.gy) + cell.h - 4, 'text-anchor': 'end' }, String(i + 1))),
+    floorsBy(st.set.order).map((_, i) => s('text', { class: 'tower-no', x: wall.x - 8, y: top + (SETS.length - 1 - i) * (cell.h + cell.gy) + cell.h - 4, 'text-anchor': 'end' }, String(i + 1))),
+    s('path', { class: 'split', d: `M${wall.x} ${split}H${wall.x + wall.w}` }),
     windows(st, { x: left, y: top, ...cell }, (n, lv) => ({ class: `win w${lv}`, style: { '--set': setOf(n).color }, data: { n }, kids: s('title', null, `${jpOf(n)}: ${shortVi(n)} (${LEVEL[lv]})`) })),
   );
   svg.addEventListener('click', (e) => {

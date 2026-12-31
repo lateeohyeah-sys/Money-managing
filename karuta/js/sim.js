@@ -1,6 +1,6 @@
 // Dự báo: chạy thử những ngày sắp tới bằng đúng bộ lịch ôn của app, để biết bao giờ xong và mỗi ngày tốn mấy phút.
 // Trí nhớ có may rủi nên chạy vài kịch bản rồi lấy giá trị ở giữa, con số trên màn hình khỏi nhảy lung tung.
-import { TOTAL } from './cards.js';
+import { SETS, SITUATIONS, TOTAL } from './cards.js';
 import { first } from './fsrs.js';
 import { BACKLOG, SECONDS, chance, dueCards, formatFor, isSolid, review, seeded, unseen } from './session.js';
 
@@ -36,8 +36,8 @@ function run(st, day, pace, seed) {
       s.cards[n] = { ...first(g), due: d + 1, last: d, first: d, reps: 1, lapses: 0, lay: 1 };
       sec += newCost;
     }
-    // câu ghép và tình huống: 31 mục, mỗi mục gặp chừng ba lần trong thời gian đầu
-    if (fresh.length) sec += (31 * 3 * 26 * pace) / TOTAL / 2;
+    // câu ghép và tình huống: mỗi mục gặp chừng ba lần trong thời gian đầu
+    if (fresh.length) sec += ((SETS.length + SITUATIONS.length) * 3 * 26 * pace) / TOTAL / 2;
     days.push({ day: d, due: due.length, nw: fresh.length, mins: sec / 60 });
     if (met === null && !rest.length) met = d;
     if (solid === null && met !== null && Object.values(s.cards).filter(isSolid).length >= TOTAL * 0.9) solid = d;
@@ -53,12 +53,12 @@ const mean = (list) => list.reduce((a, x) => a + x, 0) / list.length;
 
 let memo = new Map();
 /**
- * met: ngày gặp đủ 150 thẻ · solid: ngày 9/10 số thẻ đã vững · mins: phút mỗi ngày trong lúc còn thẻ mới
+ * met: ngày gặp đủ mọi thẻ · solid: ngày 9/10 số thẻ đã vững · mins: phút mỗi ngày trong lúc còn thẻ mới
  * days: [{ day, due, nw }] cho hai tuần tới
  */
 export function forecast(st, day, pace = st.set.pace) {
   const mark = Object.entries(st.cards).reduce((a, [n, c]) => a + n * c.due + c.s, 0);
-  const key = [day, pace, st.set.order, st.set.keep, mark, st.log[day]?.nw || 0, ...Object.values(st.speed)].join('|');
+  const key = [day, pace, st.set.order, st.set.deck, st.set.keep, mark, st.log[day]?.nw || 0, ...Object.values(st.speed)].join('|');
   if (memo.has(key)) return memo.get(key);
   const runs = Array.from({ length: RUNS }, (_, i) => run(st, day, pace, 150 + i * 31));
   const days = runs[0].days.slice(0, 14).map((d, i) => ({ day: d.day, due: Math.round(mean(runs.map((r) => r.days[i].due))), nw: Math.round(mean(runs.map((r) => r.days[i].nw))) }));

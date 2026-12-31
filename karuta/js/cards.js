@@ -1,14 +1,24 @@
 // Tra cứu dữ liệu tĩnh: thẻ, tầng, câu ghép, tình huống.
-import { CARDS } from './data/the.js';
-import { SETS, SITUATIONS } from './data/bo.js';
+import { CARDS as OFFICE } from './data/the.js';
+import { SETS as OFFICE_SETS, SITUATIONS as OFFICE_SITUATIONS } from './data/bo.js';
+import { THOAI } from './data/thoai.js';
+import { THOAI_SETS, THOAI_SITUATIONS } from './data/thoai-bo.js';
 import { FLOORS } from './data/lo-trinh.js';
 import { CONFUSABLES } from './data/phan-biet.js';
 import { SKY } from './data/mau.js';
 import { plain } from './text.js';
 
-export { CARDS, SETS, SITUATIONS, FLOORS, CONFUSABLES };
+// Hai bộ thẻ nối nhau: 1–150 công sở (từ PDF), từ 151 là lời thoại trong truyện Người Trong Giang Hồ.
+export const CARDS = [...OFFICE, ...THOAI];
+export const SETS = [...OFFICE_SETS, ...THOAI_SETS];
+export const SITUATIONS = [...OFFICE_SITUATIONS, ...THOAI_SITUATIONS];
+export { FLOORS, CONFUSABLES };
 
 export const TOTAL = CARDS.length;
+export const OFFICE_TOTAL = OFFICE.length;
+export const STORY_TOTAL = THOAI.length;
+/** Thẻ lời thoại trong truyện? */
+export const isStory = (n) => n > OFFICE.length;
 export const card = (n) => CARDS[n - 1];
 export const setOf = (n) => SETS[Math.ceil(n / 10) - 1];
 export const isPattern = (n) => card(n).k === 'p';
@@ -18,7 +28,7 @@ export const shortVi = (n) => card(n).sv || card(n).vi;
 export const WORDY_ART = [12, 23, 27, 34, 40, 46, 77, 107, 111, 141, 149];
 export const imgOf = (n, asking = false) => `img/${asking && WORDY_ART.includes(n) ? 'che-' : ''}${String(n).padStart(3, '0')}.webp`;
 export const skyOf = (n) => SKY[n - 1];
-/** Trang của thẻ trong file PDF gốc. */
+/** Trang của thẻ trong file PDF gốc (chỉ có với thẻ công sở). */
 export const pdfPage = (n) => 7 + 14 * (setOf(n).n - 1) + ((n - 1) % 10);
 
 /** Câu chính của thẻ, viết liền có furigana: mẫu câu dùng sj, từ dùng ex. */
@@ -34,11 +44,13 @@ export function extras(n) {
   return list;
 }
 
-/** Tầng theo cách sắp đang chọn: 'mix' = lộ trình trộn, 'pdf' = đúng thứ tự 15 bộ. */
-export function floorsBy(order) {
-  if (order !== 'pdf') return FLOORS;
-  return SETS.map((s) => ({ title: s.title, combo: s.n, cards: Array.from({ length: 10 }, (_, i) => (s.n - 1) * 10 + i + 1) }));
-}
+/** Mười thẻ của một bộ, theo số thẻ. */
+export const cardsOf = (s) => Array.from({ length: 10 }, (_, i) => (s.n - 1) * 10 + i + 1);
+const floorOf = (s) => ({ title: s.title, combo: s.n, cards: cardsOf(s) });
+/** Các tầng của bộ lời thoại: mỗi bộ một tầng, đi theo mạch truyện. */
+export const STORY_FLOORS = THOAI_SETS.map(floorOf);
+/** Mọi tầng, từ dưới lên. 'mix' = 15 tầng công sở theo lộ trình trộn, 'pdf' = đúng thứ tự 15 bộ; bên trên là các tầng của truyện. */
+export const floorsBy = (order) => [...(order === 'pdf' ? OFFICE_SETS.map(floorOf) : FLOORS), ...STORY_FLOORS];
 
 export const comboOf = (id) => SETS[Number(id.slice(1)) - 1].combo;
 export const sceneOf = (id) => SITUATIONS[Number(id.slice(1)) - 1];

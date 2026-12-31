@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { count, fileName, pack, unpack } from '../js/backup.js';
+import { TOTAL } from '../js/cards.js';
+import { RANKS } from '../js/rank.js';
 import { answer, compose, composePractice, seeded } from '../js/session.js';
 import { DEFAULTS, TIP_MAX, cleanSettings, cleanState, dropPractice, emptyLog, emptyState, mergeStates } from '../js/state.js';
 
@@ -41,8 +43,8 @@ test('làm sạch: dữ liệu hỏng thì bỏ phần hỏng, không ném lỗi
   }
   const st = cleanState({
     at: 'hôm qua',
-    cards: { 1: { s: 5, d: 99, due: 1.4, last: -3, reps: 'x' }, 2: { s: 'NaN' }, 151: { s: 5 }, __proto__: { s: 1 }, '01a': { s: 2 } },
-    more: { b1: { s: 2, d: 3 }, b16: { s: 2 }, t17: { s: 2 }, x: { s: 1 } },
+    cards: { 1: { s: 5, d: 99, due: 1.4, last: -3, reps: 'x' }, 2: { s: 'NaN' }, 251: { s: 5 }, __proto__: { s: 1 }, '01a': { s: 2 } },
+    more: { b1: { s: 2, d: 3 }, b26: { s: 2 }, t25: { s: 2 }, x: { s: 1 } },
     used: { 3: 'x', 4: DAY },
     tips: { 5: '   ', 6: 'y'.repeat(999), 7: 5 },
     log: { [DAY]: { nw: 3, rv: null, la: 9 }, abc: {} },
@@ -59,7 +61,7 @@ test('làm sạch: dữ liệu hỏng thì bỏ phần hỏng, không ném lỗi
   assert.deepEqual(st.log, { [DAY]: { ...emptyLog(), nw: 3 } });
   assert.deepEqual(st.set, { ...DEFAULTS, rate: 0.8 });
   assert.equal(st.session, null, 'lượt học có bước không hợp lệ thì bỏ cả lượt');
-  assert.equal(st.rank, 6);
+  assert.equal(st.rank, RANKS.length - 1);
   assert.deepEqual(cleanSettings({ pace: 30, order: 'pdf', furi: false }), { ...DEFAULTS, pace: 30, order: 'pdf', furi: false });
 });
 
@@ -128,16 +130,16 @@ test('sao lưu rồi khôi phục: giữ mọi thứ trừ lượt đang học d
   assert.throws(() => unpack('null'), /không phải file sao lưu/);
 });
 
-test('học kín 150 thẻ thì tiến độ vẫn nhỏ, vừa một bản ghi trong Claude', () => {
+test('học kín 250 thẻ thì tiến độ vẫn nhỏ, vừa một bản ghi trong Claude', () => {
   const st = emptyState();
-  for (let n = 1; n <= 150; n++) {
+  for (let n = 1; n <= TOTAL; n++) {
     st.cards[n] = { s: 123.456, d: 5.678, due: DAY + 100, last: DAY, first: DAY - 90, reps: 12, lapses: 3, lay: 31, weak: 1 };
     st.tips[n] = 'mẹo nhớ của mình '.repeat(12).slice(0, TIP_MAX);
     st.used[n] = DAY;
   }
   for (let d = 0; d < 730; d++) st.log[DAY - d] = { nw: 15, rv: 88, ok: 80, ms: 1500000, trip: 3, play: 2 };
   const size = Buffer.byteLength(JSON.stringify({ json: JSON.stringify(cleanState(st)), at: 1 }));
-  assert.ok(size < 200e3, `hai năm học, mẹo nhớ kín 150 thẻ: ${size} byte (giới hạn 256 KB)`);
+  assert.ok(size < 240e3, `hai năm học, mẹo nhớ kín 250 thẻ: ${size} byte (giới hạn 256 KB)`);
 });
 
 // ---------- store.js với window giả ----------

@@ -212,6 +212,53 @@ export const WORDS = `
 来月||tháng tới|
 挨拶||chào hỏi|
 約束||lời hứa, cuộc hẹn|
+昨日||hôm qua|
+今日||hôm nay|
+怪我人||người bị thương|
+間違||sai, nhầm|
+仲間||đồng đội, bạn cùng nhóm|
+八年前||tám năm trước|
+見下||coi thường, nhìn xuống|
+意味|=|ý nghĩa|
+実力|=|thực lực|
+普段||ngày thường|
+義理|!|bổn phận, tình nghĩa phải giữ|"Nghĩa lý" trong tiếng Việt là ý nghĩa của câu chữ. 義理 là món nợ ân tình mình phải giữ với người ta.
+人情|=|tình người|
+偽善者||kẻ đạo đức giả|
+心配||lo lắng|
+何人||mấy người|
+出会||gặp gỡ|
+一生||cả đời|
+何度||mấy lần|
+人生|=|đời người|
+世界|=|thế giới|
+神様||thần, ông trời|
+彼女||cô ấy; bạn gái|
+兄貴||anh, đại ca|
+一杯||một ly|
+年寄||người già|
+大怪我||bị thương nặng|
+二日||hai ngày; mồng hai|
+二人||hai người|
+事情|!|hoàn cảnh, lý do riêng|"Sự tình" trong tiếng Việt là đầu đuôi câu chuyện. 事情 thường là hoàn cảnh riêng của một người.
+悪夢|=|ác mộng|
+安心||yên tâm|
+60万||sáu trăm ngàn|
+二度||hai lần|
+気持||cảm xúc, tấm lòng|
+結婚|=|kết hôn|
+一件||một vụ, chuyện đó|
+親友||bạn thân|
+友達||bạn bè|
+頑固||cứng đầu|
+今度||lần này; lần tới|
+結果|=|kết quả|
+過去|=|quá khứ|
+身内||người nhà, người mình|
+関係|=|quan hệ|
+今夜||đêm nay|
+味方||phe mình, người đứng về phía mình|
+本気||thật lòng, nghiêm túc|
 `;
 
 /**
@@ -371,4 +418,105 @@ export const PARTS = {
   148: [[['しれっと', 'mặt tỉnh như không']]],
   149: [[['とんとん', 'gõ cộc, cộc, đều đều'], ['{拍子|びょうし}', 'nhịp', '', 'nhịp phách']], 'Nhịp gõ đều, bước này gọi bước kia.'],
   150: [[['あわ', 'dịp'], ['よくば', 'nếu tốt']], 'Nếu gặp dịp tốt.'],
+  // ---- lời thoại trong truyện ----
+  151: [[['とは', 'rằng'], ['{言|い}わせ', 'để cho nói'], ['ない', 'không']], 'Không để cho anh nói rằng…'],
+  152: [[['{水|みず}に', 'vào nước'], ['{流|なが}す', 'thả cho trôi']], 'Thả cho nước cuốn trôi.'],
+  153: [[['{面目|めんぼく}が', 'thể diện'], ['{立|た}たない', 'không đứng được']], 'Cái thể diện không đứng nổi.'],
+  154: [[['{強|つよ}', 'mạnh'], ['がる', 'làm ra vẻ']], 'Làm ra vẻ mạnh.'],
+  155: [[['{悪|わる}く', 'một cách xấu'], ['{思|おも}わないで', 'đừng nghĩ']], 'Đừng nghĩ xấu về tôi.'],
+  156: [[['{顔|かお}', 'mặt'], ['{向|む}け', 'hướng về'], ['できない', 'không thể']], 'Không thể quay mặt về phía người ta.'],
+  157: [[['{恨|うら}み', 'giận, hận'], ['っこ', 'qua lại với nhau'], ['なし', 'không có']], 'Không có chuyện hận qua hận lại.'],
+  158: [[['{恋|こい}しい', 'yêu tới mức mong được gặp']]],
+  159: [[['{眼中|がんちゅう}に', 'ở trong mắt'], ['ない', 'không có']], 'Trong mắt không hề có.'],
+  160: [[['{口|くち}', 'miệng'], ['{先|さき}', 'đầu, chót'], ['だけ', 'chỉ có']], 'Chỉ có ở đầu môi.'],
+  161: [[['{綺麗|きれい}', 'đẹp', '', ''], ['{事|ごと}', 'chuyện']], 'Chuyện chỉ đẹp ở lời nói.'],
+  162: [[['{気|き}が', 'lòng dạ', '', ''], ['{気|き}で', 'là lòng dạ của mình', '', ''], ['ない', 'không còn']], 'Lòng dạ không còn là lòng dạ của mình nữa.'],
+  163: [[['かけがえの', 'cái để thay vào'], ['ない', 'không có']], 'Không có cái nào khác để thay vào.'],
+  164: [[['{示|しめ}しが', 'cái để chỉ cho người khác noi theo'], ['つかない', 'không dính vào được', '付']], 'Không còn gì để người khác noi theo.'],
+  165: [[['{丸|まる}く', 'cho tròn'], ['{収|おさ}まる', 'nằm gọn lại']], 'Mọi thứ nằm gọn thành một vòng tròn.'],
+  166: [[['{借|か}りを', 'món nợ'], ['{作|つく}る', 'tạo ra']], 'Tự tạo ra một món nợ.'],
+  167: [[['{口|くち}が', 'miệng'], ['{達者|たっしゃ}', 'thành thạo, giỏi']], 'Cái miệng rất thạo việc.'],
+  168: [[['{濡|ぬ}れ', 'ướt'], ['{衣|ぎぬ}を', 'áo'], ['{着|き}せる', 'mặc cho']], 'Mặc cái áo ướt lên người khác.'],
+  169: [[['{後|あと}の', 'phía sau, sau khi'], ['{祭|まつ}り', 'lễ hội']], 'Tới sau khi hội đã tan.'],
+  170: [[['{無理|むり}', 'chuyện quá sức, vô lý', '', 'vô lý'], ['{強|じ}い', 'ép bằng sức', '', 'cưỡng ép']], 'Ép làm chuyện vô lý.'],
+  171: [[['{長|なが}い', 'dài'], ['{目|め}で', 'bằng con mắt'], ['{見|み}る', 'nhìn']], 'Nhìn bằng con mắt dài.'],
+  172: [[['{恩|おん}に', 'ơn'], ['{着|き}る', 'mặc vào người']], 'Mặc cái ơn đó lên người.'],
+  173: [[['{感情|かんじょう}に', 'tình cảm, cảm xúc'], ['{流|なが}される', 'bị cuốn trôi']], 'Bị tình cảm cuốn trôi.'],
+  174: [[['{夢|ゆめ}にも', 'ngay cả trong mơ'], ['{思|おも}わない', 'không nghĩ tới']], 'Ngay cả trong mơ cũng không nghĩ tới.'],
+  175: [[['{筋|すじ}を', 'lý lẽ, đường ngay'], ['{通|とお}す', 'cho đi suốt tới cùng']], 'Giữ lý lẽ thông suốt từ đầu tới cuối.'],
+  176: [[['{楽|たの}しんだ', 'đã vui'], ['もん', 'người (nói nhanh của もの)', '者'], ['{勝|が}ち', 'thắng']], 'Người nào vui thì người đó thắng.'],
+  177: [[['{覚悟|かくご}が', 'biết trước và chấp nhận', '', '='], ['できている', 'đã xong rồi']], 'Phần chấp nhận trong lòng đã xong.', 'Tiếng Việt *giác ngộ* là hiểu ra; tiếng Nhật là hiểu và sẵn lòng nhận.'],
+  178: [[['{今|いま}', 'bây giờ'], ['さら', 'thêm lần nữa', '更']], 'Bây giờ lại còn bày thêm.'],
+  179: [[['{避|さ}けて', 'né'], ['{通|とお}れない', 'không đi qua được']], 'Không thể né mà đi qua.'],
+  180: [[['くよくよ', '(tiếng tả) rầu rĩ mãi một chuyện'], ['する', 'làm']], 'Cứ rầu rĩ mãi.'],
+  181: [[['お{手|て}', 'tay'], ['{上|あ}げ', 'giơ lên']], 'Giơ tay lên đầu hàng.'],
+  182: [[['{埋|う}め', 'lấp'], ['{合|あ}わせ', 'cho khớp']], 'Lấp chỗ thiếu cho khớp.'],
+  183: [[['{手|て}', 'tay'], ['{加|か}', 'thêm'], ['{減|げん}', 'bớt']], 'Thêm bớt sức tay cho vừa.'],
+  184: [[['{気心|きごころ}が', 'tâm tính'], ['{知|し}れる', 'biết rõ']], 'Tâm tính của nhau đã rõ.'],
+  185: [[['{弁解|べんかい}の', 'phân bua, chống chế', '', 'biện giải'], ['{余地|よち}も', 'khoảng trống còn lại'], ['ない', 'không có']], 'Không còn chỗ trống nào để phân bua.'],
+  186: [[['ほんの', 'chỉ một chút'], ['{気持|きも}ち', 'tấm lòng', '', '']], 'Chỉ là một chút tấm lòng.'],
+  187: [[['に', 'vì cái đó'], ['{免|めん}じて', 'miễn cho']], 'Vì người đó mà miễn cho.'],
+  188: [[['{黙|だま}って', 'im lặng'], ['いられない', 'ở vậy không được']], 'Không ở yên mà im lặng được.'],
+  189: [[['{目|め}に', 'ở con mắt'], ['{狂|くる}いは', 'sai lệch', '', ''], ['ない', 'không có']], 'Con mắt không hề lệch.'],
+  190: [[['{後|うし}ろ', 'phía sau'], ['{盾|だて}', 'tấm khiên']], 'Tấm khiên đứng phía sau.'],
+  191: [[['{譲|ゆず}る', 'lui lại, đưa phần mình cho người']]],
+  192: [[['{猶予|ゆうよ}', 'khoảng thời gian được hoãn', '', 'do dự']], '', 'Tiếng Việt *do dự* là phân vân; tiếng Nhật là khoảng thời gian người ta hoãn cho mình.'],
+  193: [[['{敵|てき}に', 'thành địch'], ['{回|まわ}す', 'xoay qua']], 'Xoay người ta qua phe địch.'],
+  194: [[['{背|せ}に', 'lấy lưng'], ['{腹|はら}は', 'bụng'], ['かえられない', 'không đổi được', '替']], 'Không thể lấy bụng đổi cho lưng.'],
+  195: [[['とぼける', 'làm mặt ngơ ngác']]],
+  196: [[['{二|に}の', 'thứ hai'], ['{舞|まい}', 'điệu múa']], 'Điệu múa thứ hai, múa lại y người trước.'],
+  197: [[['{見|み}て', 'có thấy'], ['{見|み}ぬ', 'mà không thấy'], ['ふり', 'làm như', '振']], 'Thấy rồi mà làm như không thấy.'],
+  198: [[['{責|せ}める', 'bắt người ta nhận lỗi']]],
+  199: [[['つき', 'dính theo', '付'], ['もの', 'thứ', '物']], 'Thứ dính theo, gỡ không ra.'],
+  200: [[['もう{少|すこ}しの', 'thêm một chút'], ['{辛抱|しんぼう}', 'chịu đựng', '', '']], 'Chỉ còn một chút chịu đựng.'],
+  201: [[['{恩|おん}', 'ơn'], ['{返|がえ}し', 'trả lại']], 'Trả lại cái ơn.'],
+  202: [[['{代|だい}', 'thay cho'], ['{償|しょう}', 'đền']], 'Thứ phải đền thay vào.'],
+  203: [[['{期待|きたい}を', 'sự mong chờ'], ['{裏切|うらぎ}る', 'phản bội', '', '']], 'Phản bội lòng mong chờ.'],
+  204: [[['{合|あ}わせる', 'để giáp mặt'], ['{顔|かお}が', 'mặt'], ['ない', 'không có']], 'Không có mặt nào để giáp mặt.'],
+  205: [[['{倍|ばい}', 'gấp đôi', '', ''], ['{返|がえ}し', 'trả lại']], 'Trả lại gấp đôi.'],
+  206: [[['{一肌|ひとはだ}', 'một bên da, một bên vai trần', '', ''], ['{脱|ぬ}ぐ', 'cởi ra', '', '']], 'Tuột một bên áo để xắn vào làm.'],
+  207: [[['やり', 'làm'], ['きれない', 'không hết, không trọn', '切']], 'Làm sao cũng không cho qua được.'],
+  208: [[['{気|き}に', 'trong lòng', '', ''], ['かける', 'treo lên', '掛']], 'Treo trong lòng.'],
+  209: [[['カッと', '(tiếng tả) bốc lên đánh phừng'], ['なる', 'thành ra']], 'Máu bốc lên đánh phừng.'],
+  210: [[['{甘|あま}く', 'ngọt, dễ xơi'], ['{見|み}る', 'nhìn']], 'Nhìn thấy như đồ ngọt dễ ăn.'],
+  211: [[['{矢面|やおもて}に', 'chỗ tên bay tới', '', ''], ['{立|た}つ', 'đứng']], 'Đứng ngay chỗ tên bay tới.'],
+  212: [[['{縁|えん}を', 'duyên, mối dây'], ['{切|き}る', 'cắt']], 'Cắt mối dây nối hai người.'],
+  213: [[['{踏|ふ}み', 'giẫm'], ['にじる', 'nghiến, chà']], 'Giẫm rồi chà cho nát.'],
+  214: [[['{乗|の}り', 'trèo lên'], ['{越|こ}える', 'qua bên kia']], 'Trèo lên rồi qua được bên kia.'],
+  215: [[['そっち', 'phía bên kia'], ['のけ', 'gạt ra']], 'Gạt qua phía bên kia.'],
+  216: [[['けじめを', 'lằn ranh phân rõ'], ['つける', 'vạch ra', '付']], 'Vạch ra một lằn ranh rõ ràng.'],
+  217: [[['{一生|いっしょう}を', 'cả đời', '', 'nhất sinh'], ['{棒|ぼう}に', 'cây gậy', '', ''], ['{振|ふ}る', 'vung']], 'Vung gậy một cái là cả đời đi tong.'],
+  218: [[['よりを', 'chỗ xoắn của sợi dây'], ['{戻|もど}す', 'trả về như cũ']], 'Xoắn sợi dây lại như cũ.'],
+  219: [[['{命|いのち}', 'mạng sống'], ['{拾|びろ}い', 'nhặt được', '', '']], 'Nhặt lại được cái mạng.'],
+  220: [[['ふがい', 'sức vóc, cái đáng trông cậy'], ['ない', 'không có']], 'Không có chút gì đáng trông cậy.'],
+  221: [[['{手|て}を', 'tay, cách làm'], ['{尽|つ}くす', 'dùng cho hết']], 'Dùng hết các cách trong tay.'],
+  222: [[['{引|ひ}き', 'kéo'], ['ずる', 'lê sát đất']], 'Kéo lê sát mặt đất.'],
+  223: [[['{身|み}に', 'vào thân mình'], ['しみる', 'ngấm vào']], 'Ngấm vào tận trong người.'],
+  224: [[['{力|ちから}に', 'sức'], ['なる', 'thành ra']], 'Thành sức cho người ta.'],
+  225: [[['{足|あし}を', 'chân'], ['{洗|あら}う', 'rửa']], 'Rửa chân, không quay lại chỗ bùn nữa.'],
+  226: [[['{脱|だつ}', 'cởi ra', '', ''], ['{帽|ぼう}', 'cái nón', '', '']], 'Giở nón ra trước người ta.'],
+  227: [[['{腹|はら}を', 'bụng'], ['くくる', 'buộc chặt']], 'Buộc chặt cái bụng lại, hết lung lay.'],
+  228: [[['{筒|つつ}', 'cái ống', '', ''], ['{抜|ぬ}け', 'lọt qua']], 'Lọt thẳng qua ống, không giữ lại gì.'],
+  229: [[['{朝|あさ}', 'buổi sáng'], ['{飯|めし}', 'cơm'], ['{前|まえ}', 'trước']], 'Xong trước cả bữa sáng.'],
+  230: [[['{台|だい}', 'cái bệ, nền', '', ''], ['{無|な}し', 'không còn'], ['にする', 'làm cho']], 'Làm cho mất luôn cái nền.'],
+  231: [[['{持|も}つ', 'có'], ['べきものは', 'thứ nên (có) là'], ['{友|とも}', 'bạn']], 'Thứ đời người nên có là bạn.'],
+  232: [[['{苦肉|くにく}の', 'tự làm khổ thân mình', '', 'khổ nhục'], ['{策|さく}', 'kế']], 'Kế chịu khổ để thoát.', 'Chính là *khổ nhục kế* trong truyện Tam Quốc.'],
+  233: [[['{取|と}り', 'lấy'], ['{返|かえ}しが', 'lại'], ['つかない', 'không thành được', '付']], 'Không lấy lại được nữa.'],
+  234: [[['{穏便|おんびん}に', 'nhẹ nhàng, không ồn ào', '', ''], ['{済|す}ませる', 'cho xong']], 'Cho xong một cách nhẹ nhàng.'],
+  235: [[['{言|い}い', 'nói'], ['{出|だ}したら', 'ra rồi thì'], ['{聞|き}かない', 'không nghe ai']], 'Nói ra rồi thì không nghe ai nữa.'],
+  236: [[['{目|め}', 'mắt'], ['{先|さき}の', 'ngay phía trước'], ['{利益|りえき}', 'lợi', '', 'lợi ích']], 'Cái lợi nằm ngay trước mắt.'],
+  237: [[['{逃|のが}す', 'để sổng mất'], ['{手|て}は', 'cách, nước đi'], ['ない', 'không có']], 'Không có nước đi nào là để sổng cả.'],
+  238: [[['{重|おも}', 'nặng'], ['{荷|に}', 'hành lý', '', '']], 'Món hành lý nặng.'],
+  239: [[['{吹|ふ}っ', 'thổi', '', ''], ['{切|き}れる', 'đứt ra']], 'Thổi một hơi là đứt hẳn.'],
+  240: [[['{一皮|ひとかわ}', 'một lớp vỏ', '', ''], ['むける', 'bong ra']], 'Bong ra một lớp vỏ.'],
+  241: [[['{一喜|いっき}', 'một lần mừng'], ['{一憂|いちゆう}', 'một lần lo']], 'Một mừng rồi lại một lo.'],
+  242: [[['{事|こと}を', 'chuyện'], ['{荒|あら}', 'dữ, động', '', ''], ['{立|だ}てる', 'dựng lên']], 'Dựng cho sóng dữ lên.'],
+  243: [[['{貸|か}し', 'cho mượn', '', ''], ['{借|か}り', 'đi mượn'], ['なし', 'không còn']], 'Cho mượn, đi mượn đều hết.'],
+  244: [[['{思|おも}い', 'nỗi lòng'], ['{残|のこ}す', 'để sót lại'], ['ことはない', 'không có gì']], 'Không còn nỗi lòng nào để lại.'],
+  245: [[['{肩|かた}の', 'trên vai'], ['{荷|に}が', 'món đang vác', '', ''], ['{下|お}りる', 'xuống khỏi']], 'Món đang vác đã xuống khỏi vai.'],
+  246: [[['{巻|ま}き', 'cuốn'], ['{込|こ}む', 'vào trong']], 'Cuốn vào bên trong.'],
+  247: [[['{二言|にごん}は', 'lời thứ hai, nói ngược lại', '', ''], ['ない', 'không có']], 'Không có lời thứ hai.'],
+  248: [[['やむを', 'sự dừng lại, thôi đi'], ['{得|え}ない', 'không có được']], 'Muốn thôi cũng không thôi được.'],
+  249: [[['{建|たて}', 'dựng lên'], ['{前|まえ}', 'phía trước']], 'Thứ dựng lên ở phía trước.'],
+  250: [[['{肩|かた}を', 'vai'], ['{持|も}つ', 'nâng, giữ']], 'Nâng vai người ta lên.'],
 };

@@ -1,11 +1,11 @@
-// Nội dung học: đủ 150 thẻ như trong PDF, đúng cách ghi, có hình, có giọng đọc, lộ trình hợp lệ.
+// Nội dung học: đủ 150 thẻ như trong PDF và 100 thẻ lời thoại, đúng cách ghi, có hình, có giọng đọc, lộ trình hợp lệ.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARDS, CONFUSABLES, FLOORS, SETS, SITUATIONS, TOTAL, WORDY_ART, comboOf, extras, floorsBy, imgOf, isPattern, jpOf, mainJp, pdfPage, skyOf } from '../js/cards.js';
+import { CARDS, CONFUSABLES, FLOORS, OFFICE_TOTAL, SETS, SITUATIONS, STORY_FLOORS, STORY_TOTAL, TOTAL, WORDY_ART, cardsOf, comboOf, extras, floorsBy, imgOf, isPattern, isStory, jpOf, mainJp, pdfPage, skyOf } from '../js/cards.js';
 import { READINGS } from '../js/data/am-doc.js';
 import { CLIPS, PACKS } from '../js/data/am-thanh.js';
 import { CREDITS, SCIENCE } from '../js/data/khoa-hoc.js';
@@ -21,13 +21,27 @@ const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const japanese = (c) => [c.jp, ...(c.k === 'p' ? [c.sj.map((x) => x[1]).join(''), ...c.alt.map((x) => x[0])] : [c.ex[0], ...c.col.map((x) => x[0]), ...(c.ant ? [c.ant[0]] : [])])];
 const vietnamese = (c) => [c.vi, ...(c.k === 'p' ? [c.st.map((x) => x[1]).join(''), ...c.alt.map((x) => x[1]), c.tip] : [c.ex[1], c.mn, ...c.col.map((x) => x[1]), ...(c.ant ? [c.ant[1]] : [])])];
 
-test('đủ 150 thẻ: 50 mẫu câu, 100 từ, đánh số liền', () => {
-  assert.equal(TOTAL, 150);
-  assert.deepEqual(CARDS.map((c) => c.n), Array.from({ length: 150 }, (_, i) => i + 1));
+test('đủ 250 thẻ: 50 mẫu câu, 100 từ, 100 lời thoại, đánh số liền', () => {
+  assert.deepEqual([OFFICE_TOTAL, STORY_TOTAL, TOTAL], [150, 100, 250]);
+  assert.deepEqual(CARDS.map((c) => c.n), Array.from({ length: 250 }, (_, i) => i + 1));
   assert.equal(CARDS.filter((c) => c.k === 'p').length, 50);
   assert.ok(CARDS.slice(0, 50).every((c) => c.k === 'p') && CARDS.slice(50).every((c) => c.k === 'w'));
   assert.deepEqual(CARDS.filter((c) => c.star).map((c) => c.n), [5, 27, 40, 52, 53, 61, 71, 72, 73, 103, 121, 140, 150]);
-  assert.equal(new Set(CARDS.map((c) => plain(c.jp))).size, 150, 'không có thẻ trùng');
+  assert.equal(new Set(CARDS.map((c) => plain(c.jp))).size, 250, 'không có thẻ trùng');
+  assert.deepEqual(CARDS.filter((c) => isStory(c.n)).map((c) => c.n), Array.from({ length: 100 }, (_, i) => i + 151));
+  assert.deepEqual(SETS.flatMap(cardsOf), CARDS.map((c) => c.n), '25 bộ, mỗi bộ 10 thẻ liền nhau');
+});
+
+test('thẻ lời thoại: mỗi thẻ ghi rõ chap và tình huống, câu ngắn vừa một hơi', () => {
+  for (const c of CARDS.filter((x) => isStory(x.n))) {
+    const [chap, sit] = c.src;
+    assert.ok(Number.isInteger(chap) && chap > 0 && chap < 3000, `thẻ ${c.n}: số chap`);
+    assert.ok(sit && sit.length <= 110, `thẻ ${c.n}: tình huống`);
+    assert.ok(c.ex[1].length <= 130, `thẻ ${c.n}: lời thoại dài ${c.ex[1].length} chữ`);
+    assert.ok(plain(c.ex[0]).length <= 62, `thẻ ${c.n}: câu Nhật dài ${plain(c.ex[0]).length} chữ`);
+    assert.equal(c.col.length, 2, `thẻ ${c.n}: một câu ở công ty, một câu đời thường`);
+  }
+  assert.ok(CARDS.filter((c) => !isStory(c.n)).every((c) => !c.src));
 });
 
 test('mỗi thẻ đủ phần: nghĩa, câu, hai câu phụ, mẹo hoặc giải thích', () => {
@@ -39,8 +53,8 @@ test('mỗi thẻ đủ phần: nghĩa, câu, hai câu phụ, mẹo hoặc giả
     assert.ok(extras(c.n).length >= 2 || c.col, `thẻ ${c.n}`);
   }
   assert.equal(CARDS.flatMap((c) => c.alt || []).length, 100);
-  assert.equal(CARDS.flatMap((c) => c.col || []).length, 150);
-  assert.equal(CARDS.flatMap((c) => c.notes || []).length, 67);
+  assert.equal(CARDS.flatMap((c) => c.col || []).length, 350);
+  assert.equal(CARDS.flatMap((c) => c.notes || []).length, 103);
 });
 
 test('cách ghi furigana và chỗ nhấn đúng ở mọi câu', () => {
@@ -93,10 +107,10 @@ test('giọng đọc: câu nào cũng có, vị trí cắt khớp file, mốc s�
   assert.equal(Object.keys(CLIPS).length, want.length, 'không có giọng thừa');
 
   const packs = PACKS.map((_, i) => readFileSync(join(APP, packUrl(i + 1))));
-  assert.equal(packs.length, 15);
+  assert.equal(packs.length, 25);
   // Tên file mang mã nội dung: đọc lại câu nào thì tên đổi, máy đã cài mới biết đường tải bản mới
   packs.forEach((b, i) => assert.equal(PACKS[i], `${String(i + 1).padStart(2, '0')}-${createHash('sha256').update(b).digest('hex').slice(0, 8)}`));
-  const end = new Array(16).fill(0);
+  const end = new Array(26).fill(0);
   for (const [id, [p, off, len, ms, marks]] of Object.entries(CLIPS)) {
     assert.equal(off, end[p], `${id}: các câu phải nối liền nhau`);
     end[p] = off + len;
@@ -110,7 +124,7 @@ test('giọng đọc: câu nào cũng có, vị trí cắt khớp file, mốc s�
     assert.equal(marksOf(`s${c.n}`).length, c.k === 'p' ? c.sj.length : c.ex[0].split('*').length, `mốc của câu ${c.n}`);
     assert.ok(duration(`h${c.n}`) > 300);
   }
-  assert.ok(packs.reduce((a, b) => a + b.length, 0) < 9e6, 'tổng giọng đọc dưới 9 MB');
+  assert.ok(packs.reduce((a, b) => a + b.length, 0) < 16e6, 'tổng giọng đọc dưới 16 MB');
 });
 
 test('nghe rảnh tay: ghép nhiều câu thành một bản liền, đúng giây bắt đầu của từng câu', () => {
@@ -139,29 +153,37 @@ test('lộ trình trộn: mỗi thẻ một lần, thẻ dễ lẫn cách nhau �
   assert.equal(new Set(FLOORS.flatMap((f) => f.cards)).size, 150);
   const floor = new Map(FLOORS.flatMap((f, i) => f.cards.map((n) => [n, i])));
   const together = (a, b) => SETS.some((s) => s.combo.cards.includes(a) && s.combo.cards.includes(b)); // câu ghép của PDF dùng cả hai
-  const near = CONFUSABLES.flatMap((g) => g.ids.flatMap((a) => g.ids.filter((b) => a < b && !together(a, b) && Math.abs(floor.get(a) - floor.get(b)) < 2).map((b) => `${a}-${b}`)));
+  const near = CONFUSABLES.filter((g) => !g.ids.some(isStory)).flatMap((g) => g.ids.flatMap((a) => g.ids.filter((b) => a < b && !together(a, b) && Math.abs(floor.get(a) - floor.get(b)) < 2).map((b) => `${a}-${b}`)));
   assert.deepEqual(near, ['91-124'], 'chỉ một cặp phải nằm ở hai tầng liền nhau');
-  const pairs = [...new Set(CONFUSABLES.flatMap((g) => g.ids.flatMap((a) => g.ids.filter((b) => a < b).map((b) => `${a}-${b}`))))].map((x) => x.split('-').map(Number));
+  const pairs = [...new Set(CONFUSABLES.filter((g) => !g.ids.some(isStory)).flatMap((g) => g.ids.flatMap((a) => g.ids.filter((b) => a < b).map((b) => `${a}-${b}`))))].map((x) => x.split('-').map(Number));
   const far = pairs.filter(([a, b]) => Math.abs(floor.get(a) - floor.get(b)) >= 2).length;
   assert.ok(SCIENCE.some((x) => x.text.includes(`${far} trên ${pairs.length} cặp dễ lẫn`)), `phần "Vì sao học kiểu này" phải ghi ${far} trên ${pairs.length}`);
   for (const f of FLOORS) for (const n of comboOf(`b${f.combo}`).cards) assert.ok(floor.get(n) <= FLOORS.indexOf(f), `câu ghép ${f.combo} cần thẻ ${n} ở tầng sau`);
-  assert.deepEqual([...new Set(FLOORS.map((f) => f.combo))].sort((a, b) => a - b), SETS.map((s) => s.n));
   const pdf = floorsBy('pdf');
   assert.deepEqual(pdf.flatMap((f) => f.cards), CARDS.map((c) => c.n));
+  for (const order of ['mix', 'pdf']) {
+    const all = floorsBy(order);
+    assert.equal(all.length, 25);
+    assert.equal(new Set(all.flatMap((f) => f.cards)).size, 250);
+    assert.deepEqual([...new Set(all.map((f) => f.combo))].sort((a, b) => a - b), SETS.map((s) => s.n));
+    assert.ok(all.slice(0, 15).every((f) => f.cards.every((n) => !isStory(n))) && all.slice(15).every((f) => f.cards.every(isStory)), 'truyện nằm trên công sở');
+  }
+  assert.deepEqual(floorsBy('mix').slice(0, 15), FLOORS, 'thứ tự 15 tầng cũ không đổi');
+  for (const f of STORY_FLOORS) assert.ok(comboOf(`b${f.combo}`).cards.every((n) => f.cards.includes(n)), `câu ghép ${f.combo} dùng thẻ của chính tầng đó`);
 });
 
 test('mỗi nhóm năm thẻ mới không có hai thẻ dễ lẫn', () => {
   const rival = new Set(CONFUSABLES.flatMap((g) => g.ids.flatMap((a) => g.ids.map((b) => `${a}-${b}`))));
-  for (const f of FLOORS) for (const half of [f.cards.slice(0, 5), f.cards.slice(5)]) for (const a of half) for (const b of half) if (a !== b) assert.ok(!rival.has(`${a}-${b}`), `${a} và ${b}`);
+  for (const f of [...FLOORS, ...STORY_FLOORS]) for (const half of [f.cards.slice(0, 5), f.cards.slice(5)]) for (const a of half) for (const b of half) if (a !== b) assert.ok(!rival.has(`${a}-${b}`), `${a} và ${b}`);
 });
 
 test('nhóm dễ lẫn, tình huống, câu ghép: chỉ nhắc tới thẻ có thật', () => {
-  const ok = (n) => Number.isInteger(n) && n >= 1 && n <= 150;
+  const ok = (n) => Number.isInteger(n) && n >= 1 && n <= TOTAL;
   for (const g of CONFUSABLES) {
     assert.ok(g.ids.length >= 2 && g.ids.every(ok), g.title);
     assert.deepEqual(Object.keys(g.diff).map(Number).sort((a, b) => a - b), [...g.ids].sort((a, b) => a - b), g.title);
   }
-  assert.equal(SITUATIONS.length, 16);
+  assert.equal(SITUATIONS.length, 24);
   for (const s of SITUATIONS) assert.ok(s.cards.length === 4 && s.cards.every(ok), s.title);
   for (const s of SETS) {
     assert.ok(s.combo.cards.length >= 2 && s.combo.cards.every(ok));
@@ -170,7 +192,7 @@ test('nhóm dễ lẫn, tình huống, câu ghép: chỉ nhắc tới thẻ có 
   }
 });
 
-test('bẫy âm đọc: đúng những chữ PDF có chú thích, đáp án khớp chú thích', () => {
+test('bẫy âm đọc: đúng những chữ có chú thích, đáp án khớp chú thích', () => {
   const notes = new Map(CARDS.flatMap((c) => (c.notes || []).map(([w, r]) => [w, r])));
   assert.deepEqual(Object.keys(READINGS).sort(), [...notes.keys()].sort());
   for (const [w, [good, trap]] of Object.entries(READINGS)) {
@@ -216,9 +238,11 @@ test('chức vụ tăng dần theo số thẻ vững', () => {
   assert.equal(rankAt(0), 0);
   assert.equal(rankAt(14), 0);
   assert.equal(rankAt(15), 1);
-  assert.equal(rankAt(150), RANKS.length - 1);
+  assert.equal(RANKS[rankAt(150)].jp, '社長');
+  assert.equal(rankAt(250), RANKS.length - 1);
+  assert.equal(RANKS.at(-1).jp, '会長');
   assert.equal(nextRank(RANKS.length - 1), null);
-  for (let i = 1; i < RANKS.length; i++) assert.ok(RANKS[i].from > RANKS[i - 1].from && RANKS[i].from <= 150);
+  for (let i = 1; i < RANKS.length; i++) assert.ok(RANKS[i].from > RANKS[i - 1].from && RANKS[i].from <= TOTAL);
 });
 
 test('phần giải thích có nguồn, phần ghi công có đủ giọng đọc và font', () => {
@@ -237,6 +261,6 @@ test('ảnh và tiếng đủ nhẹ để tải sẵn trên điện thoại', ()
     assert.ok(s < 60e3, `${imgOf(n)} nặng ${s}`);
     img += s;
   }
-  assert.ok(img < 3e6);
+  assert.ok(img < 5e6);
   assert.ok(mainJp(1).length && isPattern(1) && jpOf(71));
 });

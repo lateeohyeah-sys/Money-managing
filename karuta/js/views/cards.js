@@ -1,10 +1,10 @@
 // Tra thẻ: tìm bằng chữ Nhật, kana, romaji, tiếng Việt hoặc âm Hán Việt; xem theo bộ của PDF, theo việc cần nói, hoặc theo chữ Hán.
-import { SETS, SITUATIONS } from '../cards.js';
+import { OFFICE_TOTAL, SETS, SITUATIONS, TOTAL, cardsOf, isStory } from '../cards.js';
 import { HUBS } from '../han.js';
 import { levelOf } from '../scene.js';
 import { search } from '../search.js';
 import { state } from '../store.js';
-import { h, icon } from '../ui.js';
+import { calm, h, icon } from '../ui.js';
 import { openKanji, openRules } from './han.js';
 import { miniCard } from './report.js';
 
@@ -39,6 +39,14 @@ function render(root) {
     return det;
   };
 
+  /** Chia danh sách theo hai bộ thẻ, mỗi bộ một đầu đề. */
+  const decks = (list, first, draw) =>
+    [
+      ['Công sở', `${OFFICE_TOTAL} thẻ trong file PDF`, (x) => !isStory(first(x))],
+      ['Lời thoại trong truyện', `${TOTAL - OFFICE_TOTAL} câu trong Người Trong Giang Hồ (Cổ Hoặc Tử)`, (x) => isStory(first(x))],
+    ].flatMap(([name, sub, ok], i) => [h('h2', { class: 'deck', id: `bo-${i}` }, name, h('small', null, sub), i ? null : toStory()), ...list.filter(ok).map(draw)]);
+  const toStory = () => h('button', { type: 'button', class: 'link', onclick: () => document.getElementById('bo-1').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }) }, 'Tới lời thoại trong truyện');
+
   function paint() {
     last = input.value;
     for (const [i, b] of [...segs.children].entries()) b.setAttribute('aria-selected', String(['bo', 'viec', 'chu'][i] === tab));
@@ -63,12 +71,12 @@ function render(root) {
     }
     out.replaceChildren(
       ...(tab === 'bo'
-        ? SETS.map((x) => fold2(`${x.n}. ${x.title}`, x.sub, Array.from({ length: 10 }, (_, k) => (x.n - 1) * 10 + k + 1), x.color))
-        : SITUATIONS.map((x) => fold2(x.title, null, x.cards, null))),
+        ? decks(SETS, (x) => cardsOf(x)[0], (x) => fold2(`${x.n}. ${x.title}`, x.sub, cardsOf(x), x.color))
+        : decks(SITUATIONS, (x) => x.cards[0], (x) => fold2(x.title, null, x.cards, null))),
     );
   }
   input.addEventListener('input', paint);
-  root.append(h('div', { class: 'page cards' }, h('h1', null, '150 thẻ'), h('label', { class: 'search' }, icon('search', 20), input), segs, out));
+  root.append(h('div', { class: 'page cards' }, h('h1', null, `${TOTAL} thẻ`), h('label', { class: 'search' }, icon('search', 20), input), segs, out));
   paint();
   return null;
 }

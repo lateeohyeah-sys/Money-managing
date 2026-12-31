@@ -21,10 +21,16 @@ let tell = null;
 /** Gọi fn mỗi khi tải thêm được một file hoặc ngừng tải. Chỉ một nơi nghe: dòng "Học khi mất mạng" ở màn Tiến độ. */
 export const watchMedia = (fn) => (tell = fn);
 
+let halt = null;
+/** Ngưng tải. Service worker cũ còn bận tải thì bản mới phải chờ, nên bấm Cập nhật là ngưng; mở lại sẽ tải tiếp phần còn thiếu. */
+export const pauseMedia = () => halt?.abort();
+
 export async function fetchMedia() {
   if (!('caches' in window) || state.running) return;
   const list = mediaList();
   state = { done: 0, total: list.length, running: true };
+  halt = new AbortController();
+  const { signal } = halt;
   try {
     const cache = await caches.open(MEDIA_CACHE);
     const path = (u) => new URL(u, location.href).pathname;
@@ -36,9 +42,9 @@ export async function fetchMedia() {
     // Mỗi lúc ba file, nhẹ mạng để không giành với phần đang xem
     await Promise.all(
       [0, 1, 2].map(async () => {
-        while (left.length) {
+        while (left.length && !signal.aborted) {
           const u = left.shift();
-          const res = await fetch(u, { cache: 'reload' }); // sw.js không xen vào, chỉ một nơi cất nên không bị hai bản
+          const res = await fetch(u, { cache: 'reload', signal }); // sw.js không xen vào, chỉ một nơi cất nên không bị hai bản
           if (!res.ok) throw new Error(`${u}: ${res.status}`);
           await cache.put(new URL(u, location.href).href, res);
           state.done++;
@@ -47,7 +53,7 @@ export async function fetchMedia() {
       }),
     );
   } catch {
-    /* mất mạng giữa chừng: lần mở sau tải tiếp phần còn thiếu */
+    /* mất mạng hoặc ngưng giữa chừng: lần mở sau tải tiếp phần còn thiếu */
   }
   state.running = false;
   tell?.();
