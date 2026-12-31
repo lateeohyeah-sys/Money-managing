@@ -197,8 +197,11 @@ export function mergeStates(a, b) {
     const c = out.reads[k];
     out.reads[k] = c ? [Math.max(c[0], v[0]), Math.max(c[1], v[1])] : [...v];
   }
-  for (const [k, v] of Object.entries(old.tips)) if (!out.tips[k]) out.tips[k] = v;
-  for (const [k, v] of Object.entries(old.used)) out.used[k] = Math.max(v, out.used[k] || 0);
+  // Thẻ đổi câu: máy nào còn học câu cũ thì mẹo và ngày đã nói ở máy đó là của câu cũ, bỏ
+  const stale = (x, k) => !!x.cards[k] && (x.cards[k].ed || 1) < (out.cards[k].ed || 1);
+  for (const part of ['tips', 'used']) for (const k of Object.keys(out[part])) if (stale(cur, k)) delete out[part][k];
+  for (const [k, v] of Object.entries(old.tips)) if (!out.tips[k] && !stale(old, k)) out.tips[k] = v;
+  for (const [k, v] of Object.entries(old.used)) if (!stale(old, k)) out.used[k] = Math.max(v, out.used[k] || 0);
   for (const [k, v] of Object.entries(old.log)) {
     const l = out.log[k] || (out.log[k] = emptyLog());
     for (const f of Object.keys(l)) l[f] = f === 'trip' ? l[f] | v[f] : Math.max(l[f], v[f]);

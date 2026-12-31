@@ -79,7 +79,7 @@ export function spread(list) {
 export const logOf = (st, day) => (st.log[day] ||= emptyLog());
 
 // ---------- Thẻ đổi câu ----------
-// Bản mới có thể đổi hẳn câu của một thẻ (ed trong data/thoai.js tăng). Ai đã học thẻ đó thì trong đầu đang là câu cũ,
+// Bản mới có thể đổi hẳn câu của một thẻ (ed trong data/the.js, thoai.js tăng). Ai đã học thẻ đó thì trong đầu đang là câu cũ,
 // nên thẻ được đưa lên đầu hàng thẻ mới và học lại từ lúc xem mặt. Chưa gặp lại thì số liệu cũ vẫn nằm yên.
 
 /** Thẻ đã học mà câu vừa đổi, chưa gặp lại. */
@@ -167,6 +167,7 @@ function commitNew(st, n, day) {
   // Đã biết từ trước: vài hôm nữa kiểm lại, không cần hỏi ngay ngày mai
   if (w.l && firstGrade(w) === 4) c.due = pickDue(st, day, Math.min(7, intervalFor(c.s, st.set.keep)));
   if (!w.l) c.raw = 1;
+  if (old && renewed(st, n)) for (const part of ['tips', 'used']) delete st[part][n]; // mẹo và dấu "đã nói" là của câu cũ
   st.cards[n] = c;
 }
 

@@ -427,7 +427,7 @@ const PARTS = {
     await goto(page, '#hom-nay', '.home');
     const st1 = await saved(page);
     ok(old.renewed.every((n) => JSON.stringify(st1.cards[n]) === JSON.stringify(old.cards[n])) && st1.tips[153] === 'mẹo cũ của mình', 'Thẻ đổi câu giữ nguyên số liệu và mẹo cho tới lúc gặp lại');
-    ok(/Trong số thẻ mới có 10 thẻ cũ vừa đổi sang câu dễ nói hơn/.test(await page.textContent('.todo')), 'Trang chính nói rõ vì sao có thẻ cũ phải học lại');
+    ok(/Trong số thẻ mới có 10 thẻ cũ vừa đổi sang câu người Nhật hay nói hơn/.test(await page.textContent('.todo')), 'Trang chính nói rõ vì sao có thẻ cũ phải học lại');
     await shot(page, 'doi-cau-1-nha');
 
     await page.click('.home .btn.main');
@@ -436,17 +436,26 @@ const PARTS = {
     ok(/^Câu mới cho thẻ cũ/.test(await page.textContent('.run .cap')), 'Gặp lại thẻ: báo đây là câu mới cho thẻ cũ');
     await shot(page, 'doi-cau-2-gap');
     await page.click('.dock .btn');
-    const back = await page.textContent('.run-body');
-    ok(/Trước bản 1\.5 thẻ này là .+Câu đó không sai/.test(back), 'Lật ra: có ghi trước đây là câu gì');
+    ok(!/Trước bản|Mẹo của bạn/.test(await page.textContent('.run-body')), 'Lật ra: chỉ có câu mới, không còn câu cũ hay mẹo viết cho câu cũ');
     await shot(page, 'doi-cau-3-lat');
     await page.click('.dock .btn.main');
     await finishRide(page);
     const st2 = await saved(page);
-    const redone = old.renewed.filter((n) => st2.cards[n].ed === 2);
+    const redone = old.renewed.filter((n) => st2.cards[n].ed >= 2);
     ok(redone.length === 10 && redone.every((n) => st2.cards[n].first === old.cards[n].first), 'Học lại 10 thẻ, vẫn nhớ ngày gặp lần đầu');
     ok(Object.keys(st2.cards).length === Object.keys(old.cards).length, `Vẫn đủ ${Object.keys(st2.cards).length} thẻ`);
-    await page.evaluate(async () => void (await import('./js/views/card.js')).openCard(153));
-    ok(/Trước bản 1\.5 thẻ này là 面目/.test(await page.textContent('.detail')), 'Trang của thẻ cũng ghi câu cũ');
+    const wait = old.renewed.find((n) => !st2.cards[n].ed);
+    const pageOf = async (n) => {
+      await page.evaluate(async (n) => void (await import('./js/views/card.js')).openCard(n), n);
+      await page.waitForSelector('.detail');
+      const r = { text: await page.textContent('.detail'), tip: await page.$eval('.detail textarea', (x) => x.value).catch(() => null) };
+      await page.keyboard.press('Escape');
+      await until(page, () => !document.querySelector('.sheet'));
+      return r;
+    };
+    const [met, not] = [await pageOf(153), await pageOf(wait)];
+    ok(redone.includes(153) && met.tip === '' && !st2.tips[153], 'Đã gặp lại: mẹo viết cho câu cũ tự bỏ, có chỗ trống để viết mẹo mới');
+    ok(/Thẻ này vừa đổi câu/.test(not.text) && not.tip === null, `Chưa gặp lại (thẻ ${wait}): trang thẻ nói rõ là vừa đổi câu`);
     await page.keyboard.press('Escape');
     return p;
   },
@@ -559,7 +568,7 @@ const PARTS = {
     await home(page);
     await seed(page, 4);
     await goto(page, '#the', '.search input');
-    for (const [q, want] of [['nemawashi', '根回し'], ['đình trệ', '滞る'], ['dinh tre', '滞る'], ['しわよせ', 'しわ寄せ']]) {
+    for (const [q, want] of [['nemawashi', '根回し'], ['phản tác dụng', '逆効果'], ['phan tac dung', '逆効果'], ['まにあわない', '間に合わない']]) {
       await page.fill('.search input', q);
       await page.waitForFunction((w) => document.querySelector('.cards-out .mini')?.innerText.replace(/\s/g, '').includes(w[0]), [want]).catch(() => {});
       const first = await page.$eval('.cards-out .mini', (x) => x.getAttribute('aria-label')).catch(() => '');

@@ -53,7 +53,7 @@ const textsOf = (c) => [
   ...(c.col || []).map(([ja, vi], i) => [`c${c.n}_${i}`, ja, vi]),
 ];
 
-/** Mỗi chữ kèm một câu trong PDF có chữ đó. */
+/** Mỗi chữ kèm một câu trong app có chữ đó. */
 function readingBank() {
   const out = new Map();
   for (const c of CARDS) {

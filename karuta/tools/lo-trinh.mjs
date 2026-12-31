@@ -2,7 +2,7 @@
 //   node karuta/tools/lo-trinh.mjs
 //
 // Luật xếp (mỗi luật là một khoản phạt, thuật toán tìm cách xếp ít bị phạt nhất):
-//  1. Mỗi tầng kết thúc bằng đúng một "Ghép câu" của PDF, nên các thẻ của câu đó phải ở cùng tầng.
+//  1. Mỗi tầng kết thúc bằng đúng một "Ghép câu", nên các thẻ của câu đó phải ở cùng tầng.
 //  2. Thẻ dễ lẫn nhau (js/data/phan-biet.js) cách nhau ít nhất 2 tầng; cặp nào bị câu ghép giữ chung tầng
 //     thì nằm ở hai nhóm 5 thẻ khác nhau.
 //  3. Từ hay dùng ở công ty và từ có sao (có sẵn trong Mazii/file của người học) lên trước.
@@ -15,18 +15,19 @@ import { CARDS } from '../js/data/the.js';
 import { SETS, SITUATIONS } from '../js/data/bo.js';
 import { CONFUSABLES } from '../js/data/phan-biet.js';
 
-// Mức hay dùng khi nói chuyện công việc hằng ngày (5 = gần như ngày nào cũng gặp).
+// Mức hay dùng ngoài đời (5 = gần như ngày nào cũng gặp), xếp theo số lần đếm được trong lời nói thu âm (CEJC) và
+// trong các bộ hội thoại, xem mục "Dữ liệu" ở README. Từ chỉ hay gặp ở công ty thì lấy số đếm riêng của phần họp hành.
 const USE = {
-  5: [5, 9, 10, 12, 20, 21, 22, 24, 26, 27, 29, 32, 34, 38, 40, 47, 51, 53, 61, 62, 69, 71, 72, 75, 76, 81, 82, 83, 84, 90, 101, 102, 104, 105, 106, 112, 121, 122, 123, 130, 136, 141, 143, 144],
-  4: [1, 3, 4, 7, 8, 11, 13, 16, 17, 19, 31, 33, 37, 42, 43, 46, 49, 50, 52, 56, 60, 63, 67, 70, 73, 77, 78, 79, 85, 86, 87, 89, 91, 94, 96, 97, 98, 103, 107, 108, 109, 111, 114, 116, 118, 120, 124, 125, 126, 127, 128, 135, 139, 142, 146, 147, 148, 150],
-  2: [2, 30, 55, 80, 138],
+  5: [1, 2, 5, 6, 10, 12, 14, 15, 21, 24, 26, 29, 32, 33, 34, 36, 37, 38, 40, 47, 51, 53, 54, 55, 56, 57, 59, 61, 67, 69, 70, 75, 76, 77, 78, 83, 84, 86, 87, 88, 102, 103, 104, 106, 107, 108, 109, 114, 119, 121, 127, 136, 141, 144, 149, 150],
+  4: [3, 4, 7, 8, 9, 11, 13, 16, 17, 19, 20, 22, 27, 30, 31, 35, 41, 42, 43, 44, 45, 49, 52, 58, 60, 62, 65, 66, 68, 71, 73, 74, 79, 80, 81, 82, 85, 89, 90, 91, 93, 94, 95, 97, 99, 100, 101, 105, 111, 112, 116, 117, 118, 120, 122, 123, 124, 126, 128, 131, 134, 135, 137, 139, 142, 143, 145, 146],
+  2: [18, 23, 39, 46, 48, 129, 130, 132, 140, 148],
 };
 const use = (n) => {
   for (const [v, list] of Object.entries(USE)) if (list.includes(n)) return Number(v);
   return 3;
 };
 
-// Thứ tự tầng = thứ tự câu ghép (số bộ trong PDF), từ câu dùng hằng ngày tới câu khó nói hơn.
+// Thứ tự tầng = thứ tự câu ghép (số bộ), từ câu dùng hằng ngày tới câu khó nói hơn.
 const FLOORS = [
   [1, 'Bị hỏi bao giờ xong'],
   [4, 'Báo cáo lúc lỡ quên việc'],
@@ -41,7 +42,7 @@ const FLOORS = [
   [2, 'Nghi ngờ mà không mất lòng'],
   [14, 'Hỏi giá, hỏi ngân sách'],
   [12, 'Nói chuyện khó nói'],
-  [10, 'Rút kinh nghiệm sau sự cố'],
+  [10, 'Gỡ rối lúc phát hiện trễ'],
   [13, 'Kể về công việc của mình'],
 ];
 
@@ -177,7 +178,7 @@ const near = pairs.filter(([a, b]) => Math.abs(result.findIndex((l) => l.include
 const body = result.map((l, i) => `  { title: '${FLOORS[i][1]}', combo: ${FLOORS[i][0]}, cards: [${l.join(', ')}] },`).join('\n');
 writeFileSync(
   new URL('../js/data/lo-trinh.js', import.meta.url),
-  `// Lộ trình học: 15 tầng × 10 thẻ. File do tools/lo-trinh.mjs xếp ra, đừng sửa tay.\n// combo = số bộ trong PDF có câu ghép dùng để chốt tầng.\nexport const FLOORS = [\n${body}\n];\n`,
+  `// Lộ trình học: 15 tầng × 10 thẻ. File do tools/lo-trinh.mjs xếp ra, đừng sửa tay.\n// combo = số bộ có câu ghép dùng để chốt tầng.\nexport const FLOORS = [\n${body}\n];\n`,
 );
 console.log('phạt', c.toFixed(1), '| cặp dễ lẫn còn gần nhau:', near.length, '/', pairs.length, JSON.stringify(near));
 result.forEach((l, i) => console.log(i + 1, FLOORS[i][1], '|', l.map((n) => n + ':' + card(n).jp.replace(/\{([^|}]*)\|[^}]*\}/g, '$1')).join('  ')));

@@ -1,4 +1,4 @@
-// Vẽ hình cho thẻ lời thoại (từ thẻ 151): node tools/ve/ve.mjs <thư mục ra> [số thẻ…]. Cần Chromium của Playwright.
+// Vẽ hình cho thẻ lời thoại và thẻ công sở vẽ lại: node tools/ve/ve.mjs <thư mục ra> [số thẻ…]. Cần Chromium của Playwright.
 // Ra file cỡ 900×600, cùng tên với hình trong app (151.png, hình vẽ lại là 153-2.png);
 // sau đó tools/ve/nen.py nén sang img/ và lấy màu nền cho js/data/mau.js.
 import { mkdirSync } from 'node:fs';

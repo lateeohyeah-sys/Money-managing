@@ -41,7 +41,7 @@ function render(root, { go }) {
   } else if (busy) {
     const q = compose(st, day, { hour, rnd: seeded(day) }).q;
     text = `${[ride.nw && `${ride.nw} thẻ mới`, ride.due && `${ride.due} thẻ ôn`, !ride.nw && !ride.due && `${ride.more} câu ghép và tình huống`].filter(Boolean).join(' và ')}, khoảng ${minutes(estimate(q, st.speed))} phút.`;
-    if (ride.again) text += ` Trong số thẻ mới có ${ride.again} thẻ cũ vừa đổi sang câu dễ nói hơn.`;
+    if (ride.again) text += ` Trong số thẻ mới có ${ride.again} thẻ cũ vừa đổi sang câu người Nhật hay nói hơn.`;
     if (ride.paused) text += ` Đang dồn ${ride.dueAll} thẻ ôn nên tạm chưa thêm thẻ mới.`;
     cta = big('Lên tàu', () => go('hoc/ride'));
     if (!ride.paused && ride.left > ride.nw) second = quiet(`Học cả ${ride.left} thẻ mới của hôm nay trong một lượt`, () => go(`hoc/ride-${ride.left}`));

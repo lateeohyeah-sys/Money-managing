@@ -112,6 +112,16 @@ test('thẻ đã đổi câu: nhớ đã học câu của lần soạn nào, má
   const learnt = { ...emptyState(), at: 5, cards: { 153: { ...c, ed: 2, reps: 1 } } };
   for (const m of [mergeStates(old, learnt), mergeStates(learnt, old)]) assert.deepEqual(m.cards[153], learnt.cards[153]);
   assert.equal(unpack(pack(learnt)).cards[153].ed, 2);
+
+  // Mẹo và ngày đã nói ở máy còn học câu cũ là của câu cũ: gộp lại thì bỏ, thẻ khác thì giữ
+  Object.assign(old, { tips: { 153: 'mẹo của câu cũ', 7: 'a' }, used: { 153: DAY, 7: DAY } });
+  for (const at of [5, 20]) for (const flip of [0, 1]) {
+    const now = { ...learnt, at };
+    const m = flip ? mergeStates(now, old) : mergeStates(old, now);
+    assert.deepEqual([m.tips, m.used], [{ 7: 'a' }, { 7: DAY }]);
+    const own = { ...now, tips: { 153: 'mẹo của câu mới' } };
+    assert.equal((flip ? mergeStates(own, old) : mergeStates(old, own)).tips[153], 'mẹo của câu mới');
+  }
 });
 
 test('học lại từ đầu trên một máy: máy kia không kéo tiến độ cũ về', () => {

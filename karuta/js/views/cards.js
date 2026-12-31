@@ -1,4 +1,4 @@
-// Tra thẻ: tìm bằng chữ Nhật, kana, romaji, tiếng Việt hoặc âm Hán Việt; xem theo bộ của PDF, theo việc cần nói, hoặc theo chữ Hán.
+// Tra thẻ: tìm bằng chữ Nhật, kana, romaji, tiếng Việt hoặc âm Hán Việt; xem theo bộ, theo việc cần nói, hoặc theo chữ Hán.
 import { OFFICE_TOTAL, SETS, SITUATIONS, TOTAL, cardsOf, isStory } from '../cards.js';
 import { HUBS } from '../han.js';
 import { levelOf } from '../scene.js';
@@ -42,7 +42,7 @@ function render(root) {
   /** Chia danh sách theo hai bộ thẻ, mỗi bộ một đầu đề. */
   const decks = (list, first, draw) =>
     [
-      ['Công sở', `${OFFICE_TOTAL} thẻ trong file PDF`, (x) => !isStory(first(x))],
+      ['Công sở', `${OFFICE_TOTAL} câu hay dùng ở công ty`, (x) => !isStory(first(x))],
       ['Lời thoại trong truyện', `${TOTAL - OFFICE_TOTAL} câu trong Người Trong Giang Hồ (Cổ Hoặc Tử)`, (x) => isStory(first(x))],
     ].flatMap(([name, sub, ok], i) => [h('h2', { class: 'deck', id: `bo-${i}` }, name, h('small', null, sub), i ? null : toStory()), ...list.filter(ok).map(draw)]);
   const toStory = () => h('button', { type: 'button', class: 'link', onclick: () => document.getElementById('bo-1').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }) }, 'Tới lời thoại trong truyện');

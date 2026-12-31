@@ -674,3 +674,38 @@
 盛|thịnh|セイ・ジョウ|đầy, rộn ràng|thịnh vượng|盛旺
 惑|hoặc|ワク|bối rối, lung lay|mê hoặc|迷惑
 比|tỷ|ヒ|so sánh|tỷ lệ|比例
+天|thiên|テン|trời|thiên nhiên|天然
+所|sở|ショ|chỗ, nơi|sở hữu|所有
+駅|dịch|エキ|nhà ga||
+妥|thỏa|ダ|ổn, xuôi|thỏa hiệp|妥協
+疲|bì|ヒ|mệt||
+微|vi|ビ|nhỏ, tinh tế|vi diệu|微妙
+妙|diệu|ミョウ|khéo, lạ|vi diệu|微妙
+継|kế|ケイ|nối tiếp|kế thừa|継承
+抑|ức|ヨク|đè xuống|ức chế|抑制
+溜|lựu|リュウ|đọng lại||
+机|kỷ|キ|cái bàn||
+名|danh|メイ・ミョウ|tên|danh sách|名冊
+田|điền|デン|ruộng|đồn điền|屯田
+笑|tiếu|ショウ|cười||
+遣|khiển|ケン|sai đi, đem dùng|điều khiển|調遣
+雰|phân|フン|hơi sương||
+語|ngữ|ゴ|lời, tiếng nói|ngôn ngữ|言語
+箱|tương|ソウ|cái hộp||
+端|đoan|タン|đầu mút, mép|cực đoan|極端
+曖|ái|アイ|mờ|ái muội|曖昧
+昧|muội|マイ|tối, không rõ|ái muội|曖昧
+礼|lễ|レイ・ライ|lễ phép, lòng biết ơn|lễ nghi|礼儀
+己|kỷ|コ・キ|chính mình|ích kỷ|益己
+偉|vĩ|イ|lớn, giỏi|vĩ đại|偉大
+褒|bao|ホウ|khen||
+景|cảnh|ケイ|quang cảnh|phong cảnh|風景
+冷|lãnh|レイ|lạnh|lãnh đạm|冷淡
+静|tĩnh|セイ・ジョウ|yên|yên tĩnh|?静
+捨|xả|シャ|vứt, bỏ|hỷ xả|喜捨
+太|thái|タイ・タ|to, mập; rất|thái dương|太陽
+視|thị|シ|nhìn|thị lực|視力
+土|thổ|ド・ト|đất|thổ địa|土地
+産|sản|サン|sinh ra, sản vật|sản xuất|産出
+勢|thế|セイ|sức, thế|thế lực|勢力
+才|tài|サイ|tài giỏi|tài năng|才能

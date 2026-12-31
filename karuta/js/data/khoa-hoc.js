@@ -24,7 +24,7 @@ export const SCIENCE = [
   },
   {
     title: 'Không học các thẻ gần nghĩa cùng lúc',
-    text: 'Học một loạt từ gần nghĩa trong cùng buổi gây lẫn nhiều hơn. PDF xếp mỗi bộ theo ý giống nhau, nên app trộn lại: 150 trên 156 cặp dễ lẫn ở bộ công sở nằm cách nhau từ hai tầng trở lên, còn mỗi tầng gom các thẻ dùng chung trong một câu nói thật. Khi đã thuộc cả hai, bài Phân biệt mới đặt chúng cạnh nhau.',
+    text: 'Học một loạt từ gần nghĩa trong cùng buổi gây lẫn nhiều hơn. Mỗi bộ xếp theo ý giống nhau, nên app trộn lại: 141 trên 147 cặp dễ lẫn ở bộ công sở nằm cách nhau từ hai tầng trở lên, còn mỗi tầng gom các thẻ dùng chung trong một câu nói thật. Khi đã thuộc cả hai, bài Phân biệt mới đặt chúng cạnh nhau.',
     links: [
       ['Nakata và Suzuki 2019', 'https://www.cambridge.org/core/product/F58BA8D70385603B9C42E408BFCB8A10'],
       ['Tinkham 1994, nhóm theo hoàn cảnh dễ học hơn nhóm theo nghĩa', 'https://ideals.illinois.edu/items/19069'],
@@ -59,7 +59,7 @@ export const SCIENCE = [
   },
   {
     title: 'Hình và mẹo, nhưng luôn kèm việc tự nhớ',
-    text: 'Hình giúp nhớ từ mới, miễn là người học được kiểm tra thay vì chỉ nhìn cho quen mắt. Mẹo nhớ phát huy tác dụng khi đi cùng việc tự nhớ ra. Vì vậy hình có trên mọi thẻ, còn 11 hình có sẵn chữ đáp án thì lúc hỏi app xoá chữ đó đi.',
+    text: 'Hình giúp nhớ từ mới, miễn là người học được kiểm tra thay vì chỉ nhìn cho quen mắt. Mẹo nhớ phát huy tác dụng khi đi cùng việc tự nhớ ra. Vì vậy hình có trên mọi thẻ, còn 6 hình có sẵn chữ đáp án thì lúc hỏi app xoá chữ đó đi.',
     links: [
       ['Carpenter và Olson 2012', 'https://doi.org/10.1037/a0024828'],
       ['Miyatsu và McDaniel 2019', 'https://link.springer.com/10.3758/s13421-019-00936-2'],
@@ -96,9 +96,9 @@ export const SCIENCE = [
 ];
 
 export const CREDITS = [
-  ['Nội dung và hình', 'File PDF "Karuta công sở N1–N2" của bạn. 11 hình có thêm bản xoá chữ đáp án để dùng lúc hỏi. Phần so sánh các thẻ dễ lẫn, cách sắp lộ trình và các âm đọc sai làm bẫy do app viết thêm.'],
+  ['Nội dung và hình', '57 câu và 141 hình của bộ công sở lấy từ file PDF "Karuta công sở N1–N2" của bạn. 93 câu còn lại trong PDF ít ai nói hằng ngày, nên app bỏ hẳn và thay bằng cách nói người Nhật hay dùng. 6 hình có thêm bản xoá chữ đáp án để dùng lúc hỏi. Phần so sánh các thẻ dễ lẫn, cách sắp lộ trình và các âm đọc sai làm bẫy do app viết thêm.'],
   ['Lời thoại trong truyện', '100 câu tiếng Việt trích từ truyện tranh Người Trong Giang Hồ (Cổ Hoặc Tử) của Ngưu Lão, theo bản dịch trên TruyenQQ, câu nào cũng ghi số chap. Lời dài chỉ lấy đoạn chính, vài lỗi gõ đã sửa. Câu tiếng Nhật, mẹo nhớ, câu dùng ngoài đời và hình minh hoạ do app làm, không lấy hình của truyện.'],
-  ['Chọn câu dễ nói', 'Mục Nói dễ hơn do app viết thêm, không có trong PDF. Để chọn câu người Nhật hay nói, app đếm xem mỗi cách nói xuất hiện bao nhiêu lần trong các bộ hội thoại mở: Business Scene Dialogue (họp hành, công việc), RealPersonaChat, Japanese Daily Dialogue và hội thoại open2ch. Chỉ đếm, không chép câu nào. Chưa có người bản xứ soát lại.'],
+  ['Chọn câu người Nhật hay nói', 'Câu nào gần như không ai nói thì bỏ hẳn, câu hay nói mới được vào thẻ. App đếm mỗi cách nói trong 200 giờ nói chuyện thật do viện NINJAL của Nhật ghi âm (CEJC, có cả họp hành và ở chỗ làm), và trong các bộ hội thoại mở: Business Scene Dialogue (họp hành, công việc), RealPersonaChat, Japanese Daily Dialogue và hội thoại open2ch. Từ trong phim, truyện thì xem thêm bảng thứ hạng của JPDB. Chỉ đếm, không chép câu nào. Chưa có người bản xứ soát lại.'],
   ['Hán Việt', 'Phần gỡ từng chữ, nghĩa của chữ và từ lệch nghĩa do app viết thêm, không có trong PDF. Âm Hán Việt và âm On đã đối chiếu với KANJIDIC2 (EDRDG, giấy phép CC BY-SA 4.0) và Unihan của Unicode.'],
   ['Giọng đọc', 'VOICEVOX:玄野武宏, VOICEVOX:No.7, VOICEVOX:猫使アル. Giọng tổng hợp, có thể có chỗ nhấn chưa giống người thật.'],
   ['Font', 'Be Vietnam Pro, Zen Maru Gothic, Yuji Syuku, giấy phép SIL Open Font License.'],

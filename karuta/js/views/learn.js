@@ -2,7 +2,7 @@
 import * as audio from '../audio.js';
 import { CARDS, SETS, SITUATIONS, card, comboOf, extras, imgOf, isPattern, isStory, sceneOf, shortVi } from '../cards.js';
 import { dayOf } from '../days.js';
-import { easier, extraRow, extrasTitle, formerly, from, headword, kindName, look, memo, notes, oneExtra, picture, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
+import { easier, extraRow, extrasTitle, from, headword, kindName, look, memo, notes, oneExtra, picture, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
 import { keepAwake } from '../platform.js';
 import { answer, compose, composePractice, composeTranslate, mend, met, preview, renewed, rivals, shuffle } from '../session.js';
 import { dropPractice } from '../state.js';
@@ -224,7 +224,7 @@ function render(root, { name, arg, go }) {
         shrink();
         const sen = sentence(n);
         // Câu nằm sát nghĩa: giọng đọc đang đọc câu thì mắt phải thấy câu, khỏi cuộn
-        put(hw.el, h('p', { class: 'gloss' }, card(n).vi), sen.el, from(n), again ? formerly(n) : null, easier(n), pieces(n), memo(n), notes(n), sentenceWords(n));
+        put(hw.el, h('p', { class: 'gloss' }, card(n).vi), sen.el, from(n), easier(n), pieces(n), memo(n), notes(n), sentenceWords(n));
         foot(h('div', { class: 'pair' }, btn('Biết từ trước', () => done({ known: true }), 'quiet'), btn('Tiếp', () => done())));
         setKeys({ Enter: () => done(), r: sen.play });
         sen.play();

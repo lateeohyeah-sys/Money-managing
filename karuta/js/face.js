@@ -3,6 +3,7 @@ import * as audio from './audio.js';
 import { card, easyOf, extras, imgOf, isPattern, isStory, setOf, skyOf } from './cards.js';
 import { PITCH } from './data/cao-do.js';
 import { lookLine, marks } from './marks.js';
+import { renewed } from './session.js';
 import { save, state } from './store.js';
 import { kana, pitchRuns, plain } from './text.js';
 import { chunks, h, icon, jp, lightUp, mixed, toast } from './ui.js';
@@ -141,7 +142,7 @@ export const from = (n) => {
 /** Mẹo nhớ của PDF, và mẹo tự viết nếu có. */
 export function memo(n) {
   const c = card(n);
-  const own = state().tips[n];
+  const own = !renewed(state(), n) && state().tips[n]; // mẹo viết cho câu cũ thì đừng gắn vào câu mới
   return [
     c.mn || c.tip ? h('p', { class: 'memo' }, mixed(c.mn || c.tip)) : null,
     own ? h('p', { class: 'memo own' }, h('span', { class: 'memo-by' }, 'Mẹo của bạn: '), own) : null,
@@ -176,12 +177,6 @@ export function easier(n) {
   const x = easyOf(n);
   return x ? h('div', { class: 'easier' }, h('p', { class: 'cap' }, 'Nói dễ hơn'), extraRow(x)) : null;
 }
-
-/** Thẻ đã đổi câu: trước đây là câu gì. */
-export const formerly = (n) => {
-  const { was } = card(n);
-  return was ? h('p', { class: 'sub' }, 'Trước bản 1.5 thẻ này là ', jp(was[0]), ` (${was[1]}). Câu đó không sai, chỉ là ít ai nói hằng ngày.`) : null;
-};
 
 export const extrasTitle = (n) => (isPattern(n) ? 'Thay ruột' : isStory(n) ? 'Dùng ngoài đời' : 'Hay đi với');
 
