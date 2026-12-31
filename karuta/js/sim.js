@@ -1,8 +1,8 @@
 // Dự báo: chạy thử những ngày sắp tới bằng đúng bộ lịch ôn của app, để biết bao giờ xong và mỗi ngày tốn mấy phút.
 // Trí nhớ có may rủi nên chạy vài kịch bản rồi lấy giá trị ở giữa, con số trên màn hình khỏi nhảy lung tung.
-import { SETS, SITUATIONS, TOTAL } from './cards.js';
+import { SETS, SITUATIONS, TOTAL, card } from './cards.js';
 import { first } from './fsrs.js';
-import { BACKLOG, SECONDS, chance, dueCards, formatFor, isSolid, review, seeded, unseen } from './session.js';
+import { BACKLOG, SECONDS, chance, changed, dueCards, formatFor, isSolid, review, seeded, unseen } from './session.js';
 
 const PER_NEW = ['intro', 'recall', 'cloze'];
 const RUNS = 5;
@@ -12,7 +12,7 @@ const HORIZON = 200;
 function run(st, day, pace, seed) {
   const s = { cards: structuredClone(st.cards), set: { ...st.set, pace }, log: {} };
   const rnd = seeded(seed);
-  const rest = unseen(st);
+  const rest = [...changed(st), ...unseen(st)];
   const speed = (k) => st.speed[k] || SECONDS[k];
   const newCost = PER_NEW.reduce((a, k) => a + speed(k), 0) + speed('grab') / 5 + 4;
   let today = st.log[day]?.nw || 0;
@@ -33,7 +33,7 @@ function run(st, day, pace, seed) {
     today = 0;
     for (const n of fresh) {
       const g = rnd() < 0.7 ? 3 : 2;
-      s.cards[n] = { ...first(g), due: d + 1, last: d, first: d, reps: 1, lapses: 0, lay: 1 };
+      s.cards[n] = { ...first(g), due: d + 1, last: d, first: d, reps: 1, lapses: 0, lay: 1, ed: card(n).ed };
       sec += newCost;
     }
     // câu ghép và tình huống: mỗi mục gặp chừng ba lần trong thời gian đầu
@@ -58,7 +58,7 @@ let memo = new Map();
  */
 export function forecast(st, day, pace = st.set.pace) {
   const mark = Object.entries(st.cards).reduce((a, [n, c]) => a + n * c.due + c.s, 0);
-  const key = [day, pace, st.set.order, st.set.deck, st.set.keep, mark, st.log[day]?.nw || 0, ...Object.values(st.speed)].join('|');
+  const key = [day, pace, st.set.order, st.set.deck, st.set.keep, mark, changed(st).length, st.log[day]?.nw || 0, ...Object.values(st.speed)].join('|');
   if (memo.has(key)) return memo.get(key);
   const runs = Array.from({ length: RUNS }, (_, i) => run(st, day, pace, 150 + i * 31));
   const days = runs[0].days.slice(0, 14).map((d, i) => ({ day: d.day, due: Math.round(mean(runs.map((r) => r.days[i].due))), nw: Math.round(mean(runs.map((r) => r.days[i].nw))) }));

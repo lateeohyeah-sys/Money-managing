@@ -3,7 +3,7 @@
 // Một lượt: ôn khởi động → nhóm 5 thẻ mới (xem mặt, nghe rồi chạm hình, tự nhớ ra) → ôn xen vào giữa
 // → gặp lại thẻ mới lần cuối trong câu → câu ghép, tình huống nếu đã đủ thẻ.
 // Quên thì vài thẻ sau hỏi lại cho tới khi nhớ được. Lần ôn sau cùng của mỗi ngày quyết định bởi FSRS.
-import { CONFUSABLES, SETS, SITUATIONS, TOTAL, extras, floorsBy, isPattern, isStory } from './cards.js';
+import { CONFUSABLES, SETS, SITUATIONS, TOTAL, card, comboOf, extras, floorsBy, isPattern, isStory, sceneOf } from './cards.js';
 import { first, intervalFor, next, recallChance } from './fsrs.js';
 import { emptyLog, round3 } from './state.js';
 
@@ -78,6 +78,31 @@ export function spread(list) {
 
 export const logOf = (st, day) => (st.log[day] ||= emptyLog());
 
+// ---------- Thẻ đổi câu ----------
+// Bản mới có thể đổi hẳn câu của một thẻ (ed trong data/thoai.js tăng). Ai đã học thẻ đó thì trong đầu đang là câu cũ,
+// nên thẻ được đưa lên đầu hàng thẻ mới và học lại từ lúc xem mặt. Chưa gặp lại thì số liệu cũ vẫn nằm yên.
+
+/** Thẻ đã học mà câu vừa đổi, chưa gặp lại. */
+export const renewed = (st, n) => !!st.cards[n] && (st.cards[n].ed || 1) < (card(n).ed || 1);
+/** Các thẻ đã gặp và vẫn đúng câu đang có trong app: chỉ những thẻ này mới đem ra hỏi hay chơi. */
+export const met = (st) =>
+  Object.keys(st.cards)
+    .map(Number)
+    .filter((n) => !renewed(st, n));
+const learned = (st, n) => !!st.cards[n] && !st.cards[n].raw && !renewed(st, n);
+
+/** Thẻ đổi câu đang chờ gặp lại, theo lộ trình; trong mỗi nhóm 5 không để hai thẻ dễ lẫn. */
+export function changed(st) {
+  const left = floorsBy(st.set.order).flatMap((f) => f.cards).filter((n) => renewed(st, n));
+  const out = [];
+  while (left.length) {
+    const group = out.slice(out.length - (out.length % BATCH));
+    const i = left.findIndex((n) => !group.some((m) => rivals(m, n)));
+    out.push(...left.splice(Math.max(0, i), 1));
+  }
+  return out;
+}
+
 // ---------- Lịch ôn ----------
 
 /** Khả năng nhớ ra thẻ ngay lúc này (0…1). Thẻ chưa gặp là 0. */
@@ -138,6 +163,7 @@ function commitNew(st, n, day) {
   const old = st.cards[n];
   const m = first(firstGrade(w));
   const c = { s: round3(m.s), d: round3(m.d), due: day + 1, last: day, first: old?.first || day, reps: w.l ? 1 : 0, lapses: 0, lay: w.l };
+  if (card(n).ed > 1) c.ed = card(n).ed; // đã học đúng câu đang có
   // Đã biết từ trước: vài hôm nữa kiểm lại, không cần hỏi ngay ngày mai
   if (w.l && firstGrade(w) === 4) c.due = pickDue(st, day, Math.min(7, intervalFor(c.s, st.set.keep)));
   if (!w.l) c.raw = 1;
@@ -177,15 +203,24 @@ export function unseen(st) {
 }
 
 export const dueCards = (st, day) =>
-  Object.keys(st.cards)
-    .map(Number)
+  met(st)
     .filter((n) => st.cards[n].due <= day)
     .sort((a, b) => chance(st.cards[a], day) - chance(st.cards[b], day) || a - b);
 
-const learned = (st, n) => st.cards[n] && !st.cards[n].raw;
+/** Thẻ học trong một lượt: thẻ đổi câu trước, rồi tới thẻ chưa gặp. Thẻ chưa gặp lấy tròn nhóm 5 để giữ đúng nhóm của lộ trình. */
+function pick(st, count) {
+  const again = changed(st).slice(0, count);
+  const rest = unseen(st);
+  const room = count - again.length;
+  return { again, unmet: rest.slice(0, room >= rest.length ? rest.length : room - (room % BATCH)) };
+}
+/** Muốn học thêm count thẻ thì thật ra được mấy thẻ. */
+export const takes = (st, count) => Object.values(pick(st, count)).flat().length;
+
+const needs = (id) => (id[0] === 'b' ? comboOf(id) : sceneOf(id)).cards;
 
 export function moreItems(st, day, coming = []) {
-  const due = Object.keys(st.more).filter((id) => st.more[id].due <= day);
+  const due = Object.keys(st.more).filter((id) => st.more[id].due <= day && needs(id).every((n) => !renewed(st, n) || coming.includes(n)));
   const fresh = [];
   for (const s of SETS) {
     const id = `b${s.n}`;
@@ -193,7 +228,7 @@ export function moreItems(st, day, coming = []) {
   }
   SITUATIONS.forEach((s, i) => {
     const id = `t${i + 1}`;
-    if (!st.more[id] && s.cards.every((n) => (st.cards[n]?.reps || 0) >= 2)) fresh.push(id);
+    if (!st.more[id] && s.cards.every((n) => learned(st, n) && st.cards[n].reps >= 2)) fresh.push(id);
   });
   return { due, fresh };
 }
@@ -202,20 +237,22 @@ export function moreItems(st, day, coming = []) {
 export function nextRide(st, day, hour) {
   const log = st.log[day] || emptyLog();
   const due = dueCards(st, day);
-  const rest = unseen(st);
-  const left = Math.max(0, Math.min(rest.length, st.set.pace - log.nw));
+  const quota = Math.max(0, st.set.pace - log.nw);
+  const left = takes(st, quota);
   const morning = hour < NOON;
   const half = Math.ceil(st.set.pace / 2 / BATCH) * BATCH;
   const paused = due.length > BACKLOG;
-  const nw = paused ? 0 : morning && !(log.trip & 1) ? Math.min(left, half) : left;
-  const more = moreItems(st, day, rest.slice(0, nw));
+  const nw = paused ? 0 : morning && !(log.trip & 1) ? takes(st, Math.min(quota, half)) : left;
+  const { again, unmet } = pick(st, nw);
+  const more = moreItems(st, day, [...again, ...unmet]);
   return {
     name: morning ? 'di' : 've',
     due: Math.min(due.length, DUE_CAP),
     dueAll: due.length,
     nw,
+    again: again.length, // trong số thẻ mới của lượt này, bao nhiêu là thẻ cũ đổi câu
     left, // thẻ mới còn lại của cả ngày
-    rest: rest.length, // thẻ chưa gặp lần nào
+    rest: changed(st).length + unseen(st).length, // thẻ chưa gặp, kể cả thẻ đổi câu chưa gặp lại
     paused,
     more: more.due.length + more.fresh.length,
   };
@@ -230,21 +267,19 @@ export function nextRide(st, day, hour) {
 export function compose(st, day, { kind = 'ride', hour = 8, nw = null, rnd = Math.random } = {}) {
   const ride = nextRide(st, day, hour);
   const due = dueCards(st, day).slice(0, DUE_CAP);
-  const count = kind === 'review' ? 0 : (nw ?? (kind === 'more' ? BATCH : ride.nw));
-  const fresh = unseen(st).slice(0, count);
+  const { again: back, unmet } = pick(st, kind === 'review' ? 0 : (nw ?? (kind === 'more' ? BATCH : ride.nw)));
+  const fresh = [...back, ...unmet];
 
   const reviews = spread(shuffle(due, rnd)).map((n) => ({ ...formatFor(n, st.cards[n]), n, why: 'due' }));
   const batches = [];
-  for (let i = 0; i < fresh.length; i += BATCH) batches.push(fresh.slice(i, i + BATCH));
+  for (const list of [back, unmet]) for (let i = 0; i < list.length; i += BATCH) batches.push(list.slice(i, i + BATCH));
 
   // Thẻ ôn rải đều vào các khoảng trống quanh từng nhóm thẻ mới
   const gaps = batches.length + 1;
   const slices = Array.from({ length: gaps }, (_, i) => reviews.slice(Math.round((i * reviews.length) / gaps), Math.round(((i + 1) * reviews.length) / gaps)));
 
   const q = [...slices[0]];
-  const known = Object.keys(st.cards)
-    .map(Number)
-    .filter((n) => learned(st, n));
+  const known = met(st).filter((n) => learned(st, n));
   batches.forEach((b, i) => {
     q.push(...b.map((n) => ({ k: 'intro', n })));
     const fill = shuffle(known, rnd)
@@ -274,19 +309,38 @@ export function compose(st, day, { kind = 'ride', hour = 8, nw = null, rnd = Mat
 
 /** Luyện riêng vài thẻ, không tính vào lịch ôn trừ khi quên. */
 export function composePractice(st, day, list, rnd = Math.random) {
-  const q = spread(shuffle(list, rnd)).map((n) => ({ k: 'recall', n, why: st.cards[n]?.due <= day ? 'due' : 'cram' }));
+  const q = spread(shuffle(list.filter((n) => !renewed(st, n)), rnd)).map((n) => ({ k: 'recall', n, why: st.cards[n]?.due <= day ? 'due' : 'cram' }));
   return { day, kind: 'practice', q, i: 0, nw: {}, ok: 0, rv: 0, ms: 0, bad: [] };
 }
 
 export const DICH = 8; // số câu mỗi ván dịch lời thoại
 /** Dịch lời thoại: nhìn câu tiếng Việt trong truyện, nói trọn câu tiếng Nhật. Câu lâu chưa gặp hỏi trước. */
 export function composeTranslate(st, day, rnd = Math.random) {
-  const list = Object.keys(st.cards)
-    .map(Number)
-    .filter((n) => isStory(n) && learned(st, n));
+  const list = met(st).filter((n) => isStory(n) && learned(st, n));
   const old = shuffle(list, rnd).sort((a, b) => chance(st.cards[a], day) - chance(st.cards[b], day)).slice(0, DICH * 2);
   const q = spread(shuffle(old, rnd).slice(0, DICH)).map((n) => ({ k: 'say', n, why: st.cards[n].due <= day ? 'due' : 'cram' }));
   return { day, kind: 'practice', q, i: 0, nw: {}, ok: 0, rv: 0, ms: 0, bad: [] };
+}
+
+/**
+ * App vừa lên bản có đổi câu mà lượt học còn dở: bỏ những bước còn lại hỏi tới thẻ đổi câu, thẻ đó vào lượt sau như thẻ mới.
+ * Có sửa thì trả về true. Bỏ hết bước thì coi như lượt đó đã xong.
+ */
+export function mend(st, hour) {
+  const sess = st.session;
+  const keep = (n) => !renewed(st, n);
+  const used = (x) => (x.id ? needs(x.id) : x.set ? [...x.set, ...x.fill] : [x.n]);
+  const left = sess.q.slice(sess.i);
+  if (left.every((x) => used(x).every(keep))) return false;
+  const rest = left.flatMap((x) => {
+    if (!x.set) return used(x).every(keep) ? [x] : [];
+    const set = x.set.filter(keep);
+    return set.length > 1 ? [{ ...x, set, fill: x.fill.filter(keep) }] : [];
+  });
+  for (const n of Object.keys(sess.nw)) if (!keep(n)) delete sess.nw[n];
+  sess.q = [...sess.q.slice(0, sess.i), ...rest];
+  if (!rest.length) finish(st, hour);
+  return true;
 }
 
 export const estimate = (q, speed = {}) => q.reduce((a, x) => a + (speed[x.k] || SECONDS[x.k]), 0);
@@ -322,7 +376,7 @@ export function answer(st, res = {}) {
     case 'intro': {
       const { n } = item;
       sess.nw[n] = { f: 0, k: res.known ? 1 : 0, l: 0, m: 3 };
-      if (!st.cards[n]) {
+      if (!st.cards[n] || renewed(st, n)) {
         log.nw++;
         commitNew(st, n, day);
       }

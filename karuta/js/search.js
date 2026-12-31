@@ -1,5 +1,5 @@
 // Tìm thẻ: gõ chữ Nhật, kana, romaji, tiếng Việt hoặc âm Hán Việt (có dấu hay không đều được).
-import { CARDS } from './cards.js';
+import { CARDS, easyOf } from './cards.js';
 import { amAll, wordsIn } from './han.js';
 import { fold, kana, looseRomaji, plain, romaji, toHira } from './text.js';
 
@@ -7,8 +7,9 @@ let index = null;
 const build = () =>
   CARDS.map((c) => {
     const p = c.k === 'p';
-    const ja = [c.jp, ...(p ? [c.sj.map((x) => x[1]).join(''), ...c.alt.map((x) => x[0])] : [c.ex[0], ...c.col.map((x) => x[0]), c.ant?.[0] || ''])];
-    const vi = [c.vi, c.sv || '', ...(p ? [c.st.map((x) => x[1]).join(''), ...c.alt.map((x) => x[1])] : [c.ex[1], ...c.col.map((x) => x[1]), c.ant?.[1] || ''])];
+    const easy = easyOf(c.n);
+    const ja = [c.jp, ...(p ? [c.sj.map((x) => x[1]).join(''), ...c.alt.map((x) => x[0])] : [c.ex[0], ...c.col.map((x) => x[0]), c.ant?.[0] || '']), easy?.jp || '', c.was?.[0] || ''];
+    const vi = [c.vi, c.sv || '', ...(p ? [c.st.map((x) => x[1]).join(''), ...c.alt.map((x) => x[1])] : [c.ex[1], ...c.col.map((x) => x[1]), c.ant?.[1] || '']), easy?.vi || ''];
     const head = kana(c.jp);
     return {
       n: c.n,

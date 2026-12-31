@@ -1,8 +1,8 @@
 // Xem đủ một thẻ: hình, nghĩa, mẹo, câu, câu phụ, thẻ dễ lẫn, trí nhớ hiện tại.
 import { CONFUSABLES, card, extras, isPattern, isStory, jpOf, pdfPage, setOf, shortVi } from '../cards.js';
 import { dayMonth, dayOf, weekday } from '../days.js';
-import { extraRow, extrasTitle, from, headword, kindName, look, memo, notes, picture, pitch, sentence, sky } from '../face.js';
-import { chance, isSolid } from '../session.js';
+import { easier, extraRow, extrasTitle, formerly, from, headword, kindName, look, memo, notes, picture, pitch, sentence, sky } from '../face.js';
+import { chance, isSolid, renewed } from '../session.js';
 import { pieces, sentenceWords } from './han.js';
 import { TIP_MAX } from '../state.js';
 import { save, state } from '../store.js';
@@ -28,6 +28,7 @@ function content(n) {
     h('p', { class: 'gloss' }, c.vi),
     sen.el,
     from(n),
+    easier(n),
     pieces(n),
     isPattern(n) ? look(n) : null, // thẻ từ đã có mẹo kể chuyện trong hình
     memo(n),
@@ -51,6 +52,7 @@ function content(n) {
     ownTip(n),
     memory(n),
     h('p', { class: 'sub' }, isStory(n) ? `Câu tiếng Việt lấy từ chap ${c.src[0]} của truyện Người Trong Giang Hồ (Ngưu Lão), bản dịch trên TruyenQQ. Câu tiếng Nhật do app dịch.` : `Trang ${pdfPage(n)} trong file PDF.`),
+    formerly(n),
   );
 }
 
@@ -75,6 +77,7 @@ export function memoryLine(n) {
   const c = st.cards[n];
   const day = dayOf();
   if (!c) return 'Chưa học.';
+  if (renewed(st, n)) return 'Thẻ này vừa đổi câu. Lượt học sắp tới bạn sẽ gặp lại nó như thẻ mới.';
   const pct = Math.round(chance(c, day) * 100);
   const when = c.due <= day ? 'Tới hạn ôn hôm nay' : c.due === day + 1 ? 'Ôn lại ngày mai' : `Ôn lại ${weekday(c.due).toLowerCase()} ${dayMonth(c.due)}`;
   return c.raw ? `Mới xem mặt, chưa tự nhớ ra lần nào. ${when}.` : `${isSolid(c) ? 'Đã vững' : 'Đang ngấm'}, khả năng nhớ ra lúc này khoảng ${pct}%. ${when}.`;

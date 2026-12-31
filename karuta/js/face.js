@@ -1,6 +1,6 @@
 // Các mảnh của một thẻ dùng chung cho lúc học, lúc tra và trong trò chơi.
 import * as audio from './audio.js';
-import { card, extras, imgOf, isPattern, isStory, setOf, skyOf } from './cards.js';
+import { card, easyOf, extras, imgOf, isPattern, isStory, setOf, skyOf } from './cards.js';
 import { PITCH } from './data/cao-do.js';
 import { lookLine, marks } from './marks.js';
 import { save, state } from './store.js';
@@ -170,6 +170,18 @@ export function extraRow(x, { hidden = false } = {}) {
   if (hidden) row.setAttribute('aria-label', 'Chạm để xem câu tiếng Nhật');
   return row;
 }
+
+/** Cùng ý đó, nói bằng từ dễ hơn. Mặt thẻ vốn đã là câu hằng ngày thì không có. */
+export function easier(n) {
+  const x = easyOf(n);
+  return x ? h('div', { class: 'easier' }, h('p', { class: 'cap' }, 'Nói dễ hơn'), extraRow(x)) : null;
+}
+
+/** Thẻ đã đổi câu: trước đây là câu gì. */
+export const formerly = (n) => {
+  const { was } = card(n);
+  return was ? h('p', { class: 'sub' }, 'Trước bản 1.5 thẻ này là ', jp(was[0]), ` (${was[1]}). Câu đó không sai, chỉ là ít ai nói hằng ngày.`) : null;
+};
 
 export const extrasTitle = (n) => (isPattern(n) ? 'Thay ruột' : isStory(n) ? 'Dùng ngoài đời' : 'Hay đi với');
 

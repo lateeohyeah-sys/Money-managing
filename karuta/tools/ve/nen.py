@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nén hình đã vẽ (<thư mục>/<n>.png) sang img/<n>.webp, rồi đo màu mép hình cho js/data/mau.js (từ thẻ 151).
+"""Nén hình đã vẽ (<thư mục>/151.png, hình vẽ lại là 153-2.png) sang img/ cùng tên, rồi đo màu mép hình cho js/data/mau.js (từ thẻ 151).
     python3 tools/ve/nen.py <thư mục png> [số thẻ…]        cần: pip install pillow numpy"""
 import re, sys
 from pathlib import Path
@@ -42,11 +42,12 @@ src = mau.read_text("utf-8")
 rows = re.findall(r"^  \['#.*\],$", src, re.M)
 total = 0
 for png in sorted(SRC.glob("*.png"), key=lambda p: (len(p.stem), p.stem)):
-    if not png.stem.isdigit() or int(png.stem) < FIRST or (only and int(png.stem) not in only):
+    m = re.fullmatch(r"(\d{3})(-\d+)?", png.stem)
+    n = int(m[1]) if m else 0
+    if n < FIRST or (only and n not in only):
         continue
-    n = int(png.stem)
     im = Image.open(png).convert("RGB")
-    to = APP / f"img/{n:03d}.webp"
+    to = APP / f"img/{png.stem}.webp"
     im.save(to, "WEBP", quality=82, method=6)
     total += to.stat().st_size
     a = np.asarray(im).astype(float)

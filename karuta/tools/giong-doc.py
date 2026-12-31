@@ -2,7 +2,7 @@
 """Tạo giọng đọc: đọc cách phát âm trong giong-doc.json, nhờ VOICEVOX đọc, gói thành audio/NN-mã.mp3 và js/data/am-thanh.js.
 
 Cần: VOICEVOX Engine đang chạy (https://github.com/VOICEVOX/voicevox_engine, mặc định cổng 50021), ffmpeg, node.
-Sửa hay thêm câu: sửa js/data/the.js, bo.js, thoai.js hoặc thoai-bo.js, rồi sửa dòng cùng mã trong giong-doc.json. Cách ghi:
+Sửa hay thêm câu: sửa js/data/the.js, bo.js, thoai.js, thoai-bo.js hoặc de-hon.js, rồi sửa dòng cùng mã trong giong-doc.json. Cách ghi:
 kana katakana, ' sau âm cuối cùng còn cao, / ngắt cụm, 、 nghỉ hơi, _ trước nguyên âm câm.
 
   python3 tools/giong-doc.py                # làm lại tất cả
@@ -56,8 +56,8 @@ def post(path, params, body=None, raw=False):
 def app_data():
     """Đọc dữ liệu thẻ thẳng từ các module JS của app."""
     code = """
-      import { CARDS, SETS, floorsBy } from './js/cards.js';
-      console.log(JSON.stringify({ cards: CARDS, sets: SETS, floors: floorsBy('mix') }));
+      import { CARDS, SETS, easyOf, floorsBy } from './js/cards.js';
+      console.log(JSON.stringify({ cards: CARDS.map((c) => ({ ...c, easy: easyOf(c.n)?.jp })), sets: SETS, floors: floorsBy('mix') }));
     """
     return json.loads(subprocess.run(['node', '--input-type=module', '-e', code], cwd=APP, check=True, capture_output=True, text=True).stdout)
 
@@ -79,6 +79,8 @@ def pieces(cid, data):
         return [t for _, t in c['sj']] if c['k'] == 'p' else c['ex'][0].split('*')
     if kind == 'a':
         return c['alt'][int(cid[-1])][0].split('*')
+    if kind == 'd':
+        return c['easy'].split('*')
     return None
 
 
@@ -141,6 +143,8 @@ def floor_ids(floor, cards):
             ids += [f'a{n}_{i}' for i in range(len(c['alt']))]
         else:
             ids += [f'c{n}_{i}' for i in range(len(c['col']))] + ([f'o{n}'] if c.get('ant') else [])
+        if c.get('easy'):
+            ids.append(f'd{n}')
     return ids + [f"b{floor['combo']}"]
 
 
@@ -148,7 +152,7 @@ HEAD = """// Mục lục giọng đọc (file do tools/giong-doc.py tạo, đừ
 // Mỗi tầng một file mp3 gồm nhiều câu nối nhau, cắt ra theo vị trí. Đuôi tên file là mã nội dung: đọc lại thì tên đổi theo.
 export const PACKS = [%s];
 // mã: [tầng, vị trí byte, số byte, độ dài ms, mốc]
-// Mã: h = thẻ, s = câu chính, a = thay ruột, c = hay đi với, o = ngược lại, b = câu ghép của bộ.
+// Mã: h = thẻ, s = câu chính, a = thay ruột, c = hay đi với, o = ngược lại, d = nói dễ hơn, b = câu ghép của bộ.
 // Mốc: [bắt đầu, kết thúc] tính bằng ms của từng mảnh câu, 0 = mảnh chỉ có dấu câu. Với câu có *phần nhấn*, mảnh chia theo dấu *.
 export const CLIPS = {
 """

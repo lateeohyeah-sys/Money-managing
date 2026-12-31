@@ -2,9 +2,9 @@
 import * as audio from '../audio.js';
 import { CARDS, SETS, SITUATIONS, card, comboOf, extras, imgOf, isPattern, isStory, sceneOf, shortVi } from '../cards.js';
 import { dayOf } from '../days.js';
-import { extraRow, extrasTitle, from, headword, kindName, look, memo, notes, oneExtra, picture, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
+import { easier, extraRow, extrasTitle, formerly, from, headword, kindName, look, memo, notes, oneExtra, picture, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
 import { keepAwake } from '../platform.js';
-import { answer, compose, composePractice, composeTranslate, preview, rivals, shuffle } from '../session.js';
+import { answer, compose, composePractice, composeTranslate, mend, met, preview, renewed, rivals, shuffle } from '../session.js';
 import { dropPractice } from '../state.js';
 import { flush, replace, save, state } from '../store.js';
 import { chunks, h, icon, jp, mixed, ruby, toast, wait } from '../ui.js';
@@ -23,7 +23,10 @@ function open(name, arg) {
   const day = dayOf();
   const cur = st.session;
   if (name === 'hoc') {
-    if (cur && cur.day === day && !cur.done && cur.kind !== 'practice' && (!arg || arg === cur.kind)) return; // học tiếp
+    if (cur && cur.day === day && !cur.done && cur.kind !== 'practice' && (!arg || arg === cur.kind)) {
+      if (mend(st, hourNow())) save();
+      if (!cur.done) return; // học tiếp
+    }
     const [kind = 'ride', nw] = arg.split('-');
     st.session = compose(st, day, { kind: kind || 'ride', hour: hourNow(), nw: nw ? Number(nw) : null });
     save();
@@ -42,7 +45,7 @@ function open(name, arg) {
   }
   save();
 }
-const ready = (st, id) => (id[0] === 'b' ? comboOf(id).cards : sceneOf(id).cards).every((n) => st.cards[n]);
+const ready = (st, id) => (id[0] === 'b' ? comboOf(id).cards : sceneOf(id).cards).every((n) => st.cards[n] && !renewed(st, n));
 
 function render(root, { name, arg, go }) {
   open(name, arg || '');
@@ -215,12 +218,13 @@ function render(root, { name, arg, go }) {
     // Gặp thẻ lần đầu: đoán trước, rồi mới xem nghĩa, mẹo nhớ và câu.
     intro({ n }) {
       cardArt(n);
+      const again = renewed(state(), n); // từng học, nay đổi câu
       const hw = headword(n);
-      front([h('p', { class: 'cap' }, 'Thẻ mới · ', kindName(n), ' · ', setTag(n)), hw.el, amHint(n), look(n), h('p', { class: 'ask' }, 'Vậy nghĩa là gì? Đoán thử rồi lật.')], () => {
+      front([h('p', { class: 'cap' }, again ? 'Câu mới cho thẻ cũ · ' : 'Thẻ mới · ', kindName(n), ' · ', setTag(n)), hw.el, amHint(n), look(n), h('p', { class: 'ask' }, 'Vậy nghĩa là gì? Đoán thử rồi lật.')], () => {
         shrink();
         const sen = sentence(n);
         // Câu nằm sát nghĩa: giọng đọc đang đọc câu thì mắt phải thấy câu, khỏi cuộn
-        put(hw.el, h('p', { class: 'gloss' }, card(n).vi), sen.el, from(n), pieces(n), memo(n), notes(n), sentenceWords(n));
+        put(hw.el, h('p', { class: 'gloss' }, card(n).vi), sen.el, from(n), again ? formerly(n) : null, easier(n), pieces(n), memo(n), notes(n), sentenceWords(n));
         foot(h('div', { class: 'pair' }, btn('Biết từ trước', () => done({ known: true }), 'quiet'), btn('Tiếp', () => done())));
         setKeys({ Enter: () => done(), r: sen.play });
         sen.play();
@@ -305,7 +309,7 @@ function render(root, { name, arg, go }) {
         shrink();
         const hw = headword(n);
         const sen = sentence(n);
-        put(hw.el, h('p', { class: 'gloss' }, c.vi), sen.el, from(n), pieces(n, { shut: why !== 'new' && why !== 'again' }), memo(n), why === 'due' || why === 'cram' ? oneExtra(n) : null);
+        put(hw.el, h('p', { class: 'gloss' }, c.vi), sen.el, from(n), easier(n), pieces(n, { shut: why !== 'new' && why !== 'again' }), memo(n), why === 'due' || why === 'cram' ? oneExtra(n) : null);
         gradeDock(item);
         keys.r = sen.play;
         readBoth(hw.play, sen.play);
@@ -339,7 +343,7 @@ function render(root, { name, arg, go }) {
         reveal();
         shrink();
         const sen = sentence(n);
-        put(sen.el, headword(n, { small: true }).el, h('p', { class: 'ask' }, 'Khung câu đúng là được, chi tiết lệch chút không sao.'), oneExtra(n));
+        put(sen.el, headword(n, { small: true }).el, h('p', { class: 'ask' }, 'Khung câu đúng là được, chi tiết lệch chút không sao.'), easier(n), oneExtra(n));
         gradeDock(item);
         sen.play();
       });
@@ -417,7 +421,7 @@ function render(root, { name, arg, go }) {
     cloze(item) {
       const c = card(item.n);
       cardArt(item.n, { small: true, asking: true });
-      const near = Object.keys(state().cards).map(Number);
+      const near = met(state());
       const words = CARDS.filter((x) => x.k === 'w' && x.n !== item.n && !rivals(x.n, item.n)).map((x) => x.n);
       const pool = shuffle(words.filter((n) => near.includes(n)));
       const picks = [...pool, ...shuffle(words.filter((n) => !near.includes(n)))].slice(0, 3);

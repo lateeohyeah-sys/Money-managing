@@ -1,5 +1,5 @@
 // Tra Hán Việt: âm và nghĩa của từng chữ, từng mảnh của thẻ, từng từ trong câu; và quy tắc đoán âm On.
-import { CARDS, card, extras, isPattern, mainJp } from './cards.js';
+import { CARDS, card, easyOf, extras, isPattern, mainJp } from './cards.js';
 import { CHU } from './data/chu-han.js';
 import { OWN, PARTS, WORDS } from './data/han-viet.js';
 import { fold, plain, rubyRuns, toHira } from './text.js';
@@ -60,7 +60,7 @@ export const amAll = (n) => amOf(plain(card(n).jp));
 // ---------- Từ trong câu ----------
 
 const readings = new Map();
-for (const c of CARDS) for (const t of [c.jp, mainJp(c.n), ...extras(c.n).map((x) => x.jp)]) for (const r of rubyRuns(t.replace(/\*/g, ''))) if (r.r && !readings.has(r.t)) readings.set(r.t, r.r);
+for (const c of CARDS) for (const t of [c.jp, mainJp(c.n), ...extras(c.n).map((x) => x.jp), easyOf(c.n)?.jp || '']) for (const r of rubyRuns(t.replace(/\*/g, ''))) if (r.r && !readings.has(r.t)) readings.set(r.t, r.r);
 
 /** từ → { w, rd: cách đọc, am, rel: '=' cùng nghĩa, '~' gần nghĩa, '!' lệch nghĩa, '' không có trong tiếng Việt, ng, note } */
 export const WORD = new Map(

@@ -5,7 +5,7 @@ import { READINGS } from '../data/am-doc.js';
 import { dayOf } from '../days.js';
 import { sentence, speak, spoken } from '../face.js';
 import { TRAPS } from '../han.js';
-import { logOf, shuffle } from '../session.js';
+import { logOf, renewed, shuffle } from '../session.js';
 import { save, state } from '../store.js';
 import { plain, rubyRuns } from '../text.js';
 import { h, icon, jp, mixed, ruby } from '../ui.js';
@@ -15,7 +15,7 @@ import { explain } from './han.js';
 // ---------- Phân biệt ----------
 
 function diffQuestions(st, arg) {
-  const open = CONFUSABLES.map((g, i) => ({ g, i })).filter(({ g }) => g.ids.every((n) => st.cards[n]));
+  const open = CONFUSABLES.map((g, i) => ({ g, i })).filter(({ g }) => g.ids.every((n) => st.cards[n] && !renewed(st, n)));
   const groups = arg ? open.filter((x) => String(x.i) === arg) : shuffle(open).sort((a, b) => (st.games.groups[a.i] ?? -1) - (st.games.groups[b.i] ?? -1)).slice(0, 3);
   return groups.flatMap(({ g, i }) => {
     const ids = shuffle(g.ids).slice(0, 3);

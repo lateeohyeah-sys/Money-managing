@@ -3,6 +3,7 @@ import { CARDS as OFFICE } from './data/the.js';
 import { SETS as OFFICE_SETS, SITUATIONS as OFFICE_SITUATIONS } from './data/bo.js';
 import { THOAI } from './data/thoai.js';
 import { THOAI_SETS, THOAI_SITUATIONS } from './data/thoai-bo.js';
+import { EASY } from './data/de-hon.js';
 import { FLOORS } from './data/lo-trinh.js';
 import { CONFUSABLES } from './data/phan-biet.js';
 import { SKY } from './data/mau.js';
@@ -26,7 +27,8 @@ export const jpOf = (n) => plain(card(n).jp);
 export const shortVi = (n) => card(n).sv || card(n).vi;
 // Hình của PDF có sẵn chữ Nhật của đáp án. Mỗi hình có thêm một bản đã xoá chữ (img/che-…), dùng lúc đang hỏi.
 export const WORDY_ART = [12, 23, 27, 34, 40, 46, 77, 107, 111, 141, 149];
-export const imgOf = (n, asking = false) => `img/${asking && WORDY_ART.includes(n) ? 'che-' : ''}${String(n).padStart(3, '0')}.webp`;
+/** Hình vẽ lại thì mang tên mới (153-2.webp): máy cất hình theo tên, trùng tên là cứ thấy hình cũ. */
+export const imgOf = (n, asking = false) => `img/${asking && WORDY_ART.includes(n) ? 'che-' : ''}${String(n).padStart(3, '0')}${card(n).art ? `-${card(n).art}` : ''}.webp`;
 export const skyOf = (n) => SKY[n - 1];
 /** Trang của thẻ trong file PDF gốc (chỉ có với thẻ công sở). */
 export const pdfPage = (n) => 7 + 14 * (setOf(n).n - 1) + ((n - 1) % 10);
@@ -43,6 +45,9 @@ export function extras(n) {
   if (c.ant) list.push({ id: `o${n}`, jp: c.ant[0], vi: c.ant[1], ant: true });
   return list;
 }
+
+/** Cùng ý với câu chính, nói bằng từ dễ hơn. Mặt thẻ vốn đã là câu hằng ngày thì không có. */
+export const easyOf = (n) => (EASY[n] ? { id: `d${n}`, jp: EASY[n][0], vi: EASY[n][1] } : null);
 
 /** Mười thẻ của một bộ, theo số thẻ. */
 export const cardsOf = (s) => Array.from({ length: 10 }, (_, i) => (s.n - 1) * 10 + i + 1);

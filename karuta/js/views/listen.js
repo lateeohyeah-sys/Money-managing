@@ -4,7 +4,7 @@ import * as audio from '../audio.js';
 import { card, imgOf, isPattern, jpOf, shortVi } from '../cards.js';
 import { dayOf } from '../days.js';
 import { headword, picture, sky, toneOf, viLine } from '../face.js';
-import { chance, shuffle } from '../session.js';
+import { chance, met, shuffle } from '../session.js';
 import { state } from '../store.js';
 import { chunks, h, icon, jp, toast } from '../ui.js';
 
@@ -14,7 +14,7 @@ const COUNT = 20;
 function render(root, { go }) {
   const st = state();
   const day = dayOf();
-  const known = Object.keys(st.cards).map(Number);
+  const known = met(st);
   // Thẻ sắp quên trước, rồi xáo để không thành một chuỗi thuộc lòng
   const list = shuffle([...known].sort((a, b) => chance(st.cards[a], day) - chance(st.cards[b], day)).slice(0, COUNT));
   if (!list.length) {

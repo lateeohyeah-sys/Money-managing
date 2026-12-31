@@ -3,6 +3,7 @@ import { CONFUSABLES, SETS, SITUATIONS, isStory } from '../cards.js';
 import { READINGS } from '../data/am-doc.js';
 import { TRAPS } from '../han.js';
 import { picture, sky } from '../face.js';
+import { met, renewed } from '../session.js';
 import { state } from '../store.js';
 import { h, icon } from '../ui.js';
 import { MODES, RIVALS, prefs } from './karuta.js';
@@ -11,8 +12,8 @@ const DICH_ART = 151; // thẻ mượn hình cho dòng Dịch lời thoại
 
 function render(root, { go }) {
   const st = state();
-  const known = Object.keys(st.cards).map(Number);
-  const has = (n) => !!st.cards[n];
+  const known = met(st);
+  const has = (n) => !!st.cards[n] && !renewed(st, n);
   const fan = (known.length >= 3 ? [...known].sort((a, b) => st.cards[b].last - st.cards[a].last || b - a) : [71, 10, 53]).slice(0, 3);
 
   const start = h('button', { type: 'button', class: 'btn main wide', onclick: () => go('karuta') }, 'Vào sân');

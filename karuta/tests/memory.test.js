@@ -5,8 +5,8 @@ import { CARDS, FLOORS, SETS, SITUATIONS, TOTAL, isPattern, isStory } from '../j
 import { dayOf, fullDate, jpDate, weekIndex, weekdayShort } from '../js/days.js';
 import { first, intervalFor, next, recallChance } from '../js/fsrs.js';
 import {
-  BACKLOG, BATCH, DICH, DUE_CAP, SOLID, answer, chance, compose, composePractice, composeTranslate, dueCards, estimate, firstGrade, flagWeak, formatFor,
-  isSolid, moreItems, nextRide, pickDue, preview, review, rivals, seeded, spread, totals, unseen,
+  BACKLOG, BATCH, DICH, DUE_CAP, SOLID, answer, chance, changed, compose, composePractice, composeTranslate, dueCards, estimate, firstGrade, flagWeak, formatFor,
+  isSolid, mend, met, moreItems, nextRide, pickDue, preview, renewed, review, rivals, seeded, spread, takes, totals, unseen,
 } from '../js/session.js';
 import { forecast } from '../js/sim.js';
 import { DEFAULTS, cleanState, emptyState } from '../js/state.js';
@@ -394,4 +394,136 @@ test('thứ tự PDF: học đúng bộ 1 tới 15 như sách, rồi tới lời
   fullDay(st, DAY);
   assert.deepEqual(Object.keys(st.cards).map(Number).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.equal(BATCH, 5);
+});
+
+// ---------- Thẻ đổi câu ----------
+
+const EDITED = CARDS.filter((c) => c.ed).map((c) => c.n);
+/** Người đã học các thẻ này từ bản chưa đổi câu: tiến độ chưa có ed. */
+function learnedBefore(nums, set = {}) {
+  const st = fresh(set);
+  for (const n of nums) st.cards[n] = { s: 30, d: 5, due: DAY + 9, last: DAY - 5, first: DAY - 20, reps: 3, lapses: 0, lay: 7 };
+  st.start = DAY - 20;
+  return st;
+}
+const upTo = (k) => Array.from({ length: k }, (_, i) => i + 1);
+
+test('thẻ đổi câu: học lại trước thẻ mới, không bị hỏi như câu cũ, số thẻ đang nhớ không tụt', () => {
+  const st = learnedBefore(upTo(TOTAL));
+  for (const n of [...EDITED, 1, 2]) st.cards[n].due = DAY - 1;
+  const was = structuredClone(st);
+  assert.deepEqual(EDITED.filter((n) => !renewed(st, n)), []);
+  assert.deepEqual(dueCards(st, DAY), [1, 2], 'tới hạn thì cũng không hỏi câu chưa từng thấy');
+  assert.equal(met(st).length, TOTAL - EDITED.length);
+  assert.deepEqual([...changed(st)].sort((a, b) => a - b), EDITED);
+  for (let i = 0; i < EDITED.length; i += BATCH) {
+    const five = changed(st).slice(i, i + BATCH);
+    assert.ok(!five.some((a) => five.some((b) => rivals(a, b))), `nhóm ${five} có thẻ dễ lẫn`);
+  }
+  const r = nextRide(st, DAY, 8);
+  assert.deepEqual([r.nw, r.again, r.rest, r.due], [10, 10, EDITED.length, 2]);
+  assert.deepEqual(totals(st, DAY), totals(was, DAY));
+  assert.deepEqual([totals(st, DAY).met, totals(st, DAY).solid], [TOTAL, TOTAL]);
+  forecast(st, DAY);
+  assert.deepEqual(st, was, 'mới mở app thì chưa ghi gì');
+
+  ride(st, DAY);
+  const intros = st.session.q.filter((x) => x.k === 'intro').map((x) => x.n);
+  assert.deepEqual(intros, changed(st).slice(0, 10));
+  assert.ok(st.session.q.every((x) => x.why !== 'due' || x.n < 3));
+  assert.ok(st.session.q.filter((x) => x.k === 'grab').every((x) => x.fill.every((n) => !renewed(st, n))));
+  play(st);
+  for (const n of intros) {
+    assert.ok(!renewed(st, n));
+    assert.equal(st.cards[n].ed, 2);
+    assert.equal(st.cards[n].first, DAY - 20, 'vẫn nhớ ngày gặp thẻ lần đầu');
+    assert.equal(st.cards[n].due, DAY + 1);
+  }
+  assert.equal(st.log[DAY].nw, 10);
+  assert.equal(Object.keys(st.cards).length, TOTAL);
+  const rest = changed(st);
+  assert.equal(rest.length, EDITED.length - 10);
+  for (const n of [...rest, ...met(st).filter((x) => x > 2 && !intros.includes(x))]) assert.deepEqual(st.cards[n], was.cards[n], `thẻ ${n} chưa học tới thì giữ nguyên số liệu`);
+
+  let day = DAY;
+  while (changed(st).length) fullDay(st, ++day);
+  assert.ok(day - DAY <= 3, `học lại xong sau ${day - DAY} ngày`);
+  assert.deepEqual([nextRide(st, day + 1, 8).nw, nextRide(st, day + 1, 8).rest], [0, 0]);
+});
+
+test('thẻ đổi câu lẻ nhóm: thẻ chưa gặp vẫn vào tròn từng nhóm năm', () => {
+  const office = FLOORS.slice(0, 2).flatMap((f) => f.cards);
+  const st = learnedBefore([...office, ...EDITED.slice(0, 3)], { pace: 15 });
+  assert.equal(takes(st, BATCH), 3, 'học thêm thì gặp ba thẻ đổi câu trước');
+  const r = nextRide(st, DAY, 8);
+  assert.deepEqual([r.nw, r.again], [8, 3]);
+  const q = ride(st, DAY).q.filter((x) => x.k === 'intro' || x.k === 'grab');
+  assert.equal(q.map((x) => x.k).join(' '), 'intro intro intro grab intro intro intro intro intro grab');
+  fullDay(st, DAY);
+  assert.equal(st.log[DAY].nw, 13);
+  assert.equal(nextRide(st, DAY, 20).nw, 0, 'còn hai suất lẻ thì để mai');
+  fullDay(st, DAY + 1);
+  assert.equal(st.log[DAY + 1].nw, 15);
+});
+
+test('câu ghép và tình huống có thẻ đổi câu: đợi gặp lại thẻ đó rồi mới hỏi', () => {
+  const set = SETS.find((x) => x.combo.cards.some((n) => EDITED.includes(n)));
+  const id = `b${set.n}`;
+  const st = learnedBefore(set.combo.cards);
+  assert.deepEqual(moreItems(st, DAY), { due: [], fresh: [] });
+  st.more[id] = { s: 3, d: 5, due: DAY, last: DAY - 3, first: DAY - 3, reps: 1, lapses: 0, lay: 0 };
+  assert.deepEqual(moreItems(st, DAY).due, []);
+  assert.ok(ride(st, DAY).q.some((x) => x.id === id), 'lượt nào học lại đủ thẻ thì cuối lượt có câu ghép');
+  play(st);
+  assert.ok(st.more[id].due > DAY);
+
+  const k = SITUATIONS.findIndex((s) => s.cards.some((n) => EDITED.includes(n)));
+  const two = learnedBefore(SITUATIONS[k].cards);
+  assert.ok(!moreItems(two, DAY).fresh.includes(`t${k + 1}`));
+  for (const n of SITUATIONS[k].cards) two.cards[n].ed = 2;
+  assert.ok(moreItems(two, DAY).fresh.includes(`t${k + 1}`));
+});
+
+test('đang dở lượt học thì app lên bản đổi câu: bỏ bước hỏi câu cũ, phần còn lại học tiếp', () => {
+  const [a, b] = EDITED;
+  const set = SETS.find((x) => x.combo.cards.includes(179));
+  const st = learnedBefore([5, 9, 12, a, b, ...set.combo.cards]);
+  const q = [
+    { k: 'recall', n: 5, why: 'due' },
+    { k: 'recall', n: a, why: 'due' },
+    { k: 'grab', set: [b, 9, 12], fill: [a, 5] },
+    { k: 'recall', n: b, why: 'new' },
+    { k: 'recall', n: 9, why: 'new' },
+    { k: 'grab', set: [a, 9], fill: [] },
+    { k: 'cloze', n: b, why: 'final' },
+    { k: 'combo', id: `b${set.n}` },
+    { k: 'recall', n: 12, why: 'due' },
+  ];
+  st.session = { day: DAY, kind: 'ride', q, i: 1, nw: { [b]: { f: 0, k: 0, l: 0, m: 3 }, 9: { f: 0, k: 0, l: 0, m: 3 } }, ok: 1, rv: 1, ms: 0, bad: [] };
+  const cards = structuredClone(st.cards);
+  assert.equal(mend(st, 8), true);
+  assert.deepEqual(st.session.q, [q[0], { k: 'grab', set: [9, 12], fill: [5] }, q[4], q[8]]);
+  assert.deepEqual(Object.keys(st.session.nw), ['9']);
+  assert.equal(st.session.i, 1);
+  assert.deepEqual(st.cards, cards, 'không đụng tới số liệu của thẻ nào');
+  assert.equal(mend(st, 8), false, 'lần sau mở thì không sửa nữa');
+  assert.deepEqual(cleanState(JSON.parse(JSON.stringify(st))).session.q, st.session.q);
+  play(st);
+
+  st.session = { ...st.session, q: [q[0], q[1]], i: 1, done: false };
+  assert.equal(mend(st, 8), true);
+  assert.equal(st.session.done, true, 'không còn bước nào thì lượt đó xong');
+});
+
+test('luyện thêm và dịch lời thoại không lấy thẻ đổi câu chưa gặp lại', () => {
+  const st = learnedBefore([1, 2, ...upTo(TOTAL).slice(150)]);
+  for (let i = 0; i < 20; i++) assert.ok(composeTranslate(st, DAY, seeded(i)).q.every((x) => !EDITED.includes(x.n)));
+  assert.deepEqual(composePractice(st, DAY, [1, EDITED[0], 2]).q.map((x) => x.n).sort(), [1, 2]);
+});
+
+test('dự báo tính cả những thẻ phải học lại', () => {
+  const st = learnedBefore(upTo(TOTAL), { pace: 10 });
+  assert.equal(forecast(st, DAY).met - DAY + 1, EDITED.length / 10);
+  for (const n of EDITED) st.cards[n].ed = 2;
+  assert.equal(forecast(st, DAY).met, DAY);
 });
