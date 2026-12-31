@@ -465,4 +465,185 @@ export const CHU = `
 丼|đảm|タン|cái tô|
 辿||テン|lần theo|
 込|||vào trong, dồn vào|
+女|nữ|ジョ・ニョ|phụ nữ, con gái|phụ nữ
+争|tranh|ソウ|giành nhau|chiến tranh
+忘|vong|ボウ|quên|
+改|cải|カイ|sửa cho khác đi|cải cách
+怪|quái|カイ・ケ|lạ, đáng ngờ; 怪我 là bị thương|quái vật
+紹|thiệu|ショウ|nối cho hai bên biết nhau|giới thiệu
+介|giới|カイ|đứng giữa hai bên|giới thiệu
+破|phá|ハ|làm vỡ, làm rách|phá hoại
+恨|hận|コン|giận mà để bụng|thù hận
+仲|trọng|チュウ|quan hệ giữa người với người|trọng tài
+失|thất|シツ|mất, lỡ|thất vọng
+敗|bại|ハイ|thua, hỏng|thất bại
+勝|thắng|ショウ|hơn, thắng|chiến thắng
+負|phụ|フ|thua; gánh trên lưng|phụ trách
+恋|luyến|レン|yêu, nhớ người yêu|lưu luyến
+八|bát|ハチ|tám|bát quái
+家|gia|カ・ケ|nhà|gia đình
+飯|phạn|ハン|cơm|
+眼|nhãn|ガン|mắt|nhãn khoa
+彼|bỉ|ヒ|anh ấy; bên kia|
+口|khẩu|コウ・ク|miệng|khẩu hiệu
+味|vị|ミ|mùi vị, ý vị|gia vị
+力|lực|リョク・リキ|sức|năng lực
+綺|ỷ|キ|đẹp, lụa có hoa|
+麗|lệ|レイ|đẹp|diễm lệ
+普|phổ|フ|rộng khắp, chỗ nào cũng có|phổ biến
+義|nghĩa|ギ|lẽ phải, việc nên làm|nghĩa vụ
+並|tịnh|ヘイ|xếp thành hàng|
+偽|ngụy|ギ|giả|ngụy tạo
+善|thiện|ゼン|tốt, lành|từ thiện
+心|tâm|シン|lòng, trái tim|tâm hồn
+配|phối|ハイ|chia ra, để ý tới|phân phối
+世|thế|セ・セイ|cõi đời|thế giới
+友|hữu|ユウ|bạn|hữu nghị
+幸|hạnh|コウ|may, sung sướng|hạnh phúc
+皆|giai|カイ|tất cả mọi người|
+族|tộc|ゾク|họ hàng, dòng họ|gia tộc
+許|hứa|キョ|cho phép, tha|
+収|thu|シュウ|gom vào, cất vào|thu nhập
+座|tọa|ザ|ngồi, chỗ ngồi|tọa độ
+借|tá|シャク|mượn|
+営|doanh|エイ|làm ăn, trông coi|kinh doanh
+濡|nhu|ジュ|ướt|
+衣|y|イ|áo quần|y phục
+着|trước|チャク|mặc vào; tới nơi|
+祭|tế|サイ|lễ hội, cúng|tế lễ
+悔|hối|カイ|tiếc việc đã làm|hối hận
+買|mãi|バイ|mua|
+諦|đế|テイ|bỏ cuộc, thôi không mong nữa|
+酒|tửu|シュ|rượu|tửu lượng
+男|nam|ダン・ナン|đàn ông, con trai|nam giới
+恩|ân|オン|ơn|ân nhân
+夢|mộng|ム|giấc mơ|ác mộng
+賞|thưởng|ショウ|giải, khen|giải thưởng
+働|động|ドウ|làm việc|lao động
+筋|cân|キン|gân; đường ngay, lý lẽ|
+敵|địch|テキ|kẻ đối đầu|kẻ địch
+膝|tất|シツ|đầu gối|
+員|viên|イン|người trong một nhóm|nhân viên
+旅|lữ|リョ|đi chơi xa|lữ hành
+悟|ngộ|ゴ|hiểu ra trong lòng|giác ngộ
+界|giới|カイ|một cõi, một giới|thế giới
+怒|nộ|ド|giận|phẫn nộ
+避|tị|ヒ|né, tránh|tị nạn
+試|thí|シ|thử, thi|thí nghiệm
+神|thần|シン・ジン|thần, trời|thần linh
+授|thụ|ジュ|trao cho|
+埋|mai|マイ|chôn, lấp|mai táng
+減|giảm|ゲン|bớt|giảm giá
+兄|huynh|ケイ・キョウ|anh trai|phụ huynh
+貴|quý|キ|quý, sang|quý giá
+疑|nghi|ギ|ngờ|nghi ngờ
+飲|ẩm|イン|uống|ẩm thực
+地|địa|チ・ジ|đất, chỗ|địa chỉ
+寝|tẩm|シン|ngủ, nằm|lăng tẩm
+坊|phường|ボウ・ボッ|cậu bé, chú tiểu; 寝坊 là ngủ nướng|phường
+昔|tích|セキ|ngày xưa|cổ tích
+遠|viễn|エン|xa|viễn thông
+慮|lự|リョ|nghĩ cho kỹ|tư lự
+免|miễn|メン|tha cho, khỏi phải|miễn phí
+杯|bôi|ハイ|cái ly; đếm ly|
+誕|đản|タン|sinh ra|Phật đản
+黙|mặc|モク|im lặng|trầm mặc
+狂|cuồng|キョウ|điên; lệch khỏi chỗ đúng|điên cuồng
+盾|thuẫn|ジュン|cái khiên|mâu thuẫn
+店|điếm|テン|tiệm|khách điếm
+猶|do|ユウ|chần chừ|do dự
+策|sách|サク|cách, kế|chính sách
+母|mẫu|ボ|mẹ|phụ mẫu
+盗|đạo|トウ|ăn trộm|đạo tặc
+頼|lại|ライ|nhờ, dựa vào|ỷ lại
+替|thế|タイ|thay|thay thế
+舞|vũ|ブ|múa|vũ công
+嫌|hiềm|ケン|ghét, không ưa|hiềm khích
+君|quân|クン|bạn, cậu, em (gọi thân)|quân tử
+物|vật|ブツ・モツ|đồ vật|động vật
+辛|tân|シン|cay, cực|
+繁|phồn|ハン|đông, nhiều việc|phồn hoa
+償|thường|ショウ|đền bù|bồi thường
+夜|dạ|ヤ|đêm|dạ hội
+眠|miên|ミン|ngủ|thôi miên
+映|ánh|エイ|chiếu lên|phản ánh
+倍|bội|バイ|gấp mấy lần|gấp bội
+肌|cơ|キ|da|
+脱|thoát|ダツ|cởi ra, ra khỏi|giải thoát
+好|hảo|コウ|thích, tốt|hoàn hảo
+暑|thử|ショ|nóng (trời)|
+掛|quải|カイ|treo, móc|
+甘|cam|カン|ngọt; dễ dãi|cam thảo
+市|thị|シ|chợ, thành phố|thị trường
+遭|tao|ソウ|gặp phải|tao ngộ
+夏|hạ|カ・ゲ|mùa hè|lập hạ
+矢|thỉ|シ|mũi tên|
+窓|song|ソウ|cửa sổ|song cửa
+縁|duyên|エン|mối dây nối người với người|nhân duyên
+想|tưởng|ソウ|nghĩ tới, nhớ|tư tưởng
+為|vi|イ|làm|hành vi
+越|việt|エツ|vượt qua|ưu việt
+協|hiệp|キョウ|góp sức|hiệp hội
+赤|xích|セキ|màu đỏ|xích đạo
+副|phó|フク|đi kèm, phụ|phó giám đốc
+宿|túc|シュク|trọ lại; 宿題 là bài tập về nhà|ký túc xá
+勉|miễn|ベン|gắng sức|miễn cưỡng
+棒|bổng|ボウ|cây gậy|
+婚|hôn|コン|cưới|hôn nhân
+命|mệnh|メイ・ミョウ|mạng sống|sinh mệnh
+拾|thập|シュウ・ジュウ|nhặt|thu thập
+財|tài|ザイ・サイ|tiền của|tài sản
+布|bố|フ|vải|tấm bố
+守|thủ|シュ・ス|giữ, canh|bảo thủ
+死|tử|シ|chết|tử vong
+尽|tận|ジン|dùng hết, tới cùng|tận tâm
+山|sơn|サン|núi|giang sơn
+身|thân|シン|thân mình|thân thể
+寒|hàn|カン|lạnh|hàn đới
+首|thủ|シュ|cái cổ, cái đầu|thủ đô
+突|đột|トツ|đâm tới; bất ngờ|đột ngột
+徹|triệt|テツ|suốt tới cùng|triệt để
+活|hoạt|カツ|sống, linh hoạt|sinh hoạt
+帽|mạo|ボウ|cái nón|
+交|giao|コウ|qua lại, trao đổi|giao thông
+渉|thiệp|ショウ|dính vào, lội qua|can thiệp
+従|tùng|ジュウ|đi theo, nghe theo|
+筒|đồng|トウ|cái ống|
+室|thất|シツ|phòng|nội thất
+緒|tự|ショ・チョ|đầu mối; 一緒 là cùng nhau|tình tự
+集|tập|シュウ|gom lại|tập trung
+小|tiểu|ショウ|nhỏ|tiểu học
+花|hoa|カ|bông hoa|hoa hậu
+肉|nhục|ニク|thịt, thân xác|cốt nhục
+傘|tản|サン|cây dù|
+穏|ổn|オン|yên, êm|ổn định
+便|tiện|ベン・ビン|thuận lợi|tiện lợi
+望|vọng|ボウ・モウ|mong|hy vọng
+警|cảnh|ケイ|báo cho đề phòng|cảnh sát
+察|sát|サツ|xem xét|cảnh sát
+益|ích|エキ|lợi, có lợi|lợi ích
+逃|đào|トウ|chạy trốn|đào tẩu
+荷|hà|カ|hành lý, món đang vác|
+吹|xuy|スイ|thổi|
+鬼|quỷ|キ|quỷ|ma quỷ
+騒|tao|ソウ|ồn ào, làm loạn|
+過|quá|カ|đi qua, vượt quá|quá khứ
+去|khứ|キョ・コ|đi mất, đã qua|quá khứ
+皮|bì|ヒ|lớp da, vỏ|bao bì
+超|siêu|チョウ|vượt lên trên|siêu thị
+海|hải|カイ|biển|hải sản
+喜|hỷ|キ|vui, mừng|song hỷ
+憂|ưu|ユウ|lo buồn|ưu phiền
+頃|khoảnh|ケイ|khoảng lúc đó|khoảnh khắc
+株|chu|シュ|cổ phiếu; gốc cây|
+価|giá|カ|giá tiền|giá trị
+荒|hoang|コウ|dữ, động, bỏ hoang|hoang dã
+貸|thải|タイ|cho mượn|
+食|thực|ショク|ăn|thực phẩm
+卒|tốt|ソツ|xong; 卒業 là ra trường|tốt nghiệp
+関|quan|カン|dính tới, liên quan|quan hệ
+係|hệ|ケイ|dính tới|quan hệ
+欠|khiếm|ケツ|thiếu, vắng|khiếm khuyết
+建|kiến|ケン・コン|dựng lên|kiến trúc
+弟|đệ|テイ・ダイ|em trai|đệ tử
 `;

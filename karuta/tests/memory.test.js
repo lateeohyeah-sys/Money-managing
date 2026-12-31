@@ -1,11 +1,11 @@
 // Mô hình trí nhớ, cách ghép một lượt học, cách chấm và dự báo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CARDS, FLOORS, SETS, SITUATIONS, TOTAL, isPattern } from '../js/cards.js';
+import { CARDS, FLOORS, SETS, SITUATIONS, TOTAL, isPattern, isStory } from '../js/cards.js';
 import { dayOf, fullDate, jpDate, weekIndex, weekdayShort } from '../js/days.js';
 import { first, intervalFor, next, recallChance } from '../js/fsrs.js';
 import {
-  BACKLOG, BATCH, DUE_CAP, SOLID, answer, chance, compose, composePractice, dueCards, estimate, firstGrade, flagWeak, formatFor,
+  BACKLOG, BATCH, DICH, DUE_CAP, SOLID, answer, chance, compose, composePractice, composeTranslate, dueCards, estimate, firstGrade, flagWeak, formatFor,
   isSolid, moreItems, nextRide, pickDue, preview, review, rivals, seeded, spread, totals, unseen,
 } from '../js/session.js';
 import { forecast } from '../js/sim.js';
@@ -89,7 +89,7 @@ test('ngày học bắt đầu lúc 4 giờ sáng', () => {
 // ---------- Ghép lượt ----------
 
 test('lượt đầu tiên: mười thẻ của tầng 1, mỗi thẻ gặp ba lần trở lên theo ba kiểu', () => {
-  const st = fresh();
+  const st = fresh({ deck: 'cs' });
   const s = ride(st, DAY);
   const news = s.q.filter((x) => x.k === 'intro').map((x) => x.n);
   assert.deepEqual(news, FLOORS[0].cards);
@@ -323,40 +323,73 @@ function learner(pace, days, { skip = () => false, seed = 5 } = {}) {
   return { st, day: DAY + days, peak };
 }
 
-test('nhịp 15 thẻ: 10 ngày gặp hết 150 thẻ, sau 30 ngày gần hết đã vững và nhớ khoảng 9/10', () => {
-  const { st, day, peak } = learner(15, 30);
+test('nhịp 15 thẻ: 17 ngày gặp hết 250 thẻ, sau 40 ngày gần hết đã vững và nhớ khoảng 9/10', () => {
+  const { st, day, peak } = learner(15, 40);
   assert.equal(unseen(st).length, 0);
   const firsts = Object.values(st.cards).map((c) => c.first - DAY);
-  assert.equal(Math.max(...firsts), 9, 'thẻ cuối gặp ở ngày thứ mười');
+  assert.equal(Math.max(...firsts), 16, 'thẻ cuối gặp ở ngày thứ mười bảy');
   const t = totals(st, day);
   assert.equal(t.met, TOTAL);
-  assert.ok(t.solid >= 130, `${t.solid} thẻ vững`);
-  assert.ok(t.now >= 134, `còn nhớ khoảng ${t.now} thẻ`);
+  assert.ok(t.solid >= TOTAL * 0.87, `${t.solid} thẻ vững`);
+  assert.ok(t.now >= TOTAL * 0.89, `còn nhớ khoảng ${t.now} thẻ`);
   assert.ok(Math.max(...peak) <= BACKLOG, `ngày nhiều nhất ${Math.max(...peak)} thẻ ôn`);
   assert.equal(Object.keys(st.more).length, SETS.length + SITUATIONS.length, 'mở đủ câu ghép và tình huống');
 });
 
 test('nghỉ một tuần giữa chừng rồi học tiếp vẫn không bị dồn nghẹt', () => {
-  const { st } = learner(15, 40, { skip: (i) => i >= 8 && i < 15 });
+  const { st } = learner(15, 45, { skip: (i) => i >= 8 && i < 15 });
   assert.equal(unseen(st).length, 0);
-  assert.ok(dueCards(st, DAY + 40).length < BACKLOG);
+  assert.ok(dueCards(st, DAY + 45).length < BACKLOG);
 });
 
 test('dự báo: nhịp nhanh hơn thì xong sớm hơn, sát với kết quả học thử', () => {
   const st = fresh();
   const by = [10, 15, 20, 30].map((p) => forecast(st, DAY, p));
-  assert.deepEqual(by.map((x) => x.met - DAY + 1), [15, 10, 8, 5]);
+  assert.deepEqual(by.map((x) => x.met - DAY + 1), [25, 17, 13, 9]);
   for (let i = 1; i < by.length; i++) assert.ok(by[i].solid <= by[i - 1].solid && by[i].mins >= by[i - 1].mins);
   assert.ok(by[1].mins >= 10 && by[1].mins <= 25, `${by[1].mins} phút`);
   assert.equal(by[1].days.length, 14);
   assert.deepEqual(forecast(st, DAY, 15), by[1], 'cùng dữ liệu thì cùng dự báo');
   assert.deepEqual(st, fresh(), 'dự báo không đụng tới tiến độ thật');
-  const { st: real } = learner(15, 25);
-  assert.ok(Object.values(real.cards).filter(isSolid).length >= 120);
+  const { st: real } = learner(15, by[1].solid - DAY + 4);
+  assert.ok(Object.values(real.cards).filter(isSolid).length >= TOTAL * 0.82);
 });
 
-test('thứ tự PDF: học đúng bộ 1 tới 15 như sách', () => {
-  const st = fresh({ order: 'pdf', pace: 10 });
+test('hai bộ thẻ: xen kẽ từng nhóm 5, hoặc học hết bộ này mới tới bộ kia; tiến độ cũ giữ nguyên', () => {
+  const kinds = (st, k) => unseen(st).slice(0, k).map((n) => (isStory(n) ? 't' : 'c')).join('');
+  assert.equal(kinds(fresh(), 20), 'cccccttttt'.repeat(2));
+  assert.equal(kinds(fresh({ deck: 'both' }), 20), 'cccccttttt'.repeat(2));
+  assert.equal(kinds(fresh({ deck: 'cs' }), 151), `${'c'.repeat(150)}t`);
+  assert.equal(kinds(fresh({ deck: 'cht' }), 101), `${'t'.repeat(100)}c`);
+  for (const deck of ['', 'cs', 'cht']) assert.equal(new Set(unseen(fresh({ deck }))).size, TOTAL);
+
+  // Người đã học 40 thẻ công sở ở bản cũ: thẻ cũ không đổi, thẻ mới bắt đầu có lời thoại
+  const old = fresh();
+  for (const f of FLOORS.slice(0, 4)) for (const n of f.cards) old.cards[n] = { s: 9, d: 5, due: DAY + 3, last: DAY - 3, first: DAY - 9, reps: 3, lapses: 0, lay: 7 };
+  const was = JSON.stringify(old.cards);
+  assert.equal(kinds(cleanState(JSON.parse(JSON.stringify(old))), 10), 'cccccttttt');
+  const s = ride(old, DAY);
+  assert.ok(s.q.filter((x) => x.k === 'intro').every((x) => !JSON.parse(was)[x.n]), 'không học lại thẻ đã gặp');
+  assert.equal(JSON.stringify(old.cards), was);
+
+  // Dừng giữa nhóm: lượt sau học nốt nhóm đó rồi mới đổi bộ
+  const half = fresh();
+  for (const n of unseen(half).slice(0, 7)) half.cards[n] = { s: 3, d: 5, due: DAY + 1, last: DAY, first: DAY, reps: 1, lapses: 0, lay: 1 };
+  assert.equal(kinds(half, 8), 'tttccccc');
+});
+
+test('dịch lời thoại: chỉ hỏi câu trong truyện đã học, tám câu một ván, không câu nào trùng', () => {
+  const st = fresh();
+  assert.equal(composeTranslate(st, DAY).q.length, 0);
+  for (let n = 141; n <= 175; n++) st.cards[n] = { s: 3, d: 5, due: DAY + (n % 3), last: DAY - 1, first: DAY - 5, reps: 2, lapses: 0, lay: 1 };
+  const { q } = composeTranslate(st, DAY, seeded(3));
+  assert.equal(q.length, DICH);
+  assert.ok(q.every((x) => x.k === 'say' && isStory(x.n) && st.cards[x.n]));
+  assert.equal(new Set(q.map((x) => x.n)).size, DICH);
+});
+
+test('thứ tự PDF: học đúng bộ 1 tới 15 như sách, rồi tới lời thoại', () => {
+  const st = fresh({ order: 'pdf', pace: 10, deck: 'cs' });
   assert.deepEqual(unseen(st), CARDS.map((c) => c.n));
   fullDay(st, DAY);
   assert.deepEqual(Object.keys(st.cards).map(Number).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);

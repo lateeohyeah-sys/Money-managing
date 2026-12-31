@@ -199,4 +199,100 @@ export const CONFUSABLES = [
     57: 'Lúc nào cũng sát nút, sơ sẩy là hỏng.',
     77: 'Không được cũng chẳng mất gì, cứ thử.',
   }],
+  // ---- lời thoại trong truyện ----
+  ['Mất mặt với người ta', {
+    119: 'Ngược lại: giữ thể diện cho người khác.',
+    153: 'Tiếng tăm, thể diện của mình bị tổn hại.',
+    156: 'Mình làm bậy hoặc thua kém nên không dám nhìn mặt.',
+    204: 'Mình có lỗi với chính người đó, ngại gặp họ.',
+  }],
+  ['Êm chuyện', {
+    152: 'Chuyện đã xảy ra rồi, giờ coi như không có.',
+    165: 'Kết quả: mọi chuyện tự êm, hai bên cùng vui.',
+    234: 'Cách làm: mình chọn xử lý nhẹ, không ồn ào.',
+    242: 'Ngược lại: làm cho chuyện to ra. Hay đi với ずに, ないで.',
+  }],
+  ['Ơn và nợ', {
+    166: 'Coi sự giúp đỡ như món nợ, nên ngại nhận.',
+    172: 'Nhận được ơn, trong lòng ghi nhớ.',
+    201: 'Đã tới lúc trả lại ơn đó.',
+    243: 'Trả xong hết, hai bên huề.',
+  }],
+  ['Để cảm xúc thắng', {
+    173: 'Quyết định sai vì thương, ghét, giận.',
+    209: 'Máu nóng bốc lên trong chốc lát.',
+  }],
+  ['Lo cho ai đó', {
+    162: 'Lo đến bồn chồn, ngồi không yên.',
+    208: 'Âm thầm để ý, quan tâm lâu dài.',
+  }],
+  ['Chưa quên được', {
+    180: 'Cứ rầu rĩ về chuyện nhỏ hay chuyện đã rồi.',
+    222: 'Chuyện cũ còn bám theo, ảnh hưởng tới bây giờ.',
+    239: 'Đã dứt được, nhẹ lòng. Ngược với hai từ kia.',
+  }],
+  ['Trễ mất rồi', {
+    169: 'Tiếc nuối vì lỡ dịp, nói về thời điểm.',
+    178: 'Trách: giờ này mới nói, mới làm thì để làm gì.',
+    233: 'Hậu quả nặng, không sửa lại được.',
+  }],
+  ['Đứng về phía ai', {
+    190: 'Danh từ: thế lực đỡ phía sau.',
+    206: 'Bỏ công ra giúp một phen, kiểu nghĩa khí.',
+    224: 'Lời hứa giúp đỡ, nói với ai cũng được.',
+    250: 'Bênh một bên khi hai bên đang cãi.',
+  }],
+  ['Coi thường', {
+    159: 'Không thèm để ý tới, coi như không có.',
+    210: 'Tưởng yếu, tưởng dễ nên chủ quan.',
+  }],
+  ['Quyết tâm', {
+    177: 'Biết trước điều xấu và sẵn lòng chịu.',
+    227: 'Khoảnh khắc hết do dự, quyết làm.',
+  }],
+  ['Nặng và nhẹ', {
+    238: 'Gánh nặng còn đang đè.',
+    245: 'Gánh đã xuống, thở phào.',
+  }],
+  ['Cho ra lẽ', {
+    164: 'Người trên phải làm gương cho người dưới.',
+    175: 'Làm đúng lý từ đầu tới cuối.',
+    216: 'Nhận lỗi hoặc chia ranh giới cho rõ.',
+  }],
+  ['Đã làm hết sức', {
+    181: 'Chịu thua, không còn cách.',
+    221: 'Đã thử mọi cách, không ân hận.',
+    248: 'Hoàn cảnh ép, không làm khác được.',
+  }],
+  ['Lời nói bề ngoài', {
+    160: 'Nói mà không làm.',
+    161: 'Nói điều đạo đức nghe cho đẹp.',
+    167: 'Khen hoặc mỉa: nói năng lanh lẹ.',
+    249: 'Phép xã giao, ai cũng hiểu là chưa phải lòng thật.',
+  }],
+  ['Biết mà làm lơ', {
+    195: 'Bị hỏi tới thì giả bộ không biết.',
+    197: 'Tự mình thấy chuyện sai mà bỏ qua.',
+  }],
+  ['Hỏng hết', {
+    217: 'Cả đời hoặc cơ hội lớn bị bỏ phí.',
+    230: 'Một việc, một buổi, một cảnh đẹp bị phá.',
+  }],
+  ['Buồn cho ai', {
+    207: 'Buồn vì hoàn cảnh, chịu không nổi.',
+    220: 'Giận chính mình kém cỏi.',
+  }],
+  ['Qua cơn khó', {
+    200: 'Khuyên ráng chịu, sắp hết rồi.',
+    214: 'Tự sức mình vượt lên trên cái khó.',
+  }],
+  ['Dứt và nối', {
+    212: 'Cắt quan hệ với một người.',
+    218: 'Quay lại với người yêu cũ.',
+    225: 'Bỏ một lối sống, một nghề không hay.',
+  }],
+  ['Xin đừng giận', {
+    155: 'Xin người nghe đừng trách mình.',
+    157: 'Giao hẹn trước: kết quả sao cũng không giận.',
+  }],
 ].map(([title, d]) => ({ title, ids: Object.keys(d).map(Number), diff: d }));

@@ -1,6 +1,6 @@
 // Các mảnh của một thẻ dùng chung cho lúc học, lúc tra và trong trò chơi.
 import * as audio from './audio.js';
-import { card, extras, imgOf, isPattern, setOf, skyOf } from './cards.js';
+import { card, extras, imgOf, isPattern, isStory, setOf, skyOf } from './cards.js';
 import { PITCH } from './data/cao-do.js';
 import { lookLine, marks } from './marks.js';
 import { save, state } from './store.js';
@@ -110,7 +110,7 @@ export function pitch(n) {
   return h('p', { class: 'hint-line' }, 'Lên xuống giọng: ', h('span', { lang: 'ja', class: 'jp pitch' }, line), h('small', null, 'Có gạch trên đầu thì đọc cao, tới chỗ móc thì hạ xuống.'));
 }
 
-export const kindName = (n) => (isPattern(n) ? 'Mẫu câu' : 'Từ');
+export const kindName = (n) => (isPattern(n) ? 'Mẫu câu' : isStory(n) ? 'Lời thoại' : 'Từ');
 export const setTag = (n) => h('span', { class: 'set-tag', style: { '--set': setOf(n).color } }, setOf(n).title);
 
 /** Câu tiếng Nhật, loa đọc cả câu ngay sau dấu chấm, rồi câu tiếng Việt. */
@@ -131,6 +131,12 @@ export function viLine(n, cls = 'vi') {
   const c = card(n);
   return c.k === 'p' ? h('p', { class: cls }, chunks(c.st, 'vi')) : h('p', { class: `${cls} hl` }, mixed(c.ex[1]));
 }
+
+/** Câu thoại nằm ở chap nào, lúc đó đang có chuyện gì. Thẻ công sở thì không có. */
+export const from = (n) => {
+  const { src } = card(n);
+  return src ? h('p', { class: 'from' }, h('span', { class: 'memo-by' }, `Chap ${src[0]}: `), src[1]) : null;
+};
 
 /** Mẹo nhớ của PDF, và mẹo tự viết nếu có. */
 export function memo(n) {
@@ -165,7 +171,7 @@ export function extraRow(x, { hidden = false } = {}) {
   return row;
 }
 
-export const extrasTitle = (n) => (isPattern(n) ? 'Thay ruột' : 'Hay đi với');
+export const extrasTitle = (n) => (isPattern(n) ? 'Thay ruột' : isStory(n) ? 'Dùng ngoài đời' : 'Hay đi với');
 
 /** Câu phụ để thử thêm khi lật thẻ: mỗi lần ôn một câu khác. */
 export function oneExtra(n) {

@@ -1,4 +1,4 @@
-// Câu tả hình và dấu chỉ: đủ 150 thẻ, ngắn, không mách nghĩa, dấu nằm gọn trong hình.
+// Câu tả hình và dấu chỉ: đủ 250 thẻ, ngắn, không mách nghĩa, dấu nằm gọn trong hình.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CARDS } from '../js/cards.js';

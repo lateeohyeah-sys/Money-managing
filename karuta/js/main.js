@@ -3,7 +3,7 @@ import * as audio from './audio.js';
 import { closeSheets, h, icon, toast } from './ui.js';
 import { load, onChange, start as startStore, state } from './store.js';
 import { inClaude } from './platform.js';
-import { fetchMedia } from './media.js';
+import { fetchMedia, pauseMedia } from './media.js';
 import home from './views/home.js';
 import learn from './views/learn.js';
 import play from './views/play.js';
@@ -31,6 +31,7 @@ const VIEWS = {
   'ghep-cau': [learn, null],
   'tinh-huong': [learn, null],
   luyen: [learn, null],
+  dich: [learn, null],
   nghe: [listen, null],
   the: [cards, 'the'],
   'tien-do': [progress, 'tien-do'],
@@ -143,7 +144,13 @@ async function registerWorker() {
       had = true;
     });
     const reg = await navigator.serviceWorker.register('sw.js');
-    const offer = () => reg.waiting && navigator.serviceWorker.controller && toast('Đã có bản mới của Karuta công sở.', { label: 'Cập nhật', run: () => reg.waiting.postMessage('skipWaiting') });
+    const offer = () => reg.waiting && navigator.serviceWorker.controller && toast('Đã có bản mới của Karuta công sở.', {
+      label: 'Cập nhật',
+      run: () => {
+        pauseMedia();
+        reg.waiting.postMessage('skipWaiting');
+      },
+    });
     offer();
     reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', offer));
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && reg.update().catch(() => {}));

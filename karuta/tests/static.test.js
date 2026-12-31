@@ -57,7 +57,7 @@ test('bản chạy trong Claude: cùng mã, chỉ khác khung trang', () => {
   const files = artifactFiles();
   for (const [, ref] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) assert.ok(files.includes(ref), `thiếu ${ref}`);
   for (const f of [...ASSETS.map((a) => a.slice(2)).filter((a) => /^(js|css|fonts)\//.test(a)), ...mediaList()]) assert.ok(files.includes(f), `thiếu ${f}`);
-  assert.ok(files.length < 256, 'mỗi lần đăng tối đa 256 file');
+  assert.ok(files.length < 512, 'mỗi lần đăng tối đa 256 file, bản này đăng làm hai lần');
   assert.ok(files.every((f) => /\.(js|css|woff2|webp|mp3|txt)$/.test(f)), 'chỉ những kiểu file Claude nhận');
   const names = new Set(['settings', 'sidebar', 'customize', 'upgrade', 'downloads']);
   for (const [, name] of read('js/main.js').matchAll(/^ {2}'?([a-z-]+)'?: \[/gm)) assert.ok(!names.has(name), `claude.ai giữ riêng địa chỉ #${name}`);

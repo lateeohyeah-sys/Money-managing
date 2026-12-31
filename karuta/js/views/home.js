@@ -1,9 +1,9 @@
 // Hôm nay: một việc cần làm ngay, tiến độ của toà nhà, và câu để dùng thử ở công ty.
-import { TOTAL, card, jpOf, mainVi, shortVi } from '../cards.js';
+import { STORY_TOTAL, TOTAL, card, isStory, jpOf, mainVi, shortVi } from '../cards.js';
 import { dayMonth, dayOf, weekday } from '../days.js';
 import { picture, sky, toneOf } from '../face.js';
 import { skyColors, street } from '../scene.js';
-import { PACES } from '../state.js';
+import { DECK_NAMES, PACES } from '../state.js';
 import { forecast } from '../sim.js';
 import { compose, dueCards, estimate, nextRide, seeded, totals } from '../session.js';
 import { inSafariTab } from '../platform.js';
@@ -63,7 +63,7 @@ function render(root, { go }) {
         h('div', { class: 'scene-tx' }, h('p', null, `${weekday(day)}, ${dayMonth(day)}`), h('p', { class: 'big-n' }, String(t.now)), h('p', null, `trên ${TOTAL} thẻ`, h('br'), 'đang nhớ')),
         h('button', { type: 'button', class: 'scene-hit', 'aria-label': `Xem tiến độ: đang nhớ ${t.now} trên ${TOTAL} thẻ`, onclick: () => go('tien-do') }),
       ),
-      h('div', { class: 'home-main' }, h('section', { class: 'todo' }, h('h1', null, title), h('p', { class: 'lead' }, text), cta, second), stops(st, day), mission(st, day), finish(st, day, t, ride)),
+      h('div', { class: 'home-main' }, h('section', { class: 'todo' }, h('h1', null, title), h('p', { class: 'lead' }, text), cta, second), askDeck(st, ride), stops(st, day), mission(st, day), finish(st, day, t, ride)),
     ),
   );
   return null;
@@ -71,6 +71,39 @@ function render(root, { go }) {
 
 const big = (text, fn) => h('button', { type: 'button', class: 'btn main wide', onclick: fn }, text);
 const quiet = (text, fn) => h('button', { type: 'button', class: 'link', onclick: fn }, text);
+
+/** Hỏi một lần: 100 câu thoại mới học xen kẽ, học trước hay để sau. Chưa trả lời thì đang học xen kẽ. */
+function askDeck(st, ride) {
+  if (st.set.deck || !ride.rest || Object.keys(st.cards).some(isStory)) return null;
+  const box = h(
+    'section',
+    { class: 'ask-deck' },
+    h('h2', null, `Có thêm ${STORY_TOTAL} câu thoại Cổ Hoặc Tử`),
+    h('p', { class: 'sub' }, 'Câu có thật trong truyện, học để dịch sang tiếng Nhật. Bạn muốn học bộ nào trước?'),
+    h(
+      'div',
+      { class: 'segs' },
+      Object.entries(DECK_NAMES).map(([v, name]) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'seg',
+            onclick: () => {
+              st.set.deck = v;
+              st.setAt = Date.now();
+              save();
+              window.dispatchEvent(new HashChangeEvent('hashchange'));
+              toast('Đổi lại lúc nào cũng được, trong Tiến độ, mục Cài đặt.');
+            },
+          },
+          name,
+        ),
+      ),
+    ),
+  );
+  return box;
+}
 
 /** Ba chặng trong ngày, theo đúng cách dùng ghi ở trang 2 của PDF. */
 function stops(st, day) {
@@ -146,7 +179,7 @@ function mission(st, day) {
 function finish(st, day, t, ride) {
   const f = forecast(st, day);
   const rows = [];
-  if (ride.rest) rows.push(['Gặp đủ 150 thẻ', dayText(f.met)]);
+  if (ride.rest) rows.push([`Gặp đủ ${TOTAL} thẻ`, dayText(f.met)]);
   rows.push(f.solid === null || f.solid > day ? ['Vững 9 trên 10 thẻ', f.solid ? dayText(f.solid) : 'chưa tính được'] : ['Đã vững', `${t.solid} trên ${TOTAL} thẻ`]);
   return h(
     'section',
@@ -170,7 +203,7 @@ export function paceList(st, day, onpick) {
         { type: 'button', class: 'pace', role: 'radio', 'aria-checked': String(st.set.pace === p), onclick: () => onpick(p) },
         h('b', null, `${f.mins} phút`),
         h('span', null, `${p} thẻ mới`),
-        h('small', null, `gặp đủ 150 thẻ ngày ${dayMonth(f.met)}`),
+        h('small', null, `gặp đủ ${TOTAL} thẻ ngày ${dayMonth(f.met)}`),
       );
     }),
   );
@@ -184,7 +217,7 @@ function paceRow(st, day, onpick) {
       { class: 'pace-row', role: 'radiogroup', 'aria-label': 'Số phút mỗi ngày' },
       PACES.map((p) => h('button', { type: 'button', class: 'pace', role: 'radio', 'aria-checked': String(st.set.pace === p), onclick: () => onpick(p) }, h('b', null, String(forecast(st, day, p).mins)), h('span', null, 'phút'))),
     ),
-    h('p', { class: 'pace-so', 'aria-live': 'polite' }, `${st.set.pace} thẻ mới mỗi ngày, gặp đủ 150 vào ${dayMonth(f.met)}.`),
+    h('p', { class: 'pace-so', 'aria-live': 'polite' }, `${st.set.pace} thẻ mới mỗi ngày, gặp đủ vào ${dayMonth(f.met)}.`),
   ];
 }
 export function pacePicker(st, day, after = null) {
@@ -220,7 +253,7 @@ function welcome(root, { go, hour, day }) {
     );
   const paint = () =>
     main.replaceChildren(
-      h('section', { class: 'todo' }, h('h1', null, 'Mỗi ngày bạn có bao nhiêu phút?'), h('p', { class: 'lead' }, '150 thẻ trong file PDF, có hình và giọng đọc. Thắp đủ 150 ô cửa sổ là xong.')),
+      h('section', { class: 'todo' }, h('h1', null, 'Mỗi ngày bạn có bao nhiêu phút?'), h('p', { class: 'lead' }, `${TOTAL - STORY_TOTAL} thẻ công sở và ${STORY_TOTAL} câu thoại Cổ Hoặc Tử, thẻ nào cũng có hình và giọng đọc.`)),
       ...paceRow(st, day, (p) => {
         st.set.pace = p;
         st.setAt = Date.now();

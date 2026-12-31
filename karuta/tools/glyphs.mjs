@@ -23,5 +23,5 @@ export function textGlyphs() {
 }
 
 /** Chữ cho font bút lông (Yuji Syuku): kana gợi ý đầu và các con dấu. */
-export const BRUSH = '仕事札承認検済合格新人先輩主任係長課長部長社長勝負引分日報お手つき空札辞令命貴殿一二三四五六七八九十月年階かるた株式会社';
+export const BRUSH = '仕事札承認検済合格新人先輩主任係長課長部長社長会長勝負引分日報お手つき空札辞令命貴殿一二三四五六七八九十月年階かるた株式会社';
 export const brushGlyphs = () => [...new Set([...range(0x3041, 0x3093), 'ー', ...BRUSH])].sort();

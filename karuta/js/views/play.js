@@ -1,11 +1,13 @@
 // Tab Chơi: ván karuta là chính, bên dưới là các bài luyện riêng từng góc.
-import { CONFUSABLES, SETS, SITUATIONS } from '../cards.js';
+import { CONFUSABLES, SETS, SITUATIONS, isStory } from '../cards.js';
 import { READINGS } from '../data/am-doc.js';
 import { TRAPS } from '../han.js';
 import { picture, sky } from '../face.js';
 import { state } from '../store.js';
 import { h, icon } from '../ui.js';
 import { MODES, RIVALS, prefs } from './karuta.js';
+
+const DICH_ART = 151; // thẻ mượn hình cho dòng Dịch lời thoại
 
 function render(root, { go }) {
   const st = state();
@@ -46,7 +48,9 @@ function render(root, { go }) {
   const traps = sure(TRAPS.map((x) => `hv:${x.w}`));
   const combos = SETS.filter((x) => x.combo.cards.every(has)).length;
   const scenes = SITUATIONS.filter((x) => x.cards.every(has)).length;
+  const lines = known.filter((n) => isStory(n) && !st.cards[n].raw).length;
   const rows = [
+    ['dich', 'Dịch lời thoại', lines ? `${lines} câu trong truyện, nhìn tiếng Việt nói tiếng Nhật` : 'Mở khi học thẻ lời thoại đầu tiên', lines > 0, [DICH_ART]],
     ['phan-biet', 'Phân biệt thẻ dễ lẫn', groups ? `${groups} trên ${CONFUSABLES.length} nhóm đã mở` : 'Mở khi học đủ các thẻ trong một nhóm', groups > 0, [1, 2]],
     ['am-doc', 'Bẫy âm đọc', `Đã chắc ${reads} trên ${Object.keys(READINGS).length} chữ, kiểu 月末 đọc sao cho đúng`, true, [10]],
     ['han-viet', 'Bẫy Hán Việt', `Đã chắc ${traps} trên ${TRAPS.length} từ, kiểu 必要 không phải là "tất yếu"`, true, [123]],

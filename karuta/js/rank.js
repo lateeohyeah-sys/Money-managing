@@ -7,6 +7,7 @@ export const RANKS = [
   { jp: '課長', kana: 'かちょう', from: 90 },
   { jp: '部長', kana: 'ぶちょう', from: 115 },
   { jp: '社長', kana: 'しゃちょう', from: 140 },
+  { jp: '会長', kana: 'かいちょう', from: 230 },
 ];
 export const rankAt = (solid) => RANKS.findLastIndex((r) => solid >= r.from);
 export const nextRank = (i) => RANKS[i + 1] || null;

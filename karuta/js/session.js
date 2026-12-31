@@ -3,7 +3,7 @@
 // Một lượt: ôn khởi động → nhóm 5 thẻ mới (xem mặt, nghe rồi chạm hình, tự nhớ ra) → ôn xen vào giữa
 // → gặp lại thẻ mới lần cuối trong câu → câu ghép, tình huống nếu đã đủ thẻ.
 // Quên thì vài thẻ sau hỏi lại cho tới khi nhớ được. Lần ôn sau cùng của mỗi ngày quyết định bởi FSRS.
-import { CONFUSABLES, SETS, SITUATIONS, TOTAL, extras, floorsBy, isPattern } from './cards.js';
+import { CONFUSABLES, SETS, SITUATIONS, TOTAL, extras, floorsBy, isPattern, isStory } from './cards.js';
 import { first, intervalFor, next, recallChance } from './fsrs.js';
 import { emptyLog, round3 } from './state.js';
 
@@ -153,10 +153,28 @@ export function formatFor(n, c) {
 
 // ---------- Việc của hôm nay ----------
 
-export const unseen = (st) =>
-  floorsBy(st.set.order)
-    .flatMap((f) => f.cards)
-    .filter((n) => !st.cards[n]);
+/**
+ * Thẻ chưa gặp, theo thứ tự sẽ học. deck: 'cs' hết bộ công sở mới tới lời thoại, 'cht' ngược lại,
+ * còn lại là xen kẽ: cứ 5 thẻ bộ này rồi 5 thẻ bộ kia, bộ nào hết trước thì học nốt bộ còn lại.
+ */
+export function unseen(st) {
+  const left = floorsBy(st.set.order).flatMap((f) => f.cards).filter((n) => !st.cards[n]);
+  const office = left.filter((n) => !isStory(n));
+  const story = left.filter(isStory);
+  if (st.set.deck === 'cs') return [...office, ...story];
+  if (st.set.deck === 'cht') return [...story, ...office];
+  // Lượt sau nối tiếp lượt trước: đã gặp bao nhiêu thẻ thì biết đang tới phiên bộ nào
+  const met = Object.keys(st.cards).length;
+  const out = [];
+  let turn = Math.floor(met / BATCH) % 2;
+  let take = BATCH - (met % BATCH);
+  while (office.length && story.length) {
+    out.push(...(turn ? story : office).splice(0, take));
+    turn ^= 1;
+    take = BATCH;
+  }
+  return [...out, ...office, ...story];
+}
 
 export const dueCards = (st, day) =>
   Object.keys(st.cards)
@@ -257,6 +275,17 @@ export function compose(st, day, { kind = 'ride', hour = 8, nw = null, rnd = Mat
 /** Luyện riêng vài thẻ, không tính vào lịch ôn trừ khi quên. */
 export function composePractice(st, day, list, rnd = Math.random) {
   const q = spread(shuffle(list, rnd)).map((n) => ({ k: 'recall', n, why: st.cards[n]?.due <= day ? 'due' : 'cram' }));
+  return { day, kind: 'practice', q, i: 0, nw: {}, ok: 0, rv: 0, ms: 0, bad: [] };
+}
+
+export const DICH = 8; // số câu mỗi ván dịch lời thoại
+/** Dịch lời thoại: nhìn câu tiếng Việt trong truyện, nói trọn câu tiếng Nhật. Câu lâu chưa gặp hỏi trước. */
+export function composeTranslate(st, day, rnd = Math.random) {
+  const list = Object.keys(st.cards)
+    .map(Number)
+    .filter((n) => isStory(n) && learned(st, n));
+  const old = shuffle(list, rnd).sort((a, b) => chance(st.cards[a], day) - chance(st.cards[b], day)).slice(0, DICH * 2);
+  const q = spread(shuffle(old, rnd).slice(0, DICH)).map((n) => ({ k: 'say', n, why: st.cards[n].due <= day ? 'due' : 'cram' }));
   return { day, kind: 'practice', q, i: 0, nw: {}, ok: 0, rv: 0, ms: 0, bad: [] };
 }
 
