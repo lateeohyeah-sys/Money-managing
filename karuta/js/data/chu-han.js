@@ -43,6 +43,7 @@ export const CHU = `
 日|nhật|ニチ・ジツ|ngày, mặt trời|sinh nhật
 明|minh|メイ・ミョウ|sáng, rõ|minh bạch
 朝|triêu|チョウ|buổi sáng|
+昼|trú|チュウ|buổi trưa|
 大|đại|ダイ・タイ|to, lớn|vĩ đại
 丈|trượng|ジョウ|cứng cáp, vững; đơn vị đo dài|trượng phu
 夫|phu|フ・フウ|người đàn ông, chồng|phu nhân
