@@ -69,7 +69,7 @@ Trong app: **Tiến độ → Vì sao học kiểu này**, 14 lựa chọn kèm 
 - Tiến độ nằm trên máy, cất hai nơi phòng khi một nơi hỏng (IndexedDB `karuta` và localStorage `karuta-tien-do`). Content-Security-Policy chặn mọi kết nối ra ngoài và mọi script lạ.
 - Font, hình, giọng đọc nằm sẵn trong app. Đường dẫn tới bài nghiên cứu chỉ mở khi bạn tự bấm.
 - Khi chạy như trang riêng trong Claude thì tiến độ lưu thêm theo tài khoản Claude của người đang xem, không ai khác đọc được.
-- 141 hình và câu chữ của 57 thẻ công sở lấy từ file PDF của bạn. Kho mã này công khai thì phần đó cũng công khai.
+- 90 hình và câu chữ của 57 thẻ công sở lấy từ file PDF của bạn. Kho mã này công khai thì phần đó cũng công khai.
 - 100 câu tiếng Việt của bộ lời thoại trích từ truyện Người Trong Giang Hồ của Ngưu Lão, theo bản dịch trên TruyenQQ. App chỉ trích từng câu ngắn có ghi chap,
   không có hình hay trang nào của truyện; hình ở các thẻ này do app vẽ bằng mã (`tools/ve/`).
 
@@ -106,15 +106,17 @@ Dữ liệu nằm trong `js/data/`. Chữ Nhật ghi furigana bằng `{漢字|�
 - **Vẽ lại hình** thì tăng `art`: file hình mang tên mới (`153-2.webp`), nên máy đã cài tự tải đúng hình đó.
 - `bo.js`, `thoai-bo.js`: 25 bộ, câu ghép, 24 tình huống. `phan-biet.js`: các nhóm dễ lẫn. `am-doc.js`: âm đọc sai làm bẫy.
 - `han-viet.js`: cách gỡ từng thẻ (`PARTS`) và từ trong câu (`WORDS`, dấu `=` cùng nghĩa, `~` gần nghĩa, `!` lệch nghĩa).
-  Nghĩa và âm của 708 chữ nằm trong `tools/han-viet.txt`; sửa xong chạy `node karuta/tools/han-viet.mjs` để tạo lại `chu-han.js`.
+  Nghĩa và âm của 709 chữ nằm trong `tools/han-viet.txt`; sửa xong chạy `node karuta/tools/han-viet.mjs` để tạo lại `chu-han.js`.
 - `cao-do.js` do `node karuta/tools/cao-do.mjs` tạo từ `tools/giong-doc.json`.
 - `lo-trinh.js` do `node karuta/tools/lo-trinh.mjs` xếp ra, đừng sửa tay. `am-thanh.js` do `tools/giong-doc.py` tạo.
 - Đổi câu tiếng Nhật thì phải làm lại giọng đọc: sửa dòng cùng mã trong `tools/giong-doc.json` (cách đọc bằng katakana, dấu `'` ở chỗ hạ giọng),
   mở [VOICEVOX Engine](https://github.com/VOICEVOX/voicevox_engine) rồi chạy `python3 karuta/tools/giong-doc.py --only <số tầng>`.
   Muốn đổi người đọc thì sửa `voice` và `SPEED` trong file đó rồi làm lại cả 25 tầng, nhớ sửa phần ghi nguồn trong `js/data/khoa-hoc.js`.
 - Giọng của lời thoại có cảm xúc, ghi trong `tools/thoai-giong.json`: vui, buon, gian, thuong; thêm `nu` là nữ nói.
-- Hình của lời thoại và 9 hình công sở vẽ lại đều là mã trong `tools/ve/canh.mjs`: `node karuta/tools/ve/ve.mjs <thư mục>` rồi `python3 karuta/tools/ve/nen.py <thư mục>`.
+- Hình của lời thoại và 60 hình công sở vẽ lại đều là mã trong `tools/ve/canh.mjs`: `node karuta/tools/ve/ve.mjs <thư mục>` rồi `python3 karuta/tools/ve/nen.py <thư mục>`.
 - Dùng chữ Hán mới: chạy lại `tools/make-fonts.mjs` để cắt font (test sẽ báo nếu thiếu chữ).
+- Đổi câu của một thẻ thì hình, câu tả hình (`nhin-hinh.js`), mẹo nhớ (`mn`) và các câu phụ phải đổi theo. Test báo lỗi khi câu phụ không dùng mẫu của thẻ,
+  hoặc khi câu đã khác mà hình chưa được xem lại: xem xong thì ghi vào `tools/ve/hinh-duyet.json` (số thẻ: câu, số lần vẽ).
 
 ## 6. Cập nhật phiên bản
 
@@ -145,7 +147,7 @@ Chỉ đổi tên ngăn này khi sửa một hình mà giữ nguyên tên file (
 karuta/
 ├── index.html, manifest.json, sw.js   Khung trang (data-app="karuta", CSP), manifest, service worker riêng
 ├── css/app.css                        Giao diện sáng và tối
-├── img/, audio/                       262 hình WebP (141 hình lấy từ PDF, `che-…` là bản xoá chữ đáp án; còn lại do app vẽ), 25 file MP3 (1.045 đoạn đọc, 46 phút)
+├── img/, audio/                       262 hình WebP (90 hình lấy từ PDF, `che-…` là bản xoá chữ đáp án; còn lại do app vẽ), 25 file MP3 (1.045 đoạn đọc, 48 phút)
 ├── fonts/                             Zen Maru Gothic, Yuji Syuku, Be Vietnam Pro đã cắt gọn (SIL OFL, kèm giấy phép)
 ├── js/
 │   ├── app.js, main.js     Khởi động, tự gỡ khi Ví Yên bản cũ trả lời thay; chuyển màn hình, báo bản mới

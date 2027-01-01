@@ -82,7 +82,7 @@ test('thẻ đổi câu: có số lần soạn, không còn dấu vết câu cũ
   for (const c of edited) assert.ok(Number.isInteger(c.ed) && c.ed >= 2, `thẻ ${c.n}`);
   assert.ok(CARDS.every((c) => !('was' in c)));
   const redrawn = CARDS.filter((c) => c.art);
-  assert.equal(redrawn.length, 30);
+  assert.equal(redrawn.length, 120);
   const files = readdirSync(join(APP, 'img'));
   for (const c of redrawn) {
     const no = String(c.n).padStart(3, '0');

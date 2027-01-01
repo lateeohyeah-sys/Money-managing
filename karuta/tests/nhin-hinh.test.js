@@ -48,5 +48,5 @@ test('dấu chỉ nằm gọn trong hình và không rối', () => {
       else assert.ok('vx+-'.includes(k) && inside(x, y, 38), `${n}: dấu lạ ${k}`);
     }
   }
-  assert.ok(CARDS.filter((c) => marksOf(c.n).length).length >= 35);
+  assert.ok(CARDS.filter((c) => marksOf(c.n).length).length >= 30); // hình app tự vẽ thì mũi tên nằm sẵn trong hình
 });

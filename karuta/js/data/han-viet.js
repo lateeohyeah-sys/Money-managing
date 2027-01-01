@@ -60,8 +60,6 @@ export const WORDS = `
 作業||việc làm tay, thao tác|
 下手|!|vụng, dở|"Hạ thủ" trong tiếng Việt là ra tay giết. 下手 là tay nghề thấp: làm dở.
 延期||dời ngày lại|
-余計||thừa, không cần|
-月末||cuối tháng|
 外注||thuê ngoài|
 様子||dáng vẻ, tình hình|
 調整|=|điều chỉnh|
@@ -72,7 +70,6 @@ export const WORDS = `
 逆算||tính ngược|
 当日||đúng ngày hôm đó|
 発注||đặt hàng|
-移動|!|di chuyển, đi lại|"Di động" trong tiếng Việt giờ hay chỉ điện thoại. 移動 là đi từ chỗ này sang chỗ khác.
 予定|=|dự định, lịch|
 本番||lúc làm thật|
 前提|=|tiền đề|
@@ -85,10 +82,8 @@ export const WORDS = `
 面倒||phiền, mất công|
 変更||thay đổi|
 一番||nhất, số một|
-立場|!|vị trí, chỗ đứng của mình|"Lập trường" trong tiếng Việt là quan điểm giữ vững. 立場 rộng hơn: hoàn cảnh, vị trí của một người.
 理由|=|lý do|
 一度||một lần|
-午後||buổi chiều|
 結局|~|rốt cuộc|kết cục
 文句|!|lời phàn nàn|"Văn cú" là câu văn. Ở Nhật, 文句 giờ hay dùng nhất với nghĩa phàn nàn: 文句を言う.
 本当||thật|
@@ -97,7 +92,6 @@ export const WORDS = `
 有料||mất phí|
 簡単|=|đơn giản, dễ|
 緊張|!|căng thẳng, hồi hộp|"Khẩn trương" trong tiếng Việt là nhanh lên. 緊張 là hồi hộp, run trước giờ nói.
-印刷|~|in|ấn loát
 連絡|=|liên lạc|
 電話|=|điện thoại|
 練習|=|luyện tập|
@@ -105,7 +99,6 @@ export const WORDS = `
 半分||một nửa|
 参加|=|tham gia|
 工場|!|nhà máy, xưởng|"Công trường" trong tiếng Việt là chỗ xây nhà. 工場 là nhà máy. Chỗ xây nhà là 工事現場.
-写真||tấm ảnh|
 担当|~|phụ trách|đảm đương
 目処||chỗ nhắm tới, triển vọng|
 大変|!|vất vả; rất|Nghe "đại biến" dễ tưởng là biến cố lớn. 大変 là mệt, vất vả, hoặc "rất".
@@ -201,7 +194,6 @@ export const WORDS = `
 場合||trường hợp|
 影響|=|ảnh hưởng|
 場所||chỗ, địa điểm|
-意外|~|không ngờ|ngoài ý muốn
 毎回||lần nào cũng|
 会議||cuộc họp|
 全然||hoàn toàn (không)|
@@ -229,6 +221,12 @@ export const WORDS = `
 天才|=|thiên tài|
 景色||cảnh đẹp|
 最近||dạo này|
+電車||tàu điện|
+終電||chuyến tàu cuối trong ngày|
+会話|=|hội thoại, nói chuyện|
+電気|~|điện; đèn điện|điện khí
+苦手||không giỏi, không hợp|
+勉強|!|học, học bài|"Miễn cưỡng" trong tiếng Việt là làm mà trong bụng không muốn. 勉強 chỉ là học.
 最高|~|tuyệt nhất|tối cao
 先輩||đàn anh, người vào trước|
 大勢||đông người|
@@ -276,7 +274,7 @@ export const PARTS = {
   33: [[['{関係|かんけい}ない', 'không dính dáng', '', 'quan hệ'], ['{話|はなし}', 'chuyện'], ['なんですけど', 'nhưng mà']], 'Chuyện không dính dáng gì, nhưng mà…'],
   34: [[['{件|けん}', 'vụ việc'], ['なんですけど', 'nhưng mà, để rào trước']], 'Là chuyện của vụ đó…'],
   35: [[['から', 'từ phía'], ['したら', 'mà nhìn thì']], 'Đứng từ phía người đó mà nhìn.'],
-  36: [[['わけ', 'cái lẽ như vậy'], ['じゃない', 'không phải'], ['んですけど', 'nhưng mà']], 'Không phải cái lẽ đó đâu, nhưng mà…'],
+  36: [[['わけ', 'chuyện như vậy'], ['じゃない', 'không phải'], ['んですけど', 'nhưng mà']], 'Không phải chuyện như vậy đâu, nhưng mà…'],
   37: [[['までは', 'tới chỗ đó thì'], ['できるんですけど', 'làm được, nhưng']], 'Tới chỗ đó thì làm được, nhưng…'],
   38: [[['た', 'đã'], ['つもり', 'tính trong đầu']], 'Trong đầu tính là làm rồi, nhưng…'],
   39: [[['なんだかんだ', 'cái này cái kia'], ['{言|い}って', 'nói']], 'Nói cái này cái kia một hồi.'],
