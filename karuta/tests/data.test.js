@@ -170,7 +170,7 @@ test('giọng đọc: câu nào cũng có, vị trí cắt khớp file, mốc s�
     if (easyOf(c.n)) assert.equal(marksOf(`d${c.n}`).length, 3, `mốc của câu dễ ${c.n}`);
     assert.ok(duration(`h${c.n}`) > 300);
   }
-  assert.ok(packs.reduce((a, b) => a + b.length, 0) < 16e6, 'tổng giọng đọc dưới 16 MB');
+  assert.ok(packs.reduce((a, b) => a + b.length, 0) < 22e6, 'tổng giọng đọc dưới 22 MB');
 });
 
 test('nghe rảnh tay: ghép nhiều câu thành một bản liền, đúng giây bắt đầu của từng câu', () => {
@@ -287,8 +287,9 @@ test('chức vụ tăng dần theo số thẻ vững', () => {
   assert.equal(rankAt(14), 0);
   assert.equal(rankAt(15), 1);
   assert.equal(RANKS[rankAt(150)].jp, '社長');
+  assert.equal(RANKS[rankAt(250)].jp, '会長');
   assert.equal(rankAt(350), RANKS.length - 1);
-  assert.equal(RANKS.at(-1).jp, '会長');
+  assert.equal(RANKS.at(-1).jp, '名誉会長');
   assert.equal(nextRank(RANKS.length - 1), null);
   for (let i = 1; i < RANKS.length; i++) assert.ok(RANKS[i].from > RANKS[i - 1].from && RANKS[i].from <= TOTAL);
 });
@@ -309,6 +310,6 @@ test('ảnh và tiếng đủ nhẹ để tải sẵn trên điện thoại', ()
     assert.ok(s < 60e3, `${imgOf(n)} nặng ${s}`);
     img += s;
   }
-  assert.ok(img < 5e6);
+  assert.ok(img < 6e6);
   assert.ok(mainJp(1).length && isPattern(1) && jpOf(71));
 });

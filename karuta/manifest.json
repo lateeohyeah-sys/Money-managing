@@ -1,7 +1,7 @@
 {
   "name": "Karuta công sở",
   "short_name": "Karuta",
-  "description": "Học 150 mẫu câu, từ công sở N1–N2 và 100 câu thoại Cổ Hoặc Tử bằng thẻ karuta: hình, giọng đọc Nhật, lịch ôn theo trí nhớ. Chạy ngoại tuyến.",
+  "description": "Học 150 mẫu câu, từ công sở N1–N2 và 200 câu thoại Cổ Hoặc Tử bằng thẻ karuta: hình, giọng đọc Nhật, lịch ôn theo trí nhớ. Chạy ngoại tuyến.",
   "lang": "vi",
   "dir": "ltr",
   "start_url": "./",

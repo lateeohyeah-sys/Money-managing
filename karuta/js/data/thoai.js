@@ -597,7 +597,7 @@ export const THOAI = [
   { n: 263, k: 'w', cue: 'も', jp: 'もめる', vi: 'lục đục, xích mích', src: [32, 'Sang Đài Loan, một ông trùm khoác vai hỏi thăm.'],
     ex: ['{向|む}こうと*もめてる*って{聞|き}いたけど、{本当|ほんとう}か？', 'Nghe nói mày *có xích mích* với Sơn Khẩu Tổ phải không?'],
     mn: 'もめ nghe như "mồm mép": mồm ai cũng mở, không ai chịu nhường ai.',
-    col: [['{契約|けいやく}の{件|けん}で、{少|すこ}しもめてるみたいです。', 'Hình như vụ hợp đồng đang hơi lục đục.'], ['{旅行|りょこう}の{行|い}き{先|さき}で、{彼女|かのじょ}ともめた。', 'Mình với bạn gái cãi nhau vụ đi chơi đâu.']],
+    col: [['{契約|けいやく}の{件|けん}で、{少|すこ}しもめてるみたいです。', 'Hình như vụ hợp đồng đang hơi lục đục.'], ['{旅行|りょこう}の{行|い}き{先|さき}で、{彼女|かのじょ}ともめちゃった。', 'Mình với bạn gái cãi nhau mất rồi, vì vụ đi chơi ở đâu.']],
   },
   { n: 264, k: 'w', cue: 'ち', jp: 'ちょうどよかった', vi: 'may quá, vừa đúng lúc', src: [34, 'Trong bệnh viện, đại ca nằm trên giường gọi người vừa tới thăm.'],
     ex: ['*ちょうどよかった*。{今|いま}、おまえを{探|さが}してたところなんだ。', 'A Khôn, *mày đến đúng lúc*, tao đang muốn tìm mày.'],

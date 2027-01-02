@@ -293,7 +293,7 @@ const PARTS = {
       const dumb = (n) => extras(n).some((x) => !extraRow(x).querySelector('svg')) || !!easyOf(n) !== !!easier(n)?.querySelector('svg');
       return CARDS.filter((c) => !sentence(c.n).el.querySelector(':scope > .say-btn') || dumb(c.n)).map((c) => c.n);
     });
-    ok(!silent.length, `Cả 250 thẻ có loa đọc cả câu, câu phụ và câu dễ hơn nào cũng có dấu loa${silent.length ? `, thiếu ở ${silent}` : ''}`);
+    ok(!silent.length, `Cả 350 thẻ có loa đọc cả câu, câu phụ và câu dễ hơn nào cũng có dấu loa${silent.length ? `, thiếu ở ${silent}` : ''}`);
     // Mỗi đoạn đọc một cỡ khác nhau: ghi lại cỡ của đoạn vừa phát là biết đúng câu nào được đọc
     await page.evaluate(() => {
       window.heard = 0;
@@ -350,7 +350,7 @@ const PARTS = {
     await home(page);
     const st0 = await saved(page);
     ok(Object.keys(st0.cards).length >= 40 && Object.keys(st0.cards).every((n) => n <= 150), `Trước khi có truyện: ${Object.keys(st0.cards).length} thẻ công sở`);
-    ok(/Có thêm 100 câu thoại/.test(await page.textContent('.ask-deck')), 'Trang chính báo có 100 câu thoại, hỏi muốn học bộ nào trước');
+    ok(/Có thêm 200 câu thoại/.test(await page.textContent('.ask-deck')), 'Trang chính báo có 200 câu thoại, hỏi muốn học bộ nào trước');
     await shot(page, 'truyen-1-hoi');
     await page.click('.ask-deck .seg:has-text("Truyện")');
     await until(page, () => !document.querySelector('.ask-deck'));
@@ -465,18 +465,18 @@ const PARTS = {
     const { page } = p;
     await page.goto(`${origin}${SUB}karuta/`);
     await home(page);
-    // Dựng thử phần Hán Việt của cả 250 thẻ: không được sót chữ hay ký hiệu
+    // Dựng thử phần Hán Việt của cả 350 thẻ: không được sót chữ hay ký hiệu
     const bad = await page.evaluate(async () => {
       const [{ pieces, sentenceWords }, { card }, { KANJI, kanjiIn }, { plain }] = await Promise.all([import('./js/views/han.js'), import('./js/cards.js'), import('./js/han.js'), import('./js/text.js')]);
       const out = [];
-      for (let n = 1; n <= 250; n++) {
+      for (let n = 1; n <= 350; n++) {
         const text = pieces(n).textContent + (sentenceWords(n)?.textContent || '');
         if (/undefined|null|\[object|[{}|*]/.test(text)) out.push(`${n} sót ký hiệu`);
         if (kanjiIn(plain(card(n).jp)).some((c) => !text.includes(c) || !KANJI.has(c))) out.push(`${n} thiếu chữ`);
       }
       return out;
     });
-    ok(!bad.length, `Cả 250 thẻ đều gỡ được từng chữ${bad.length ? `: ${bad.join(', ')}` : ''}`);
+    ok(!bad.length, `Cả 350 thẻ đều gỡ được từng chữ${bad.length ? `: ${bad.join(', ')}` : ''}`);
     await goto(page, '#the', '.cards');
     await page.fill('input[type=search]', 'dung thong');
     ok((await page.textContent('.mini')).includes('融通'), 'Gõ "dung thong" ra 融通が利く');
@@ -557,7 +557,7 @@ const PARTS = {
     });
     ok(heard === true, 'Mất mạng vẫn nghe được giọng đọc');
     await goto(page, '#the', '.search');
-    ok((await page.$$('.group')).length === 25, 'Mất mạng vẫn tra được 25 bộ thẻ');
+    ok((await page.$$('.group')).length === 35, 'Mất mạng vẫn tra được 35 bộ thẻ');
     return p;
   },
 

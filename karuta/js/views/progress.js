@@ -1,5 +1,5 @@
 // Tiến độ: toà nhà mỗi ô một thẻ, những gì còn lại, thẻ hay quên, lịch mấy ngày tới, cài đặt và sao lưu.
-import { CONFUSABLES, SETS, SITUATIONS, TOTAL } from '../cards.js';
+import { CONFUSABLES, FLOORS, SETS, SITUATIONS, STORY_FLOORS, STORY_TOTAL, TOTAL } from '../cards.js';
 import { READINGS } from '../data/am-doc.js';
 import { CREDITS, SCIENCE } from '../data/khoa-hoc.js';
 import { dayMonth, dayOf, weekdayShort } from '../days.js';
@@ -37,7 +37,7 @@ function render(root, { go }) {
       h('p', { class: 'rank' }, 'Chức hiện tại là ', h('b', { lang: 'ja', class: 'jp' }, RANKS[rank].jp), up ? [`, thêm ${Math.max(1, up.from - t.solid)} thẻ vững nữa sẽ lên `, h('b', { lang: 'ja', class: 'jp' }, up.jp), '.'] : ', cao nhất rồi.'),
       h('div', { class: 'tower-box' }, tower(st, openCard)),
       h('ul', { class: 'legend' }, [['lv0', 'Chưa gặp'], ['lv1', 'Đang ngấm'], ['lv2', 'Đã vững']].map(([c, name]) => h('li', null, h('i', { class: `lv ${c}` }), name))),
-      h('p', { class: 'sub' }, 'Mỗi hàng là một tầng. Dưới vạch đỏ là 15 tầng công sở, trên vạch là 10 tầng lời thoại. Chạm vào ô để xem thẻ.'),
+      h('p', { class: 'sub' }, `Mỗi hàng là một tầng. Dưới vạch đỏ là ${FLOORS.length} tầng công sở, trên vạch là ${STORY_FLOORS.length} tầng lời thoại. Chạm vào ô để xem thẻ.`),
       cover(st),
       weak(st, day, go),
       week(st, day),
@@ -145,8 +145,8 @@ function week(st, day) {
 
 const DECK_NOTE = {
   both: '5 thẻ công sở rồi tới 5 câu trong truyện, đổi qua đổi lại',
-  cs: 'Hết 150 thẻ công sở rồi mới tới lời thoại',
-  cht: 'Hết 100 câu thoại rồi mới tới thẻ công sở',
+  cs: `Hết ${TOTAL - STORY_TOTAL} thẻ công sở rồi mới tới lời thoại`,
+  cht: `Hết ${STORY_TOTAL} câu thoại rồi mới tới thẻ công sở`,
 };
 
 function settings(st, day) {

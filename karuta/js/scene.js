@@ -1,5 +1,5 @@
-// Cảnh ở màn hình chính: toà nhà 25 tầng, mỗi tầng 10 ô cửa sổ, mỗi ô là một thẻ.
-// 15 tầng dưới là bộ công sở, 10 tầng trên là lời thoại trong truyện.
+// Cảnh ở màn hình chính: toà nhà 35 tầng, mỗi tầng 10 ô cửa sổ, mỗi ô là một thẻ.
+// 15 tầng dưới là bộ công sở, 20 tầng trên là lời thoại trong truyện.
 // Ô trống: chưa gặp. Ô nhạt: đang ngấm. Ô đậm: đã vững. Màu của ô là màu của bộ.
 import { FLOORS, SETS, TOTAL, floorsBy, jpOf, setOf, shortVi } from './cards.js';
 import { isSolid } from './session.js';
@@ -44,7 +44,8 @@ export function street(st, hour, mood = 'ride') {
   const bx = 204;
   const bw = 170;
   const by = 34;
-  const cell = { w: 11.4, h: 5.5, gx: 3.6, gy: 2.9 };
+  const row = 210 / SETS.length; // 210 là chỗ dành cho cửa sổ, từ dưới mái tới trên cửa ra vào
+  const cell = { w: 11.4, h: row * 0.655, gx: 3.6, gy: row * 0.345 };
   const inner = 10 * cell.w + 9 * cell.gx;
   const wx = bx + (bw - inner) / 2;
   const base = H - 20;

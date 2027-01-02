@@ -73,7 +73,7 @@ function render(root, { go }) {
 const big = (text, fn) => h('button', { type: 'button', class: 'btn main wide', onclick: fn }, text);
 const quiet = (text, fn) => h('button', { type: 'button', class: 'link', onclick: fn }, text);
 
-/** Hỏi một lần: 100 câu thoại mới học xen kẽ, học trước hay để sau. Chưa trả lời thì đang học xen kẽ. */
+/** Hỏi một lần: các câu thoại học xen kẽ, học trước hay để sau. Chưa trả lời thì đang học xen kẽ. */
 function askDeck(st, ride) {
   if (st.set.deck || !ride.rest || Object.keys(st.cards).some(isStory)) return null;
   const box = h(
