@@ -43,8 +43,8 @@ test('làm sạch: dữ liệu hỏng thì bỏ phần hỏng, không ném lỗi
   }
   const st = cleanState({
     at: 'hôm qua',
-    cards: { 1: { s: 5, d: 99, due: 1.4, last: -3, reps: 'x' }, 2: { s: 'NaN' }, 251: { s: 5 }, __proto__: { s: 1 }, '01a': { s: 2 } },
-    more: { b1: { s: 2, d: 3 }, b26: { s: 2 }, t25: { s: 2 }, x: { s: 1 } },
+    cards: { 1: { s: 5, d: 99, due: 1.4, last: -3, reps: 'x' }, 2: { s: 'NaN' }, 351: { s: 5 }, __proto__: { s: 1 }, '01a': { s: 2 } },
+    more: { b1: { s: 2, d: 3 }, b36: { s: 2 }, t33: { s: 2 }, x: { s: 1 } },
     used: { 3: 'x', 4: DAY },
     tips: { 5: '   ', 6: 'y'.repeat(999), 7: 5 },
     log: { [DAY]: { nw: 3, rv: null, la: 9 }, abc: {} },
@@ -153,7 +153,7 @@ test('sao lưu rồi khôi phục: giữ mọi thứ trừ lượt đang học d
   assert.throws(() => unpack('null'), /không phải file sao lưu/);
 });
 
-test('học kín 250 thẻ thì tiến độ vẫn nhỏ, vừa một bản ghi trong Claude', () => {
+test('học kín 350 thẻ thì tiến độ vẫn nhỏ, vừa một bản ghi trong Claude', () => {
   const st = emptyState();
   for (let n = 1; n <= TOTAL; n++) {
     st.cards[n] = { s: 123.456, d: 5.678, due: DAY + 100, last: DAY, first: DAY - 90, reps: 12, lapses: 3, lay: 31, weak: 1 };
@@ -162,7 +162,7 @@ test('học kín 250 thẻ thì tiến độ vẫn nhỏ, vừa một bản ghi 
   }
   for (let d = 0; d < 730; d++) st.log[DAY - d] = { nw: 15, rv: 88, ok: 80, ms: 1500000, trip: 3, play: 2 };
   const size = Buffer.byteLength(JSON.stringify({ json: JSON.stringify(cleanState(st)), at: 1 }));
-  assert.ok(size < 240e3, `hai năm học, mẹo nhớ kín 250 thẻ: ${size} byte (giới hạn 256 KB)`);
+  assert.ok(size < 240e3, `hai năm học, mẹo nhớ kín 350 thẻ: ${size} byte (giới hạn 256 KB)`);
 });
 
 // ---------- store.js với window giả ----------

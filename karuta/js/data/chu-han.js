@@ -712,4 +712,40 @@ export const CHU = `
 才|tài|サイ|tài giỏi|tài năng
 騙|phiến|ヘン|lừa|
 僕|bộc|ボク|tôi, mình (con trai tự xưng)|công bộc
+欲|dục|ヨク|muốn, ham|dục vọng
+父|phụ|フ|cha|phụ huynh
+横|hoành|オウ|ngang, bên cạnh|tung hoành
+愛|ái|アイ|yêu|ái mộ
+三|tam|サン|ba|tam giác
+晩|vãn|バン|buổi tối|vãn bối
+混|hỗn|コン|trộn lẫn, đông nghẹt|hỗn hợp
+辞|từ|ジ|xin thôi; lời lẽ|từ chức
+階|giai|カイ|bậc thang, tầng|giai đoạn
+姉|tỉ|シ|chị|tỉ muội
+曲|khúc|キョク|bài nhạc; cong|ca khúc
+短|đoản|タン|ngắn|đoản mệnh
+祝|chúc|シュク|mừng|chúc phúc
+戚|thích|セキ|bà con|thân thích
+病|bệnh|ビョウ|đau ốm|bệnh viện
+格|cách|カク|cỡ, hạng, nết|tính cách
+陰|âm|イン|bóng râm, chỗ khuất|âm dương
+危|nguy|キ|dễ gặp nạn|nguy hiểm
+五|ngũ|ゴ|năm (số 5)|ngũ hành
+油|du|ユ|dầu|
+屋|ốc|オク|nhà, tiệm|phòng ốc
+汚|ô|オ|dơ|ô nhiễm
+焦|tiêu|ショウ|cháy khét; nóng ruột|tiêu điểm
+壊|hoại|カイ|hư, đổ nát|phá hoại
+薬|dược|ヤク|thuốc|dược phẩm
+隠|ẩn|イン|giấu, núp|ẩn danh
+離|ly|リ|rời ra, xa|ly hôn
+若|nhược|ジャク|trẻ|
+律|luật|リツ|phép tắc|pháp luật
+罪|tội|ザイ|tội|phạm tội
+護|hộ|ゴ|che chở|bảo hộ
+士|sĩ|シ|người có nghề, có tài|võ sĩ
+精|tinh|セイ|phần tốt nhất; sức trong người|tinh thần
+袈|ca|ケ|áo nhà sư|cà sa
+裟|sa|サ|áo nhà sư|cà sa
+血|huyết|ケツ|máu|huyết áp
 `;
