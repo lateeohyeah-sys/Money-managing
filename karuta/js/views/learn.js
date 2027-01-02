@@ -2,7 +2,7 @@
 import * as audio from '../audio.js';
 import { CARDS, SETS, SITUATIONS, card, comboOf, extras, imgOf, isPattern, isStory, sceneOf, shortVi } from '../cards.js';
 import { dayOf } from '../days.js';
-import { easier, extraRow, extrasTitle, from, headword, kindName, look, memo, notes, oneExtra, picture, sentence, setSound, setTag, sky, speak, speaker, spoken, toneOf, viLine } from '../face.js';
+import { easier, extraRow, extrasTitle, from, headword, kindName, look, memo, notes, oneExtra, picture, sentence, setSound, setTag, sky, speak, spoken, toneOf, viLine } from '../face.js';
 import { keepAwake } from '../platform.js';
 import { answer, compose, composePractice, composeTranslate, mend, met, preview, renewed, rivals, shuffle } from '../session.js';
 import { dropPractice } from '../state.js';
@@ -78,7 +78,7 @@ function render(root, { name, arg, go }) {
   let token = 0; // đổi mỗi bước: việc hẹn giờ của bước cũ tự bỏ
 
   const queue = () => state().session;
-  audio.preload([...new Set(queue().q.slice(queue().i, queue().i + 40).flatMap((x) => (x.n ? [`h${x.n}`] : x.set ? x.set.map((n) => `h${n}`) : [])))]);
+  audio.preload([...new Set(queue().q.slice(queue().i, queue().i + 40).filter((x) => x.n).map((x) => `h${x.n}`))]);
   keepAwake(true);
   paintSound();
   addEventListener('karuta-sound', paintSound);
@@ -168,7 +168,7 @@ function render(root, { name, arg, go }) {
     shownAt = Date.now();
     STEPS[s.q[s.i].k](s.q[s.i]);
     // Hình của vài bước tới tải sẵn, lật là có ngay
-    for (const x of s.q.slice(s.i + 1, s.i + 4)) for (const n of x.n ? [x.n] : x.set || []) for (const src of new Set([imgOf(n, true), imgOf(n)])) new Image().src = src;
+    for (const { n } of s.q.slice(s.i + 1, s.i + 4).filter((x) => x.n)) for (const src of new Set([imgOf(n, true), imgOf(n)])) new Image().src = src;
   }
 
   // ---------- Từng kiểu bước ----------
@@ -232,68 +232,6 @@ function render(root, { name, arg, go }) {
       hw.play();
     },
 
-    // Nghe rồi chạm vào hình: nối tiếng với hình trước khi phải tự nói ra.
-    grab(item) {
-      const bySentence = item.by === 's';
-      const deck = shuffle([...item.set, ...item.fill]);
-      const calls = [...item.set];
-      const wrong = [];
-      let now = 0;
-      let locked = false;
-      const text = h('div', { class: 'call' });
-      const tiles = deck.map((n) => h('button', { type: 'button', class: 'tile', data: { n }, style: sky(n), 'aria-label': shortVi(n), onclick: () => tap(n) }, picture(n, { asking: true }), h('span', { class: 'tile-jp' }, jp(card(n).jp))));
-      const grid = h('div', { class: `tiles n${deck.length}` }, tiles);
-      setArt(null, {}, 'auto', 'none');
-      put(h('p', { class: 'cap' }, bySentence ? 'Nghe câu, chạm vào hình của câu đó' : 'Nghe rồi chạm vào hình'), text, grid);
-      foot();
-      const showText = () => {
-        const n = calls[now];
-        const c = card(n);
-        text.replaceChildren(speaker(read), jp(bySentence ? (isPattern(n) ? c.sj.map((x) => x[1]).join('') : c.ex[0].replace(/\*/g, '')) : c.jp, 'call-jp'));
-      };
-      const read = () => {
-        const more = { onMute: showText }; // không ra tiếng được thì đọc bằng mắt
-        return bySentence ? sentence(calls[now]).play(more) : speak(`h${calls[now]}`, null, card(calls[now]).jp, more);
-      };
-      setKeys({ Enter: read, r: read });
-      const call = () => {
-        if (state().set.sound) text.replaceChildren(speaker(read), h('span', { class: 'call-dots' }, `${now + 1}/${calls.length}`));
-        else showText();
-        read();
-      };
-      async function tap(n) {
-        if (locked) return;
-        const tile = grid.querySelector(`[data-n="${n}"]`);
-        const want = calls[now];
-        if (n !== want) {
-          audio.sfx('bad');
-          tile.classList.add('no');
-          if (!wrong.includes(want)) {
-            wrong.push(want);
-            calls.push(want); // gọi lại lần nữa ở cuối
-          }
-          setTimeout(() => tile.classList.remove('no'), 420);
-          if (wrong.filter((x) => x === want).length) grid.querySelector(`[data-n="${want}"]`).classList.add('hint');
-          return;
-        }
-        locked = true;
-        const me = token;
-        audio.sfx('slap');
-        tile.classList.remove('hint');
-        const last = calls.indexOf(want, now + 1) < 0;
-        tile.classList.add('got');
-        await wait(620);
-        if (!alive || me !== token) return;
-        tile.classList.remove('got');
-        if (last) tile.classList.add('gone');
-        now++;
-        locked = false;
-        if (now < calls.length) call();
-        else done({ g: wrong.length ? 2 : 3, wrong });
-      }
-      call();
-    },
-
     // Nhìn nghĩa và hình, tự nói ra tiếng Nhật.
     recall(item) {
       const { n, why } = item;
@@ -316,23 +254,21 @@ function render(root, { name, arg, go }) {
       });
     },
 
-    // Chỉ nghe, không nhìn chữ.
+    // Gặp câu tiếng Nhật, hiểu ý ngay. Chữ hiện sẵn nên không cần tai nghe, muốn nghe thì bấm loa.
     listen(item) {
       const { n } = item;
       const v = sky(n);
       setArt(null, {}, 'auto', 'none');
-      const sen = sentence(n);
-      const big = h('button', { type: 'button', class: 'ear', 'aria-label': 'Nghe lại', onclick: () => hear() }, icon('sound', 56));
-      const hear = () => sen.play({ onMute: () => big.replaceWith(sentence(n, { vi: false }).el) });
-      const silent = !state().set.sound;
-      front([h('p', { class: 'cap' }, silent ? 'Đọc câu này, hiểu ngay không?' : 'Nghe câu này, hiểu ngay không?'), silent ? sentence(n, { vi: false }).el : big, h('p', { class: 'ask' }, 'Nói lại ý bằng tiếng Việt trong đầu, rồi lật.')], () => {
+      const ask = sentence(n, { vi: false });
+      front([h('p', { class: 'cap' }, 'Đọc câu này, hiểu ngay không?'), ask.el, h('p', { class: 'ask' }, 'Nói lại ý bằng tiếng Việt trong đầu, rồi lật.')], () => {
+        const sen = sentence(n);
         cardArt(n, { small: true });
         box.style.setProperty('--sky', v['--sky']);
         put(sen.el, headword(n, { small: true }).el, h('p', { class: 'gloss' }, card(n).vi), oneExtra(n));
         gradeDock(item);
         sen.play();
       });
-      hear();
+      keys.r = ask.play;
     },
 
     // Đủ cả câu: nhìn câu tiếng Việt, nói trọn câu tiếng Nhật.

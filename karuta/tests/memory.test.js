@@ -96,12 +96,12 @@ test('lượt đầu tiên: mười thẻ của tầng 1, mỗi thẻ gặp ba l
   const news = s.q.filter((x) => x.k === 'intro').map((x) => x.n);
   assert.deepEqual(news, FLOORS[0].cards);
   for (const n of news) {
-    const kinds = s.q.filter((x) => x.n === n || x.set?.includes(n)).map((x) => x.k);
-    assert.deepEqual(kinds, ['intro', 'grab', 'recall', isPattern(n) ? 'build' : 'cloze'], `thẻ ${n}`);
+    const kinds = s.q.filter((x) => x.n === n).map((x) => x.k);
+    assert.deepEqual(kinds, ['intro', 'recall', isPattern(n) ? 'build' : 'cloze'], `thẻ ${n}`);
   }
-  // Xem mặt → chạm hình → tự nhớ, theo từng nhóm 5 thẻ
+  // Xem mặt → tự nhớ, theo từng nhóm 5 thẻ
   const kinds = s.q.map((x) => x.k).join(' ');
-  assert.ok(kinds.startsWith('intro intro intro intro intro grab recall recall recall recall recall intro'), kinds);
+  assert.ok(kinds.startsWith('intro intro intro intro intro recall recall recall recall recall intro'), kinds);
   assert.equal(s.q.at(-1).k, 'combo', 'cả tầng xong thì ghép câu');
   assert.equal(s.q.at(-1).id, `b${FLOORS[0].combo}`);
 });
@@ -113,8 +113,8 @@ test('nhóm nào cũng không hỏi ngay thẻ vừa xem xong', () => {
     st.session.q.forEach((x, k, q) => {
       if (x.k !== 'recall') return;
       const intro = q.findLastIndex((y, j) => j < k && y.k === 'intro' && y.n === x.n);
-      const steps = q.slice(intro + 1, k).filter((y) => y.k !== 'grab').length;
-      assert.ok(steps >= 1 || q.filter((y) => y.k === 'intro').length < 3, `lượt ${i}: hỏi lại thẻ ${x.n} ngay sau khi xem`);
+      const steps = k - intro - 1;
+      assert.ok(steps >= 1 || q.filter((y) => y.k === 'intro').length < 2, `lượt ${i}: hỏi lại thẻ ${x.n} ngay sau khi xem`);
     });
   }
 });
@@ -434,7 +434,6 @@ test('thẻ đổi câu: học lại trước thẻ mới, không bị hỏi nh�
   const intros = st.session.q.filter((x) => x.k === 'intro').map((x) => x.n);
   assert.deepEqual(intros, changed(st).slice(0, 10));
   assert.ok(st.session.q.every((x) => x.why !== 'due' || x.n === 3 || x.n === 4));
-  assert.ok(st.session.q.filter((x) => x.k === 'grab').every((x) => x.fill.every((n) => !renewed(st, n))));
   play(st);
   for (const n of intros) {
     assert.ok(!renewed(st, n));
@@ -466,8 +465,9 @@ test('thẻ đổi câu lẻ nhóm: thẻ chưa gặp vẫn vào tròn từng nh
   assert.equal(takes(st, BATCH), 3, 'học thêm thì gặp ba thẻ đổi câu trước');
   const r = nextRide(st, DAY, 8);
   assert.deepEqual([r.nw, r.again], [8, 3]);
-  const q = ride(st, DAY).q.filter((x) => x.k === 'intro' || x.k === 'grab');
-  assert.equal(q.map((x) => x.k).join(' '), 'intro intro intro grab intro intro intro intro intro grab');
+  const q = ride(st, DAY).q.filter((x) => x.k === 'intro' || x.why === 'new');
+  const five = (k) => Array(5).fill(k).join(' ');
+  assert.equal(q.map((x) => x.k).join(' '), `intro intro intro recall recall recall ${five('intro')} ${five('recall')}`);
   fullDay(st, DAY);
   assert.equal(st.log[DAY].nw, 13);
   assert.equal(nextRide(st, DAY, 20).nw, 0, 'còn hai suất lẻ thì để mai');
@@ -493,6 +493,25 @@ test('câu ghép và tình huống có thẻ đổi câu: đợi gặp lại th�
   assert.ok(moreItems(two, DAY).fresh.includes(`t${k + 1}`));
 });
 
+test('đang dở lượt của bản còn bước nghe rồi chạm hình: bỏ bước đó, chỗ đang học và kết quả giữ nguyên', () => {
+  const grab = (set) => ({ k: 'grab', set, fill: [] });
+  const [a, b, c] = [1, 2, 3].map((n) => ({ k: 'recall', n, why: 'due' }));
+  const old = (q, i) => {
+    const st = learnedBefore([1, 2, 3, 4]);
+    st.session = { day: DAY, kind: 'ride', q, i, nw: {}, ok: 1, rv: 1, ms: 5000, bad: [1] };
+    return cleanState(JSON.parse(JSON.stringify(st)));
+  };
+  let st = old([a, grab([1, 2]), b, grab([2, 3]), c], 2);
+  assert.deepEqual([st.session.q, st.session.i], [[a, b, c], 1], 'đang ở thẻ 2 thì vẫn ở thẻ 2');
+  assert.deepEqual([st.session.ok, st.session.rv, st.session.ms, st.session.bad], [1, 1, 5000, [1]]);
+  st = old([a, grab([1, 2]), b], 1);
+  assert.equal(st.session.q[st.session.i].n, 2, 'đang ở đúng bước đó thì sang bước kế');
+  st = old([a, { ...grab([1, 2, 3, 4]), by: 's' }], 1);
+  assert.equal(mend(st, 8), true, 'chỉ còn mỗi bước đó thì coi như xong lượt');
+  assert.ok(st.session.done && st.log[DAY].trip === 1);
+  assert.deepEqual(st.cards, learnedBefore([1, 2, 3, 4]).cards);
+});
+
 test('đang dở lượt học thì app lên bản đổi câu: bỏ bước hỏi câu cũ, phần còn lại học tiếp', () => {
   const [a, b] = EDITED;
   const set = SETS.find((x) => x.combo.cards.includes(179));
@@ -500,10 +519,8 @@ test('đang dở lượt học thì app lên bản đổi câu: bỏ bước h�
   const q = [
     { k: 'recall', n: 5, why: 'due' },
     { k: 'recall', n: a, why: 'due' },
-    { k: 'grab', set: [b, 9, 12], fill: [a, 5] },
     { k: 'recall', n: b, why: 'new' },
     { k: 'recall', n: 9, why: 'new' },
-    { k: 'grab', set: [a, 9], fill: [] },
     { k: 'cloze', n: b, why: 'final' },
     { k: 'combo', id: `b${set.n}` },
     { k: 'recall', n: 12, why: 'due' },
@@ -511,7 +528,7 @@ test('đang dở lượt học thì app lên bản đổi câu: bỏ bước h�
   st.session = { day: DAY, kind: 'ride', q, i: 1, nw: { [b]: { f: 0, k: 0, l: 0, m: 3 }, 9: { f: 0, k: 0, l: 0, m: 3 } }, ok: 1, rv: 1, ms: 0, bad: [] };
   const cards = structuredClone(st.cards);
   assert.equal(mend(st, 8), true);
-  assert.deepEqual(st.session.q, [q[0], { k: 'grab', set: [9, 12], fill: [5] }, q[4], q[8]]);
+  assert.deepEqual(st.session.q, [q[0], q[3], q[6]]);
   assert.deepEqual(Object.keys(st.session.nw), ['9']);
   assert.equal(st.session.i, 1);
   assert.deepEqual(st.cards, cards, 'không đụng tới số liệu của thẻ nào');

@@ -14,7 +14,7 @@ function run(st, day, pace, seed) {
   const rnd = seeded(seed);
   const rest = [...changed(st), ...unseen(st)];
   const speed = (k) => st.speed[k] || SECONDS[k];
-  const newCost = PER_NEW.reduce((a, k) => a + speed(k), 0) + speed('grab') / 5 + 4;
+  const newCost = PER_NEW.reduce((a, k) => a + speed(k), 0) + 4;
   let today = st.log[day]?.nw || 0;
   let met = rest.length ? null : day;
   let solid = null;

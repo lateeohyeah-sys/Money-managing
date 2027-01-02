@@ -14,9 +14,10 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập và Cổ Hoặc Tử, nh
 
 - **Hôm nay:** một nút cho việc cần làm ngay, và toà nhà 35 tầng × 10 cửa sổ (15 tầng công sở, bên trên là 20 tầng lời thoại). Mỗi ô là một thẻ, sáng dần theo mức nhớ, đủ 350 ô là xong.
   Dưới đó là một câu để dùng thử ở công ty hôm nay.
-- **Lượt học** (đi tàu một lượt là vừa): thẻ mới đi theo nhóm năm. Xem hình, có câu tả và mũi tên chỉ chỗ, đoán nghĩa → nghe rồi chạm đúng hình → tự nói ra rồi lật →
+- **Lượt học** (đi tàu một lượt là vừa): thẻ mới đi theo nhóm năm. Xem hình, có câu tả và mũi tên chỉ chỗ, đoán nghĩa → tự nói ra rồi lật →
   gặp lại lần cuối trong câu (ghép câu hoặc điền từ). Thẻ ôn xen vào giữa. Quên thì vài thẻ sau hỏi lại, nhớ được mới thôi.
-- **Mỗi lần ôn hỏi một kiểu:** từ hình và nghĩa, chỉ nghe, thay ruột bằng câu khác, nói trọn câu. Cả 695 câu và cụm từ phụ đều được dùng tới.
+  Câu hỏi nào cũng có chữ hoặc hình, không đeo tai nghe vẫn trả lời được.
+- **Mỗi lần ôn hỏi một kiểu:** từ hình và nghĩa, đọc câu rồi hiểu ngay, thay ruột bằng câu khác, nói trọn câu. Cả 695 câu và cụm từ phụ đều được dùng tới.
 - **Chỉ học câu có người nói thật.** Mỗi cách nói được đếm trong 200 giờ nói chuyện thật ghi âm ở Nhật (CEJC) và khoảng 470 nghìn dòng hội thoại.
   Câu gần như không ai nói (鶴の一声, 頭打ち, 軌道に乗る…) thì bỏ hẳn, câu hay nói mới được vào thẻ.
 - **Nói dễ hơn:** 25 từ công sở nghe trong họp thì nhiều mà hơi khó (前倒し, 落としどころ…) kèm một câu cùng ý bằng từ dễ, có giọng đọc riêng.
@@ -41,9 +42,9 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập và Cổ Hoặc Tử, nh
 | Mỗi ngày | Thẻ mới | Gặp đủ 350 thẻ | 9/10 số thẻ đã vững |
 |---|---|---|---|
 | khoảng 13 phút | 10 | ngày thứ 35 | ngày thứ 39 |
-| khoảng 19 phút | 15 | ngày thứ 24 | ngày thứ 29 |
-| khoảng 24 phút | 20 | ngày thứ 18 | ngày thứ 24 |
-| khoảng 33 phút | 30 | ngày thứ 15 | ngày thứ 21 |
+| khoảng 18 phút | 15 | ngày thứ 24 | ngày thứ 29 |
+| khoảng 22 phút | 20 | ngày thứ 18 | ngày thứ 24 |
+| khoảng 31 phút | 30 | ngày thứ 15 | ngày thứ 21 |
 
 Đây là kết quả chạy thử bộ lịch ôn với một người học giả lập, không phải lời hứa. Học thật thì app đo tốc độ của bạn và tính lại.
 "Vững" nghĩa là để yên một tuần vẫn nhớ ra khoảng 9 trên 10 lần.
