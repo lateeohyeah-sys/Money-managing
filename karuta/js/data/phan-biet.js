@@ -230,6 +230,8 @@ export const CONFUSABLES = [
   ['Nóng và nguội', {
     173: 'Kéo mình về lại bình tĩnh.',
     209: 'Đang bực bội trong người.',
+    275: 'Nói với người đang hoảng: từ từ đã.',
+    303: 'Sợ không kịp nên cuống lên.',
   }],
   ['Có người bên mình', {
     208: 'Để ý tới mình, lo cho mình.',
@@ -290,10 +292,12 @@ export const CONFUSABLES = [
     156: 'Làm dở rồi để nguyên đó.',
     197: 'Thấy người ta, nghe gọi mà lơ đi.',
     215: 'Việc phải lo mà bỏ đó, không ngó tới.',
+    269: 'Ngược lại: thương quá, bỏ mặc không đành.',
   }],
   ['Uổng quá', {
     230: 'Một việc, một buổi, một cảnh đẹp bị phá.',
     237: 'Đồ tốt, dịp tốt mà để phí.',
+    253: 'Nhấn vào công sức hay dịp hiếm đã có.',
   }],
   ['Qua cơn khó', {
     200: 'Khuyên ráng chịu, sắp hết rồi.',
@@ -330,5 +334,137 @@ export const CONFUSABLES = [
   ['Hai kiểu ない', {
     188: 'わけない: không đời nào có chuyện đó.',
     242: 'ことない: không cần phải làm vậy.',
+  }],
+  ['Xin tha', {
+    182: 'Đưa ra một thứ để chuộc lỗi.',
+    270: 'Xin người bắt được lỗi cố ý làm ngơ.',
+    292: 'Xin đừng bắt mình chịu nữa.',
+  }],
+  ['Rốt cuộc', {
+    39: 'Than tới than lui mà cuối cùng vẫn làm.',
+    344: 'Qua nhiều bước rồi, kết quả là vậy.',
+  }],
+  ['Lỡ', {
+    293: 'Không để ý nên quên, nên sai.',
+    332: 'Biết mà không kìm được.',
+  }],
+  ['Nghe na ná nhau', {
+    332: 'つい: lỡ theo đà, không kìm lại.',
+    339: 'ついでに: sẵn đang làm thì làm luôn.',
+  }],
+  ['Chưa chắc đúng', {
+    306: 'Đứng cuối câu: không phải lúc nào cũng vậy.',
+    316: 'Đứng giữa câu: lý do đó chưa đủ.',
+  }],
+  ['Cùng chữ 限', {
+    306: '限らない: không bó vào một kiểu.',
+    307: '限って: đúng ngay lúc không mong.',
+  }],
+  ['Lên tiếng', {
+    258: 'Chen vào chuyện không phải của mình.',
+    265: 'Báo trước một câu ngắn.',
+    309: 'Gọi người ta, rủ người ta.',
+    348: 'Nói giùm cho người khác.',
+  }],
+  ['Hết sức', {
+    221: 'Đã thử mọi cách rồi, không ân hận.',
+    322: 'Đang dốc hết sức mình có.',
+    343: 'Sức đã cạn, không chịu thêm được.',
+  }],
+  ['Tại và nhờ', {
+    168: 'Đẩy lỗi của mình qua cho người khác.',
+    291: 'Kết quả tốt, cảm ơn người ta.',
+    327: 'Không có thật, tại mình tưởng.',
+  }],
+  ['Tự mình làm', {
+    262: 'Không hỏi ai: nghe như trách.',
+    285: 'Không đợi ai nhắc: nghe như khen.',
+  }],
+  ['Khác với mình nghĩ', {
+    150: 'So mức độ: hơn hẳn mình tưởng.',
+    287: 'Vừa nghĩ vậy thì lại ra chuyện khác.',
+    320: 'Hơi bất ngờ, đứng trước lời khen hay chê.',
+  }],
+  ['Lúc nào', {
+    268: 'Ngay bây giờ, trước khi hết dịp.',
+    274: 'Đã xong từ lâu.',
+    282: 'Chưa biết ngày, mà rồi sẽ tới.',
+  }],
+  ['Ý của mình', {
+    267: 'Có ý tốt mà kết quả lại dở.',
+    298: 'Bị hiểu sai ý.',
+  }],
+  ['Cái nào ra cái đó', {
+    283: 'Tách hai chuyện ra, không để lẫn.',
+    319: 'Nhìn riêng chuyện đó thì cũng có cái hay.',
+  }],
+  ['Càng lúc càng', {
+    154: 'Nói về kiểu người: ai càng như vậy thì càng…',
+    328: 'Nói về hai thứ: cái này tăng thì cái kia tăng theo.',
+  }],
+  ['Làm cho to ra', {
+    140: 'Kể chuyện cho hay hơn sự thật.',
+    286: 'Làm cho chuyện nhỏ thành vụ lớn.',
+    326: 'Phản ứng hay lời nói quá mức cần.',
+  }],
+  ['Đôi tay', {
+    90: 'Việc nhiều quá, lo không xuể.',
+    333: 'Bớt sức, không làm kỹ.',
+    340: 'Đang bận tay, ngay lúc này không được.',
+  }],
+  ['Đủ rồi', {
+    244: 'Từng đó là đủ dùng.',
+    314: 'Không muốn nói tiếp nữa, dễ nghe như giận.',
+  }],
+  ['Nhớ ra', {
+    20: 'Nghe người ta nói mới để ý thấy.',
+    345: 'Tự nhiên nhớ ra, đổi sang chuyện khác.',
+  }],
+  ['Khó nói', {
+    31: 'Có ý mà chưa tìm được lời.',
+    276: 'Chưa biết kết quả nên không dám nói chắc.',
+    280: 'Biết rõ mà ngại nói ra.',
+  }],
+  ['Đúng lúc, tình cờ', {
+    264: 'Mừng vì vừa khớp lúc mình cần.',
+    341: 'Không hẹn mà gặp, không có ý gì.',
+  }],
+  ['Giao và nhận', {
+    81: 'Đẩy hết việc cho người khác, không ngó tới.',
+    271: 'Nhận việc về mình: để tôi lo.',
+  }],
+  ['Nói thật', {
+    118: 'Điều giấu trong lòng.',
+    346: 'Làm thiệt, không đùa.',
+    347: 'Mở đầu một câu nói thẳng.',
+  }],
+  ['Không khí căng', {
+    263: 'Hai bên đang cãi, đang giằng nhau.',
+    296: 'Không cãi, mà ngượng, không biết nói gì.',
+  }],
+  ['Nhìn mặt là biết', {
+    299: 'Mặt xanh xao vì mệt, vì bệnh, vì lo.',
+    312: 'Nghĩ gì là mặt hiện ra cái đó.',
+  }],
+  ['Nhầm', {
+    254: 'Hiểu sai, nhớ sai.',
+    327: 'Tưởng có mà không có gì.',
+  }],
+  ['Không được hết thì…', {
+    278: 'Xin một mức tối thiểu.',
+    323: 'So hai cái dở, chọn cái đỡ hơn.',
+  }],
+  ['Chủ quan', {
+    210: 'Coi người ta là yếu, là dễ.',
+    300: 'Tưởng xong rồi nên hết để ý.',
+  }],
+  ['Họ nhà 気', {
+    208: 'Để ý lo cho người ta.',
+    324: 'Hai người hợp tính nhau.',
+    334: 'Một chuyện cứ vướng trong đầu.',
+  }],
+  ['さすが và さすがに', {
+    74: 'さすがに: tới mức này thì hết chịu.',
+    317: 'さすが: khen, đúng là giỏi.',
   }],
 ].map(([title, d]) => ({ title, ids: Object.keys(d).map(Number), diff: d }));

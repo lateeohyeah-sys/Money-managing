@@ -325,11 +325,11 @@ function learner(pace, days, { skip = () => false, seed = 5 } = {}) {
   return { st, day: DAY + days, peak };
 }
 
-test('nhịp 15 thẻ: 17 ngày gặp hết 250 thẻ, sau 40 ngày gần hết đã vững và nhớ khoảng 9/10', () => {
+test('nhịp 15 thẻ: 24 ngày gặp hết 350 thẻ, sau 40 ngày gần hết đã vững và nhớ khoảng 9/10', () => {
   const { st, day, peak } = learner(15, 40);
   assert.equal(unseen(st).length, 0);
   const firsts = Object.values(st.cards).map((c) => c.first - DAY);
-  assert.equal(Math.max(...firsts), 16, 'thẻ cuối gặp ở ngày thứ mười bảy');
+  assert.equal(Math.max(...firsts), 23, 'thẻ cuối gặp ở ngày thứ hai mươi tư');
   const t = totals(st, day);
   assert.equal(t.met, TOTAL);
   assert.ok(t.solid >= TOTAL * 0.87, `${t.solid} thẻ vững`);
@@ -347,7 +347,7 @@ test('nghỉ một tuần giữa chừng rồi học tiếp vẫn không bị d�
 test('dự báo: nhịp nhanh hơn thì xong sớm hơn, sát với kết quả học thử', () => {
   const st = fresh();
   const by = [10, 15, 20, 30].map((p) => forecast(st, DAY, p));
-  assert.deepEqual(by.map((x) => x.met - DAY + 1), [25, 17, 13, 9]);
+  assert.deepEqual(by.map((x) => x.met - DAY + 1), [35, 24, 18, 15]);
   for (let i = 1; i < by.length; i++) assert.ok(by[i].solid <= by[i - 1].solid && by[i].mins >= by[i - 1].mins);
   assert.ok(by[1].mins >= 10 && by[1].mins <= 25, `${by[1].mins} phút`);
   assert.equal(by[1].days.length, 14);
@@ -362,7 +362,7 @@ test('hai bộ thẻ: xen kẽ từng nhóm 5, hoặc học hết bộ này mớ
   assert.equal(kinds(fresh(), 20), 'cccccttttt'.repeat(2));
   assert.equal(kinds(fresh({ deck: 'both' }), 20), 'cccccttttt'.repeat(2));
   assert.equal(kinds(fresh({ deck: 'cs' }), 151), `${'c'.repeat(150)}t`);
-  assert.equal(kinds(fresh({ deck: 'cht' }), 101), `${'t'.repeat(100)}c`);
+  assert.equal(kinds(fresh({ deck: 'cht' }), 201), `${'t'.repeat(200)}c`);
   for (const deck of ['', 'cs', 'cht']) assert.equal(new Set(unseen(fresh({ deck }))).size, TOTAL);
 
   // Người đã học 40 thẻ công sở ở bản cũ: thẻ cũ không đổi, thẻ mới bắt đầu có lời thoại

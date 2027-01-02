@@ -1,7 +1,7 @@
 # Karuta công sở (仕事かるた)
 
-App học 250 thẻ: 150 câu hay dùng ở công ty Nhật (50 mẫu câu và 100 từ; 57 câu từ file PDF "Karuta công sở N1–N2", 93 câu app chọn thay cho các câu trong PDF ít ai nói),
-và 100 câu thoại giàu cảm xúc trong truyện Người Trong Giang Hồ (Cổ Hoặc Tử), học để dịch từ tiếng Việt sang tiếng Nhật.
+App học 350 thẻ: 150 câu hay dùng ở công ty Nhật (50 mẫu câu và 100 từ; 57 câu từ file PDF "Karuta công sở N1–N2", 93 câu app chọn thay cho các câu trong PDF ít ai nói),
+và 200 câu thoại giàu cảm xúc trong truyện Người Trong Giang Hồ (Cổ Hoặc Tử), học để dịch từ tiếng Việt sang tiếng Nhật.
 Mỗi thẻ có hình, câu tô màu, giọng nam và giọng nữ đọc từ, đọc cả câu mẫu, và lịch ôn riêng. Tiếng Việt, làm cho màn hình điện thoại.
 **Không cần đăng nhập, không quảng cáo, không gửi dữ liệu đi đâu.**
 
@@ -12,11 +12,11 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập và Cổ Hoặc Tử, nh
 
 ## 1. Trong app có gì
 
-- **Hôm nay:** một nút cho việc cần làm ngay, và toà nhà 25 tầng × 10 cửa sổ (15 tầng công sở, bên trên là 10 tầng lời thoại). Mỗi ô là một thẻ, sáng dần theo mức nhớ, đủ 250 ô là xong.
+- **Hôm nay:** một nút cho việc cần làm ngay, và toà nhà 35 tầng × 10 cửa sổ (15 tầng công sở, bên trên là 20 tầng lời thoại). Mỗi ô là một thẻ, sáng dần theo mức nhớ, đủ 350 ô là xong.
   Dưới đó là một câu để dùng thử ở công ty hôm nay.
 - **Lượt học** (đi tàu một lượt là vừa): thẻ mới đi theo nhóm năm. Xem hình, có câu tả và mũi tên chỉ chỗ, đoán nghĩa → nghe rồi chạm đúng hình → tự nói ra rồi lật →
   gặp lại lần cuối trong câu (ghép câu hoặc điền từ). Thẻ ôn xen vào giữa. Quên thì vài thẻ sau hỏi lại, nhớ được mới thôi.
-- **Mỗi lần ôn hỏi một kiểu:** từ hình và nghĩa, chỉ nghe, thay ruột bằng câu khác, nói trọn câu. Cả 495 câu và cụm từ phụ đều được dùng tới.
+- **Mỗi lần ôn hỏi một kiểu:** từ hình và nghĩa, chỉ nghe, thay ruột bằng câu khác, nói trọn câu. Cả 695 câu và cụm từ phụ đều được dùng tới.
 - **Chỉ học câu có người nói thật.** Mỗi cách nói được đếm trong 200 giờ nói chuyện thật ghi âm ở Nhật (CEJC) và khoảng 470 nghìn dòng hội thoại.
   Câu gần như không ai nói (鶴の一声, 頭打ち, 軌道に乗る…) thì bỏ hẳn, câu hay nói mới được vào thẻ.
 - **Nói dễ hơn:** 25 từ công sở nghe trong họp thì nhiều mà hơi khó (前倒し, 落としどころ…) kèm một câu cùng ý bằng từ dễ, có giọng đọc riêng.
@@ -28,22 +28,22 @@ App nằm chung địa chỉ với Ví Yên, Sổ Tập và Cổ Hoặc Tử, nh
   âm Hán Việt chỉ hiện khi có từ quen đi kèm, âm lạ tai (尻 khào, 噛 niết) thì để ở trang của chữ.
   Từ trong câu mẫu được so với tiếng Việt: giống, gần giống, hay **lệch nghĩa** (大丈夫 không phải "đại trượng phu").
   Chạm vào chữ để xem âm On, các từ và các thẻ khác có chữ đó.
-- **Lên xuống giọng** của 200 từ và lời thoại, ở trang của từng thẻ: gạch trên là giọng cao, chỗ móc xuống là hạ giọng, đúng theo giọng đọc trong app.
-- **25 câu ghép và 24 tình huống** tự mở khi đã học đủ thẻ.
-- **Chơi:** ván karuta đua với đồng nghiệp máy (ưu tiên đúng những thẻ sắp quên), 65 nhóm thẻ dễ lẫn đặt cạnh nhau để phân biệt,
-  45 chữ hay đọc sai, 77 từ Hán Việt cùng nghĩa hay lệch nghĩa, và chế độ nghe rảnh tay kiểu Nhật → lặng để tự nhớ → nghĩa.
-- **Thẻ:** tra cả 250 thẻ bằng chữ Nhật, kana, romaji, tiếng Việt hoặc âm Hán Việt có dấu hay không dấu, số thẻ. Tab **Chữ Hán** gom các thẻ chung một chữ,
+- **Lên xuống giọng** của 300 từ và lời thoại, ở trang của từng thẻ: gạch trên là giọng cao, chỗ móc xuống là hạ giọng, đúng theo giọng đọc trong app.
+- **35 câu ghép và 32 tình huống** tự mở khi đã học đủ thẻ.
+- **Chơi:** ván karuta đua với đồng nghiệp máy (ưu tiên đúng những thẻ sắp quên), 95 nhóm thẻ dễ lẫn đặt cạnh nhau để phân biệt,
+  62 chữ hay đọc sai, 95 từ Hán Việt cùng nghĩa hay lệch nghĩa, và chế độ nghe rảnh tay kiểu Nhật → lặng để tự nhớ → nghĩa.
+- **Thẻ:** tra cả 350 thẻ bằng chữ Nhật, kana, romaji, tiếng Việt hoặc âm Hán Việt có dấu hay không dấu, số thẻ. Tab **Chữ Hán** gom các thẻ chung một chữ,
   kèm bảng đoán cách đọc (âm On) từ âm Hán Việt. Mỗi thẻ ghi câu lấy từ đâu (trang trong PDF, số chap của truyện), có chỗ tự viết mẹo.
-- **Tiến độ:** bao giờ gặp đủ 250 thẻ, mỗi ngày tới tốn mấy phút, thẻ nào hay quên, sao lưu và khôi phục.
+- **Tiến độ:** bao giờ gặp đủ 350 thẻ, mỗi ngày tới tốn mấy phút, thẻ nào hay quên, sao lưu và khôi phục.
 
 ### Chọn nhịp
 
-| Mỗi ngày | Thẻ mới | Gặp đủ 250 thẻ | 9/10 số thẻ đã vững |
+| Mỗi ngày | Thẻ mới | Gặp đủ 350 thẻ | 9/10 số thẻ đã vững |
 |---|---|---|---|
-| khoảng 13 phút | 10 | ngày thứ 25 | ngày thứ 31 |
-| khoảng 18 phút | 15 | ngày thứ 17 | ngày thứ 23 |
-| khoảng 23 phút | 20 | ngày thứ 13 | ngày thứ 22 |
-| khoảng 32 phút | 30 | ngày thứ 9 | ngày thứ 19 |
+| khoảng 13 phút | 10 | ngày thứ 35 | ngày thứ 39 |
+| khoảng 19 phút | 15 | ngày thứ 24 | ngày thứ 29 |
+| khoảng 24 phút | 20 | ngày thứ 18 | ngày thứ 24 |
+| khoảng 33 phút | 30 | ngày thứ 15 | ngày thứ 21 |
 
 Đây là kết quả chạy thử bộ lịch ôn với một người học giả lập, không phải lời hứa. Học thật thì app đo tốc độ của bạn và tính lại.
 "Vững" nghĩa là để yên một tuần vẫn nhớ ra khoảng 9 trên 10 lần.
@@ -70,7 +70,7 @@ Trong app: **Tiến độ → Vì sao học kiểu này**, 14 lựa chọn kèm 
 - Font, hình, giọng đọc nằm sẵn trong app. Đường dẫn tới bài nghiên cứu chỉ mở khi bạn tự bấm.
 - Khi chạy như trang riêng trong Claude thì tiến độ lưu thêm theo tài khoản Claude của người đang xem, không ai khác đọc được.
 - 90 hình và câu chữ của 57 thẻ công sở lấy từ file PDF của bạn. Kho mã này công khai thì phần đó cũng công khai.
-- 100 câu tiếng Việt của bộ lời thoại trích từ truyện Người Trong Giang Hồ của Ngưu Lão, theo bản dịch trên TruyenQQ. App chỉ trích từng câu ngắn có ghi chap,
+- 200 câu tiếng Việt của bộ lời thoại trích từ truyện Người Trong Giang Hồ của Ngưu Lão, theo bản dịch trên TruyenQQ. App chỉ trích từng câu ngắn có ghi chap,
   không có hình hay trang nào của truyện; hình ở các thẻ này do app vẽ bằng mã (`tools/ve/`).
 
 ## 4. Cài lên iPhone
@@ -78,7 +78,7 @@ Trong app: **Tiến độ → Vì sao học kiểu này**, 14 lựa chọn kèm 
 1. Mở **Safari**, vào `https://lateeohyeah-sys.github.io/Money-managing/karuta/`. Trang này cũng chỉ sẵn cách cài.
 2. Bấm **Chia sẻ**. Từ iOS 26, nút này nằm trong nút **•••** ở thanh dưới.
 3. Chọn **Thêm vào MH chính** (không thấy thì kéo xuống hoặc bấm xem thêm), để nguyên các mục khác, bấm **Thêm**.
-4. Mở Karuta từ biểu tượng mới khi đang có Wi-Fi. Hình và giọng đọc (khoảng 20 MB) tự tải về máy.
+4. Mở Karuta từ biểu tượng mới khi đang có Wi-Fi. Hình và giọng đọc (khoảng 26 MB) tự tải về máy.
    Vào **Tiến độ**, dòng **Học khi mất mạng** ghi "Đã sẵn sàng" là học được trên tàu.
 5. Nếu iPhone đang có Ví Yên bản cũ, trang có thể hiện "Đang mở Karuta công sở…" vài giây rồi tự vào app.
    Nếu thấy "Chưa mở được Karuta công sở": mở Ví Yên, bấm **Cập nhật**, sau đó mở lại link.
@@ -105,16 +105,16 @@ Dữ liệu nằm trong `js/data/`. Chữ Nhật ghi furigana bằng `{漢字|�
   trước các thẻ chưa học. Cho tới lúc đó app không hỏi thẻ ấy, và không đụng tới số liệu đã lưu; học câu mới xong thì mẹo tự viết cho câu cũ mới bỏ.
   Ghi thêm `was: [mặt thẻ cũ, nghĩa cũ]` để nhớ đã đổi từ đâu; app không hiện phần này.
 - **Vẽ lại hình** thì tăng `art`: file hình mang tên mới (`153-2.webp`), nên máy đã cài tự tải đúng hình đó.
-- `bo.js`, `thoai-bo.js`: 25 bộ, câu ghép, 24 tình huống. `phan-biet.js`: các nhóm dễ lẫn. `am-doc.js`: âm đọc sai làm bẫy.
+- `bo.js`, `thoai-bo.js`: 35 bộ, câu ghép, 32 tình huống. `phan-biet.js`: các nhóm dễ lẫn. `am-doc.js`: âm đọc sai làm bẫy.
 - `han-viet.js`: cách gỡ từng thẻ (`PARTS`) và từ trong câu (`WORDS`, dấu `=` cùng nghĩa, `~` gần nghĩa, `!` lệch nghĩa).
-  Nghĩa và âm của 711 chữ nằm trong `tools/han-viet.txt`; sửa xong chạy `node karuta/tools/han-viet.mjs` để tạo lại `chu-han.js`.
+  Nghĩa và âm của 747 chữ nằm trong `tools/han-viet.txt`; sửa xong chạy `node karuta/tools/han-viet.mjs` để tạo lại `chu-han.js`.
 - `cao-do.js` do `node karuta/tools/cao-do.mjs` tạo từ `tools/giong-doc.json`.
 - `lo-trinh.js` do `node karuta/tools/lo-trinh.mjs` xếp ra, đừng sửa tay. `am-thanh.js` do `tools/giong-doc.py` tạo.
 - Đổi câu tiếng Nhật thì phải làm lại giọng đọc: sửa dòng cùng mã trong `tools/giong-doc.json` (cách đọc bằng katakana, dấu `'` ở chỗ hạ giọng),
   mở [VOICEVOX Engine](https://github.com/VOICEVOX/voicevox_engine) rồi chạy `python3 karuta/tools/giong-doc.py --only <số tầng>`.
-  Muốn đổi người đọc thì sửa `voice` và `SPEED` trong file đó rồi làm lại cả 25 tầng, nhớ sửa phần ghi nguồn trong `js/data/khoa-hoc.js`.
+  Muốn đổi người đọc thì sửa `voice` và `SPEED` trong file đó rồi làm lại cả 35 tầng, nhớ sửa phần ghi nguồn trong `js/data/khoa-hoc.js`.
 - Giọng của lời thoại có cảm xúc, ghi trong `tools/thoai-giong.json`: vui, buon, gian, thuong; thêm `nu` là nữ nói. Lời con trai nói với bạn bè (có 僕, hoặc có tên trong `MEN` của `giong-doc.py`) thì luôn để giọng nam đọc.
-- Hình của lời thoại và 60 hình công sở vẽ lại đều là mã trong `tools/ve/canh.mjs`: `node karuta/tools/ve/ve.mjs <thư mục>` rồi `python3 karuta/tools/ve/nen.py <thư mục>`.
+- Hình của lời thoại và 60 hình công sở vẽ lại đều là mã trong `tools/ve/canh.mjs` (thẻ 251 trở đi: `canh-2.mjs`): `node karuta/tools/ve/ve.mjs <thư mục>` rồi `python3 karuta/tools/ve/nen.py <thư mục>`.
 - Dùng chữ Hán mới: chạy lại `tools/make-fonts.mjs` để cắt font (test sẽ báo nếu thiếu chữ).
 - Đổi câu của một thẻ thì hình, câu tả hình (`nhin-hinh.js`), mẹo nhớ (`mn`) và các câu phụ phải đổi theo. Test báo lỗi khi câu phụ không dùng mẫu của thẻ,
   hoặc khi câu đã khác mà hình chưa được xem lại: xem xong thì ghi vào `tools/ve/hinh-duyet.json` (số thẻ: câu, số lần vẽ).
@@ -131,10 +131,10 @@ Chỉ đổi tên ngăn này khi sửa một hình mà giữ nguyên tên file (
 
 - Kiểm thử tự động chạy trên Chromium giả lập iPhone 13, ở khổ 320 px tới 1280 px, sáng và tối, không phải trên iPhone thật.
 - Giọng đọc là giọng tổng hợp (VOICEVOX:玄野武宏, VOICEVOX:No.7, VOICEVOX:猫使アル). Hai giọng nữ được chọn từ 35 giọng bằng máy chấm độ tự nhiên
-  (UTMOS). Cách đọc và chỗ hạ giọng của 1.045 đoạn đã được soát lại từng câu, nhưng có thể còn chỗ nhấn chưa giống người bản xứ.
+  (UTMOS). Cách đọc và chỗ hạ giọng của 1.455 đoạn đã được soát lại từng câu, nhưng có thể còn chỗ nhấn chưa giống người bản xứ.
 - Giọng No.7 miễn phí cho cá nhân dùng phi thương mại và phải ghi nguồn. Muốn bán app thì phải xin phép [No.7製作委員会](https://voiceseven.com/) hoặc đổi giọng.
 - App tin vào cách bạn tự chấm. Chưa nói ra được mà bấm "Bật ra ngay" thì lịch ôn sẽ sai theo.
-- Câu tiếng Nhật của 100 lời thoại, 93 thẻ công sở thay mới và 25 câu "Nói dễ hơn" do app viết, chưa có người bản xứ soát. Cách nói được chọn bằng cách đếm trong 200 giờ
+- Câu tiếng Nhật của 200 lời thoại, 93 thẻ công sở thay mới và 25 câu "Nói dễ hơn" do app viết, chưa có người bản xứ soát. Cách nói được chọn bằng cách đếm trong 200 giờ
   nói chuyện thật ([CEJC](https://www2.ninjal.ac.jp/conversation/cejc.html) của NINJAL, qua [bảng đếm từ](https://github.com/forsakeninfinity/CEJC_yomichan_freq_dict)) và bốn bộ hội thoại mở
   ([BSD](https://github.com/tsuruoka-lab/BSD), [RealPersonaChat](https://github.com/nu-dialogue/real-persona-chat),
   [Japanese Daily Dialogue](https://github.com/jqk09a/japanese-daily-dialogue), [open2ch](https://github.com/1never/open2ch-dialogue-corpus)); chỉ đếm, không chép câu nào.
@@ -148,7 +148,7 @@ Chỉ đổi tên ngăn này khi sửa một hình mà giữ nguyên tên file (
 karuta/
 ├── index.html, manifest.json, sw.js   Khung trang (data-app="karuta", CSP), manifest, service worker riêng
 ├── css/app.css                        Giao diện sáng và tối
-├── img/, audio/                       262 hình WebP (90 hình lấy từ PDF, `che-…` là bản xoá chữ đáp án; còn lại do app vẽ), 25 file MP3 (1.045 đoạn đọc, 48 phút)
+├── img/, audio/                       362 hình WebP (90 hình lấy từ PDF, `che-…` là bản xoá chữ đáp án; còn lại do app vẽ), 35 file MP3 (1.455 đoạn đọc, 67 phút)
 ├── fonts/                             Zen Maru Gothic, Yuji Syuku, Be Vietnam Pro đã cắt gọn (SIL OFL, kèm giấy phép)
 ├── js/
 │   ├── app.js, main.js     Khởi động, tự gỡ khi Ví Yên bản cũ trả lời thay; chuyển màn hình, báo bản mới
@@ -159,7 +159,7 @@ karuta/
 │   ├── han.js              Tra chữ Hán: âm, nghĩa, từ trong câu, thẻ chung chữ, quy tắc đoán âm On
 │   ├── marks.js            Mũi tên, vòng khoanh vẽ đè lên hình · câu tả hình (nguồn: data/nhin-hinh.js)
 │   ├── views/              Mỗi màn hình một file
-│   └── data/               250 thẻ, 25 bộ, thẻ dễ lẫn, lộ trình, Hán Việt, cao độ, mục lục giọng đọc, nghiên cứu
+│   └── data/               350 thẻ, 35 bộ, thẻ dễ lẫn, lộ trình, Hán Việt, cao độ, mục lục giọng đọc, nghiên cứu
 ├── tools/                  lo-trinh, giong-doc, han-viet, cao-do, make-fonts, make-icons, build-artifact, ve/ (vẽ hình lời thoại)
 └── tests/                  data, han-viet, nhin-hinh, memory (FSRS, lượt học), state, static + e2e.cjs (Playwright)
 ```

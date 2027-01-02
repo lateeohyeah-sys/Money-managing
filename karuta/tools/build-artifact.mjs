@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const ABOUT =
-  'Ứng dụng học 150 mẫu câu, từ tiếng Nhật công sở N1–N2 và 100 câu thoại Cổ Hoặc Tử bằng thẻ karuta có hình và giọng đọc. ' +
+  'Ứng dụng học 150 mẫu câu, từ tiếng Nhật công sở N1–N2 và 200 câu thoại Cổ Hoặc Tử bằng thẻ karuta có hình và giọng đọc. ' +
   'Mỗi lượt vài phút: xem thẻ, nghe rồi chạm hình, tự nhớ ra rồi chấm; app tự xếp lịch ôn lặp lại ngắt quãng, giống Anki. ' +
   'Có ván karuta đua với đối thủ, bẫy âm đọc, phân biệt từ dễ lẫn và phần nghe rảnh tay. ' +
   'Màn hình chính là một toà nhà văn phòng, mỗi thẻ đã vững là một ô cửa sổ sáng đèn.';

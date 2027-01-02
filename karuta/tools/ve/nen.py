@@ -62,6 +62,6 @@ for png in sorted(SRC.glob("*.png"), key=lambda p: (len(p.stem), p.stem)):
         assert n == len(rows) + 1, f"thiếu màu của thẻ {len(rows) + 1}"
         rows.append(row)
     if max(len(left), len(right)) > 3: print("nhiều dải màu ở mép:", n, L, "|", R)
-head = src[: src.index("export const SKY")].replace("1–150.", "1–250.")
+head = src[: src.index("export const SKY")].replace("1–250.", "1–350.")
 mau.write_text(head + "export const SKY = [\n" + "\n".join(rows) + "\n];\n", "utf-8")
 print(f"{len(rows)} thẻ có màu, vừa nén {total // 1024} KB")

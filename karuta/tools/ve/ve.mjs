@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 
 const [out, ...only] = process.argv.slice(2);
 const HERE = new URL('.', import.meta.url);
-const { SCENES } = await import(new URL('canh.mjs', HERE));
+const SCENES = { ...(await import(new URL('canh.mjs', HERE))).SCENES, ...(await import(new URL('canh-2.mjs', HERE))).SCENES };
 const { imgOf } = await import(new URL('../../js/cards.js', HERE));
 const { chromium } = createRequire(import.meta.url)('playwright');
 mkdirSync(out, { recursive: true });

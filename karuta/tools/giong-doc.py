@@ -7,7 +7,7 @@ kana katakana, ' sau âm cuối cùng còn cao, / ngắt cụm, 、 nghỉ hơi,
 
   python3 tools/giong-doc.py                # làm lại tất cả
   python3 tools/giong-doc.py --only 3,7     # chỉ các tầng 3 và 7 (mục lục của tầng khác giữ nguyên)
-Tầng 16 tới 25 là lời thoại trong truyện: câu chính đọc có cảm xúc, ghi trong thoai-giong.json (vui, buon, gian, thuong; thêm nu là nữ nói).
+Tầng 16 tới 35 là lời thoại trong truyện: câu chính đọc có cảm xúc, ghi trong thoai-giong.json (vui, buon, gian, thuong; thêm nu là nữ nói).
   python3 tools/giong-doc.py --out /tmp/x   # ghi ra chỗ khác để nghe thử
 
 Giọng: VOICEVOX:No.7, VOICEVOX:猫使アル, VOICEVOX:玄野武宏. Phải ghi nguồn khi phát hành.
@@ -96,7 +96,7 @@ def text_of(cid, data):
     return c['jp'] if kind == 'h' else c['ant'][0] if kind == 'o' else c['col'][int(cid[-1])][0]
 
 
-MEN = {'c178_1'}  # lời con trai mà trong câu không có chữ 僕
+MEN = {'c178_1', 'c263_1', 'c296_1'}  # lời con trai mà trong câu không có chữ 僕
 
 
 def voice(cid, data):

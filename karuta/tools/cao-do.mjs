@@ -1,4 +1,4 @@
-// Tạo js/data/cao-do.js: chỗ lên giọng, xuống giọng của 100 từ (thẻ 51 tới 150), lấy từ cách đọc đã soát trong giong-doc.json.
+// Tạo js/data/cao-do.js: chỗ lên giọng, xuống giọng của từ và lời thoại (thẻ 51 tới 350), lấy từ cách đọc đã soát trong giong-doc.json.
 //   node karuta/tools/cao-do.mjs
 // Cách ghi giữ như giong-doc.json: dấu ' đứng sau phách cao cuối cùng, dấu cách chia cụm (kể cả chỗ nghỉ hơi). Chữ thì viết bằng kana của thẻ.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -17,9 +17,9 @@ export function build() {
   const list = {};
   for (const c of CARDS) {
     if (isPattern(c.n)) continue;
-    const face = morae(kana(c.jp).replace(/[〜、。\s]/g, ''));
+    const face = morae(kana(c.jp).replace(/[〜、。？\s]/g, ''));
     let at = 0;
-    list[c.n] = toHira(say[`h${c.n}`].replace(/_/g, ''))
+    list[c.n] = toHira(say[`h${c.n}`].replace(/[_？]/g, ''))
       .split(/[/、]/)
       .map((phrase) => {
         const high = morae(phrase.split("'")[0]).length;

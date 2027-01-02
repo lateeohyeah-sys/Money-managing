@@ -43,6 +43,32 @@ export function piecesOf(n) {
     }),
   };
 }
+/** Mặt thẻ cắt theo ranh giới các mảnh nghĩa, để chữ dài xuống dòng không gãy giữa từ: そんなつもり / じゃない. */
+export function faceParts(n) {
+  const face = card(n).jp;
+  const text = plain(face);
+  if (text.length < 7) return [face]; // ngắn thì dòng nào cũng vừa
+  const cuts = new Set();
+  let at = 0;
+  for (const [m] of [...PARTS[n][0], ['']]) {
+    const i = m ? text.indexOf(plain(m), at) : text.length; // mảnh rỗng ở cuối là phần đuôi, như んですけど
+    if (i < 0) continue;
+    const cut = at + text.slice(at, i).lastIndexOf('、') + 1; // dấu 、 ở lại dòng trên, dấu 〜 đi theo chữ sau nó
+    const rest = (plain(m) || text.slice(at)).replace(/[〜、]/g, '');
+    if (/[^〜]/.test(text.slice(0, cut)) && !/^[ぁ-ん]?$/.test(rest)) cuts.add(cut); // một chữ kana lẻ (で, か, も) thì dính với chữ trước
+    at = i + plain(m).length;
+  }
+  const out = [''];
+  let pos = 0;
+  const add = (t, m) => {
+    if (cuts.has(pos)) out.push('');
+    out[out.length - 1] += m;
+    pos += t.length;
+  };
+  for (const { t, r } of rubyRuns(face)) r ? add(t, `{${t}|${r}}`) : [...t].forEach((c) => add(c, c));
+  return out;
+}
+
 /**
  * Âm Hán Việt của mặt thẻ, chỗ bám để đoán nghĩa hoặc nhớ lại: "dung thông · lợi".
  * Chỉ có khi âm đủ gợi ra cả thẻ: không phải mẫu câu, chữ nào cũng quen tai, và không chỉ có một chữ lọt giữa đám kana.

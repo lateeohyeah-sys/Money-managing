@@ -2,11 +2,12 @@
 import * as audio from './audio.js';
 import { card, easyOf, extras, imgOf, isPattern, isStory, setOf, skyOf } from './cards.js';
 import { PITCH } from './data/cao-do.js';
+import { faceParts } from './han.js';
 import { lookLine, marks } from './marks.js';
 import { renewed } from './session.js';
 import { save, state } from './store.js';
 import { kana, pitchRuns, plain } from './text.js';
-import { chunks, h, icon, jp, lightUp, mixed, toast } from './ui.js';
+import { chunks, h, icon, jp, lightUp, mixed, ruby, toast } from './ui.js';
 
 // ---------- Tiếng ----------
 
@@ -99,7 +100,7 @@ const sizeClass = (n) => {
 /** Mặt chữ của thẻ, kèm loa. */
 export function headword(n, { sound = true, small = false } = {}) {
   const c = card(n);
-  const word = jp(c.jp, `word ${small ? 'sm' : sizeClass(n)}`);
+  const word = h('span', { lang: 'ja', class: `jp word ${small ? 'sm' : sizeClass(n)}` }, faceParts(n).map((m) => h('span', { class: 'chunk' }, ruby(m))));
   const run = () => speak(`h${n}`, null, c.jp);
   return { el: h('div', { class: 'head' }, sound ? tappable(word, run) : word, sound ? speaker(run) : null), play: run };
 }

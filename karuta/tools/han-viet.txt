@@ -712,3 +712,39 @@
 才|tài|サイ|tài giỏi|tài năng|才能
 騙|phiến|ヘン|lừa||
 僕|bộc|ボク|tôi, mình (con trai tự xưng)|công bộc|公僕
+欲|dục|ヨク|muốn, ham|dục vọng|欲望
+父|phụ|フ|cha|phụ huynh|父兄
+横|hoành|オウ|ngang, bên cạnh|tung hoành|縦横
+愛|ái|アイ|yêu|ái mộ|愛慕
+三|tam|サン|ba|tam giác|三角
+晩|vãn|バン|buổi tối|vãn bối|晩輩
+混|hỗn|コン|trộn lẫn, đông nghẹt|hỗn hợp|混合
+辞|từ|ジ|xin thôi; lời lẽ|từ chức|辞職
+階|giai|カイ|bậc thang, tầng|giai đoạn|階段
+姉|tỉ|シ|chị|tỉ muội|姉妹
+曲|khúc|キョク|bài nhạc; cong|ca khúc|歌曲
+短|đoản|タン|ngắn|đoản mệnh|短命
+祝|chúc|シュク|mừng|chúc phúc|祝福
+戚|thích|セキ|bà con|thân thích|親戚
+病|bệnh|ビョウ|đau ốm|bệnh viện|病院
+格|cách|カク|cỡ, hạng, nết|tính cách|性格
+陰|âm|イン|bóng râm, chỗ khuất|âm dương|陰陽
+危|nguy|キ|dễ gặp nạn|nguy hiểm|危険
+五|ngũ|ゴ|năm (số 5)|ngũ hành|五行
+油|du|ユ|dầu||
+屋|ốc|オク|nhà, tiệm|phòng ốc|房屋
+汚|ô|オ|dơ|ô nhiễm|汚染
+焦|tiêu|ショウ|cháy khét; nóng ruột|tiêu điểm|焦点
+壊|hoại|カイ|hư, đổ nát|phá hoại|破壊
+薬|dược|ヤク|thuốc|dược phẩm|薬品
+隠|ẩn|イン|giấu, núp|ẩn danh|隠名
+離|ly|リ|rời ra, xa|ly hôn|離婚
+若|nhược|ジャク|trẻ||
+律|luật|リツ|phép tắc|pháp luật|法律
+罪|tội|ザイ|tội|phạm tội|犯罪
+護|hộ|ゴ|che chở|bảo hộ|保護
+士|sĩ|シ|người có nghề, có tài|võ sĩ|武士
+精|tinh|セイ|phần tốt nhất; sức trong người|tinh thần|精神
+袈|ca|ケ|áo nhà sư|cà sa|袈裟
+裟|sa|サ|áo nhà sư|cà sa|袈裟
+血|huyết|ケツ|máu|huyết áp|血圧

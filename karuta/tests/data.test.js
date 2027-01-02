@@ -1,4 +1,4 @@
-// Nội dung học: đủ 150 thẻ công sở và 100 thẻ lời thoại, đúng cách ghi, có hình, có giọng đọc, lộ trình hợp lệ.
+// Nội dung học: đủ 150 thẻ công sở và 200 thẻ lời thoại, đúng cách ghi, có hình, có giọng đọc, lộ trình hợp lệ.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -22,15 +22,15 @@ const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const japanese = (c) => [c.jp, ...(c.k === 'p' ? [c.sj.map((x) => x[1]).join(''), ...c.alt.map((x) => x[0])] : [c.ex[0], ...c.col.map((x) => x[0]), ...(c.ant ? [c.ant[0]] : [])]), ...(easyOf(c.n) ? [easyOf(c.n).jp] : [])];
 const vietnamese = (c) => [c.vi, ...(c.k === 'p' ? [c.st.map((x) => x[1]).join(''), ...c.alt.map((x) => x[1]), c.tip] : [c.ex[1], c.mn, ...c.col.map((x) => x[1]), ...(c.ant ? [c.ant[1]] : [])]), ...(easyOf(c.n) ? [easyOf(c.n).vi] : [])];
 
-test('đủ 250 thẻ: 50 mẫu câu, 100 từ, 100 lời thoại, đánh số liền', () => {
-  assert.deepEqual([OFFICE_TOTAL, STORY_TOTAL, TOTAL], [150, 100, 250]);
-  assert.deepEqual(CARDS.map((c) => c.n), Array.from({ length: 250 }, (_, i) => i + 1));
+test('đủ 350 thẻ: 50 mẫu câu, 100 từ, 200 lời thoại, đánh số liền', () => {
+  assert.deepEqual([OFFICE_TOTAL, STORY_TOTAL, TOTAL], [150, 200, 350]);
+  assert.deepEqual(CARDS.map((c) => c.n), Array.from({ length: 350 }, (_, i) => i + 1));
   assert.equal(CARDS.filter((c) => c.k === 'p').length, 50);
   assert.ok(CARDS.slice(0, 50).every((c) => c.k === 'p') && CARDS.slice(50).every((c) => c.k === 'w'));
   assert.deepEqual(CARDS.filter((c) => c.star).map((c) => c.n), [5, 27, 40, 53, 61, 71, 72, 121]);
-  assert.equal(new Set(CARDS.map((c) => plain(c.jp))).size, 250, 'không có thẻ trùng');
-  assert.deepEqual(CARDS.filter((c) => isStory(c.n)).map((c) => c.n), Array.from({ length: 100 }, (_, i) => i + 151));
-  assert.deepEqual(SETS.flatMap(cardsOf), CARDS.map((c) => c.n), '25 bộ, mỗi bộ 10 thẻ liền nhau');
+  assert.equal(new Set(CARDS.map((c) => plain(c.jp))).size, 350, 'không có thẻ trùng');
+  assert.deepEqual(CARDS.filter((c) => isStory(c.n)).map((c) => c.n), Array.from({ length: 200 }, (_, i) => i + 151));
+  assert.deepEqual(SETS.flatMap(cardsOf), CARDS.map((c) => c.n), '35 bộ, mỗi bộ 10 thẻ liền nhau');
 });
 
 test('thẻ lời thoại: mỗi thẻ ghi rõ chap và tình huống, câu ngắn vừa một hơi', () => {
@@ -54,8 +54,8 @@ test('mỗi thẻ đủ phần: nghĩa, câu, hai câu phụ, mẹo hoặc giả
     assert.ok(extras(c.n).length >= 2 || c.col, `thẻ ${c.n}`);
   }
   assert.equal(CARDS.flatMap((c) => c.alt || []).length, 100);
-  assert.equal(CARDS.flatMap((c) => c.col || []).length, 390);
-  assert.equal(CARDS.flatMap((c) => c.notes || []).length, 67);
+  assert.equal(CARDS.flatMap((c) => c.col || []).length, 590);
+  assert.equal(CARDS.flatMap((c) => c.notes || []).length, 92);
 });
 
 test('nói dễ hơn: chỉ thẻ công sở, một câu ngắn có chỗ nhấn, khác câu chính', () => {
@@ -152,10 +152,10 @@ test('giọng đọc: câu nào cũng có, vị trí cắt khớp file, mốc s�
   assert.equal(Object.keys(CLIPS).length, want.length, 'không có giọng thừa');
 
   const packs = PACKS.map((_, i) => readFileSync(join(APP, packUrl(i + 1))));
-  assert.equal(packs.length, 25);
+  assert.equal(packs.length, 35);
   // Tên file mang mã nội dung: đọc lại câu nào thì tên đổi, máy đã cài mới biết đường tải bản mới
   packs.forEach((b, i) => assert.equal(PACKS[i], `${String(i + 1).padStart(2, '0')}-${createHash('sha256').update(b).digest('hex').slice(0, 8)}`));
-  const end = new Array(26).fill(0);
+  const end = new Array(36).fill(0);
   for (const [id, [p, off, len, ms, marks]] of Object.entries(CLIPS)) {
     assert.equal(off, end[p], `${id}: các câu phải nối liền nhau`);
     end[p] = off + len;
@@ -170,7 +170,7 @@ test('giọng đọc: câu nào cũng có, vị trí cắt khớp file, mốc s�
     if (easyOf(c.n)) assert.equal(marksOf(`d${c.n}`).length, 3, `mốc của câu dễ ${c.n}`);
     assert.ok(duration(`h${c.n}`) > 300);
   }
-  assert.ok(packs.reduce((a, b) => a + b.length, 0) < 16e6, 'tổng giọng đọc dưới 16 MB');
+  assert.ok(packs.reduce((a, b) => a + b.length, 0) < 22e6, 'tổng giọng đọc dưới 22 MB');
 });
 
 test('nghe rảnh tay: ghép nhiều câu thành một bản liền, đúng giây bắt đầu của từng câu', () => {
@@ -210,8 +210,8 @@ test('lộ trình trộn: mỗi thẻ một lần, thẻ dễ lẫn cách nhau �
   assert.deepEqual(pdf.slice(0, 15).flatMap((f) => f.cards), upTo150);
   for (const order of ['mix', 'pdf']) {
     const all = floorsBy(order);
-    assert.equal(all.length, 25);
-    assert.equal(new Set(all.flatMap((f) => f.cards)).size, 250);
+    assert.equal(all.length, 35);
+    assert.equal(new Set(all.flatMap((f) => f.cards)).size, 350);
     assert.deepEqual([...new Set(all.map((f) => f.combo))].sort((a, b) => a - b), SETS.map((s) => s.n));
     assert.ok(all.slice(0, 15).every((f) => f.cards.every((n) => !isStory(n))) && all.slice(15).every((f) => f.cards.every(isStory)), 'truyện nằm trên công sở');
   }
@@ -231,7 +231,7 @@ test('nhóm dễ lẫn, tình huống, câu ghép: chỉ nhắc tới thẻ có 
     assert.ok(g.ids.length >= 2 && g.ids.every(ok), g.title);
     assert.deepEqual(Object.keys(g.diff).map(Number).sort((a, b) => a - b), [...g.ids].sort((a, b) => a - b), g.title);
   }
-  assert.equal(SITUATIONS.length, 24);
+  assert.equal(SITUATIONS.length, 32);
   for (const s of SITUATIONS) assert.ok(s.cards.length === 4 && s.cards.every(ok), s.title);
   for (const s of SETS) {
     assert.ok(s.combo.cards.length >= 2 && s.combo.cards.every(ok));
@@ -287,8 +287,9 @@ test('chức vụ tăng dần theo số thẻ vững', () => {
   assert.equal(rankAt(14), 0);
   assert.equal(rankAt(15), 1);
   assert.equal(RANKS[rankAt(150)].jp, '社長');
-  assert.equal(rankAt(250), RANKS.length - 1);
-  assert.equal(RANKS.at(-1).jp, '会長');
+  assert.equal(RANKS[rankAt(250)].jp, '会長');
+  assert.equal(rankAt(350), RANKS.length - 1);
+  assert.equal(RANKS.at(-1).jp, '名誉会長');
   assert.equal(nextRank(RANKS.length - 1), null);
   for (let i = 1; i < RANKS.length; i++) assert.ok(RANKS[i].from > RANKS[i - 1].from && RANKS[i].from <= TOTAL);
 });
@@ -309,6 +310,6 @@ test('ảnh và tiếng đủ nhẹ để tải sẵn trên điện thoại', ()
     assert.ok(s < 60e3, `${imgOf(n)} nặng ${s}`);
     img += s;
   }
-  assert.ok(img < 5e6);
+  assert.ok(img < 6e6);
   assert.ok(mainJp(1).length && isPattern(1) && jpOf(71));
 });
