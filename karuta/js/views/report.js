@@ -65,7 +65,7 @@ export function report(root, { go, name }) {
         'section',
         { class: 'jirei' },
         h('p', { lang: 'ja', class: 'brush jirei-top' }, '辞令'),
-        h('p', { lang: 'ja', class: 'jp jirei-text' }, '貴殿を', h('ruby', null, RANKS[rank].jp, h('rt', null, RANKS[rank].kana)), 'に命ずる'),
+        h('p', { lang: 'ja', class: 'jp jirei-text' }, '貴殿を', h('ruby', null, RANKS[rank].jp, h('rt', null, RANKS[rank].kana)), 'に', h('span', { class: 'chunk' }, '命ずる')),
         h('p', { class: 'sub' }, `${t.solid} thẻ đã vững. `, nextRank(rank) ? `Chức kế tiếp là ${nextRank(rank).jp}, cần ${nextRank(rank).from} thẻ.` : 'Không còn chức nào cao hơn.'),
       )
     : null;

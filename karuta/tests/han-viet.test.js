@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CARDS, easyOf, isPattern } from '../js/cards.js';
 import { PITCH } from '../js/data/cao-do.js';
-import { HEADS, HUBS, KANJI, TAILS, TRAPS, WORD, amLine, amOf, cardsWith, kanjiIn, piecesOf, tailOf, wordsIn } from '../js/han.js';
+import { HEADS, HUBS, KANJI, TAILS, TRAPS, WORD, amLine, amOf, cardsWith, faceParts, kanjiIn, piecesOf, tailOf, wordsIn } from '../js/han.js';
 import { search } from '../js/search.js';
 import { fold, morae, pitchRuns, plain } from '../js/text.js';
 import { OUT as PITCH_OUT, build as buildPitch } from '../tools/cao-do.mjs';
@@ -29,7 +29,7 @@ test('chữ Hán nào trên thẻ cũng có âm Hán Việt, âm On hoặc nghĩ
   }
 });
 
-test('gỡ từng chữ: đủ 150 thẻ, ghép các mảnh lại đủ mọi chữ Hán của mặt thẻ', () => {
+test('gỡ từng chữ: đủ mọi thẻ, ghép các mảnh lại đủ mọi chữ Hán của mặt thẻ', () => {
   for (const c of CARDS) {
     const { list, whole } = piecesOf(c.n);
     assert.ok(list.length && (whole || list.length === 1), `thẻ ${c.n} nhiều mảnh thì phải có câu ghép lại`);
@@ -47,6 +47,19 @@ test('gỡ từng chữ: đủ 150 thẻ, ghép các mảnh lại đủ mọi ch
   assert.equal(amLine(100), '', 'âm không có từ quen đi kèm (tà ma) thì không gợi');
   assert.equal(amLine(34), '', 'mẫu câu thì không gợi');
   assert.equal(amOf('部長'), 'bộ trưởng', 'âm quen dùng của người Việt, không ghép từng chữ');
+});
+
+test('mặt thẻ dài xuống dòng giữa các mảnh nghĩa, không gãy giữa từ', () => {
+  for (const c of CARDS) {
+    const parts = faceParts(c.n);
+    assert.equal(parts.join(''), c.jp, `thẻ ${c.n}: ghép lại phải đúng mặt thẻ, kể cả furigana`);
+    for (const p of parts) assert.ok(plain(p).length <= 11, `thẻ ${c.n}: "${p}" dài quá một dòng trên màn hình nhỏ`);
+    for (const p of parts.slice(1)) assert.ok(!/^[〜、]*[ぁ-ん]?[〜、]*$/.test(plain(p)), `thẻ ${c.n}: "${p}" quá ngắn để xuống dòng riêng`);
+  }
+  assert.deepEqual(faceParts(298).map(plain), ['そんな', 'つもり', 'じゃない']);
+  assert.deepEqual(faceParts(32).map(plain), ['〜って', 'ことで', 'いいですか'], 'một chữ kana lẻ thì dính với chữ trước');
+  assert.deepEqual(faceParts(283).map(plain), ['それはそれ、', 'これはこれ'], 'dấu 、 ở lại dòng trên');
+  assert.equal(faceParts(123).length, 1, 'mặt thẻ ngắn thì để nguyên');
 });
 
 test('từ trong câu: có cách đọc, từ lệch nghĩa thì có lời giải', () => {

@@ -1,4 +1,4 @@
-// 100 hình của thẻ lời thoại và những hình công sở vẽ lại. Mỗi hình là một hàm trả về SVG khung 900×600, vẽ bằng các mảnh trong bo-ve.mjs.
+// Hình của thẻ lời thoại 151–250 và những hình công sở vẽ lại (thẻ 251 trở đi ở canh-2.mjs). Mỗi hình là một hàm trả về SVG khung 900×600, vẽ bằng các mảnh trong bo-ve.mjs.
 // Hình tự nghĩ ra để gợi nghĩa đen của từ, không dựng lại khung truyện. Vẽ lại: node tools/ve/ve.mjs <thư mục> <số thẻ>, rồi tools/ve/nen.py.
 import { AI, C, at, ban, bia, bia_mo, bong, can, cay, chanDung, circ, cua, dauV, dauX, dt, el, g, ghe, giayTo, giot, hoa, hoi, hop, lay, line, loi, lua, ly, matNguoi, may, mua, muiTen, nen, nen_, nga, nghi, nguoi as N, nha, oval, path, poly, rect, sao, set, songBien, text, than_, thuyen, tien, tim, timVo, toaNha, tra, vong, xich, xu } from './bo-ve.mjs';
 

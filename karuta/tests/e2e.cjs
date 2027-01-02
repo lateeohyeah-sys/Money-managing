@@ -386,7 +386,7 @@ const PARTS = {
     await shot(page, 'truyen-3-dich');
     await finishRide(page);
     await goto(page, '#the', '.cards');
-    ok((await page.$$('h2.deck')).length === 2 && (await page.$$('.group')).length === 25, 'Tab Thẻ chia hai phần: công sở, lời thoại');
+    ok((await page.$$('h2.deck')).length === 2 && (await page.$$('.group')).length === 35, 'Tab Thẻ chia hai phần: công sở, lời thoại');
     await page.click('.deck .link');
     await page.waitForTimeout(900);
     const y = await page.evaluate(() => document.getElementById('bo-1').getBoundingClientRect().top);

@@ -123,6 +123,7 @@ rt { font: 500 0.52em/1.1 var(--ja); color: inherit; opacity: 0.82; -webkit-user
 .hl b { color: var(--c1); font-weight: 700; }
 .vi.hl b, .vi b { font-weight: 600; }
 .word { font-weight: 700; line-height: 1.45; text-wrap: balance; }
+.word .chunk, .jirei .chunk { display: inline-block; }
 .word rt { font-size: 0.4em; }
 .word.xl { font-size: 46px; }
 .word.lg { font-size: 37px; }
