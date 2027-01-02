@@ -710,4 +710,6 @@ export const CHU = `
 産|sản|サン|sinh ra, sản vật|sản xuất
 勢|thế|セイ|sức, thế|thế lực
 才|tài|サイ|tài giỏi|tài năng
+騙|phiến|ヘン|lừa|
+僕|bộc|ボク|tôi, mình (con trai tự xưng)|công bộc
 `;

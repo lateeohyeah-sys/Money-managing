@@ -710,3 +710,5 @@
 産|sản|サン|sinh ra, sản vật|sản xuất|産出
 勢|thế|セイ|sức, thế|thế lực|勢力
 才|tài|サイ|tài giỏi|tài năng|才能
+騙|phiến|ヘン|lừa||
+僕|bộc|ボク|tôi, mình (con trai tự xưng)|công bộc|公僕

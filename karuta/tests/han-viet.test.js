@@ -18,7 +18,8 @@ test('file tạo sẵn khớp với nguồn (sửa nguồn thì chạy lại too
 });
 
 test('chữ Hán nào trên thẻ cũng có âm Hán Việt, âm On hoặc nghĩa', () => {
-  const missing = new Set(CARDS.flatMap((c) => [...japanese(c).map(plain).join('')].filter((x) => /\p{Script=Han}/u.test(x) && x !== '々' && x !== '〆' && !KANJI.has(x))));
+  const aside = (c) => [c.mn, c.tip, c.more, c.warn].filter(Boolean); // mẹo và lời dặn cũng có chữ Nhật
+  const missing = new Set(CARDS.flatMap((c) => [...[...japanese(c), ...aside(c)].map(plain).join('')].filter((x) => /\p{Script=Han}/u.test(x) && x !== '々' && x !== '〆' && !KANJI.has(x))));
   assert.deepEqual([...missing], []);
   assert.equal(new Set(rows().map((r) => r[0])).size, rows().length, 'mỗi chữ một dòng');
   for (const [c, k] of KANJI) {

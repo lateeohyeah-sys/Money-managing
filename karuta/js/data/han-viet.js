@@ -136,12 +136,12 @@ export const WORDS = `
 弁当||cơm hộp|
 追加||thêm vào|
 計算|!|tính toán|"Kế toán" trong tiếng Việt là một nghề. 計算 là tính. Nghề kế toán tiếng Nhật là 経理, 会計.
-金額||số tiền|
+金額|~|số tiền|kim ngạch
 合計||tổng cộng|
 費用||chi phí|
 会場代||tiền thuê hội trường|
 手当||tiền trợ cấp|
-概算||con số ước chừng|
+概算|~|con số ước chừng|khái toán
 指示|~|lời dặn, lời hướng dẫn|chỉ thị
 責任|=|trách nhiệm|
 来月||tháng tới|
@@ -169,13 +169,13 @@ export const WORDS = `
 二日||hai ngày; mồng hai|
 二人||hai người|
 事情|!|hoàn cảnh, lý do riêng|"Sự tình" trong tiếng Việt là đầu đuôi câu chuyện. 事情 thường là hoàn cảnh riêng của một người.
-安心||yên tâm|
+安心|=|an tâm, yên tâm|
 60万||sáu trăm ngàn|
 二度||hai lần|
 気持||cảm xúc, tấm lòng|
 結婚|=|kết hôn|
 一件||một vụ, chuyện đó|
-親友||bạn thân|
+親友|~|bạn thân|thân hữu
 友達||bạn bè|
 今度||lần này; lần tới|
 結果|=|kết quả|
@@ -191,19 +191,19 @@ export const WORDS = `
 解決|=|giải quyết|
 無理|!|quá sức, không được; ép|"Vô lý" trong tiếng Việt là trái lẽ thường. 無理 là quá sức, không làm nổi; 無理に là ép cho bằng được.
 天気||thời tiết|
-場合||trường hợp|
+場合|=|trường hợp|
 影響|=|ảnh hưởng|
 場所||chỗ, địa điểm|
 毎回||lần nào cũng|
-会議||cuộc họp|
+会議|~|cuộc họp|hội nghị
 全然||hoàn toàn (không)|
 中止||hủy, không làm nữa|
 妥協|=|nhường nhau, thỏa hiệp|
 根拠|=|căn cứ|
 一応||tạm, cho chắc|
-微妙|!|lưng chừng, không ưng lắm|"Vi diệu" trong tiếng Việt là khen. 微妙 nói ngoài đời gần như lúc nào cũng là chê khéo.
+微妙|!|lưng chừng, không ưng lắm|Tiếng Việt "vi diệu" là khen. Ngoài đời 微妙 thường là chê khéo hoặc chưa chắc. 微妙な違い là khác biệt rất nhỏ, khó thấy.
 順調||suôn sẻ|
-整理||sắp cho gọn|
+整理|~|sắp cho gọn|chỉnh lý
 名前||cái tên|
 遠慮|!|giữ kẽ, ngại|"Viễn lự" là lo xa. Người Nhật dùng 遠慮 cho chuyện giữ kẽ, ngại phiền người khác.
 本音||lòng thật|
@@ -213,13 +213,13 @@ export const WORDS = `
 中途半端||nửa vời|
 曖昧|!|không rõ ràng|"Ái muội, ám muội" trong tiếng Việt là mờ ám, đáng ngờ. 曖昧 chỉ là không rõ.
 失礼|~|bất lịch sự|thất lễ
-自己||chính mình|
+自己|!|chính mình|"Tự kỷ" trong tiếng Việt là chứng tự kỷ. 自己 chỉ là chính mình.
 迷惑|!|phiền phức cho người khác|"Mê hoặc" trong tiếng Việt là làm cho say mê. 迷惑 là chuyện làm phiền người ta.
 体調||tình hình sức khoẻ|
 冷静||bình tĩnh|
 無視||lơ đi|
 天才|=|thiên tài|
-景色||cảnh đẹp|
+景色|=|cảnh sắc, cảnh đẹp|
 最近||dạo này|
 電車||tàu điện|
 終電||chuyến tàu cuối trong ngày|
@@ -447,7 +447,7 @@ export const PARTS = {
   205: [[['お{返|かえ}し', 'trả lại']]],
   206: [[['{当|あ}たり', 'phần mỗi người', '', ''], ['{前|まえ}', '(đuôi chỉ phần)', '', '']], 'Phần ai cũng phải có.'],
   207: [[['{傷|きず}', 'vết thương'], ['つく', 'dính vào', '付', '']], 'Trong lòng dính một vết thương.'],
-  208: [[['{気|き}に', 'vào lòng'], ['して', 'để'], ['くれる', 'cho mình']], 'Để mình vào trong lòng.'],
+  208: [[['{気|き}に', 'vào lòng'], ['かけて', 'treo vào'], ['くれる', 'cho mình']], 'Treo mình ở trong lòng.'],
   209: [[['イライラ', '(từ tả) như có gai đâm trong người'], ['する', 'thấy']], 'Thấy như có gai đâm trong người.'],
   210: [[['なめる', 'liếm']]],
   211: [[['わざわざ', 'cố ý bỏ công làm']]],

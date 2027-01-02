@@ -43,7 +43,7 @@ export const CONFUSABLES = [
     28: 'Phần đầu xong rồi, phần chính giờ mới bắt đầu.',
   }],
   ['Lỡ rồi thì', {
-    25: 'Tiếc công đã bỏ ra, nên làm tới cùng.',
+    25: 'Đã tới khúc này rồi: chỉ còn làm tới cùng, hoặc chỉ còn chờ.',
     30: 'Lỡ mất rồi, nên giờ phải chịu theo.',
     91: 'Tiếc: phải chi làm sớm hơn thì đã khác.',
   }],
@@ -124,7 +124,7 @@ export const CONFUSABLES = [
   ['Cho chắc', {
     46: 'Phòng chuyện xấu ít khi xảy ra.',
     77: 'Không chắc lắm nhưng cứ làm một lượt.',
-    78: 'Đã làm rồi, làm thêm lần nữa cho yên tâm.',
+    78: 'Làm cho chắc: xem lại lần nữa, hoặc mang theo phòng hờ.',
   }],
   ['Việc nằm ở tay ai', {
     81: 'Đẩy nguyên cục cho người khác.',
