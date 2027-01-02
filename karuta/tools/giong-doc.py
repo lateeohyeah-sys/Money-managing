@@ -96,10 +96,13 @@ def text_of(cid, data):
     return c['jp'] if kind == 'h' else c['ant'][0] if kind == 'o' else c['col'][int(cid[-1])][0]
 
 
+MEN = {'c178_1'}  # lời con trai mà trong câu không có chữ 僕
+
+
 def voice(cid, data):
     """Thẻ nào cũng có cả giọng nam và giọng nữ: người này đọc từ thì người kia đọc câu, câu phụ thay nhau. Tai không quen một giọng.
-    Riêng câu tự xưng 僕 là lời con trai nên luôn để giọng nam đọc."""
-    if '僕' in text_of(cid, data):
+    Riêng lời con trai (tự xưng 僕, hoặc có tên trong MEN) thì luôn để giọng nam đọc."""
+    if cid in MEN or '僕' in text_of(cid, data):
         return TAKE
     kind, n = cid[0], int(re.match(r'[a-z](\d+)', cid)[1])
     if (mood := moods.get(str(n))) and kind in 'sh':  # lời thoại trong truyện
