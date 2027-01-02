@@ -113,7 +113,7 @@ Dữ liệu nằm trong `js/data/`. Chữ Nhật ghi furigana bằng `{漢字|�
 - Đổi câu tiếng Nhật thì phải làm lại giọng đọc: sửa dòng cùng mã trong `tools/giong-doc.json` (cách đọc bằng katakana, dấu `'` ở chỗ hạ giọng),
   mở [VOICEVOX Engine](https://github.com/VOICEVOX/voicevox_engine) rồi chạy `python3 karuta/tools/giong-doc.py --only <số tầng>`.
   Muốn đổi người đọc thì sửa `voice` và `SPEED` trong file đó rồi làm lại cả 25 tầng, nhớ sửa phần ghi nguồn trong `js/data/khoa-hoc.js`.
-- Giọng của lời thoại có cảm xúc, ghi trong `tools/thoai-giong.json`: vui, buon, gian, thuong; thêm `nu` là nữ nói. Câu nào có 僕 thì luôn để giọng nam đọc.
+- Giọng của lời thoại có cảm xúc, ghi trong `tools/thoai-giong.json`: vui, buon, gian, thuong; thêm `nu` là nữ nói. Lời con trai nói với bạn bè (có 僕, hoặc có tên trong `MEN` của `giong-doc.py`) thì luôn để giọng nam đọc.
 - Hình của lời thoại và 60 hình công sở vẽ lại đều là mã trong `tools/ve/canh.mjs`: `node karuta/tools/ve/ve.mjs <thư mục>` rồi `python3 karuta/tools/ve/nen.py <thư mục>`.
 - Dùng chữ Hán mới: chạy lại `tools/make-fonts.mjs` để cắt font (test sẽ báo nếu thiếu chữ).
 - Đổi câu của một thẻ thì hình, câu tả hình (`nhin-hinh.js`), mẹo nhớ (`mn`) và các câu phụ phải đổi theo. Test báo lỗi khi câu phụ không dùng mẫu của thẻ,
