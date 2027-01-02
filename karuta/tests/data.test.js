@@ -55,7 +55,7 @@ test('mỗi thẻ đủ phần: nghĩa, câu, hai câu phụ, mẹo hoặc giả
   }
   assert.equal(CARDS.flatMap((c) => c.alt || []).length, 100);
   assert.equal(CARDS.flatMap((c) => c.col || []).length, 390);
-  assert.equal(CARDS.flatMap((c) => c.notes || []).length, 69);
+  assert.equal(CARDS.flatMap((c) => c.notes || []).length, 67);
 });
 
 test('nói dễ hơn: chỉ thẻ công sở, một câu ngắn có chỗ nhấn, khác câu chính', () => {
@@ -80,7 +80,12 @@ test('thẻ đổi câu: có số lần soạn, không còn dấu vết câu cũ
   const edited = CARDS.filter((c) => c.ed);
   assert.deepEqual([edited.filter((c) => !isStory(c.n)).length, edited.filter((c) => isStory(c.n)).length], [93, 89]);
   for (const c of edited) assert.ok(Number.isInteger(c.ed) && c.ed >= 2, `thẻ ${c.n}`);
-  assert.ok(CARDS.every((c) => !('was' in c)));
+  // was: mặt thẻ và nghĩa trước lần đổi gần nhất (ghi từ bản 1.6.2). Mặt thẻ cũ thì không còn nằm trong câu nào.
+  const said = [...CARDS.flatMap(japanese), ...SETS.map((s) => s.combo.sj.map((x) => x[1]).join(''))].map((t) => plain(t).replaceAll('*', ''));
+  for (const c of CARDS.filter((x) => x.was)) {
+    assert.ok(c.ed >= 2 && c.was.length === 2 && c.was[1], `thẻ ${c.n}`);
+    assert.deepEqual(said.filter((t) => t.includes(plain(c.was[0]).slice(0, -1))), [], `thẻ ${c.n}: còn câu dùng mặt thẻ cũ`);
+  }
   const redrawn = CARDS.filter((c) => c.art);
   assert.equal(redrawn.length, 120);
   const files = readdirSync(join(APP, 'img'));

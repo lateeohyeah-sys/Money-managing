@@ -2,7 +2,7 @@
 // Thẻ nào mặt thẻ vốn đã là câu nói hằng ngày thì không ghi ở đây. Cách ghi: số thẻ: [tiếng Nhật, tiếng Việt].
 export const EASY = {
   8: ['{社内|しゃない}で{使|つか}う*だけなら*、{大丈夫|だいじょうぶ}です。', 'Chỉ dùng trong công ty thôi thì không sao.'],
-  9: ['もっと{呼|よ}びたいんですけど、{予算|よさん}*もあるので*…。', 'Mình muốn mời thêm, mà còn chuyện ngân sách nữa…'],
+  9: ['もっと{呼|よ}びたいんですけど、{予算|よさん}*のこともあるので*…。', 'Mình muốn mời thêm, mà còn chuyện ngân sách nữa…'],
   17: ['*{一|ひと}つだけ{言|い}うなら*、{最初|さいしょ}がちょっと{長|なが}いです。', 'Góp ý một cái thôi thì đoạn đầu hơi dài.'],
   18: ['{1回|いっかい}なら*まだいいけど*、もう{3回目|さんかいめ}ですよ。', 'Một lần thì còn được, giờ là lần thứ ba rồi.'],
   29: ['{20人|にじゅうにん}{来|く}る*つもりで*、{席|せき}を{用意|ようい}しています。', 'Mình xếp ghế sẵn, tính là 20 người tới.'],

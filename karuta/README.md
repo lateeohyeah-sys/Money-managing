@@ -103,16 +103,17 @@ Dữ liệu nằm trong `js/data/`. Chữ Nhật ghi furigana bằng `{漢字|�
 
 - **Đổi hẳn mặt chữ của một thẻ** thì tăng `ed` của thẻ đó. Ai đã học câu cũ sẽ gặp lại thẻ đó như thẻ mới,
   trước các thẻ chưa học. Cho tới lúc đó app không hỏi thẻ ấy, và không đụng tới số liệu đã lưu; học câu mới xong thì mẹo tự viết cho câu cũ mới bỏ.
+  Ghi thêm `was: [mặt thẻ cũ, nghĩa cũ]` để nhớ đã đổi từ đâu; app không hiện phần này.
 - **Vẽ lại hình** thì tăng `art`: file hình mang tên mới (`153-2.webp`), nên máy đã cài tự tải đúng hình đó.
 - `bo.js`, `thoai-bo.js`: 25 bộ, câu ghép, 24 tình huống. `phan-biet.js`: các nhóm dễ lẫn. `am-doc.js`: âm đọc sai làm bẫy.
 - `han-viet.js`: cách gỡ từng thẻ (`PARTS`) và từ trong câu (`WORDS`, dấu `=` cùng nghĩa, `~` gần nghĩa, `!` lệch nghĩa).
-  Nghĩa và âm của 709 chữ nằm trong `tools/han-viet.txt`; sửa xong chạy `node karuta/tools/han-viet.mjs` để tạo lại `chu-han.js`.
+  Nghĩa và âm của 711 chữ nằm trong `tools/han-viet.txt`; sửa xong chạy `node karuta/tools/han-viet.mjs` để tạo lại `chu-han.js`.
 - `cao-do.js` do `node karuta/tools/cao-do.mjs` tạo từ `tools/giong-doc.json`.
 - `lo-trinh.js` do `node karuta/tools/lo-trinh.mjs` xếp ra, đừng sửa tay. `am-thanh.js` do `tools/giong-doc.py` tạo.
 - Đổi câu tiếng Nhật thì phải làm lại giọng đọc: sửa dòng cùng mã trong `tools/giong-doc.json` (cách đọc bằng katakana, dấu `'` ở chỗ hạ giọng),
   mở [VOICEVOX Engine](https://github.com/VOICEVOX/voicevox_engine) rồi chạy `python3 karuta/tools/giong-doc.py --only <số tầng>`.
   Muốn đổi người đọc thì sửa `voice` và `SPEED` trong file đó rồi làm lại cả 25 tầng, nhớ sửa phần ghi nguồn trong `js/data/khoa-hoc.js`.
-- Giọng của lời thoại có cảm xúc, ghi trong `tools/thoai-giong.json`: vui, buon, gian, thuong; thêm `nu` là nữ nói.
+- Giọng của lời thoại có cảm xúc, ghi trong `tools/thoai-giong.json`: vui, buon, gian, thuong; thêm `nu` là nữ nói. Câu nào có 僕 thì luôn để giọng nam đọc.
 - Hình của lời thoại và 60 hình công sở vẽ lại đều là mã trong `tools/ve/canh.mjs`: `node karuta/tools/ve/ve.mjs <thư mục>` rồi `python3 karuta/tools/ve/nen.py <thư mục>`.
 - Dùng chữ Hán mới: chạy lại `tools/make-fonts.mjs` để cắt font (test sẽ báo nếu thiếu chữ).
 - Đổi câu của một thẻ thì hình, câu tả hình (`nhin-hinh.js`), mẹo nhớ (`mn`) và các câu phụ phải đổi theo. Test báo lỗi khi câu phụ không dùng mẫu của thẻ,

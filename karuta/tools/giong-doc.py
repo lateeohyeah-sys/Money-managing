@@ -87,8 +87,20 @@ def pieces(cid, data):
 moods = json.loads((HERE / 'thoai-giong.json').read_text(encoding='utf8'))
 
 
-def voice(cid):
-    """Thẻ nào cũng có cả giọng nam và giọng nữ: người này đọc từ thì người kia đọc câu, câu phụ thay nhau. Tai không quen một giọng."""
+def text_of(cid, data):
+    """Câu tiếng Nhật của một mã, còn nguyên furigana."""
+    kind, n = cid[0], int(re.match(r'[a-z](\d+)', cid)[1])
+    if kind in 'sabd':
+        return ''.join(pieces(cid, data))
+    c = data['cards'][n - 1]
+    return c['jp'] if kind == 'h' else c['ant'][0] if kind == 'o' else c['col'][int(cid[-1])][0]
+
+
+def voice(cid, data):
+    """Thẻ nào cũng có cả giọng nam và giọng nữ: người này đọc từ thì người kia đọc câu, câu phụ thay nhau. Tai không quen một giọng.
+    Riêng câu tự xưng 僕 là lời con trai nên luôn để giọng nam đọc."""
+    if '僕' in text_of(cid, data):
+        return TAKE
     kind, n = cid[0], int(re.match(r'[a-z](\d+)', cid)[1])
     if (mood := moods.get(str(n))) and kind in 'sh':  # lời thoại trong truyện
         woman = 'nu' in mood
@@ -98,7 +110,7 @@ def voice(cid):
 
 
 def speak(cid, reading, data):
-    v = voice(cid)
+    v = voice(cid, data)
     q = post('/audio_query', {'speaker': v, 'text': 'あ'})
     q['accent_phrases'] = post('/accent_phrases', {'speaker': v, 'text': reading, 'is_kana': 'true'})
     q.update(speedScale=SPEED[v], prePhonemeLength=0.06, postPhonemeLength=0.12, outputSamplingRate=24000, outputStereo=False)
