@@ -109,15 +109,13 @@ export function cleanSettings(s) {
   };
 }
 
-const KINDS = ['intro', 'grab', 'recall', 'listen', 'build', 'cloze', 'swap', 'say', 'combo', 'scene'];
+const KINDS = ['intro', 'recall', 'listen', 'build', 'cloze', 'swap', 'say', 'combo', 'scene'];
 const WHYS = ['new', 'final', 'due', 'again', 'cram'];
 const okNum = (n) => Number.isInteger(n) && n >= 1 && n <= TOTAL;
-const nums = (list) => Array.isArray(list) && list.every(okNum);
 
 function cleanItem(x) {
   if (!isObj(x) || !KINDS.includes(x.k)) return null;
   const small = (k) => (Number.isInteger(x[k]) && x[k] >= 0 && x[k] < 20 ? { [k]: x[k] } : {});
-  if (x.k === 'grab') return nums(x.set) && nums(x.fill) ? { k: 'grab', set: [...x.set], fill: [...x.fill], ...(x.by === 's' ? { by: 's' } : {}) } : null;
   if (x.k === 'combo' || x.k === 'scene') return isMoreKey(x.id) ? { k: x.k, id: x.id, ...small('t') } : null;
   if (!okNum(x.n)) return null;
   if (x.k === 'intro') return { k: 'intro', n: x.n };
@@ -126,13 +124,15 @@ function cleanItem(x) {
 
 function cleanSession(s) {
   if (!isObj(s) || !Array.isArray(s.q) || s.q.length > 2000) return null;
-  const q = s.q.map(cleanItem);
-  if (q.includes(null) || !Number.isInteger(s.i) || s.i < 0 || s.i > q.length) return null;
+  if (!Number.isInteger(s.i) || s.i < 0 || s.i > s.q.length) return null;
+  const old = (x) => isObj(x) && x.k === 'grab'; // bước "nghe rồi chạm hình" đã bỏ từ bản 1.7.1: lượt đang dở thì học tiếp, chỉ thiếu bước này
+  const q = s.q.filter((x) => !old(x)).map(cleanItem);
+  if (q.includes(null)) return null;
   const out = {
     day: int(s.day, 0, DAY_MAX, 0),
     kind: ['ride', 'review', 'more', 'practice'].includes(s.kind) ? s.kind : 'ride',
     q,
-    i: s.i,
+    i: s.i - s.q.slice(0, s.i).filter(old).length,
     nw: cleanMap(s.nw, isCardKey, (v) => (isObj(v) ? { f: int(v.f, 0, 99, 0), k: v.k ? 1 : 0, l: int(v.l, 0, 31, 0), m: int(v.m, 1, 4, 3) } : null)),
     ok: int(s.ok, 0, 9999, 0),
     rv: int(s.rv, 0, 9999, 0),

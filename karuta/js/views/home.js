@@ -24,7 +24,7 @@ function render(root, { go }) {
 
   const t = totals(st, day);
   const ride = nextRide(st, day, hour);
-  const open = st.session && st.session.day === day && !st.session.done && st.session.kind !== 'practice' ? st.session : null;
+  const open = st.session && st.session.day === day && !st.session.done && st.session.i < st.session.q.length && st.session.kind !== 'practice' ? st.session : null;
   const busy = open || ride.due || ride.nw || ride.more;
   const colors = skyColors(hour);
   const name = ride.name === 'di' ? 'Lượt đi' : 'Lượt về';

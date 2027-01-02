@@ -145,16 +145,11 @@ async function doStep(page) {
   const now = await page.evaluate(async () => {
     const { state } = await import('./js/store.js');
     const s = state().session;
-    return { kind: document.querySelector('.run')?.dataset.step || null, i: s?.i, item: s?.q[s.i] };
+    return { kind: document.querySelector('.run')?.dataset.step || null, i: s?.i };
   });
   if (!now.kind) return null;
   const click = (sel) => page.click(sel, { timeout: 5000 });
-  if (now.kind === 'grab') {
-    for (const n of now.item.set) {
-      await page.waitForFunction((n) => !document.querySelector('.tile.got') && document.querySelector(`.tile[data-n="${n}"]`), n, { timeout: 5000 });
-      await click(`.tile[data-n="${n}"]`);
-    }
-  } else if (now.kind === 'cloze' || (await page.$('.pieces'))) {
+  if (now.kind === 'cloze' || (await page.$('.pieces'))) {
     const pick = now.kind === 'cloze' ? '.opt:not([disabled])' : '.piece:not(.used)';
     // Thử từng lựa chọn như người đang mò; sai thì app cho chọn lại
     for (let k = 0; k < 60 && !(await page.$('.dock .btn')); k++) {
@@ -253,6 +248,27 @@ const PARTS = {
     await page.reload();
     await home(page);
     ok(Object.keys((await saved(page)).cards).length === 5, 'Mở lại app vẫn còn tiến độ');
+
+    // Lúc ôn, câu hỏi bằng câu tiếng Nhật hiện chữ sẵn: không đeo tai nghe vẫn trả lời được
+    const heard = () => page.evaluate(() => window.phat);
+    await page.evaluate(async () => {
+      window.phat = 0;
+      const { play } = HTMLMediaElement.prototype;
+      HTMLMediaElement.prototype.play = function () {
+        window.phat++;
+        return play.call(this);
+      };
+      const [{ state }, { dayOf }] = await Promise.all([import('./js/store.js'), import('./js/days.js')]);
+      const n = Number(Object.keys(state().cards)[0]);
+      state().session = { day: dayOf(), kind: 'ride', q: [{ k: 'listen', n, why: 'due' }], i: 0, nw: {}, ok: 0, rv: 0, ms: 0, bad: [] };
+    });
+    await goto(page, '#hoc', '.run[data-step="listen"]');
+    await page.waitForTimeout(700);
+    ok((await page.isVisible('.run .sent .line')) && /Đọc câu này/.test(await page.textContent('.run')) && !(await heard()), 'Ôn bằng câu tiếng Nhật: chữ hiện sẵn, không tự đọc');
+    await shot(page, 'hoc-4-doc-hieu');
+    await page.click('.run [aria-label="Nghe cả câu"]');
+    await until(page, () => window.phat > 0);
+    ok(true, 'Muốn nghe thì bấm loa');
     return p;
   },
 

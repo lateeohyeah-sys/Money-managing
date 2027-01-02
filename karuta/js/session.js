@@ -1,7 +1,8 @@
 // Bộ ghép một lượt học và chấm từng bước. Chỉ có phép tính, không đụng tới giao diện.
 //
-// Một lượt: ôn khởi động → nhóm 5 thẻ mới (xem mặt, nghe rồi chạm hình, tự nhớ ra) → ôn xen vào giữa
+// Một lượt: ôn khởi động → nhóm 5 thẻ mới (xem mặt, tự nhớ ra) → ôn xen vào giữa
 // → gặp lại thẻ mới lần cuối trong câu → câu ghép, tình huống nếu đã đủ thẻ.
+// Không bước nào bắt phải nghe mới trả lời được: học trên tàu không phải lúc nào cũng có tai nghe.
 // Quên thì vài thẻ sau hỏi lại cho tới khi nhớ được. Lần ôn sau cùng của mỗi ngày quyết định bởi FSRS.
 import { CONFUSABLES, SETS, SITUATIONS, TOTAL, card, comboOf, extras, floorsBy, isPattern, isStory, sceneOf } from './cards.js';
 import { first, intervalFor, next, recallChance } from './fsrs.js';
@@ -14,11 +15,11 @@ export const SOLID = 7; // độ bền (ngày) từ đó coi là vững: để y
 export const DEEP = 21; // ăn sâu: ba tuần không ôn vẫn nhớ
 const NOON = 14; // trước 14 giờ là lượt đi, sau đó là lượt về
 
-/** Kiểu bài → bit trong `lay` (những cách thẻ đã được hỏi và nhớ ra). */
+/** Kiểu bài → bit trong `lay` (những cách thẻ đã được hỏi và nhớ ra). listen: gặp câu tiếng Nhật, hiểu ý ngay. */
 export const LAYER = { recall: 1, listen: 2, build: 4, cloze: 4, swap: 8, say: 16 };
 
 /** Số giây trung bình mỗi bước khi chưa đo được tốc độ của người học. */
-export const SECONDS = { intro: 20, grab: 20, recall: 9, listen: 8, build: 11, cloze: 8, swap: 11, say: 13, combo: 28, scene: 25 };
+export const SECONDS = { intro: 20, recall: 9, listen: 8, build: 11, cloze: 8, swap: 11, say: 13, combo: 28, scene: 25 };
 
 // ---------- Tiện ích ----------
 
@@ -280,25 +281,16 @@ export function compose(st, day, { kind = 'ride', hour = 8, nw = null, rnd = Mat
   const slices = Array.from({ length: gaps }, (_, i) => reviews.slice(Math.round((i * reviews.length) / gaps), Math.round(((i + 1) * reviews.length) / gaps)));
 
   const q = [...slices[0]];
-  const known = met(st).filter((n) => learned(st, n));
   batches.forEach((b, i) => {
     q.push(...b.map((n) => ({ k: 'intro', n })));
-    const fill = shuffle(known, rnd)
-      .filter((n) => !b.some((m) => rivals(m, n)))
-      .slice(0, Math.max(0, 6 - b.length));
-    if (b.length > 1) q.push({ k: 'grab', set: shuffle(b, rnd), fill });
     // Tự nhớ ra: không bắt đầu bằng thẻ vừa xem xong
     let order = shuffle(b, rnd);
-    if (order.length > 2 && order[0] === b.at(-1)) order = [...order.slice(1), order[0]];
+    if (order.length > 1 && order[0] === b.at(-1)) order = [...order.slice(1), order[0]];
     q.push(...order.map((n) => ({ k: 'recall', n, why: 'new' })));
     q.push(...slices[i + 1]);
   });
   // Gặp lại lần cuối, lần này nằm trong câu
   q.push(...batches.flatMap((b) => shuffle(b, rnd)).map((n) => ({ k: isPattern(n) ? 'build' : 'cloze', n, why: 'final' })));
-
-  // Ván nghe câu với các thẻ vừa ôn, để tai cũng quen
-  const heard = shuffle(due.filter((n) => learned(st, n)), rnd).slice(0, 6);
-  if (heard.length === 6) q.push({ k: 'grab', set: heard, fill: [], by: 's' });
 
   if (kind !== 'more') {
     const more = moreItems(st, day, fresh);
@@ -325,19 +317,14 @@ export function composeTranslate(st, day, rnd = Math.random) {
 
 /**
  * App vừa lên bản có đổi câu mà lượt học còn dở: bỏ những bước còn lại hỏi tới thẻ đổi câu, thẻ đó vào lượt sau như thẻ mới.
- * Có sửa thì trả về true. Bỏ hết bước thì coi như lượt đó đã xong.
+ * Có sửa thì trả về true. Không còn bước nào thì coi như lượt đó đã xong.
  */
 export function mend(st, hour) {
   const sess = st.session;
   const keep = (n) => !renewed(st, n);
-  const used = (x) => (x.id ? needs(x.id) : x.set ? [...x.set, ...x.fill] : [x.n]);
   const left = sess.q.slice(sess.i);
-  if (left.every((x) => used(x).every(keep))) return false;
-  const rest = left.flatMap((x) => {
-    if (!x.set) return used(x).every(keep) ? [x] : [];
-    const set = x.set.filter(keep);
-    return set.length > 1 ? [{ ...x, set, fill: x.fill.filter(keep) }] : [];
-  });
+  const rest = left.filter((x) => (x.id ? needs(x.id) : [x.n]).every(keep));
+  if (left.length && rest.length === left.length) return false;
   for (const n of Object.keys(sess.nw)) if (!keep(n)) delete sess.nw[n];
   sess.q = [...sess.q.slice(0, sess.i), ...rest];
   if (!rest.length) finish(st, hour);
@@ -357,7 +344,7 @@ const MAX_TRIES = 3;
 
 /**
  * Ghi kết quả bước hiện tại rồi chuyển sang bước kế.
- * res: { g: 1…3, ms, known: đã biết từ trước, wrong: [số thẻ chạm sai trong ván karuta] }
+ * res: { g: 1…3, ms, known: đã biết từ trước }
  */
 export function answer(st, res = {}) {
   const sess = st.session;
@@ -383,12 +370,6 @@ export function answer(st, res = {}) {
       }
       break;
     }
-    case 'grab':
-      for (const n of new Set(res.wrong || [])) {
-        const w = sess.nw[n];
-        if (w && w.m > 2) w.m = 2;
-      }
-      break;
     case 'combo':
     case 'scene':
       gradeMore(st, item.id, g, day);

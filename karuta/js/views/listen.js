@@ -24,7 +24,7 @@ function render(root, { go }) {
   const art = h('div', { class: 'run-art' });
   const body = h('div', { class: 'run-body' });
   const bar = h('i');
-  const playBtn = h('button', { type: 'button', class: 'ear small', 'aria-label': 'Phát', onclick: toggle }, icon('start', 34));
+  const playBtn = h('button', { type: 'button', class: 'ear', 'aria-label': 'Phát', onclick: toggle }, icon('start', 34));
   const box = h(
     'div',
     { class: 'run listen' },
